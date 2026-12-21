@@ -1,3 +1,7 @@
+## Purpose
+
+Let clients find and retrieve skills, references and sections without losing Markdown content or mixing revisions across pages.
+
 ## ADDED Requirements
 
 ### Requirement: Markdown body fidelity

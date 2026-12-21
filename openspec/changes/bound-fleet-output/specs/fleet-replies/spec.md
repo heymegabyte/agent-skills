@@ -1,3 +1,7 @@
+## Purpose
+
+Accept complete provider replies within memory limits and avoid repeating work when a provider stops after a tool action.
+
 ## ADDED Requirements
 
 ### Requirement: Bounded capture

@@ -11,3 +11,11 @@
 - Run [CLI fixtures](https://nodejs.org/api/child_process.html) using the four observed surface values.
   Verify the [process status](https://nodejs.org/api/process.html), single receipt and caller predicates.
   A successful classification gives no evidence of downstream execution.
+
+## Archive readiness
+
+The repository has no baseline for ceo-router. The [archive implementation](https://github.com/Fission-AI/OpenSpec/blob/v1.15.0/src/core/specs-apply.ts)
+requires an addition for the first requirement. Keep the handoff contract intact.
+The [validator](https://github.com/Fission-AI/OpenSpec/blob/v1.15.0/src/core/validation/validator.ts)
+reports predicted archive refusals at INFO level. Inspect the report as well as the process status.
+Use a temporary copy to verify actual archive behavior. Leave the active change in place.

@@ -1,3 +1,7 @@
+## Purpose
+
+Compare intended release contents with actual package inventories so missing, changed or unintended files are caught before publication.
+
 ## ADDED Requirements
 
 ### Requirement: Compare actual JSR members

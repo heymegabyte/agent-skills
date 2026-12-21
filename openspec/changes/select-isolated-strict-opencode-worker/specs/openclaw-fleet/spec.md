@@ -1,3 +1,7 @@
+## Purpose
+
+Route work to approved models and gateways, isolate credentials and evidence, and verify readiness before dispatch or deployment.
+
 ## ADDED Requirements
 
 ### Requirement: Host configuration selects one isolated graph worker

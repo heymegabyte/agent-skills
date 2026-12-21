@@ -1,3 +1,7 @@
+## Purpose
+
+Protect sensitive data and preserve trace context while distinguishing measurements, local records and collector acknowledgments. Identify estimates and unknown outcomes.
+
 ## ADDED Requirements
 
 ### Requirement: Serialized telemetry maintenance

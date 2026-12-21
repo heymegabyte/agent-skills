@@ -1,3 +1,7 @@
+## Purpose
+
+Retrieve approved editorial revisions through the selected renderer without invoking legacy publishing operations or mixing builds.
+
 ## ADDED Requirements
 
 ### Requirement: Retired bulk entry point

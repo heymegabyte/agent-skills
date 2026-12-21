@@ -1,3 +1,7 @@
+## Purpose
+
+Resume a run from validated checkpoints without losing ownership, dependencies or newer work. Require consistent evidence for each recorded outcome.
+
 ## ADDED Requirements
 
 ### Requirement: Restart preserves current work

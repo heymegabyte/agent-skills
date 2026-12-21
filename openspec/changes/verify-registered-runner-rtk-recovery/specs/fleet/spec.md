@@ -1,3 +1,7 @@
+## Purpose
+
+Verify runner readiness and worker outcomes so operators can resume incomplete work, reconcile uncertain results and safely retire disposable resources.
+
 ## ADDED Requirements
 
 ### Requirement: Runner readiness with exact RTK recovery

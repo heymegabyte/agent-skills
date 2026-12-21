@@ -1,3 +1,7 @@
+## Purpose
+
+Tell maintainers which checks ran, failed or were skipped. Preserve blocking failures and flag contradictory results in both human and machine reports.
+
 ## ADDED Requirements
 
 ### Requirement: Reliable composed lint results

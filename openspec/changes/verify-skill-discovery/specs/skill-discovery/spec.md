@@ -1,3 +1,7 @@
+## Purpose
+
+Help people and agents find the right skill through task-specific descriptions and reliable indexes. Report differences between generated copies and source metadata.
+
 ## ADDED Requirements
 
 ### Requirement: Router metadata parity

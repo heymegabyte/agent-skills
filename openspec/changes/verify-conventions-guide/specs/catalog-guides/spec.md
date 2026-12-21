@@ -1,3 +1,7 @@
+## Purpose
+
+Help offline readers find packaged skills, profiles and conventions through reproducible guides that preserve source content.
+
 ## ADDED Requirements
 
 ### Requirement: Reliable offline conventions

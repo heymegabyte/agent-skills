@@ -1,3 +1,7 @@
+## Purpose
+
+Select relevant skills and their dependencies within budget using the request, project and session. Preserve permissions and evidence when handing off work.
+
 ## ADDED Requirements
 
 ### Requirement: Complete selection

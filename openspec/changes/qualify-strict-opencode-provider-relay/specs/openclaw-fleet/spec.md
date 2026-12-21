@@ -1,3 +1,7 @@
+## Purpose
+
+Route work to approved models and gateways, isolate credentials and evidence, and verify readiness before dispatch or deployment.
+
 ## ADDED Requirements
 
 ### Requirement: Graph provider relays allow one approved destination

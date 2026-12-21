@@ -1,3 +1,7 @@
+## Purpose
+
+Guide TypeScript changes through compiler and navigation checks that protect public interfaces and runtime behavior.
+
 ## ADDED Requirements
 
 ### Requirement: Route typed engineering changes

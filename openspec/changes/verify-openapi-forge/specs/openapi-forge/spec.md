@@ -1,3 +1,7 @@
+## Purpose
+
+Generate consistent skill clients and tools from OpenAPI operations while preserving existing files and the outcomes of audited calls.
+
 ## ADDED Requirements
 
 ### Requirement: Faithful operation discovery

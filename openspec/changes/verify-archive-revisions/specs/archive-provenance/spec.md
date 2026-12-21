@@ -1,3 +1,7 @@
+## Purpose
+
+Verify historical decisions against the exact revisions and captured records so later changes cannot silently alter the evidence.
+
 ## ADDED Requirements
 
 ### Requirement: Revision-bound historical review

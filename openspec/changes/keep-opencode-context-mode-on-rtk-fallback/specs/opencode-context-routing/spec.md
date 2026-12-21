@@ -1,3 +1,7 @@
+## Purpose
+
+Preserve the caller’s graph and evidence settings when shell output filtering is unavailable. Report which presentation mode actually ran.
+
 ## ADDED Requirements
 
 ### Requirement: Independent Context Mode configuration

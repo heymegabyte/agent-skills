@@ -1,3 +1,7 @@
+## Purpose
+
+Run repository checks predictably with the selected Node runtime and local tools. Preserve diagnostics and prevent failed checks from appearing successful.
+
 ## ADDED Requirements
 
 ### Requirement: Select the parent runtime for isolated hooks

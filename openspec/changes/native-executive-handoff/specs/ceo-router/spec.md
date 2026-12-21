@@ -1,4 +1,8 @@
-## MODIFIED Requirements
+## Purpose
+
+Classify executive requests for the native host while preserving issue context. Leave dispatch, replies and completion decisions to the host.
+
+## ADDED Requirements
 
 ### Requirement: Native executive dispatch
 

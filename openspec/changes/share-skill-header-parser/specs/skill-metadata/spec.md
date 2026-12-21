@@ -1,3 +1,7 @@
+## Purpose
+
+Keep names, descriptions, routing fields and references consistent across source skills, generated catalogs and release archives.
+
 ## ADDED Requirements
 
 ### Requirement: Catalog metadata fidelity

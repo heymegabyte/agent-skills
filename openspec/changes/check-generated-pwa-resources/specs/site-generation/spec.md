@@ -1,3 +1,7 @@
+## Purpose
+
+Generate accessible websites that protect visitor privacy. Verify public content, routes, assets and offline behavior through build evidence and rendered reviews.
+
 ## ADDED Requirements
 
 ### Requirement: Validate actual installation resources

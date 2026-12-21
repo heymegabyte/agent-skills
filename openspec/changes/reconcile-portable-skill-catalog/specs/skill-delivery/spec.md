@@ -1,3 +1,7 @@
+## Purpose
+
+Deliver each advertised skill with its supporting resources and current platform guidance. Keep installed copies usable away from the source checkout.
+
 ## ADDED Requirements
 
 ### Requirement: Consistent skill delivery

@@ -1,3 +1,7 @@
+## Purpose
+
+Keep one agent accountable for each change across concurrent sessions, checkpoints and handoffs. Verify that repeated setup preserves ownership.
+
 ## ADDED Requirements
 
 ### Requirement: OpenSpec is globally integrated for the four agents

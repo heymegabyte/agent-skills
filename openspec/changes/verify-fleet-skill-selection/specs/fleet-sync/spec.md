@@ -1,3 +1,7 @@
+## Purpose
+
+Preview fleet configuration offline, apply reviewed changes to the intended agents and verify the result while preserving operator settings.
+
 ## ADDED Requirements
 
 ### Requirement: Preserve the reviewed skill set
