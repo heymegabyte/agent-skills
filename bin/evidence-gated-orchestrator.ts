@@ -423,18 +423,54 @@ export class SwarmIntegrationError extends Error {
   }
 }
 
+const mandatoryEvidence = ['primary-sources', 'competitors-substitutes'] as const;
+
+const text = (value: unknown): value is string => typeof value === 'string' && Boolean(value.trim());
+
+function validateResearchRequests(researchRequests: ResearchRequest[]): void {
+  if (!Array.isArray(researchRequests) || !researchRequests.every(item =>
+    item && mandatoryEvidence.includes(item.domain) && text(item.query)
+    && Number.isSafeInteger(item.budget) && item.budget > 0 && (item.topic === undefined || text(item.topic)))) {
+    throw new Error('Invalid research requests');
+  }
+  for (const domain of mandatoryEvidence) {
+    if (!researchRequests.some((request) => request.domain === domain && request.query.trim())) {
+      throw new Error(`Production pipeline requires non-empty research for: ${domain}`);
+    }
+  }
+}
+
+function validateIntake(input: PipelineInput): void {
+  const strings = (value: unknown): value is string[] => Array.isArray(value) && value.length > 0 && value.every(text);
+  if (!input || !text(input.prompt) || !text(input.changeId) || !text(input.sourceRevision)) {
+    throw new Error('Prompt, changeId, and exact sourceRevision are required');
+  }
+  if (!text(input.checkout) || !text(input.trustedAuthoritySourceDigest) || !/^[0-9a-f]{64}$/.test(input.trustedAuthoritySourceDigest)) {
+    throw new Error('A checkout and trusted authority source digest are required');
+  }
+  if (!strings(input.requiredEvidence)) throw new Error('Expected a list of evidence domains');
+  for (const domain of mandatoryEvidence) {
+    if (!input.requiredEvidence.includes(domain)) throw new Error(`Production pipeline requires evidence domain: ${domain}`);
+  }
+  if (!strings(input.approvedResearchRails)) throw new Error('Production pipeline requires an explicit approved research rail allowlist');
+  if (!Array.isArray(input.specialists) || !input.specialists.length || !input.specialists.every(item =>
+    item && text(item.id) && ['claude', 'codex', 'gemini'].includes(item.family)
+    && Array.isArray(item.expertise) && item.expertise.every(text) && typeof item.architectEligible === 'boolean')) {
+    throw new Error('Invalid conference specialists');
+  }
+  if (input.researchRequests !== undefined) validateResearchRequests(input.researchRequests);
+  if (input.maxCritiqueRounds !== undefined && (!Number.isSafeInteger(input.maxCritiqueRounds) || input.maxCritiqueRounds < 1)) {
+    throw new Error('The critique round limit must be a positive integer');
+  }
+}
+
 export async function runEvidenceGatedPipeline(input: PipelineInput, configured: Partial<PipelineAdapters>): Promise<PipelineResult> {
+  validateIntake(input);
   requireAdapters(configured);
   const captureReuse = configured.captureReuseProposal ?? (configured.reuseProposalRoots && createReuseProposalWriter(configured.reuseProposalRoots));
   const readAccepted = configured.readAcceptedReuseEvidence
     ?? configured.scheduler.readAcceptedReuseEvidence?.bind(configured.scheduler);
   if (readAccepted && !captureReuse) throw new Error('Accepted-source reuse requires a proposal writer');
-  if (!input.prompt.trim() || !input.changeId.trim() || !input.sourceRevision.trim()) throw new Error('Prompt, changeId, and exact sourceRevision are required');
-  const mandatoryEvidence: EvidenceDomain[] = ['primary-sources', 'competitors-substitutes'];
-  for (const domain of mandatoryEvidence) {
-    if (!input.requiredEvidence.includes(domain)) throw new Error(`Production pipeline requires evidence domain: ${domain}`);
-  }
-  if (!input.approvedResearchRails.length) throw new Error('Production pipeline requires an explicit approved research rail allowlist');
   let state = createRunState(randomUUID(), input.changeId);
 
   const inventory = inventoryRepository(input.checkout, input.sourceRevision);
@@ -451,11 +487,7 @@ export async function runEvidenceGatedPipeline(input: PipelineInput, configured:
   if (riskGate.decision === 'block') throw new Error(`High-risk conference blocked: ${riskGate.blockers.join('; ')}`);
   const topicPlan = input.researchRequests === undefined ? await planTopicResearch(intake, inventory, provider) : undefined;
   const researchRequests = topicPlan?.researchRequests ?? input.researchRequests ?? [];
-  for (const domain of mandatoryEvidence) {
-    if (!researchRequests.some((request) => request.domain === domain && request.query.trim())) {
-      throw new Error(`Production pipeline requires non-empty research for: ${domain}`);
-    }
-  }
+  if (topicPlan) validateResearchRequests(researchRequests);
   const research = await executeResearch(researchRequests, configured.research, undefined, 30 * 86400_000, new Set(input.approvedResearchRails), configured.researchConcurrency);
   if (topicPlan && research.some((receipt) => !receipt.coverage.satisfied)) {
     throw new Error('Automatic topic research lacks cited findings for a planned query');
@@ -756,14 +788,21 @@ async function runHostCommand(args: string[]): Promise<void> {
   if (args.length !== 4 || adapterFlag !== '--adapters' || !adapterPath || inputFlag !== '--input' || !inputPath) {
     throw new Error('Usage: evidence-gated-orchestrator.ts --adapters <trusted-local-module> --input <pipeline-input.json|->');
   }
-  let serialized = '';
-  if (inputPath === '-') {
-    process.stdin.setEncoding('utf8');
-    for await (const chunk of process.stdin) serialized += chunk;
-  } else {
-    serialized = await readFile(resolve(inputPath), 'utf8');
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  let input: PipelineInput;
+  try {
+    let serialized = '';
+    if (inputPath === '-') {
+      for await (const chunk of process.stdin) serialized += decoder.decode(chunk, { stream: true });
+      serialized += decoder.decode();
+    } else {
+      serialized = decoder.decode(await readFile(resolve(inputPath)));
+    }
+    input = JSON.parse(serialized);
+  } catch {
+    throw new Error('Expected readable UTF-8 pipeline JSON');
   }
-  const input = JSON.parse(serialized) as PipelineInput;
+  validateIntake(input);
   const host = await import(pathToFileURL(resolve(adapterPath)).href);
   if (typeof host.createPipelineAdapters !== 'function') {
     throw new Error('The trusted host module must export createPipelineAdapters(input)');

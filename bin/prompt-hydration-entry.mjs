@@ -41,8 +41,9 @@ if (!supported.has(harness)) {
 let input;
 try {
   let raw = '';
-  process.stdin.setEncoding('utf8');
-  for await (const chunk of process.stdin) raw += chunk;
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  for await (const chunk of process.stdin) raw += decoder.decode(chunk, { stream: true });
+  raw += decoder.decode();
   input = JSON.parse(raw || '{}');
 } catch {
   process.stderr.write('Prompt Hydration wrapper rejected invalid JSON.\n');
@@ -103,9 +104,14 @@ try {
     throw new Error('Invalid hydration result');
   }
   if (pipelineAdapters && pipelineInput) {
-    const serialized = readFileSync(pipelineInput, 'utf8');
-    const request = JSON.parse(serialized);
-    if (request.prompt !== prompt || typeof request.checkout !== 'string'
+    let serialized, request;
+    try {
+      serialized = new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(pipelineInput));
+      request = JSON.parse(serialized);
+    } catch {
+      throw new Error('Expected readable UTF-8 pipeline JSON');
+    }
+    if (!record(request) || request.prompt !== prompt || typeof request.checkout !== 'string'
       || realpathSync(request.checkout) !== realpathSync(cwd)) {
       throw new Error('Governed pipeline input must match the hydrated prompt and checkout');
     }

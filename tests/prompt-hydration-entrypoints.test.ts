@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -94,6 +94,49 @@ test('equivalent recursive maintenance is suppressed by native and wrapper entry
 });
 
 
+function governedInput(prompt: string) {
+  return {
+    prompt, checkout: root, changeId: 'fixture', sourceRevision: 'abc1234',
+    trustedAuthoritySourceDigest: 'a'.repeat(64),
+    requiredEvidence: ['primary-sources', 'competitors-substitutes'],
+    approvedResearchRails: ['fixture:approved'],
+    specialists: ['codex', 'claude', 'gemini'].map(family => ({
+      family, id: family, expertise: ['product'], architectEligible: true,
+    })),
+  };
+}
+
+test('invalid governed requests never initialize the host or echo request fragments', t => {
+  const directory = mkdtempSync(join(tmpdir(), 'host # % '));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const adapter = join(directory, 'adapter.mjs');
+  const input = join(directory, 'request.json');
+  writeFileSync(adapter, "import { writeFileSync } from 'node:fs'; writeFileSync('loaded', 'yes');");
+  const base = governedInput('private-fragment');
+  const requests = [
+    { approvedResearchRails: 'ab' }, { approvedResearchRails: [' '] },
+    { requiredEvidence: 'primary-sources competitors-substitutes' },
+    { specialists: [null] }, { trustedAuthoritySourceDigest: 'bad' },
+    { researchRequests: [{ domain: 'primary-sources', query: 'q', budget: 0 }] },
+    { researchRequests: [] }, { maxCritiqueRounds: 0 }, { checkout: null }, { changeId: ' ' },
+  ].map(fields => Buffer.from(JSON.stringify({ ...base, ...fields })));
+  requests.push(Buffer.from('{"private-fragment":invalid}'));
+  const corrupt = Buffer.from(JSON.stringify(base));
+  corrupt[corrupt.indexOf('private-fragment')] = 255;
+  requests.push(corrupt, corrupt);
+  for (const [i, bytes] of requests.entries()) {
+    writeFileSync(input, bytes);
+    const result = spawnSync(process.execPath, [join(root, 'bin/evidence-gated-orchestrator.ts'),
+      '--adapters', adapter, '--input', i % 2 ? input : '-'], {
+      cwd: directory, input: bytes, encoding: 'utf8', timeout: 10000,
+    });
+    assert.equal(result.status, 2, result.stderr);
+    assert.equal(result.stdout, '');
+    assert.doesNotMatch(result.stderr, /private-fragment|Cannot find module|SyntaxError/);
+    assert.equal(existsSync(join(directory, 'loaded')), false, 'request ' + i);
+  }
+});
+
 test('governed wrapper hands the matching prompt to the trusted host and rejects mismatches', { timeout: 30000 }, () => {
   const directory = mkdtempSync(join(tmpdir(), 'governed-wrapper-'));
   try {
@@ -102,12 +145,16 @@ test('governed wrapper hands the matching prompt to the trusted host and rejects
     const input = join(directory, 'input.json');
     writeFileSync(adapter, 'export function createPipelineAdapters(input) { throw Error("Trusted host received the request: " + input.prompt); }');
     const { entrypoint, flags } = manifest.governedHandoff;
-    const run = (expectedPrompt: string) => {
-      writeFileSync(input, JSON.stringify({ checkout: root, prompt: expectedPrompt }));
+    const run = (expectedPrompt: string, raw?: Buffer) => {
+      writeFileSync(input, raw ?? JSON.stringify(governedInput(expectedPrompt)));
       return spawnSync(process.execPath, [join(root, entrypoint), '--harness', 'coordinator', flags.adapters, adapter, flags.input, input], {
         cwd: root, input: JSON.stringify({ cwd: root, prompt }), encoding: 'utf8', timeout: 15000,
       });
     };
+    const malformed = run(prompt, Buffer.from('{"private-fragment":invalid}'));
+    assert.equal(malformed.status, 1);
+    assert.match(malformed.stderr, /UTF-8 pipeline JSON/);
+    assert.doesNotMatch(malformed.stderr, /private-fragment|Trusted host received/);
     const mismatch = run('Other prompt');
     assert.equal(mismatch.status, 1, mismatch.stderr);
     assert.match(mismatch.stderr, /must match the hydrated prompt and checkout/);
