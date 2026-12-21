@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { linkSync, renameSync, statSync, symlinkSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -213,4 +213,75 @@ test('blog requirements retain every ID without unsupported delivery claims', ()
   }
   assert.equal(summaries.size, rows.length);
   assert.equal(new Set(categories.values()).size, 12);
+});
+
+test('both generators reject linked sources and references before refresh', t => {
+  const cwd = fixture(t);
+  const mirror = join(cwd, '.agents/skills/01-operating-system.md');
+  const before = statSync(mirror).mtimeMs;
+  for (const path of ['01-operating-system', '01-operating-system/SKILL.md', 'paperclip-operations',
+    '07-quality-and-verification/accessibility-gate.md', 'mcp-estate-control-plane/references',
+    'mcp-estate-control-plane/references/architecture.md']) {
+    const file = join(cwd, path);
+    const saved = join(cwd, 'saved');
+    renameSync(file, saved);
+    symlinkSync(saved, file);
+    for (const script of ['codex-skills', 'harness-manifests']) {
+      const result = run(cwd, script);
+      assert.equal(result.status, 1, path);
+      assert.match(result.stderr, /Symlink/);
+      assert.equal(statSync(mirror).mtimeMs, before);
+    }
+    rmSync(file);
+    renameSync(saved, file);
+  }
+});
+
+test('mistyped check flags preserve stale files', t => {
+  const cwd = fixture(t);
+  const stale = join(cwd, '.agents/skills/stale.md');
+  const content = read(join(cwd, '.agents/skills/01-operating-system.md'));
+  writeFileSync(stale, content);
+  for (const args of [['--chek'], ['--check', '--check']]) {
+    assert.equal(run(cwd, 'codex-skills', ...args).status, 2);
+    assert.equal(read(stale), content);
+  }
+  assert.equal(run(cwd, 'codex-skills').status, 0);
+  assert.throws(() => read(stale), { code: 'ENOENT' });
+});
+
+test('refresh preserves hard link peers and untouched mirror timestamps', t => {
+  const cwd = fixture(t);
+  const file = join(cwd, '.agents/skills/01-operating-system.md');
+  const other = join(cwd, '.agents/skills/operating-system/SKILL.md');
+  const before = statSync(other).mtimeMs;
+  const peer = join(cwd, 'peer');
+  const original = read(file);
+  linkSync(file, peer);
+  writeFileSync(file, original + 'drift');
+  assert.equal(run(cwd, 'codex-skills').status, 0);
+  assert.equal(read(peer) === original + 'drift', true);
+  assert.equal(read(file), original);
+  assert.equal(statSync(other).mtimeMs, before);
+});
+
+test('mirror generation rejects linked ancestors and stale skill files', t => {
+  const cwd = fixture(t);
+  for (const path of ['.agents', '.agents/skills/operating-system/SKILL.md']) {
+    const file = join(cwd, path);
+    renameSync(file, file + '.saved');
+    symlinkSync(file + '.saved', file);
+    const result = run(cwd, 'codex-skills');
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Symlink/);
+    rmSync(file);
+    renameSync(file + '.saved', file);
+  }
+  const source = join(cwd, '.agents/skills/operating-system/SKILL.md');
+  const stale = join(cwd, '.agents/skills/retired.md');
+  symlinkSync(source, stale);
+  const result = run(cwd, 'codex-skills');
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Symlink/);
+  assert.equal(read(stale), read(source));
 });

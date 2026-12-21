@@ -1,3 +1,4 @@
+import { discoverSkills } from '../bin/lib/skill-catalog.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -22,6 +23,9 @@ test('every index entry has one destination and every local destination ships', 
       assert.ok(lstatSync(join(root, target)).isFile(), target);
     }
   }
+  const indexed = [...paths].filter(path => path.endsWith('/SKILL.md'));
+  assert.deepEqual(indexed.sort(), discoverSkills(root).map(skill => skill.path).sort());
+  assert.ok(paths.has('reference/multi-harness-portability.md'));
   const files = dir => readdirSync(join(root, dir), { withFileTypes: true });
   const profiles = files('agents').filter(f => f.isFile() && f.name.endsWith('.md'));
   const skills = files('.').filter(f => f.isDirectory() && /^\d\d-/.test(f.name));

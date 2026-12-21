@@ -9,6 +9,7 @@
 
 ## Routing
 
+- [Skill discovery by client](reference/multi-harness-portability.md)
 - [Router](_router.md): Choose skills by task and locate doctrinal rules
 - [Skill packs](_packs/README.md): Load related skills together
 - [Kernel](_kernel/index.md): Shared definitions and standards
@@ -43,6 +44,13 @@
 - [26 Platform & Delivery](26-platform-delivery/SKILL.md): how apps ship + stay up
 - [27 Trust, Security & Compliance](27-trust-compliance/SKILL.md): security + compliance bar
 - [28 CF Integrations Reference](28-cf-integrations-reference/SKILL.md): Cloudflare integration guidance
+
+## Named release skills
+
+- [MCP estate control plane](mcp-estate-control-plane/SKILL.md)
+- [OpenClaw integration](openclaw-integration/SKILL.md)
+- [Paperclip operations](paperclip-operations/SKILL.md)
+- [Paperclip stage verdict](paperclip-stage-verdict/SKILL.md)
 
 ## Reference Highlights
 
