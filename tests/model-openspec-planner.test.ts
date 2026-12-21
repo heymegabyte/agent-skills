@@ -35,6 +35,8 @@ test('assigned architect proposes independent changes before host materializatio
   const changes = [change, { ...change, changeId: 'second', ownedPaths: ['src/second.ts'], tasks: change.tasks.replace('[first]', '[second]') }];
   let output = JSON.stringify({ changes: changes.map((draft) => ({ ...draft, provider: 'unapproved', acceptance: ['unapproved'] })) });
   for (const session of [
+    { launcher: 'approved:', sessionId: 'fixture' },
+    { launcher: 'approved:first second', sessionId: 'fixture' },
     { launcher: 'unapproved:fixture', sessionId: 'fixture' },
     { launcher: 'approved:fixture', sessionId: '  ' },
     { launcher: 'approved:fixture' },

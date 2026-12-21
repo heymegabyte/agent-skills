@@ -1,5 +1,5 @@
 import type { PipelineAdapters, VerificationReceipt } from './evidence-gated-orchestrator.ts';
-import { parseProviderJson, type ProviderLauncher } from './evidence-gated-deliberation.ts';
+import { hasProviderSession, parseProviderJson, type ProviderLauncher } from './evidence-gated-deliberation.ts';
 import { createHash } from 'node:crypto';
 
 type VerificationInput = Parameters<PipelineAdapters['verify']>[0];
@@ -43,7 +43,7 @@ export function createModelDeliveryVerification(options: {
     ].join('\n');
     const results = await Promise.all(families.map(async (reviewerFamily) => {
       const response = await options.provider(reviewerFamily, request);
-      if (!response.launcher.startsWith('approved:') || !response.sessionId?.trim()) {
+      if (!hasProviderSession(response)) {
         throw new Error(`Delivery verification requires an approved ${reviewerFamily} session`);
       }
       const verdict = parseProviderJson(response.output) as { passed?: unknown; blockers?: unknown } | null;

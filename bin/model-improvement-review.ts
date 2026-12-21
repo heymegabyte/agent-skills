@@ -1,5 +1,5 @@
 import { digest } from './orchestration-run-state.ts';
-import { parseProviderJson, type ProviderLauncher } from './evidence-gated-deliberation.ts';
+import { hasProviderSession, parseProviderJson, type ProviderLauncher } from './evidence-gated-deliberation.ts';
 import type { PipelineAdapters } from './evidence-gated-orchestrator.ts';
 import type { DurableImprovementCandidate } from './recursive-improvement.ts';
 
@@ -46,7 +46,7 @@ export function createModelImprovementReview(options: {
       JSON.stringify({ evidence, coverage: snapshot.refresh.coverageIds, round: input.round, scope: snapshot.next.prompt }),
     ].join('\n');
     const response = await options.provider('codex', request);
-    if (!response.launcher.startsWith('approved:') || !response.sessionId?.trim()) {
+    if (!hasProviderSession(response)) {
       throw new Error('Improvement review requires an approved provider session');
     }
     const suggestions: unknown = parseProviderJson(response.output);

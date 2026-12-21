@@ -67,7 +67,7 @@ describe("persisted post-request improvement phase", () => {
     assert.equal(bundle.ledger.records.length, 1);
     assert.equal(bundle.ledger.records[0].implementation.state, "proposed");
     assert.equal(bundle.ledger.records[0].requirement.id, requirements[0].id);
-    assert.equal(bundle.ledger.records.some((record) => record.requirement.id.includes("EXTERNAL")), false);
+    assert.doesNotMatch(bundle.ledger.records[0].requirement.id, /EXTERNAL/);
   });
 
   it("refuses candidates without objective verification or evidence", () => {
@@ -134,6 +134,7 @@ it("supplies reuse citations to same-run review while the host retains admission
   const findings = [{ destination: "theme.tools" as const, proposalPath: "openspec/changes/share-helper/proposal.md", evidence: ["abc123:src/helper.ts"] }];
   const input = { round: 1, contracts: [], executions: [], reuseExtractions: [{ ownerSession: "reviewer", reviewedContractDigest: "contract", findings }] };
   let proposedEvidence: string[] = [];
+  let launcher = "approved: ";
   const review = createModelImprovementReview({
     async provider(_family, request) {
       const { evidence } = JSON.parse(request.split("\n").at(-1)!);
@@ -142,7 +143,7 @@ it("supplies reuse citations to same-run review while the host retains admission
       assert.deepEqual(JSON.parse(evidence[id]), {
         destination: "theme.tools", proposalPath: findings[0].proposalPath, citations: findings[0].evidence, reviewedContractDigest: "contract",
       });
-      return { launcher: "approved:test", sessionId: "review", output: '```json\n' + JSON.stringify([{ title: "Share helper", summary: "Extract the helper", evidenceIds: [id], acceptance: "Both callers share one implementation" }]) + '\n```' };
+      return { launcher, sessionId: "review", output: '```json\n' + JSON.stringify([{ title: "Share helper", summary: "Extract the helper", evidenceIds: [id], acceptance: "Both callers share one implementation" }]) + '\n```' };
     },
     async snapshot() {
       return {
@@ -152,6 +153,9 @@ it("supplies reuse citations to same-run review while the host retains admission
     },
     async assess(suggestion) { proposedEvidence = suggestion.evidenceIds; return undefined; },
   });
+  await assert.rejects(review(input), /approved provider session/);
+  assert.equal(proposedEvidence.length, 0);
+  launcher = "approved:test";
   const result = await review(input);
   assert.deepEqual(result.candidates, []);
   assert.deepEqual(result.refresh.evidenceIds, ["local", ...proposedEvidence]);

@@ -134,7 +134,14 @@ const fileDigest = (path: string) => createHash('sha256').update(readFileSync(pa
 const hasText = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
 const textList = (value: unknown): value is string[] => Array.isArray(value) && value.every(hasText);
 const hasEvidence = (value: unknown): value is string[] => textList(value) && value.length > 0;
-const approvedLauncher = (value: unknown) => typeof value === 'string' && /^approved:\S+$/.test(value);
+export function hasProviderIdentity(receipt: { launcher: unknown; sessionId?: unknown }): boolean {
+  return typeof receipt?.launcher === 'string' && /^approved:\S+$/.test(receipt.launcher)
+    && (receipt.sessionId === undefined || hasText(receipt.sessionId));
+}
+
+export function hasProviderSession<T extends { launcher: unknown; sessionId?: unknown }>(receipt: T): receipt is T & { sessionId: string } {
+  return hasProviderIdentity(receipt) && hasText(receipt.sessionId);
+}
 const hasPosition = (item: { topic: string; position: string }) => hasText(item?.topic) && hasText(item.position);
 
 function walk(root: string, max = 4000): string[] {
@@ -300,7 +307,7 @@ export async function invokeProviderCritiqueRound(
       ...(unresolvedDissent.length ? { unresolvedDissent: peerDissent(unresolvedDissent) } : {}),
     });
     const result = await launcher(participant.family, input);
-    if (!approvedLauncher(result.launcher) || (result.sessionId !== undefined && !hasText(result.sessionId))) throw new Error(`Unapproved critique launcher for ${participant.id}`);
+    if (!hasProviderIdentity(result)) throw new Error(`Unapproved critique launcher for ${participant.id}`);
     const critique = parseProviderJson(result.output) as Critique;
     if (critique?.family !== participant.family || !textList(critique.materialDeltas) ||
       !Array.isArray(critique.dissent) || !critique.dissent.every((item) => hasPosition(item) && hasEvidence(item.evidence)
@@ -362,7 +369,7 @@ export async function invokeIndependentBriefs(
     const family = assignment.family;
     const input = `Produce a ${assignment.responsibility} conference brief as ${family}. Use only the supplied evidence. Do not call tools, inspect the checkout, or add commentary or Markdown fences. Do not claim model independence beyond the supplied capability plan. Return only a raw JSON object with family set to "${family}", summary (string), recommendations (string array), risks (string array), and decisions (array of objects with topic, position, and material boolean).\nCAPABILITY:${JSON.stringify({ mode: plan.mode, independent: plan.independent, limitation: plan.limitation, sequence })}\nEVIDENCE:${bundle}`;
     const result = await launcher(family, input);
-    if (!approvedLauncher(result.launcher) || (result.sessionId !== undefined && !hasText(result.sessionId))) throw new Error(`Unapproved provider launcher for ${family}`);
+    if (!hasProviderIdentity(result)) throw new Error(`Unapproved provider launcher for ${family}`);
     const parsed = parseProviderJson(result.output) as StructuredBrief;
     if (parsed?.family !== family || !hasText(parsed.summary) || !textList(parsed.recommendations) || !textList(parsed.risks) ||
       !Array.isArray(parsed.decisions) || !parsed.decisions.every((decision) => hasPosition(decision) && typeof decision.material === 'boolean')) {

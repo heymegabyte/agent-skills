@@ -1,4 +1,4 @@
-import { parseProviderJson } from './evidence-gated-deliberation.ts';
+import { hasProviderSession, parseProviderJson } from './evidence-gated-deliberation.ts';
 import { parseOpenSpecArtifacts, validateOwnershipGraph } from './swarm-execution-kernel.ts';
 import type { OpenSpecCompilerInput } from './evidence-gated-orchestrator.ts';
 
@@ -39,7 +39,7 @@ export function createModelOpenSpecPlanner(
       }),
       JSON.stringify(brief),
     ].join('\n'));
-    if (!response.launcher.startsWith('approved:') || !response.sessionId?.trim()) {
+    if (!hasProviderSession(response)) {
       throw new Error('OpenSpec planning requires an approved architect session');
     }
     const plan: unknown = parseProviderJson(response.output);

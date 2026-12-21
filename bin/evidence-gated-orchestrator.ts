@@ -19,6 +19,8 @@ import {
   evaluateConferenceRiskGate,
   evaluateSaturation,
   executeResearch,
+  hasProviderIdentity,
+  hasProviderSession,
   inventoryRepository,
   invokeIndependentBriefs,
   invokeProviderCritiqueRound,
@@ -144,7 +146,7 @@ async function synthesizePromptSlices(
         JSON.stringify({ topic, intake: evidence.intake, inventory: evidence.inventory, research, skills }),
       ].join('\n');
       const result = await provider(family, input);
-      if (!result.launcher.startsWith('approved:')) throw new Error(`Unapproved prompt synthesis launcher for ${family}`);
+      if (!hasProviderIdentity(result)) throw new Error(`Unapproved prompt synthesis launcher for ${family}`);
       const parsed = parseProviderJson(result.output) as { summary?: unknown } | null;
       if (typeof parsed?.summary !== 'string' || !parsed.summary.trim()) {
         throw new Error(`Invalid prompt synthesis brief for ${topic}`);
@@ -226,8 +228,7 @@ async function proposeReusableWork(changeId: string, provider: ProviderLauncher,
     JSON.stringify({ changeId, evidence }),
   ].join('\n');
   const response = await provider('codex', request);
-  if (!response.launcher.startsWith('approved:')) throw new Error('Unapproved reuse review launcher');
-  if (!response.sessionId?.trim()) throw new Error('Reuse review requires a provider session identity');
+  if (!hasProviderSession(response)) throw new Error('Unapproved reuse review launcher or missing provider session identity');
   const proposals: unknown = parseProviderJson(response.output);
   if (!Array.isArray(proposals)) throw new Error('Reuse review must return an array of proposals');
   for (const proposal of proposals) {
@@ -371,7 +372,7 @@ async function planTopicResearch(
     JSON.stringify({ intake, inventory }),
   ].join('\n');
   const result = await provider('codex', request);
-  if (!result.launcher.startsWith('approved:')) throw new Error('Unapproved topic planning launcher');
+  if (!hasProviderIdentity(result)) throw new Error('Unapproved topic planning launcher');
   const proposed: unknown = parseProviderJson(result.output);
   if (!Array.isArray(proposed) || !proposed.length) throw new Error('Topic planning requires at least one research topic');
 
@@ -390,7 +391,7 @@ async function planTopicResearch(
       { topic: name, domain: 'competitors-substitutes', query: alternativesQuery.trim(), budget: 5 },
     ];
   });
-  return { researchRequests, receipt: { launcher: result.launcher, inputDigest: digest(request), outputDigest: digest(result.output) } };
+  return { researchRequests, receipt: { launcher: result.launcher, ...(result.sessionId && { sessionId: result.sessionId }), inputDigest: digest(request), outputDigest: digest(result.output) } };
 }
 
 export class ArchitectureConvergenceError extends Error {
@@ -688,8 +689,7 @@ export async function runEvidenceGatedPipeline(input: PipelineInput, configured:
     if (reviewerFamilies.size < requiredReviewerFamilies) throw new Error('Adversarial verification requires at least two distinct frontier model families when independent capacity or high-risk scope is present');
     for (const receipt of verification.receipts) {
       if (!['claude', 'codex', 'gemini'].includes(receipt.reviewerFamily)
-        || typeof receipt.launcher !== 'string' || !/^approved:\S+$/.test(receipt.launcher)
-        || (receipt.sessionId !== undefined && (typeof receipt.sessionId !== 'string' || !receipt.sessionId.trim()))
+        || !hasProviderIdentity(receipt)
         || typeof receipt.inputDigest !== 'string' || !/^[a-f0-9]{64}$/.test(receipt.inputDigest)
         || typeof receipt.outputDigest !== 'string' || !/^[a-f0-9]{64}$/.test(receipt.outputDigest)
         || receipt.reviewedContractDigest !== contract.contractDigest
@@ -713,6 +713,17 @@ export async function runEvidenceGatedPipeline(input: PipelineInput, configured:
       const lastRefresh = convergence?.rounds.at(-1)?.refreshedAt;
       if (lastRefresh && Date.parse(lastRefresh) === Date.now()) await delay(2);
       const refreshed = await configured.refreshImprovements(structuredClone({ round, contracts, executions, reuseExtraction, reuseExtractions }));
+      const review = structuredClone(refreshed.reviewReceipt);
+      if (review !== undefined) {
+        const expected = new Set(refreshed.refresh.evidenceIds);
+        if (!hasProviderSession(review)
+          || ![review.requestDigest, review.responseDigest].every(value => text(value) && /^sha256:[a-f0-9]{64}$/.test(value))
+          || !Array.isArray(review.evidenceIds) || !expected.size || review.evidenceIds.length !== expected.size
+          || new Set(review.evidenceIds).size !== expected.size
+          || !review.evidenceIds.every(id => text(id) && expected.has(id))) {
+          throw new Error('Invalid improvement review receipt');
+        }
+      }
       const phase = evaluateImprovementPhase({
         candidates: refreshed.candidates, policy: refreshed.policy, priorFingerprints: seenImprovements,
         runId: state.runId, runStateDigest: state.stateDigest, changeId: input.changeId,
@@ -724,7 +735,7 @@ export async function runEvidenceGatedPipeline(input: PipelineInput, configured:
         candidateIds: phase.rankedCandidates.map(({ id }) => id),
         winnerIds: accepted.map(({ id }) => id),
       });
-      const wave = { round, phase, ...(refreshed.reviewReceipt && { reviewReceipt: refreshed.reviewReceipt }) };
+      const wave = { round, phase, ...(review && { reviewReceipt: review }) };
       if (!accepted.length) {
         improvementWaves.push(wave);
         continue;

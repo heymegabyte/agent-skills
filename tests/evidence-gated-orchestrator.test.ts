@@ -386,7 +386,7 @@ test('automatic topic planning researches and synthesizes separate requested out
     assert.equal(family, 'codex');
     assert.equal(JSON.parse(request.split('\n').at(-1)!).intake.prompt, prompt);
     return Promise.resolve({
-      launcher: 'approved:fixture-codex',
+      launcher: 'approved:fixture-codex', sessionId: 'topic-session',
       output: JSON.stringify([
         { topic: 'Product catalog', primaryQuery: 'catalog documentation', alternativesQuery: 'catalog alternatives' },
         { topic: 'Shipment tracking', primaryQuery: 'shipment documentation', alternativesQuery: 'shipment alternatives' },
@@ -395,6 +395,7 @@ test('automatic topic planning researches and synthesizes separate requested out
   };
   adapters.compileOpenSpec = (request) => {
     assert.equal(request.hydratedBrief.evidence.research.length, 4);
+    assert.equal(request.hydratedBrief.evidence.topicPlanReceipt?.sessionId, 'topic-session');
     assert.equal(request.hydratedBrief.evidence.topicPlanReceipt?.launcher, 'approved:fixture-codex');
     assert.deepEqual(request.hydratedBrief.slices.map(({ topic }) => topic), ['Product catalog', 'Shipment tracking']);
     assert.ok(request.hydratedBrief.slices.every(({ researchDigests }) => researchDigests.length === 2));
@@ -533,12 +534,18 @@ test('an admitted improvement must appear in the OpenSpec artifacts before dispa
   const assess = adapters.assessImprovements;
   adapters.assessImprovements = undefined;
   const refreshRounds: number[] = [];
+  const validReview = {
+    launcher: 'approved:review', sessionId: 'reviewer', evidenceIds: ['initial-evidence'],
+    requestDigest: 'sha256:' + 'a'.repeat(64), responseDigest: 'sha256:' + 'b'.repeat(64),
+  };
+  let reviewReceipt = validReview;
   adapters.refreshImprovements = async ({ round, executions }) => {
     refreshRounds.push(round);
     assert.ok(executions.some(({ status }) => status === 'integrated'));
     const { candidates, policy } = await assess!({} as never);
     return {
       next: { ...request, changeId: 'improvement-wave', sourceRevision: nextRevision },
+      ...(round === 1 && { reviewReceipt }),
       candidates: round === 1 ? candidates : [],
       policy,
       refresh: {
@@ -548,6 +555,14 @@ test('an admitted improvement must appear in the OpenSpec artifacts before dispa
       },
     };
   };
+  for (const invalid of [
+    { launcher: 'approved:' }, { sessionId: ' ' }, { requestDigest: 'bad' }, { responseDigest: 'bad' },
+    { evidenceIds: ['wrong'] }, { evidenceIds: ['initial-evidence', 'initial-evidence'] },
+  ]) {
+    reviewReceipt = { ...validReview, ...invalid };
+    await assert.rejects(runEvidenceGatedPipeline(request, adapters), /Invalid improvement review receipt/);
+  }
+  reviewReceipt = validReview;
   await assert.rejects(() => runEvidenceGatedPipeline(request, adapters), /current integrated Git revision/);
   refreshRounds.length = 0;
   nextRevision = integratedRevision;
@@ -797,6 +812,7 @@ test('model delivery verification records both reviewer sessions and blocks a ne
     const adapters = configured(checkout, paths, []);
     adapters.scheduler.prepareAcceptance = (node) => adapters.scheduler.sourceDigest(node);
     let block = false;
+    let malformed = false;
     adapters.verify = createModelDeliveryVerification({
       families: ['codex', 'claude'],
       async provider(family, request) {
@@ -808,7 +824,7 @@ test('model delivery verification records both reviewer sessions and blocks a ne
         assert.equal(evidence['src/app.ts'], 'export {};');
         const blockers = block && family === 'claude' ? ['Missing behavior'] : [];
         return {
-          launcher: `approved:${family}`, sessionId: `session-${family}`,
+          launcher: malformed ? 'approved:' : `approved:${family}`, sessionId: `session-${family}`,
           output: (family === 'claude' ? '```\n' : '```json\n') + JSON.stringify({ passed: !blockers.length, blockers }) + '\n```',
         };
       },
@@ -817,6 +833,9 @@ test('model delivery verification records both reviewer sessions and blocks a ne
     const result = await runEvidenceGatedPipeline(input(checkout, specialists), adapters);
     assert.equal(result.executions[0].acceptanceSourceDigest, result.executions[0].sourceDigestAfter);
     assert.deepEqual(result.verificationReceipts.map(({ sessionId }) => sessionId), ['session-codex', 'session-claude']);
+    malformed = true;
+    await assert.rejects(runEvidenceGatedPipeline(input(checkout, specialists), adapters), /requires an approved .* session/);
+    malformed = false;
     block = true;
     await assert.rejects(runEvidenceGatedPipeline(input(checkout, specialists), adapters), /Missing behavior/);
   } finally {
@@ -994,4 +1013,30 @@ test('verification cannot rewrite execution history or previously accepted verdi
   retained.receipts[0].passed = false;
   assert.deepEqual(result.executions[0].changedFiles, ['src/app.ts']);
   assert.equal(result.verificationReceipts[0].passed, true);
+});
+
+for (const planning of [true, false]) {
+  test(`reject invalid ${planning ? 'topic planning' : 'prompt synthesis'} identities before parsing`, async () => {
+    const { checkout, paths, specialists } = fixture();
+    const calls: string[] = [];
+    const adapters = configured(checkout, paths, calls);
+    const request = input(checkout, specialists);
+    if (planning) delete request.researchRequests;
+    for (const identity of [{ launcher: 'approved:' }, { launcher: 'approved:a b' }, { launcher: 'approved:test', sessionId: ' ' }]) {
+      adapters.provider = async () => ({ ...identity, output: 'invalid JSON' });
+      await assert.rejects(runEvidenceGatedPipeline(request, adapters), planning ? /Unapproved topic planning/ : /Unapproved prompt synthesis/);
+    }
+    assert.ok(!calls.some((call) => /^(assign|compile|launch):/.test(call)));
+  });
+}
+
+test('reject malformed reuse launcher before proposal capture', async () => {
+  const { checkout, paths, specialists } = fixture();
+  const adapters = configured(checkout, paths, []);
+  const provider = adapters.provider;
+  adapters.captureReuseProposal = async () => assert.fail('unexpected capture');
+  adapters.provider = (family, request) => request.startsWith('Review the OpenSpec evidence')
+    ? Promise.resolve({ launcher: 'approved:', sessionId: 'review', output: '[]' })
+    : provider(family, request);
+  await assert.rejects(runEvidenceGatedPipeline(input(checkout, specialists), adapters), /Unapproved reuse review launcher/);
 });
