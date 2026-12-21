@@ -6,6 +6,7 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
+import { mcpFetch, mcpValidationError, mcpCaughtError } from './mcp-error-response.js';
 
 const BASE_URL = (process.env['POSTHOG_HOST'] ?? 'https://us.posthog.com').replace(/\/$/, '');
 
@@ -2361,29 +2362,28 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
 
     if (request.params.name === "environments_dashboards_list") {
-      const input = EnvironmentsDashboardsListInputSchema.parse(request.params.arguments ?? {});
-      let url = BASE_URL + "/api/environments/{environment_id}/dashboards/";
-      url = url.replace('{environment_id}', encodeURIComponent(String(input.environment_id)));
-      const qs = new URLSearchParams();
-      if (input.format !== undefined) qs.set('format', String(input.format));
-      if (input.limit !== undefined) qs.set('limit', String(input.limit));
-      if (input.offset !== undefined) qs.set('offset', String(input.offset));
-      if (input.search !== undefined) qs.set('search', String(input.search));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = EnvironmentsDashboardsListInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = BASE_URL + "/api/environments/{environment_id}/dashboards/";
+        url = url.replace('{environment_id}', encodeURIComponent(String(input.environment_id)));
+        const qs = new URLSearchParams();
+        if (input.format !== undefined) qs.set('format', String(input.format));
+        if (input.limit !== undefined) qs.set('limit', String(input.limit));
+        if (input.offset !== undefined) qs.set('offset', String(input.offset));
+        if (input.search !== undefined) qs.set('search', String(input.search));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
@@ -2482,37 +2482,36 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
 
     if (request.params.name === "environments_events_list") {
-      const input = EnvironmentsEventsListInputSchema.parse(request.params.arguments ?? {});
-      let url = BASE_URL + "/api/environments/{environment_id}/events/";
-      url = url.replace('{environment_id}', encodeURIComponent(String(input.environment_id)));
-      const qs = new URLSearchParams();
-      if (input.after !== undefined) qs.set('after', String(input.after));
-      if (input.before !== undefined) qs.set('before', String(input.before));
-      if (input.distinct_id !== undefined) qs.set('distinct_id', String(input.distinct_id));
-      if (input.event !== undefined) qs.set('event', String(input.event));
-      if (input.format !== undefined) qs.set('format', String(input.format));
-      if (input.include_person !== undefined) qs.set('include_person', String(input.include_person));
-      if (input.limit !== undefined) qs.set('limit', String(input.limit));
-      if (input.offset !== undefined) qs.set('offset', String(input.offset));
-      if (input.person_id !== undefined) qs.set('person_id', String(input.person_id));
-      if (input.properties !== undefined) qs.set('properties', String(input.properties));
-      if (input.select !== undefined) qs.set('select', String(input.select));
-      if (input.where !== undefined) qs.set('where', String(input.where));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = EnvironmentsEventsListInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = BASE_URL + "/api/environments/{environment_id}/events/";
+        url = url.replace('{environment_id}', encodeURIComponent(String(input.environment_id)));
+        const qs = new URLSearchParams();
+        if (input.after !== undefined) qs.set('after', String(input.after));
+        if (input.before !== undefined) qs.set('before', String(input.before));
+        if (input.distinct_id !== undefined) qs.set('distinct_id', String(input.distinct_id));
+        if (input.event !== undefined) qs.set('event', String(input.event));
+        if (input.format !== undefined) qs.set('format', String(input.format));
+        if (input.include_person !== undefined) qs.set('include_person', String(input.include_person));
+        if (input.limit !== undefined) qs.set('limit', String(input.limit));
+        if (input.offset !== undefined) qs.set('offset', String(input.offset));
+        if (input.person_id !== undefined) qs.set('person_id', String(input.person_id));
+        if (input.properties !== undefined) qs.set('properties', String(input.properties));
+        if (input.select !== undefined) qs.set('select', String(input.select));
+        if (input.where !== undefined) qs.set('where', String(input.where));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
@@ -2631,71 +2630,70 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
 
     if (request.params.name === "environments_insights_list") {
-      const input = EnvironmentsInsightsListInputSchema.parse(request.params.arguments ?? {});
-      let url = BASE_URL + "/api/environments/{environment_id}/insights/";
-      url = url.replace('{environment_id}', encodeURIComponent(String(input.environment_id)));
-      const qs = new URLSearchParams();
-      if (input.basic !== undefined) qs.set('basic', String(input.basic));
-      if (input.created_by !== undefined) qs.set('created_by', String(input.created_by));
-      if (input.created_date_from !== undefined) qs.set('created_date_from', String(input.created_date_from));
-      if (input.created_date_to !== undefined) qs.set('created_date_to', String(input.created_date_to));
-      if (input.dashboards !== undefined) qs.set('dashboards', String(input.dashboards));
-      if (input.date_from !== undefined) qs.set('date_from', String(input.date_from));
-      if (input.date_to !== undefined) qs.set('date_to', String(input.date_to));
-      if (input.favorited !== undefined) qs.set('favorited', String(input.favorited));
-      if (input.format !== undefined) qs.set('format', String(input.format));
-      if (input.insight !== undefined) qs.set('insight', String(input.insight));
-      if (input.last_viewed_date_from !== undefined) qs.set('last_viewed_date_from', String(input.last_viewed_date_from));
-      if (input.last_viewed_date_to !== undefined) qs.set('last_viewed_date_to', String(input.last_viewed_date_to));
-      if (input.limit !== undefined) qs.set('limit', String(input.limit));
-      if (input.offset !== undefined) qs.set('offset', String(input.offset));
-      if (input.refresh !== undefined) qs.set('refresh', String(input.refresh));
-      if (input.saved !== undefined) qs.set('saved', String(input.saved));
-      if (input.search !== undefined) qs.set('search', String(input.search));
-      if (input.short_id !== undefined) qs.set('short_id', String(input.short_id));
-      if (input.tags !== undefined) qs.set('tags', String(input.tags));
-      if (input.user !== undefined) qs.set('user', String(input.user));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = EnvironmentsInsightsListInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = BASE_URL + "/api/environments/{environment_id}/insights/";
+        url = url.replace('{environment_id}', encodeURIComponent(String(input.environment_id)));
+        const qs = new URLSearchParams();
+        if (input.basic !== undefined) qs.set('basic', String(input.basic));
+        if (input.created_by !== undefined) qs.set('created_by', String(input.created_by));
+        if (input.created_date_from !== undefined) qs.set('created_date_from', String(input.created_date_from));
+        if (input.created_date_to !== undefined) qs.set('created_date_to', String(input.created_date_to));
+        if (input.dashboards !== undefined) qs.set('dashboards', String(input.dashboards));
+        if (input.date_from !== undefined) qs.set('date_from', String(input.date_from));
+        if (input.date_to !== undefined) qs.set('date_to', String(input.date_to));
+        if (input.favorited !== undefined) qs.set('favorited', String(input.favorited));
+        if (input.format !== undefined) qs.set('format', String(input.format));
+        if (input.insight !== undefined) qs.set('insight', String(input.insight));
+        if (input.last_viewed_date_from !== undefined) qs.set('last_viewed_date_from', String(input.last_viewed_date_from));
+        if (input.last_viewed_date_to !== undefined) qs.set('last_viewed_date_to', String(input.last_viewed_date_to));
+        if (input.limit !== undefined) qs.set('limit', String(input.limit));
+        if (input.offset !== undefined) qs.set('offset', String(input.offset));
+        if (input.refresh !== undefined) qs.set('refresh', String(input.refresh));
+        if (input.saved !== undefined) qs.set('saved', String(input.saved));
+        if (input.search !== undefined) qs.set('search', String(input.search));
+        if (input.short_id !== undefined) qs.set('short_id', String(input.short_id));
+        if (input.tags !== undefined) qs.set('tags', String(input.tags));
+        if (input.user !== undefined) qs.set('user', String(input.user));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "environments_insights_create") {
-      const input = EnvironmentsInsightsCreateInputSchema.parse(request.params.arguments ?? {});
-      let url = BASE_URL + "/api/environments/{environment_id}/insights/";
-      url = url.replace('{environment_id}', encodeURIComponent(String(input.environment_id)));
-      const qs = new URLSearchParams();
-      if (input.format !== undefined) qs.set('format', String(input.format));
-      if (qs.toString()) url += '?' + qs.toString();
-      const bodyKeys = new Set<string>(["format", "environment_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = EnvironmentsInsightsCreateInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = BASE_URL + "/api/environments/{environment_id}/insights/";
+        url = url.replace('{environment_id}', encodeURIComponent(String(input.environment_id)));
+        const qs = new URLSearchParams();
+        if (input.format !== undefined) qs.set('format', String(input.format));
+        if (qs.toString()) url += '?' + qs.toString();
+        const bodyKeys = new Set<string>(["format", "environment_id"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
@@ -2787,32 +2785,31 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
 
     if (request.params.name === "environments_persons_list") {
-      const input = EnvironmentsPersonsListInputSchema.parse(request.params.arguments ?? {});
-      let url = BASE_URL + "/api/environments/{environment_id}/persons/";
-      url = url.replace('{environment_id}', encodeURIComponent(String(input.environment_id)));
-      const qs = new URLSearchParams();
-      if (input.distinct_id !== undefined) qs.set('distinct_id', String(input.distinct_id));
-      if (input.email !== undefined) qs.set('email', String(input.email));
-      if (input.format !== undefined) qs.set('format', String(input.format));
-      if (input.limit !== undefined) qs.set('limit', String(input.limit));
-      if (input.offset !== undefined) qs.set('offset', String(input.offset));
-      if (input.properties !== undefined) qs.set('properties', String(input.properties));
-      if (input.search !== undefined) qs.set('search', String(input.search));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = EnvironmentsPersonsListInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = BASE_URL + "/api/environments/{environment_id}/persons/";
+        url = url.replace('{environment_id}', encodeURIComponent(String(input.environment_id)));
+        const qs = new URLSearchParams();
+        if (input.distinct_id !== undefined) qs.set('distinct_id', String(input.distinct_id));
+        if (input.email !== undefined) qs.set('email', String(input.email));
+        if (input.format !== undefined) qs.set('format', String(input.format));
+        if (input.limit !== undefined) qs.set('limit', String(input.limit));
+        if (input.offset !== undefined) qs.set('offset', String(input.offset));
+        if (input.properties !== undefined) qs.set('properties', String(input.properties));
+        if (input.search !== undefined) qs.set('search', String(input.search));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
@@ -2848,25 +2845,25 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
 
     if (request.params.name === "environments_query_create") {
-      const input = EnvironmentsQueryCreateInputSchema.parse(request.params.arguments ?? {});
-      let url = BASE_URL + "/api/environments/{environment_id}/query/";
-      url = url.replace('{environment_id}', encodeURIComponent(String(input.environment_id)));
-      const bodyKeys = new Set<string>(["environment_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = EnvironmentsQueryCreateInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = BASE_URL + "/api/environments/{environment_id}/query/";
+        url = url.replace('{environment_id}', encodeURIComponent(String(input.environment_id)));
+        const bodyKeys = new Set<string>(["environment_id"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
@@ -3397,25 +3394,25 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
 
     if (request.params.name === "cohorts_create") {
-      const input = CohortsCreateInputSchema.parse(request.params.arguments ?? {});
-      let url = BASE_URL + "/api/projects/{project_id}/cohorts/";
-      url = url.replace('{project_id}', encodeURIComponent(String(input.project_id)));
-      const bodyKeys = new Set<string>(["project_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CohortsCreateInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = BASE_URL + "/api/projects/{project_id}/cohorts/";
+        url = url.replace('{project_id}', encodeURIComponent(String(input.project_id)));
+        const bodyKeys = new Set<string>(["project_id"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
@@ -3634,57 +3631,56 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
 
     if (request.params.name === "experiments_list") {
-      const input = ExperimentsListInputSchema.parse(request.params.arguments ?? {});
-      let url = BASE_URL + "/api/projects/{project_id}/experiments/";
-      url = url.replace('{project_id}', encodeURIComponent(String(input.project_id)));
-      const qs = new URLSearchParams();
-      if (input.archived !== undefined) qs.set('archived', String(input.archived));
-      if (input.created_by_id !== undefined) qs.set('created_by_id', String(input.created_by_id));
-      if (input.feature_flag_id !== undefined) qs.set('feature_flag_id', String(input.feature_flag_id));
-      if (input.limit !== undefined) qs.set('limit', String(input.limit));
-      if (input.offset !== undefined) qs.set('offset', String(input.offset));
-      if (input.order !== undefined) qs.set('order', String(input.order));
-      if (input.prompt_name !== undefined) qs.set('prompt_name', String(input.prompt_name));
-      if (input.search !== undefined) qs.set('search', String(input.search));
-      if (input.status !== undefined) qs.set('status', String(input.status));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ExperimentsListInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = BASE_URL + "/api/projects/{project_id}/experiments/";
+        url = url.replace('{project_id}', encodeURIComponent(String(input.project_id)));
+        const qs = new URLSearchParams();
+        if (input.archived !== undefined) qs.set('archived', String(input.archived));
+        if (input.created_by_id !== undefined) qs.set('created_by_id', String(input.created_by_id));
+        if (input.feature_flag_id !== undefined) qs.set('feature_flag_id', String(input.feature_flag_id));
+        if (input.limit !== undefined) qs.set('limit', String(input.limit));
+        if (input.offset !== undefined) qs.set('offset', String(input.offset));
+        if (input.order !== undefined) qs.set('order', String(input.order));
+        if (input.prompt_name !== undefined) qs.set('prompt_name', String(input.prompt_name));
+        if (input.search !== undefined) qs.set('search', String(input.search));
+        if (input.status !== undefined) qs.set('status', String(input.status));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "experiments_create") {
-      const input = ExperimentsCreateInputSchema.parse(request.params.arguments ?? {});
-      let url = BASE_URL + "/api/projects/{project_id}/experiments/";
-      url = url.replace('{project_id}', encodeURIComponent(String(input.project_id)));
-      const bodyKeys = new Set<string>(["project_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = ExperimentsCreateInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = BASE_URL + "/api/projects/{project_id}/experiments/";
+        url = url.replace('{project_id}', encodeURIComponent(String(input.project_id)));
+        const bodyKeys = new Set<string>(["project_id"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
@@ -3746,104 +3742,102 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
 
     if (request.params.name === "feature_flags_list") {
-      const input = FeatureFlagsListInputSchema.parse(request.params.arguments ?? {});
-      let url = BASE_URL + "/api/projects/{project_id}/feature_flags/";
-      url = url.replace('{project_id}', encodeURIComponent(String(input.project_id)));
-      const qs = new URLSearchParams();
-      if (input.active !== undefined) qs.set('active', String(input.active));
-      if (input.created_by_id !== undefined) qs.set('created_by_id', String(input.created_by_id));
-      if (input.evaluation_runtime !== undefined) qs.set('evaluation_runtime', String(input.evaluation_runtime));
-      if (input.excluded_properties !== undefined) qs.set('excluded_properties', String(input.excluded_properties));
-      if (input.has_evaluation_contexts !== undefined) qs.set('has_evaluation_contexts', String(input.has_evaluation_contexts));
-      if (input.limit !== undefined) qs.set('limit', String(input.limit));
-      if (input.offset !== undefined) qs.set('offset', String(input.offset));
-      if (input.search !== undefined) qs.set('search', String(input.search));
-      if (input.tags !== undefined) qs.set('tags', String(input.tags));
-      if (input.type !== undefined) qs.set('type', String(input.type));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = FeatureFlagsListInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = BASE_URL + "/api/projects/{project_id}/feature_flags/";
+        url = url.replace('{project_id}', encodeURIComponent(String(input.project_id)));
+        const qs = new URLSearchParams();
+        if (input.active !== undefined) qs.set('active', String(input.active));
+        if (input.created_by_id !== undefined) qs.set('created_by_id', String(input.created_by_id));
+        if (input.evaluation_runtime !== undefined) qs.set('evaluation_runtime', String(input.evaluation_runtime));
+        if (input.excluded_properties !== undefined) qs.set('excluded_properties', String(input.excluded_properties));
+        if (input.has_evaluation_contexts !== undefined) qs.set('has_evaluation_contexts', String(input.has_evaluation_contexts));
+        if (input.limit !== undefined) qs.set('limit', String(input.limit));
+        if (input.offset !== undefined) qs.set('offset', String(input.offset));
+        if (input.search !== undefined) qs.set('search', String(input.search));
+        if (input.tags !== undefined) qs.set('tags', String(input.tags));
+        if (input.type !== undefined) qs.set('type', String(input.type));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "feature_flags_create") {
-      const input = FeatureFlagsCreateInputSchema.parse(request.params.arguments ?? {});
-      let url = BASE_URL + "/api/projects/{project_id}/feature_flags/";
-      url = url.replace('{project_id}', encodeURIComponent(String(input.project_id)));
-      const bodyKeys = new Set<string>(["project_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = FeatureFlagsCreateInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = BASE_URL + "/api/projects/{project_id}/feature_flags/";
+        url = url.replace('{project_id}', encodeURIComponent(String(input.project_id)));
+        const bodyKeys = new Set<string>(["project_id"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "feature_flags_retrieve") {
-      const input = FeatureFlagsRetrieveInputSchema.parse(request.params.arguments ?? {});
-      let url = BASE_URL + "/api/projects/{project_id}/feature_flags/{id}/";
-      url = url.replace('{project_id}', encodeURIComponent(String(input.project_id)));
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
+      const parsed = FeatureFlagsRetrieveInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = BASE_URL + "/api/projects/{project_id}/feature_flags/{id}/";
+        url = url.replace('{project_id}', encodeURIComponent(String(input.project_id)));
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "feature_flags_update") {
-      const input = FeatureFlagsUpdateInputSchema.parse(request.params.arguments ?? {});
-      let url = BASE_URL + "/api/projects/{project_id}/feature_flags/{id}/";
-      url = url.replace('{project_id}', encodeURIComponent(String(input.project_id)));
-      url = url.replace('{id}', encodeURIComponent(String(input.id)));
-      const bodyKeys = new Set<string>(["id", "project_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = FeatureFlagsUpdateInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = BASE_URL + "/api/projects/{project_id}/feature_flags/{id}/";
+        url = url.replace('{project_id}', encodeURIComponent(String(input.project_id)));
+        url = url.replace('{id}', encodeURIComponent(String(input.id)));
+        const bodyKeys = new Set<string>(["id", "project_id"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 

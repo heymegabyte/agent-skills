@@ -22,9 +22,10 @@
       "scoring": "error-shape",
       "expected": {
         "isError": true,
-        "code": "not_found"
+        "code": "HTTP_ERROR",
+        "status": 404
       },
-      "expected_message_contains": "Domain not found"
+      "expected_message_contains": "HTTP 404"
     },
     {
       "id": "read-throttled",
@@ -45,9 +46,10 @@
       "scoring": "error-shape",
       "expected": {
         "isError": true,
-        "code": "rate_limit_exceeded"
+        "code": "HTTP_ERROR",
+        "status": 429
       },
-      "expected_message_contains": "Too many requests"
+      "expected_message_contains": "HTTP 429"
     }
   ]
 }

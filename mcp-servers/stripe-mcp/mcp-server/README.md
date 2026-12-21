@@ -15,6 +15,13 @@ In this directory run `npm install --ignore-scripts` and `npm run build`.
 Configure the client for stdio with `node` and the absolute path to `dist/index.js` as its argument.
 Review the provider configuration in [the entry point](src/index.ts) before connecting.
 
+## Legacy client migration
+
+Use the hardened package for new installations. Build and ship the entire `dist/` directory, including `mcp-error-response.js`.
+Check `isError` before consuming JSON. HTTP failures expose `HTTP_ERROR` and a numeric status. Stop matching provider messages.
+Invalid arguments return `VALIDATION_ERROR`. Transport failures return `FETCH_ERROR`. The 30-second deadline covers body reads.
+The JSON limit is 1,048,576 bytes. Malformed bodies return `INVALID_JSON` and oversized bodies return `SIZE_LIMIT_EXCEEDED`.
+
 ## Tools (37)
 
 - `PostAccounts` — With Connect, you can create Stripe accounts for your users. To do this, you’ll first need to register your platform. If you’ve already collected information for your connected accounts, you can prefill that informati…

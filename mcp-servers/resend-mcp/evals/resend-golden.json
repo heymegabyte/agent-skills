@@ -64,9 +64,10 @@
       },
       "expected": {
         "isError": true,
-        "code": "validation_error"
+        "code": "HTTP_ERROR",
+        "status": 422
       },
-      "expected_message_contains": "from",
+      "expected_message_contains": "HTTP 422",
       "scoring": "error-shape",
       "mock_response": {
         "status": 422,

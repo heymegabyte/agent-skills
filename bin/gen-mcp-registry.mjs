@@ -21,6 +21,13 @@ function guide(report, locked) {
     'In this directory run `npm ' + install + ' --ignore-scripts` and `npm run build`.',
     'Configure the client for stdio with `node` and the absolute path to `dist/index.js` as its argument.',
     'Review the provider configuration in [the entry point](src/index.ts) before connecting.', '');
+  if (!server.endsWith('-hardened-mcp')) {
+    lines.push('## Legacy client migration', '',
+      'Use the hardened package for new installations. Build and ship the entire `dist/` directory, including `mcp-error-response.js`.',
+      'Check `isError` before consuming JSON. HTTP failures expose `HTTP_ERROR` and a numeric status. Stop matching provider messages.',
+      'Invalid arguments return `VALIDATION_ERROR`. Transport failures return `FETCH_ERROR`. The 30-second deadline covers body reads.',
+      'The JSON limit is 1,048,576 bytes. Malformed bodies return `INVALID_JSON` and oversized bodies return `SIZE_LIMIT_EXCEEDED`.', '');
+  }
   if (server.startsWith('posthog-')) {
     lines.push('Set `POSTHOG_HOST` to your [instance origin](https://posthog.com/docs/api). The default is `https://us.posthog.com`.',
       server.includes('-hardened-') ? 'Configure `POSTHOG_PROJECT_ID` and `POSTHOG_ENVIRONMENT_ID` for your instance.' :

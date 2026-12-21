@@ -112,9 +112,11 @@
         }
       },
       "expected": {
-        "isError": true
+        "isError": true,
+        "code": "HTTP_ERROR",
+        "status": 401
       },
-      "expected_message_contains": "authentication",
+      "expected_message_contains": "HTTP 401",
       "scoring": "error-shape",
       "expected_request": {
         "method": "DELETE",

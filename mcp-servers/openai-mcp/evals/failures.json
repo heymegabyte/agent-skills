@@ -23,9 +23,11 @@
       },
       "scoring": "error-shape",
       "expected": {
-        "isError": true
+        "isError": true,
+        "code": "HTTP_ERROR",
+        "status": 404
       },
-      "expected_message_contains": "model_not_found"
+      "expected_message_contains": "HTTP 404"
     },
     {
       "id": "read-throttled",
@@ -51,9 +53,11 @@
       },
       "scoring": "error-shape",
       "expected": {
-        "isError": true
+        "isError": true,
+        "code": "HTTP_ERROR",
+        "status": 429
       },
-      "expected_message_contains": "rate_limit_exceeded"
+      "expected_message_contains": "HTTP 429"
     }
   ]
 }

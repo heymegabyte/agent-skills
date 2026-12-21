@@ -37,8 +37,12 @@ for (const { name: server, toolCount } of registry.servers) {
     const source = read(dir + '/mcp-server/src/index.ts');
     let reply = () => Response.json({ ok: true });
     const runtime = recordingServer(source, {}, () => reply());
-    const bounded = server.endsWith('-hardened-mcp') && provider !== 'posthog';
-    if (bounded) assert.equal(read(dir + '/mcp-server/src/mcp-error-response.ts'), read(root + '../template/utils/mcp-error-response.ts'));
+    const bounded = server !== 'posthog-hardened-mcp';
+    if (bounded) {
+      assert.equal(read(dir + '/mcp-server/src/mcp-error-response.ts'), read(root + '../template/utils/mcp-error-response.ts'));
+      assert.equal(source.match(/return await mcpFetch\(/g)?.length, report.tools.length + report.disabled.length);
+      assert.equal(source.match(/signal: AbortSignal.timeout\(30_000\)/g)?.length, report.tools.length + report.disabled.length);
+    }
     const built = server === 'resend-mcp' ? recordingServer(read(dir + '/mcp-server/dist/index.js')) : null;
     const docs = read(root + '../skills/' + provider + '/references/operations.md');
     const routes = [...docs.matchAll(/^- `\w+` · `([A-Z]+) ([^`]+)`/gm)];
@@ -76,8 +80,11 @@ for (const { name: server, toolCount } of registry.servers) {
           await check(args, 'FETCH_ERROR', 1);
           reply = () => new Response('private-marker');
           await check(args, 'INVALID_JSON', 1);
-          await check({ 'private-marker': true }, 'VALIDATION_ERROR', 0);
-          await check({ 'private-marker': 'é'.repeat(32768) }, 'SIZE_LIMIT_EXCEEDED', 0);
+          await check(['private-marker'], 'VALIDATION_ERROR', 0);
+          if (server.endsWith('-hardened-mcp')) {
+            await check({ 'private-marker': true }, 'VALIDATION_ERROR', 0);
+            await check({ 'private-marker': 'é'.repeat(32768) }, 'SIZE_LIMIT_EXCEEDED', 0);
+          }
           reply = () => Response.json({ ok: true });
         }
         const req = await runtime.send(name, args);

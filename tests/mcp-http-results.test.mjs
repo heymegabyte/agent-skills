@@ -18,8 +18,8 @@ function sample(field) {
 
 const counts = { github: 57, openai: 12, square: 50, stripe: 37, twilio: 58 };
 for (const [provider, count] of Object.entries(counts)) {
-  test(provider + ' hardened HTTP results for ' + count + ' tools', async () => {
-    const root = new URL('../mcp-servers/' + provider + '-hardened-mcp/', import.meta.url);
+  for (const variant of ['-mcp', '-hardened-mcp']) test(provider + variant + ' HTTP results for ' + count + ' tools', async () => {
+    const root = new URL('../mcp-servers/' + provider + variant + '/', import.meta.url);
     const bindings = inspectServer(fileURLToPath(root)).tools;
     const schemas = new Map(bindings.map(({ name, schema }) => [name, schema]));
     let response;

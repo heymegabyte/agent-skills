@@ -56,6 +56,11 @@ test('client, command and tool agree on local Path Items, repeated placeholders 
   assert.equal(fetch.mock.calls[0].arguments[0], expected);
   const runtime = await server(run(t, spec, ['--target=mcp-server']));
   assert.equal((await runtime.list()).tools.length, 1);
+  const invalid = await runtime.call({ params: { name: 'readItem', arguments: { 'item-id': ['private-marker'] } } });
+  assert.equal(invalid.isError, true);
+  assert.equal(JSON.parse(invalid.content[0].text).code, 'VALIDATION_ERROR');
+  assert.doesNotMatch(JSON.stringify(invalid), /private-marker/);
+  assert.equal(runtime.requests.length, 0);
   assert.equal((await runtime.send('readItem', { 'item-id': 'a/b' })).url, expected);
 });
 

@@ -63,6 +63,15 @@ function plans() {
     ...jobs.filter(job => !paired.has(job.name)).map(job => [job, [job]])];
 }
 
+export function checkResendBuild(target, dir) {
+  const outputs = readdirSync(join(target, 'dist')).sort();
+  assert.deepEqual(outputs, ['index.js', 'mcp-error-response.js'], 'Review new Resend build outputs');
+  for (const file of outputs) {
+    const output = join('dist', file);
+    assert.ok(readFileSync(join(target, output)).equals(readFileSync(join(dir, output))), 'Resend build differs at ' + output);
+  }
+}
+
 function build(work, reference, jobs, offline) {
   const cwd = join(work, reference.name);
   mkdirSync(cwd);
@@ -80,8 +89,7 @@ function build(work, reference, jobs, offline) {
     }
     execFileSync(process.execPath, [compiler, '-p', join(target, 'tsconfig.json')], options);
     if (name === 'resend-mcp') {
-      const output = 'dist/index.js';
-      assert.ok(readFileSync(join(target, output)).equals(readFileSync(join(dir, output))), 'Resend build differs from tracked output');
+      checkResendBuild(target, dir);
     }
     console.log('Built ' + name + ' using ' + reference.name + ' lock');
   }

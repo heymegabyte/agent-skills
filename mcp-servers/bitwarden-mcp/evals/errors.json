@@ -19,9 +19,11 @@
       },
       "scoring": "error-shape",
       "expected": {
-        "isError": true
+        "isError": true,
+        "code": "HTTP_ERROR",
+        "status": 404
       },
-      "expected_message_contains": "Group not found"
+      "expected_message_contains": "HTTP 404"
     },
     {
       "id": "busy-events",
@@ -39,9 +41,11 @@
       },
       "scoring": "error-shape",
       "expected": {
-        "isError": true
+        "isError": true,
+        "code": "HTTP_ERROR",
+        "status": 429
       },
-      "expected_message_contains": "Too many requests"
+      "expected_message_contains": "HTTP 429"
     }
   ]
 }

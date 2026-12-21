@@ -244,9 +244,11 @@
         }
       },
       "expected": {
-        "isError": true
+        "isError": true,
+        "code": "HTTP_ERROR",
+        "status": 404
       },
-      "expected_message_contains": "No such File",
+      "expected_message_contains": "HTTP 404",
       "scoring": "error-shape",
       "expected_request": {
         "method": "DELETE",

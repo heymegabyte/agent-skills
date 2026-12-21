@@ -11,6 +11,13 @@ In this directory run `npm ci --ignore-scripts` and `npm run build`.
 Configure the client for stdio with `node` and the absolute path to `dist/index.js` as its argument.
 Review the provider configuration in [the entry point](src/index.ts) before connecting.
 
+## Legacy client migration
+
+Use the hardened package for new installations. Build and ship the entire `dist/` directory, including `mcp-error-response.js`.
+Check `isError` before consuming JSON. HTTP failures expose `HTTP_ERROR` and a numeric status. Stop matching provider messages.
+Invalid arguments return `VALIDATION_ERROR`. Transport failures return `FETCH_ERROR`. The 30-second deadline covers body reads.
+The JSON limit is 1,048,576 bytes. Malformed bodies return `INVALID_JSON` and oversized bodies return `SIZE_LIMIT_EXCEEDED`.
+
 Pass an array in `body` for `post-emails-batch` and `patch-contacts-contact-id-topics`.
 For `patch-emails-email-id`, supply `email_id` and `scheduled_at` as separate arguments.
 

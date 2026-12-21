@@ -6,6 +6,7 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
+import { mcpFetch, mcpValidationError, mcpCaughtError } from './mcp-error-response.js';
 
 function requestFields(input: object, indexed = false): URLSearchParams {
   const fields = new URLSearchParams();
@@ -2349,1319 +2350,1277 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
 
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "ListAlphaSender") {
-      const input = ListAlphaSenderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/AlphaSenders";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      const qs = new URLSearchParams();
-      if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
-      if (input.Page !== undefined) qs.set('Page', String(input.Page));
-      if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ListAlphaSenderInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/AlphaSenders";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        const qs = new URLSearchParams();
+        if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
+        if (input.Page !== undefined) qs.set('Page', String(input.Page));
+        if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CreateAlphaSender") {
-      const input = CreateAlphaSenderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/AlphaSenders";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      const bodyKeys = new Set(["ServiceSid"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateAlphaSenderInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/AlphaSenders";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        const bodyKeys = new Set(["ServiceSid"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchAlphaSender") {
-      const input = FetchAlphaSenderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/AlphaSenders/{Sid}";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = FetchAlphaSenderInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/AlphaSenders/{Sid}";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "DeleteAlphaSender") {
-      const input = DeleteAlphaSenderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/AlphaSenders/{Sid}";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = DeleteAlphaSenderInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/AlphaSenders/{Sid}";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CreateBrandRegistrationOtp") {
-      const input = CreateBrandRegistrationOtpInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations/{BrandRegistrationSid}/SmsOtp";
-      url = url.replace('{BrandRegistrationSid}', encodeURIComponent(String(input.BrandRegistrationSid)));
+      const parsed = CreateBrandRegistrationOtpInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations/{BrandRegistrationSid}/SmsOtp";
+        url = url.replace('{BrandRegistrationSid}', encodeURIComponent(String(input.BrandRegistrationSid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchBrandRegistrations") {
-      const input = FetchBrandRegistrationsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations/{Sid}";
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = FetchBrandRegistrationsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations/{Sid}";
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "UpdateBrandRegistrations") {
-      const input = UpdateBrandRegistrationsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations/{Sid}";
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = UpdateBrandRegistrationsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations/{Sid}";
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "ListBrandRegistrations") {
-      const input = ListBrandRegistrationsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations";
-      const qs = new URLSearchParams();
-      if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
-      if (input.Page !== undefined) qs.set('Page', String(input.Page));
-      if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ListBrandRegistrationsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations";
+        const qs = new URLSearchParams();
+        if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
+        if (input.Page !== undefined) qs.set('Page', String(input.Page));
+        if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CreateBrandRegistrations") {
-      const input = CreateBrandRegistrationsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateBrandRegistrationsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations";
+        const bodyKeys = new Set<string>([]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "ListBrandVetting") {
-      const input = ListBrandVettingInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations/{BrandSid}/Vettings";
-      url = url.replace('{BrandSid}', encodeURIComponent(String(input.BrandSid)));
-      const qs = new URLSearchParams();
-      if (input.VettingProvider !== undefined) qs.set('VettingProvider', String(input.VettingProvider));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ListBrandVettingInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations/{BrandSid}/Vettings";
+        url = url.replace('{BrandSid}', encodeURIComponent(String(input.BrandSid)));
+        const qs = new URLSearchParams();
+        if (input.VettingProvider !== undefined) qs.set('VettingProvider', String(input.VettingProvider));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CreateBrandVetting") {
-      const input = CreateBrandVettingInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations/{BrandSid}/Vettings";
-      url = url.replace('{BrandSid}', encodeURIComponent(String(input.BrandSid)));
-      const bodyKeys = new Set(["BrandSid"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateBrandVettingInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations/{BrandSid}/Vettings";
+        url = url.replace('{BrandSid}', encodeURIComponent(String(input.BrandSid)));
+        const bodyKeys = new Set(["BrandSid"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchBrandVetting") {
-      const input = FetchBrandVettingInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations/{BrandSid}/Vettings/{BrandVettingSid}";
-      url = url.replace('{BrandSid}', encodeURIComponent(String(input.BrandSid)));
-      url = url.replace('{BrandVettingSid}', encodeURIComponent(String(input.BrandVettingSid)));
+      const parsed = FetchBrandVettingInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations/{BrandSid}/Vettings/{BrandVettingSid}";
+        url = url.replace('{BrandSid}', encodeURIComponent(String(input.BrandSid)));
+        url = url.replace('{BrandVettingSid}', encodeURIComponent(String(input.BrandVettingSid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "ListChannelSender") {
-      const input = ListChannelSenderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/ChannelSenders";
-      url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
-      const qs = new URLSearchParams();
-      if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
-      if (input.Page !== undefined) qs.set('Page', String(input.Page));
-      if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ListChannelSenderInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/ChannelSenders";
+        url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+        const qs = new URLSearchParams();
+        if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
+        if (input.Page !== undefined) qs.set('Page', String(input.Page));
+        if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CreateChannelSender") {
-      const input = CreateChannelSenderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/ChannelSenders";
-      url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
-      const bodyKeys = new Set(["MessagingServiceSid"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateChannelSenderInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/ChannelSenders";
+        url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+        const bodyKeys = new Set(["MessagingServiceSid"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchChannelSender") {
-      const input = FetchChannelSenderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/ChannelSenders/{Sid}";
-      url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = FetchChannelSenderInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/ChannelSenders/{Sid}";
+        url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "DeleteChannelSender") {
-      const input = DeleteChannelSenderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/ChannelSenders/{Sid}";
-      url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = DeleteChannelSenderInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/ChannelSenders/{Sid}";
+        url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchDeactivation") {
-      const input = FetchDeactivationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Deactivations";
-      const qs = new URLSearchParams();
-      if (input.Date !== undefined) qs.set('Date', String(input.Date));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = FetchDeactivationInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Deactivations";
+        const qs = new URLSearchParams();
+        if (input.Date !== undefined) qs.set('Date', String(input.Date));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "ListDestinationAlphaSender") {
-      const input = ListDestinationAlphaSenderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/DestinationAlphaSenders";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      const qs = new URLSearchParams();
-      if (input.IsoCountryCode !== undefined) qs.set('IsoCountryCode', String(input.IsoCountryCode));
-      if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
-      if (input.Page !== undefined) qs.set('Page', String(input.Page));
-      if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ListDestinationAlphaSenderInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/DestinationAlphaSenders";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        const qs = new URLSearchParams();
+        if (input.IsoCountryCode !== undefined) qs.set('IsoCountryCode', String(input.IsoCountryCode));
+        if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
+        if (input.Page !== undefined) qs.set('Page', String(input.Page));
+        if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CreateDestinationAlphaSender") {
-      const input = CreateDestinationAlphaSenderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/DestinationAlphaSenders";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      const bodyKeys = new Set(["ServiceSid"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateDestinationAlphaSenderInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/DestinationAlphaSenders";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        const bodyKeys = new Set(["ServiceSid"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchDestinationAlphaSender") {
-      const input = FetchDestinationAlphaSenderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/DestinationAlphaSenders/{Sid}";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = FetchDestinationAlphaSenderInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/DestinationAlphaSenders/{Sid}";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "DeleteDestinationAlphaSender") {
-      const input = DeleteDestinationAlphaSenderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/DestinationAlphaSenders/{Sid}";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = DeleteDestinationAlphaSenderInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/DestinationAlphaSenders/{Sid}";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchDomainCertV4") {
-      const input = FetchDomainCertV4InputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/Certificate";
-      url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
+      const parsed = FetchDomainCertV4InputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/Certificate";
+        url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "UpdateDomainCertV4") {
-      const input = UpdateDomainCertV4InputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/Certificate";
-      url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
-      const bodyKeys = new Set(["DomainSid"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = UpdateDomainCertV4InputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/Certificate";
+        url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
+        const bodyKeys = new Set(["DomainSid"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "DeleteDomainCertV4") {
-      const input = DeleteDomainCertV4InputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/Certificate";
-      url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
+      const parsed = DeleteDomainCertV4InputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/Certificate";
+        url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchDomainConfig") {
-      const input = FetchDomainConfigInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/Config";
-      url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
+      const parsed = FetchDomainConfigInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/Config";
+        url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "UpdateDomainConfig") {
-      const input = UpdateDomainConfigInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/Config";
-      url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
-      const bodyKeys = new Set(["DomainSid"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = UpdateDomainConfigInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/Config";
+        url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
+        const bodyKeys = new Set(["DomainSid"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchDomainConfigMessagingService") {
-      const input = FetchDomainConfigMessagingServiceInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/LinkShortening/MessagingService/{MessagingServiceSid}/DomainConfig";
-      url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+      const parsed = FetchDomainConfigMessagingServiceInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/LinkShortening/MessagingService/{MessagingServiceSid}/DomainConfig";
+        url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchDomainDnsValidation") {
-      const input = FetchDomainDnsValidationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/ValidateDns";
-      url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
+      const parsed = FetchDomainDnsValidationInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/ValidateDns";
+        url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CreateExternalCampaign") {
-      const input = CreateExternalCampaignInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/PreregisteredUsa2p";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateExternalCampaignInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/PreregisteredUsa2p";
+        const bodyKeys = new Set<string>([]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CreateLinkshorteningMessagingService") {
-      const input = CreateLinkshorteningMessagingServiceInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/MessagingServices/{MessagingServiceSid}";
-      url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
-      url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+      const parsed = CreateLinkshorteningMessagingServiceInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/MessagingServices/{MessagingServiceSid}";
+        url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
+        url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "DeleteLinkshorteningMessagingService") {
-      const input = DeleteLinkshorteningMessagingServiceInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/MessagingServices/{MessagingServiceSid}";
-      url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
-      url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+      const parsed = DeleteLinkshorteningMessagingServiceInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/MessagingServices/{MessagingServiceSid}";
+        url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
+        url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchLinkshorteningMessagingServiceDomainAssociation") {
-      const input = FetchLinkshorteningMessagingServiceDomainAssociationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/LinkShortening/MessagingServices/{MessagingServiceSid}/Domain";
-      url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+      const parsed = FetchLinkshorteningMessagingServiceDomainAssociationInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/LinkShortening/MessagingServices/{MessagingServiceSid}/Domain";
+        url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "ListPhoneNumber") {
-      const input = ListPhoneNumberInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/PhoneNumbers";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      const qs = new URLSearchParams();
-      if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
-      if (input.Page !== undefined) qs.set('Page', String(input.Page));
-      if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ListPhoneNumberInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/PhoneNumbers";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        const qs = new URLSearchParams();
+        if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
+        if (input.Page !== undefined) qs.set('Page', String(input.Page));
+        if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CreatePhoneNumber") {
-      const input = CreatePhoneNumberInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/PhoneNumbers";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      const bodyKeys = new Set(["ServiceSid"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreatePhoneNumberInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/PhoneNumbers";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        const bodyKeys = new Set(["ServiceSid"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchPhoneNumber") {
-      const input = FetchPhoneNumberInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/PhoneNumbers/{Sid}";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = FetchPhoneNumberInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/PhoneNumbers/{Sid}";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "DeletePhoneNumber") {
-      const input = DeletePhoneNumberInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/PhoneNumbers/{Sid}";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = DeletePhoneNumberInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/PhoneNumbers/{Sid}";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "UpdateRequestManagedCert") {
-      const input = UpdateRequestManagedCertInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/RequestManagedCert";
-      url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
+      const parsed = UpdateRequestManagedCertInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/RequestManagedCert";
+        url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "ListService") {
-      const input = ListServiceInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services";
-      const qs = new URLSearchParams();
-      if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
-      if (input.Page !== undefined) qs.set('Page', String(input.Page));
-      if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ListServiceInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services";
+        const qs = new URLSearchParams();
+        if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
+        if (input.Page !== undefined) qs.set('Page', String(input.Page));
+        if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CreateService") {
-      const input = CreateServiceInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateServiceInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services";
+        const bodyKeys = new Set<string>([]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchService") {
-      const input = FetchServiceInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{Sid}";
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = FetchServiceInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{Sid}";
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "UpdateService") {
-      const input = UpdateServiceInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{Sid}";
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
-      const bodyKeys = new Set(["Sid"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = UpdateServiceInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{Sid}";
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        const bodyKeys = new Set(["Sid"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "DeleteService") {
-      const input = DeleteServiceInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{Sid}";
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = DeleteServiceInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{Sid}";
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "ListShortCode") {
-      const input = ListShortCodeInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/ShortCodes";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      const qs = new URLSearchParams();
-      if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
-      if (input.Page !== undefined) qs.set('Page', String(input.Page));
-      if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ListShortCodeInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/ShortCodes";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        const qs = new URLSearchParams();
+        if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
+        if (input.Page !== undefined) qs.set('Page', String(input.Page));
+        if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CreateShortCode") {
-      const input = CreateShortCodeInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/ShortCodes";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      const bodyKeys = new Set(["ServiceSid"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateShortCodeInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/ShortCodes";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        const bodyKeys = new Set(["ServiceSid"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchShortCode") {
-      const input = FetchShortCodeInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/ShortCodes/{Sid}";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = FetchShortCodeInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/ShortCodes/{Sid}";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "DeleteShortCode") {
-      const input = DeleteShortCodeInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/ShortCodes/{Sid}";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = DeleteShortCodeInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/ShortCodes/{Sid}";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchTollfreeVerification") {
-      const input = FetchTollfreeVerificationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Tollfree/Verifications/{Sid}";
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = FetchTollfreeVerificationInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Tollfree/Verifications/{Sid}";
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "UpdateTollfreeVerification") {
-      const input = UpdateTollfreeVerificationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Tollfree/Verifications/{Sid}";
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
-      const bodyKeys = new Set(["Sid"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = UpdateTollfreeVerificationInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Tollfree/Verifications/{Sid}";
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        const bodyKeys = new Set(["Sid"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "DeleteTollfreeVerification") {
-      const input = DeleteTollfreeVerificationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Tollfree/Verifications/{Sid}";
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = DeleteTollfreeVerificationInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Tollfree/Verifications/{Sid}";
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "ListTollfreeVerification") {
-      const input = ListTollfreeVerificationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Tollfree/Verifications";
-      const qs = new URLSearchParams();
-      if (input.TollfreePhoneNumberSid !== undefined) qs.set('TollfreePhoneNumberSid', String(input.TollfreePhoneNumberSid));
-      if (input.Status !== undefined) qs.set('Status', String(input.Status));
-      if (input.ExternalReferenceId !== undefined) qs.set('ExternalReferenceId', String(input.ExternalReferenceId));
-      if (input.IncludeSubAccounts !== undefined) qs.set('IncludeSubAccounts', String(input.IncludeSubAccounts));
-      if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
-      if (input.Page !== undefined) qs.set('Page', String(input.Page));
-      if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
-      if (input.TrustProductSid !== undefined) qs.set('TrustProductSid', String(input.TrustProductSid));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ListTollfreeVerificationInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Tollfree/Verifications";
+        const qs = new URLSearchParams();
+        if (input.TollfreePhoneNumberSid !== undefined) qs.set('TollfreePhoneNumberSid', String(input.TollfreePhoneNumberSid));
+        if (input.Status !== undefined) qs.set('Status', String(input.Status));
+        if (input.ExternalReferenceId !== undefined) qs.set('ExternalReferenceId', String(input.ExternalReferenceId));
+        if (input.IncludeSubAccounts !== undefined) qs.set('IncludeSubAccounts', String(input.IncludeSubAccounts));
+        if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
+        if (input.Page !== undefined) qs.set('Page', String(input.Page));
+        if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
+        if (input.TrustProductSid !== undefined) qs.set('TrustProductSid', String(input.TrustProductSid));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CreateTollfreeVerification") {
-      const input = CreateTollfreeVerificationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Tollfree/Verifications";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateTollfreeVerificationInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Tollfree/Verifications";
+        const bodyKeys = new Set<string>([]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "ListUsAppToPerson") {
-      const input = ListUsAppToPersonInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/Compliance/Usa2p";
-      url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
-      const qs = new URLSearchParams();
-      if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
-      if (input.Page !== undefined) qs.set('Page', String(input.Page));
-      if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ListUsAppToPersonInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/Compliance/Usa2p";
+        url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+        const qs = new URLSearchParams();
+        if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
+        if (input.Page !== undefined) qs.set('Page', String(input.Page));
+        if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CreateUsAppToPerson") {
-      const input = CreateUsAppToPersonInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/Compliance/Usa2p";
-      url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
-      const bodyKeys = new Set(["MessagingServiceSid"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateUsAppToPersonInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/Compliance/Usa2p";
+        url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+        const bodyKeys = new Set(["MessagingServiceSid"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchUsAppToPerson") {
-      const input = FetchUsAppToPersonInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/Compliance/Usa2p/{Sid}";
-      url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = FetchUsAppToPersonInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/Compliance/Usa2p/{Sid}";
+        url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "UpdateUsAppToPerson") {
-      const input = UpdateUsAppToPersonInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/Compliance/Usa2p/{Sid}";
-      url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
-      const bodyKeys = new Set(["MessagingServiceSid","Sid"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = UpdateUsAppToPersonInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/Compliance/Usa2p/{Sid}";
+        url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        const bodyKeys = new Set(["MessagingServiceSid","Sid"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "DeleteUsAppToPerson") {
-      const input = DeleteUsAppToPersonInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/Compliance/Usa2p/{Sid}";
-      url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = DeleteUsAppToPersonInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/Compliance/Usa2p/{Sid}";
+        url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchUsAppToPersonUsecase") {
-      const input = FetchUsAppToPersonUsecaseInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/Compliance/Usa2p/Usecases";
-      url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
-      const qs = new URLSearchParams();
-      if (input.BrandRegistrationSid !== undefined) qs.set('BrandRegistrationSid', String(input.BrandRegistrationSid));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = FetchUsAppToPersonUsecaseInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/Compliance/Usa2p/Usecases";
+        url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+        const qs = new URLSearchParams();
+        if (input.BrandRegistrationSid !== undefined) qs.set('BrandRegistrationSid', String(input.BrandRegistrationSid));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchUsecase") {
-      const input = FetchUsecaseInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/Usecases";
+      const parsed = FetchUsecaseInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/Usecases";
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 

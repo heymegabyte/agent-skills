@@ -6,6 +6,7 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
+import { mcpFetch, mcpValidationError, mcpCaughtError } from './mcp-error-response.js';
 
 function requestParts(input: object): FormData {
   const parts = new FormData();
@@ -565,23 +566,23 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
 
     if (request.params.name === "createChatCompletion") {
-      const input = CreateChatCompletionInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/chat/completions";
-      const bodyPayload = input.body;
+      const parsed = CreateChatCompletionInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/chat/completions";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
@@ -590,23 +591,23 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
 
     if (request.params.name === "createCompletion") {
-      const input = CreateCompletionInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/completions";
-      const bodyPayload = input.body;
+      const parsed = CreateCompletionInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/completions";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
@@ -624,23 +625,23 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
 
     if (request.params.name === "createEmbedding") {
-      const input = CreateEmbeddingInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/embeddings";
-      const bodyPayload = input.body;
+      const parsed = CreateEmbeddingInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/embeddings";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
@@ -657,70 +658,68 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
 
     if (request.params.name === "listFiles") {
-      const input = ListFilesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/files";
-      const qs = new URLSearchParams();
-      if (input.purpose !== undefined) qs.set('purpose', String(input.purpose));
-      if (input.limit !== undefined) qs.set('limit', String(input.limit));
-      if (input.order !== undefined) qs.set('order', String(input.order));
-      if (input.after !== undefined) qs.set('after', String(input.after));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ListFilesInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/files";
+        const qs = new URLSearchParams();
+        if (input.purpose !== undefined) qs.set('purpose', String(input.purpose));
+        if (input.limit !== undefined) qs.set('limit', String(input.limit));
+        if (input.order !== undefined) qs.set('order', String(input.order));
+        if (input.after !== undefined) qs.set('after', String(input.after));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "createFile") {
-      const input = CreateFileInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/files";
-      const bodyPayload = input.body;
+      const parsed = CreateFileInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/files";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestParts(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
 
     if (request.params.name === "deleteFile") {
-      const input = DeleteFileInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/files/{file_id}";
-      url = url.replace('{file_id}', encodeURIComponent(String(input.file_id)));
+      const parsed = DeleteFileInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/files/{file_id}";
+        url = url.replace('{file_id}', encodeURIComponent(String(input.file_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
@@ -731,48 +730,47 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
 
     if (request.params.name === "listPaginatedFineTuningJobs") {
-      const input = ListPaginatedFineTuningJobsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/fine_tuning/jobs";
-      const qs = new URLSearchParams();
-      if (input.after !== undefined) qs.set('after', String(input.after));
-      if (input.limit !== undefined) qs.set('limit', String(input.limit));
-      for (const [key, value] of Object.entries(input.metadata ?? {})) qs.set('metadata[' + key + ']', String(value));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ListPaginatedFineTuningJobsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/fine_tuning/jobs";
+        const qs = new URLSearchParams();
+        if (input.after !== undefined) qs.set('after', String(input.after));
+        if (input.limit !== undefined) qs.set('limit', String(input.limit));
+        for (const [key, value] of Object.entries(input.metadata ?? {})) qs.set('metadata[' + key + ']', String(value));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "createFineTuningJob") {
-      const input = CreateFineTuningJobInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/fine_tuning/jobs";
-      const bodyPayload = input.body;
+      const parsed = CreateFineTuningJobInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/fine_tuning/jobs";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
@@ -784,87 +782,85 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
 
     if (request.params.name === "createImage") {
-      const input = CreateImageInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/images/generations";
-      const bodyPayload = input.body;
+      const parsed = CreateImageInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/images/generations";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
 
     if (request.params.name === "listModels") {
-      const input = ListModelsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/models";
+      const parsed = ListModelsInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/models";
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "retrieveModel") {
-      const input = RetrieveModelInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/models/{model}";
-      url = url.replace('{model}', encodeURIComponent(String(input.model)));
+      const parsed = RetrieveModelInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/models/{model}";
+        url = url.replace('{model}', encodeURIComponent(String(input.model)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
 
     if (request.params.name === "createModeration") {
-      const input = CreateModerationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/moderations";
-      const bodyPayload = input.body;
+      const parsed = CreateModerationInputSchema.safeParse(request.params.arguments ?? {});
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/moderations";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
