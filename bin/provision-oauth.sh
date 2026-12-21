@@ -229,7 +229,7 @@ cmdVerify() {
       const params = new URL(location).searchParams;
       const keys = [...params.keys()];
       const id = params.get("client_id");
-      if (new Set(keys).size !== keys.length || params.has("error") || !id || /\s/.test(id) || (expected && id !== expected)) process.exit(1);
+      if (new Set(keys).size !== keys.length || params.has("error") || !id || /[^!-~]/.test(id) || (expected && id !== expected)) process.exit(1);
       if ((provider === "google" || params.has("redirect_uri")) && params.get("redirect_uri") !== callback) process.exit(1);
     ' "$p" "https://$domain/api/auth/$p/callback" >/dev/null 2>&1; then
       ok "$p authorization redirect verified"
@@ -275,11 +275,11 @@ main() {
   shift || true
   local dir="$PWD" domain="" id="" secret="" shared=0 provider=""
   # First positional after a subcommand may be the provider (for 'set').
-  case "$cmd" in set)
-    provider="${1:-}"
-    [ -n "$provider" ] && shift || true
-    ;;
-  esac
+  if [ "$cmd" = set ]; then
+    [ "$#" -gt 0 ] || die "set <google|github>"
+    provider="$1"
+    shift
+  fi
   while [ $# -gt 0 ]; do
     case "$1" in
       --dir | --domain | --id)

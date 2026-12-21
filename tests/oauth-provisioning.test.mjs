@@ -31,6 +31,8 @@ params="client_id=fixture&state=private-marker&redirect_uri=https%3A%2F%2Fdemo.e
 case "$MODE" in
   missing) params=state=private-marker ;;
   blank) params=client_id=%20 ;;
+  control) params="\${params/fixture/fixture%00}" ;;
+  malformed) params="\${params/fixture/fixture%FF}" ;;
   duplicate) params="$params&client%5Fid=another" ;;
   stale-id) params="\${params/fixture/other}" ;;
   error) params="$params&error=denied" ;;
@@ -134,7 +136,7 @@ test('set accepts private stdin, checks both shared values and uses only the sel
 
 test('authorization queries require an unambiguous client and a matching callback', t => {
   const run = fixture(t);
-  for (const mode of ['missing', 'blank', 'duplicate', 'error', 'fragment', 'callback', 'omitted']) {
+  for (const mode of ['missing', 'blank', 'control', 'malformed', 'duplicate', 'error', 'fragment', 'callback', 'omitted']) {
     assert.equal(run(['verify'], mode).status, 1, mode);
   }
   assert.equal(run(['verify'], 'github-default').status, 0);

@@ -188,9 +188,13 @@ warm_stamp_file() {
 cmd_warm_stamp() {
   local key="${1:-}"
   [ -n "$key" ] || usage
-  local f
+  local f ts now
+  [[ $key =~ ^[a-f0-9]{16}$ ]] || return 2
   f=$(warm_stamp_file "$key")
-  if [ -f "$f" ] && [ $(($(date +%s) - $(cat "$f"))) -lt "$WARM_TTL_SECONDS" ]; then
+  now=$(date +%s) || return 1
+  if [ -f "$f" ] && [ ! -L "$f" ] && ts=$(cat "$f") \
+    && [[ $ts =~ ^[1-9][0-9]{0,11}$ && $WARM_TTL_SECONDS =~ ^[1-9][0-9]{0,11}$ ]] \
+    && ((ts <= now && now - ts < WARM_TTL_SECONDS)); then
     printf 'fresh\n'
   else
     printf 'stale\n'
@@ -214,20 +218,16 @@ cmd_warm() {
     return 4
   fi
 
-  local key
-  key=$(prefix_hash "$model|$prefix")
-  mkdir -p "$STAMP_DIR" 2>/dev/null || true
-
-  local started ended bodies
-  started=$(date +%s)
-  bodies=$(mktemp "${TMPDIR:-/tmp}/ds-warm.XXXXXX")
-  local status
-  status=$(curl -sS -o "$bodies" -w '%{http_code}' -m 20 \
-    -X POST "$API_BASE/v1/chat/completions" \
-    -H "Authorization: Bearer ${DEEPSEEK_API_KEY}" \
-    -H 'Content-Type: application/json' \
-    --data-binary "$(
-      python3 - "$model" "$prefix" "$WARM_MAX_TOKENS" <<'PY'
+  local key started ended bodies payload status elapsed ms stamp pending
+  local prompt_tokens=0 cache_hit_tokens=0 ok=false counts
+  [[ $WARM_MAX_TOKENS =~ ^[1-9][0-9]{0,6}$ ]] || return 2
+  [[ $DEEPSEEK_API_KEY =~ ^[[:graph:]]+$ ]] || return 2
+  model=${model#deepseek/}
+  key=$(prefix_hash "$API_BASE|$model|$prefix") || return 1
+  stamp=$(warm_stamp_file "$key")
+  mkdir -p "$STAMP_DIR" || return 1
+  payload=$(
+    python3 - "$model" "$prefix" "$WARM_MAX_TOKENS" <<'PY'
 import json, sys
 model, prefix, max_tokens = sys.argv[1], sys.argv[2], int(sys.argv[3])
 messages = []
@@ -237,42 +237,61 @@ messages.append({"role": "user", "content": "warm"})
 print(json.dumps({"model": model, "messages": messages, "max_tokens": max_tokens,
                   "stream": False, "temperature": 0}))
 PY
-    )" 2>/dev/null) || status="000"
-  ended=$(date +%s)
-
-  local prompt_tokens=0 cache_hit_tokens=0
-  if [ "$status" = "200" ]; then
-    read -r _hit _miss prompt_tokens cache_hit_tokens < <(
-      python3 - "$bodies" <<'PY'
+  ) || return 2
+  started=$(date +%s) || return 1
+  bodies=$(mktemp "${TMPDIR:-/tmp}/ds-warm.XXXXXX") || return 1
+  status=$(printf 'Authorization: Bearer %s\n' "$DEEPSEEK_API_KEY" | curl -q -sS -o "$bodies" -w '%{http_code}' -m 20 \
+    -X POST "$API_BASE/v1/chat/completions" -H @- -H 'Content-Type: application/json' \
+    --data-binary "$payload" 2>/dev/null) || status="000"
+  ended=$(date +%s) || ended=$started
+  if [ "$status" = "200" ] && counts=$(
+    python3 - "$bodies" <<'PY'
 import json, sys
 try:
-    d = json.load(open(sys.argv[1]))
-except Exception:
-    print(0, 0, 0, 0); raise SystemExit
-u = d.get("usage") or {}
-hit = int(u.get("prompt_cache_hit_tokens") or 0)
-miss = int(u.get("prompt_cache_miss_tokens") or u.get("prompt_tokens") or 0)
-print(1 if hit else 0, 1 if miss else 0, int(u.get("prompt_tokens") or 0), hit)
+    with open(sys.argv[1], encoding="utf-8") as body:
+        d = json.load(body)
+    if not isinstance(d, dict) or "error" in d or not isinstance(d["choices"], list):
+        sys.exit(1)
+    choice, = d["choices"]
+    if choice["finish_reason"] not in ("stop", "length") or choice["message"]["role"] != "assistant":
+        sys.exit(1)
+    u = d["usage"]
+    total, hit = u["prompt_tokens"], u["prompt_cache_hit_tokens"]
+    miss = u.get("prompt_cache_miss_tokens", total - hit)
+    if not all(type(n) is int and 0 <= n <= 2**31 - 1 for n in (total, hit, miss)):
+        sys.exit(1)
+    if not total or hit + miss != total:
+        sys.exit(1)
+    print(total, hit)
+except (OSError, KeyError, ValueError, TypeError, RecursionError):
+    sys.exit(1)
 PY
-    )
-    printf '%s' "$ended" >"$(warm_stamp_file "$key")"
+  ); then
+    read -r prompt_tokens cache_hit_tokens <<<"$counts"
+    if pending=$(mktemp "$STAMP_DIR/.warm.XXXXXX"); then
+      if printf '%s' "$ended" >"$pending" && [ ! -d "$stamp" ] && mv -f "$pending" "$stamp"; then
+        ok=true
+      else
+        rm -f "$pending"
+      fi
+    fi
   fi
   rm -f "$bodies"
-
-  local ms=$(((ended - started) * 1000))
+  elapsed=$((ended - started))
+  ms=$((elapsed * 1000))
   if [ "$json" = "1" ]; then
     printf '{"ok":%s,"status":"%s","ms":%d,"prompt_tokens":%d,"cache_hit_tokens":%d,"stamp":"%s"}\n' \
-      "$([ "$status" = "200" ] && echo true || echo false)" "$status" "$ms" \
+      "$ok" "$status" "$ms" \
       "$prompt_tokens" "$cache_hit_tokens" "$key"
   else
-    if [ "$status" = "200" ]; then
+    if $ok; then
       printf '✓ warmed %s in %dms (prompt %d tok, cache-hit %d tok)\n' \
         "$model" "$ms" "$prompt_tokens" "$cache_hit_tokens"
     else
       printf '✗ warm failed: HTTP %s\n' "$status" >&2
     fi
   fi
-  [ "$status" = "200" ] || return 1
+  $ok || return 1
   return 0
 }
 
@@ -318,7 +337,7 @@ cmd_run() {
   local prefix=""
   [ -n "$agent" ] && prefix=$(sed -n '/^---$/,/^---$/p' "agents/$agent.md" 2>/dev/null)
   local key stale
-  key=$(prefix_hash "$model_id|$prefix")
+  key=$(prefix_hash "$API_BASE|${model_id#deepseek/}|$prefix")
   stale=$(cmd_warm_stamp "$key")
   if [ "$stale" = "stale" ] && [ -n "${DEEPSEEK_API_KEY:-}" ]; then
     cmd_warm "$model_id" "$prefix" >/dev/null 2>&1 \
