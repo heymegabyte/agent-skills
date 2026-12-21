@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, readFileSync, writeFileSync } from "node:fs";
+import { lstatSync, readdirSync, symlinkSync, mkdtempSync, rmSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 
 import {
+  runImprovementWave,
   acceptedImprovementRequirements,
   compileAcceptedImprovements,
   createImprovementConvergenceState,
@@ -271,4 +272,63 @@ it("binds review streaks and reopenings to revisions while replaying legacy rece
   const reopened = reopenImprovementConvergence(done, { ...next, sourceRevision: "c".repeat(40), refreshedAt: "2026-11-27T00:00:00Z" });
   assert.equal(reopened.status, "open");
   verifyImprovementConvergenceState(JSON.parse(JSON.stringify(reopened)));
+});
+
+it("requires dense candidate lists before counting a no-winner wave", () => {
+  const candidates = new Array<DurableImprovementCandidate>(1);
+  assert.throws(() => runImprovementWave(candidates, fixture.policy), /candidate/);
+  assert.throws(() => evaluateImprovementPhase({ ...fixture, candidates }), /candidate/);
+  assert.equal(runImprovementWave([], fixture.policy).terminated, true);
+});
+
+it("cannot promote missing evidence or accept malformed delivery lists", () => {
+  const original = fixture.candidates[0];
+  const hole = new Array<string>(1);
+  for (const patch of [{ evidenceIds: hole }, { authority: { ...original.authority, evidenceIds: hole } },
+    { acceptanceCriteria: hole }, { affectedPaths: hole }, { conflictsWith: {} }, { packages: "pkg" }]) {
+    const candidate = Object.assign(structuredClone(original), patch);
+    assert.throws(() => evaluateImprovementPhase({ ...fixture, candidates: [candidate] }), /candidate list/);
+  }
+});
+
+it("rejects coercible run bindings and impossible refresh overrides", () => {
+  for (const field of ["sourceRevision", "runStateDigest"] as const) {
+    assert.throws(() => evaluateImprovementPhase({ ...fixture, [field]: [fixture[field]] }), /exact/);
+  }
+  const [first, second] = convergenceFixture.stableNoWinnerRounds;
+  const one = recordImprovementConvergenceRound(createImprovementConvergenceState(evaluateImprovementPhase(fixture)), first);
+  for (const override of convergenceFixture.invalidRefreshOverrides)
+    assert.throws(() => recordImprovementConvergenceRound(one, { ...second, ...override }), /timestamp|duplicate|winner/);
+  for (const key of ["candidateIds", "winnerIds", "evidenceIds", "coverageIds"])
+    assert.throws(() => recordImprovementConvergenceRound(one, { ...second, [key]: new Array(1) }), /invalid/);
+  assert.equal(recordImprovementConvergenceRound(one, second).status, "converged");
+});
+
+it("isolates phase and convergence files from stale links and cleans up failed replacements", t => {
+  const root = mkdtempSync(join(tmpdir(), "private-review-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const phase = evaluateImprovementPhase(fixture);
+  const convergence = createImprovementConvergenceState(phase);
+  const target = join(root, "unrelated");
+  writeFileSync(target, "untouched");
+  for (const save of [(path: string) => saveImprovementPhase(path, phase),
+    (path: string) => saveImprovementConvergenceState(path, convergence)]) {
+    const dir = mkdtempSync(join(root, "state-"));
+    const file = join(dir, "saved");
+    const stale = file + "." + process.pid + ".tmp";
+    symlinkSync(target, stale);
+    save(file);
+    assert.equal(readFileSync(target, "utf8"), "untouched");
+    assert.ok(lstatSync(stale).isSymbolicLink());
+    assert.equal(lstatSync(file).mode & 0o777, 0o600);
+    const before = readdirSync(root);
+    assert.throws(() => save(dir));
+    assert.deepEqual(readdirSync(root), before);
+  }
+});
+
+it("rejects a missing ranked row even when an empty array has the same legacy encoding", () => {
+  const state = evaluateImprovementPhase({ ...fixture, candidates: [] });
+  const altered = { ...state, rankedCandidates: new Array(1) };
+  assert.throws(() => acceptedImprovementRequirements(altered), /sparse|digest/);
 });

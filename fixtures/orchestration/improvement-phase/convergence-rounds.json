@@ -1,4 +1,10 @@
 {
+  "invalidRefreshOverrides": [
+    { "refreshedAt": ["2026-11-25T13:05:00.000Z"] },
+    { "coverageIds": ["COVERAGE:RUNTIME", "COVERAGE:RUNTIME"] },
+    { "evidenceIds": [null] },
+    { "candidateIds": ["A"], "winnerIds": ["B"] }
+  ],
   "stableNoWinnerRounds": [
     {
       "evidenceIds": ["EVIDENCE:BASELINE"],

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { queryContextGraph } from '../bin/context-graph.ts';
+import { bindCodebaseMemoryCli, GraphIndexUnavailableError, observeContextGraph, queryContextGraph, refreshContextGraph } from '../bin/context-graph.ts';
 import { orderedGraphSlices } from '../bin/context-graph-plan.ts';
 import { captureContextWorktree } from '../bin/context-worktree.ts';
 
@@ -23,13 +23,18 @@ test('change planning withholds an order for cyclic or incomplete graph evidence
   assert.throws(() => orderedGraphSlices(slices, definitions, [{ ...cycle[0], callees_total: 2 }, cycle[1]]), /incomplete/);
 });
 
-test('graph guard binds project and rejects wrong roots, stale coverage and generation changes', async (t) => {
+function graphFixture(t: import('node:test').TestContext) {
   const checkout = mkdtempSync(join(tmpdir(), 'context-graph-'));
   t.after(() => rmSync(checkout, { recursive: true, force: true }));
   const git = (...args: string[]) => execFileSync('git', ['-C', checkout, ...args]);
   git('init', '-q');
   git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '--allow-empty', '-qm', 'fixture');
   const indexedWorktree = captureContextWorktree('fixture', checkout);
+  return { checkout, indexedWorktree };
+}
+
+test('graph guard binds project and rejects wrong roots, stale coverage and generation changes', async (t) => {
+  const { checkout, indexedWorktree } = graphFixture(t);
   const calls: string[] = [];
   let root = indexedWorktree.worktreeRoot;
   let freshness = 'metadata_match';
@@ -70,4 +75,40 @@ test('graph guard binds project and rejects wrong roots, stale coverage and gene
   freshness = 'metadata_match';
   changeGenerationAfterQuery = true;
   await assert.rejects(queryContextGraph(input), /coverage is incomplete or stale/);
+});
+
+test('graph operations reject invalid paths before dispatch', async (t) => {
+  const { checkout, indexedWorktree } = graphFixture(t);
+  const input = {
+    checkout, repoId: 'fixture', project: 'selected', generation: 'g1', previousGeneration: 'g1',
+    tool: 'search_graph' as const, args: {}, indexedWorktree,
+    call: async () => assert.fail('invalid scope reached the graph'),
+  };
+  const invalid = ['/a', '../a', 'src/../a', 'a\\..\\b', 'C:\\a', '\\\\server\\file', 'a\0b', 'C:foo'];
+  for (const paths of [...invalid.map((path) => [path]), 'file.ts', [42]]) {
+    for (const operation of [queryContextGraph, observeContextGraph, refreshContextGraph]) {
+      await assert.rejects(operation({ ...input, paths: paths as string[] }), /bounded relative path coverage/);
+    }
+  }
+});
+
+test('refresh rejects a blank previous generation before dispatch', async (t) => {
+  const { checkout } = graphFixture(t);
+  await assert.rejects(refreshContextGraph({
+    checkout, repoId: 'fixture', project: 'selected', previousGeneration: '  ', paths: ['a.ts'],
+    call: async () => assert.fail('invalid baseline reached the graph'),
+  }), /baseline generation/);
+});
+
+test('only explicit CLI status errors qualify for an index fallback', async (t) => {
+  const checkout = mkdtempSync(join(tmpdir(), 'context-graph-cli-'));
+  t.after(() => rmSync(checkout, { recursive: true, force: true }));
+  const binary = join(checkout, 'fixture');
+  const call = bindCodebaseMemoryCli(binary, checkout);
+  for (const isError of ['false', true]) {
+    const reply = { isError, structuredContent: { error: 'project not found or not indexed' } };
+    writeFileSync(binary, `#!/bin/sh\nprintf '%s\\n' '${JSON.stringify(reply)}'\nexit 1\n`, { mode: 0o700 });
+    await assert.rejects(call('index_status', {}), (error) =>
+      isError === true ? error instanceof GraphIndexUnavailableError : (error as { code?: unknown }).code === 1);
+  }
 });

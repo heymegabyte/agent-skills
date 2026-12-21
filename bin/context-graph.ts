@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { isAbsolute } from 'node:path';
+import { isAbsolute, win32 } from 'node:path';
 import { promisify } from 'node:util';
 import { realpathSync } from 'node:fs';
 import { assertContextWorktree, captureContextWorktree, type ContextWorktree } from './context-worktree.ts';
@@ -22,10 +22,10 @@ export const graphIndexFallbackReasons = {
 
 function graphIndexError(reply: GraphReply) {
   const data = reply.structuredContent as { error?: unknown } | undefined;
-  if (reply.isError && data?.error === 'project not found or not indexed') {
+  if (reply.isError === true && data?.error === 'project not found or not indexed') {
     throw new GraphIndexUnavailableError(graphIndexFallbackReasons.missing);
   }
-  if (reply.isError && data?.error === 'project store is corrupt (left untouched); run index_repository to rebuild it') {
+  if (reply.isError === true && data?.error === 'project store is corrupt (left untouched); run index_repository to rebuild it') {
     throw new GraphIndexUnavailableError(graphIndexFallbackReasons.corrupt);
   }
 }
@@ -85,9 +85,10 @@ async function assertPathCoverage(call: CallGraph, project: string, paths: strin
 }
 
 function observationPaths(input: { project: string; paths: readonly string[] }) {
-  const paths = [...new Set(input.paths)];
+  const paths = Array.isArray(input.paths) ? [...new Set<string>(input.paths)] : [];
   if (!input.project.trim() || paths.length < 1 || paths.length > 128
-    || paths.some((path) => !path || isAbsolute(path) || path.split(/[\\/]/).includes('..'))) {
+    || paths.some((path) => typeof path !== 'string' || !path || path.includes('\0')
+      || /^[A-Za-z]:/.test(path) || win32.isAbsolute(path) || path.split(/[\\/]/).includes('..'))) {
     throw new Error('Codebase Memory requires an explicit project and bounded relative path coverage');
   }
   return paths;
@@ -108,6 +109,7 @@ export async function refreshContextGraph(input: Parameters<typeof observeContex
   previousGeneration: string;
 }) {
   const paths = observationPaths(input);
+  if (!input.previousGeneration.trim()) throw new Error('Codebase Memory refresh requires a baseline generation');
   const worktree = captureContextWorktree(input.repoId, input.checkout);
   await assertProjectRoot(input.call, input.project, worktree.worktreeRoot);
   const coverage = await input.call('check_index_coverage', {
@@ -149,8 +151,8 @@ export async function queryContextGraph(input: {
   call: CallGraph;
 }): Promise<GraphReply> {
   if (!['search_graph', 'trace_path', 'get_architecture'].includes(input.tool)) throw new Error('Unsupported context graph tool');
-  const paths = [...new Set(input.paths)];
-  if (!input.project.trim() || !input.generation.trim() || paths.length < 1 || paths.length > 128) {
+  const paths = observationPaths(input);
+  if (!input.generation.trim()) {
     throw new Error('Codebase Memory requires an explicit project, generation and bounded path coverage');
   }
   let args = input.args;

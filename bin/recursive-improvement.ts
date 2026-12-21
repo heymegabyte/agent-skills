@@ -1,5 +1,5 @@
-import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
+import { closeSync, mkdirSync, openSync, unlinkSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
 import { compileHydratedDeliveryScope, type CompiledDeliveryBundle, type HydratedDeliveryScope, type ScopeRequirement } from "./openspec-delivery-compiler.ts";
@@ -68,6 +68,7 @@ export function scoreImprovement(candidate: ImprovementCandidate, policy: Improv
 
 export function runImprovementWave(candidates: readonly ImprovementCandidate[], policy: ImprovementPolicy, priorFingerprints: ReadonlySet<string> = new Set()) {
   validatePolicy(policy);
+  requireDense(candidates);
   const scored = candidates.map((candidate) => scoreImprovement(candidate, policy, priorFingerprints));
   const seen = new Set<string>();
   const accepted: ScoredImprovement[] = [];
@@ -169,6 +170,7 @@ export interface ImprovementConvergenceState {
 }
 
 function canonical(value: unknown): string {
+  if (Array.isArray(value) && !dense(value)) throw new Error("sparse or missing improvement state entry");
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
   if (value && typeof value === "object") return `{${Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, item]) => `${JSON.stringify(key)}:${canonical(item)}`).join(",")}}`;
   return JSON.stringify(value);
@@ -181,9 +183,19 @@ function convergenceDigest(state: Omit<ImprovementConvergenceState, "stateDigest
   const { stateDigest: _ignored, ...payload } = state as ImprovementConvergenceState;
   return `sha256:${createHash("sha256").update(canonical(payload)).digest("hex")}`;
 }
-function requireText(value: string, label: string): void { if (!value?.trim()) throw new Error(`${label} is required`); }
+function requireText(value: string, label: string): void { if (typeof value !== "string" || !value.trim()) throw new Error(`${label} is required`); }
+function dense(items: readonly unknown[]): boolean {
+  if (!Array.isArray(items)) return false;
+  for (let index = 0; index < items.length; index++) {
+    if (!Object.hasOwn(items, index) || items[index] == null) return false;
+  }
+  return true;
+}
+function requireDense(items: readonly unknown[]) {
+  if (!dense(items)) throw new Error("invalid improvement candidate list");
+}
 function hasText(items: readonly string[]): boolean {
-  return Array.isArray(items) && items.length > 0 && items.every(value => typeof value === "string" && value.trim().length > 0);
+  return dense(items) && items.length > 0 && items.every(value => typeof value === "string" && value.trim().length > 0);
 }
 function traceToken(candidate: DurableImprovementCandidate): string {
   return improvementFingerprint(candidate).toUpperCase();
@@ -196,14 +208,20 @@ export function evaluateImprovementPhase(input: {
 }): ImprovementPhaseState {
   requireText(input.runId, "runId"); requireText(input.changeId, "changeId"); requireText(input.evaluatedAt, "evaluatedAt");
   if (!isRecordedInstant(input.evaluatedAt)) throw new Error("invalid evaluation timestamp");
-  if (!/^sha256:[a-f0-9]{64}$/.test(input.runStateDigest)) throw new Error("runStateDigest must bind an exact orchestration state");
-  if (!/^[a-f0-9]{40}$/.test(input.sourceRevision)) throw new Error("sourceRevision must be an exact 40-character commit");
+  if (typeof input.runStateDigest !== "string" || !/^sha256:[a-f0-9]{64}$/.test(input.runStateDigest)) throw new Error("runStateDigest must bind an exact orchestration state");
+  if (typeof input.sourceRevision !== "string" || !/^[a-f0-9]{40}$/.test(input.sourceRevision)) throw new Error("sourceRevision must be an exact 40-character commit");
   validatePolicy(input.policy);
   const prior = new Set(input.priorFingerprints);
   const ids = new Set<string>();
+  requireDense(input.candidates);
   const evaluated = input.candidates.map((candidate) => {
     requireText(candidate.id, "candidate id"); requireText(candidate.summary, `summary for ${candidate.id}`);
     if (ids.has(candidate.id)) throw new Error(`duplicate improvement candidate: ${candidate.id}`); ids.add(candidate.id);
+    for (const list of [candidate.evidenceIds, candidate.authority.evidenceIds, candidate.affectedPaths,
+      candidate.acceptanceCriteria, candidate.conflictsWith, candidate.packages]) {
+      requireDense(list);
+      if (list.some(item => typeof item !== "string")) throw new Error("invalid improvement candidate list entry");
+    }
     const scored = scoreImprovement(candidate, input.policy, prior);
     const reasons = [...scored.reasons];
     if (!hasText(candidate.evidenceIds)) reasons.push("missing-candidate-evidence");
@@ -250,9 +268,23 @@ export function verifyImprovementPhase(state: ImprovementPhaseState): void {
   if (replay.stateDigest !== state.stateDigest) throw new Error("improvement phase ranking replay mismatch");
 }
 
+function saveSnapshot(path: string, state: ImprovementPhaseState | ImprovementConvergenceState): void {
+  const data = JSON.stringify(state, null, 2) + "\n";
+  mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+  const temporary = path + "." + randomUUID() + ".tmp";
+  const fd = openSync(temporary, "wx", 0o600);
+  try {
+    try { writeFileSync(fd, data); } finally { closeSync(fd); }
+    renameSync(temporary, path);
+  } catch (error) {
+    unlinkSync(temporary);
+    throw error;
+  }
+}
+
 export function saveImprovementPhase(path: string, state: ImprovementPhaseState): void {
-  verifyImprovementPhase(state); mkdirSync(dirname(path), { recursive: true });
-  const temporary = `${path}.${process.pid}.tmp`; writeFileSync(temporary, `${JSON.stringify(state, null, 2)}\n`); renameSync(temporary, path);
+  verifyImprovementPhase(state);
+  saveSnapshot(path, state);
 }
 export function loadImprovementPhase(path: string): ImprovementPhaseState {
   const state = JSON.parse(readFileSync(path, "utf8")) as ImprovementPhaseState; verifyImprovementPhase(state); return state;
@@ -281,7 +313,7 @@ function checkRefresh(state: ImprovementConvergenceState, refresh: ImprovementRe
   } else if (typeof refresh.sourceRevision !== "string" || !/^[a-f0-9]{40}$/.test(refresh.sourceRevision)) {
     throw new Error("invalid improvement refresh revision");
   }
-  if (!isRecordedInstant(refresh.refreshedAt) ||
+  if (typeof refresh.refreshedAt !== "string" || !isRecordedInstant(refresh.refreshedAt) ||
       (previous && Date.parse(refresh.refreshedAt) <= Date.parse(previous.refreshedAt)))
     throw new Error("refresh timestamp must advance");
 }
@@ -363,8 +395,8 @@ export function verifyImprovementConvergenceState(state: ImprovementConvergenceS
 }
 
 export function saveImprovementConvergenceState(path: string, state: ImprovementConvergenceState): void {
-  verifyImprovementConvergenceState(state); mkdirSync(dirname(path), { recursive: true });
-  const temporary = `${path}.${process.pid}.tmp`; writeFileSync(temporary, `${JSON.stringify(state, null, 2)}\n`); renameSync(temporary, path);
+  verifyImprovementConvergenceState(state);
+  saveSnapshot(path, state);
 }
 export function loadImprovementConvergenceState(path: string): ImprovementConvergenceState {
   const state = JSON.parse(readFileSync(path, "utf8")) as ImprovementConvergenceState; verifyImprovementConvergenceState(state); return state;
