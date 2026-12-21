@@ -1,36 +1,24 @@
 #!/usr/bin/env bash
-# check-skill-submodules.sh — verify each [0-9][0-9]-*/SKILL.md frontmatter
-# `submodules:` list points to files that actually exist in the skill dir.
-#
-# Parallels publish.yml's "Check SKILL.md submodule alignment" step but as a
-# uniform-JSON bin script for local pre-commit visibility. Follows the
-# codified maturity ladder (rules/audit-arc-maturity-ladder.md) Steps 1+2.
-#
-# Usage:
-#   bash ~/.agentskills/bin/check-skill-submodules.sh [--json]
-#
-# --json: uniform envelope per rules/uniform-json-output.md (13th caller of
-#         bin/lib/emit-json.sh).
+# Verify local Markdown submodules of numbered categories.
+# Clean and drift reports exit 0 and 1. Invalid arguments or an incomplete
+# inventory exit 2 without a partial JSON report.
+set -euo pipefail
 
-set -uo pipefail
+if (($# > 1)) || { (($# == 1)) && [[ "$1" != --json ]]; }; then
+  printf '%s\n' 'Usage: bash bin/check-skill-submodules.sh [--json]' >&2
+  exit 2
+fi
 
-JSON=0
-for arg in "$@"; do
-  case "$arg" in
-    --json) JSON=1 ;;
-  esac
-done
-
-SKILLS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$SKILLS_ROOT" || exit 1
-
-# shellcheck source=lib/emit-json.sh
-. "$SKILLS_ROOT/bin/lib/emit-json.sh"
+unset CDPATH
+cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")/.." || exit 2
 
 META=""
-if [ "$JSON" = "1" ]; then
+if (($# == 1)); then
+  # shellcheck source-path=SCRIPTDIR source=lib/emit-json.sh
+  . "$PWD/bin/lib/emit-json.sh"
   META_TS=$(emit_iso_ts)
-  META_GIT_SHA=$(emit_git_sha "$SKILLS_ROOT")
-  META="{$(emit_meta_block "$SKILLS_ROOT" "$META_TS" "$META_GIT_SHA" "default")}"
+  META_GIT_SHA=$(emit_git_sha "$PWD")
+  META_BLOCK=$(emit_meta_block "$PWD" "$META_TS" "$META_GIT_SHA" "default")
+  META="{$META_BLOCK}"
 fi
 exec python3 -B bin/lib/skill_audit.py submodules "$META"

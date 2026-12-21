@@ -1,21 +1,33 @@
-# reference/ — dynamically-sourced technical detail (NOT router-loaded)
+# On-demand technical references
 
-The skill-router indexes only `rules/*.md` and `*/SKILL.md`. Files here are **invisible to the router** — they cost ZERO context tokens until an agent explicitly `Read`s one. This is file-level progressive disclosure per `[[instruction-compression-playbook]]`.
+The offline router discovers rules, root skills and portable skill directories. It does not index this directory as a set of routing entries. Load a reference when the selected procedure needs its implementation details.
 
-## What lives here
+## What to put here
 
-- Full implementation code (Hono handlers, sig-verification, idempotency, schemas) that a rule references but doesn't need inline.
-- Long worked examples, RFC-format templates, exhaustive option tables.
-- Anything that is **HOW** (implementation) rather than **WHAT** (the business/technical requirement).
+- Move long examples, option tables, templates and implementation walkthroughs into a separate document.
+- Keep requirements, thresholds, provider decisions and mandatory checks in the rule or skill. Readers must be able to decide when to open the reference.
+- Use the owning rule's basename where possible. Keep resources needed by a standalone portable skill in its own `references/` directory.
 
-## What does NOT live here
+## How to resolve a reference
 
-- Business requirements, thresholds, gates, vendor/version choices, brand values — those stay in the rule (the AI must know them without a second read).
-- Short snippets that ARE the spec (a required header value, a legally-required field) — keep inline in the rule.
+- Resolve a plain path such as `reference/webhook-receiver-architecture.md` from the active catalog root. A consumer's working directory can be different.
+- For a Markdown link, use the path from the referring document. A rule in `rules/` can link to `../reference/feature-flags.md`.
+- When delegating, pass the resolved location and the relevant section. Check that the installed distribution includes the file. A source checkout can contain additional material.
+- Use wiki links for router entries. Follow the [Agent Skills guidance on file references](https://agentskills.io/specification#file-references) for portable resources.
 
-## Contract
+## Operational guides
 
-- A rule keeps the requirement + a plain-path pointer: `` See `reference/<topic>.md` for the full implementation. `` (plain path, NOT a `[[crosslink]]` — crosslinks are for router-loaded rules only).
-- The AI reads the reference file on demand when implementing that surface.
-- **Path resolution:** `reference/<x>.md` is relative to the plugin root (`~/.agentskills/reference/<x>.md`, symlinked from `~/.claude/plugins/heymegabyte-agent-skills/`). The main agent resolves it directly. **When spawning a sub-agent** that must read a reference file, pass the ABSOLUTE path `~/.agentskills/reference/<x>.md` in its brief — a fresh sub-agent's cwd is usually a project dir, where the relative path won't resolve (per `[[parallel-subagent-economy]]` fresh-context rule).
-- Reference filenames mirror the owning rule: `rules/webhook-receiver-architecture.md` → `reference/webhook-receiver-architecture.md`.
+- [Fleet review](fleet-sync.md) covers local profile checks and the evidence needed for a fleet change.
+- [Prompt hydration](hydration-evidence.md) explains how to assess decision readiness.
+- [Portable audits](portable-audit-discipline.md) describes read-only defaults and reproducible reports.
+- [MCP outcomes](mcp-error-semantics.md) separates tool failures from protocol errors.
+- [Template utilities](template-utility-conventions.md) covers local validation of shared helpers.
+- In a full source checkout, consult `litellm-gateway.md` for gateway operations and `requirement-ledger.md` for the project ledger. Check current CLI behavior before using historical examples.
+
+## Check local pointers
+
+Run `node bin/check-reference-pointers.mjs --ci` from the source checkout. Use `--root DIR` to check another catalog with the same script.
+
+- The checker scans Markdown under rules and canonical skills, including submodules and portable resources. It counts a public directory alias once.
+- Use simple Markdown filenames and percent-encode spaces in link destinations. The check verifies the document. Check headings and external URLs separately.
+- A broken pointer returns 1 in CI. An incomplete scan returns 2. Unreferenced documents are advisory because commands, guides and other readers can use them directly.

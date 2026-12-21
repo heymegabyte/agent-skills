@@ -5,170 +5,93 @@ pack: "core"
 triggers: []
 paths:
   - "*"
-last_reviewed: 2026-06-29
+last_reviewed: 2026-12-21
 superseded_by: null
 ---
 
 # Verification Loop
 
-Enforce build→deploy→prod-curl/E2E→fix-forward after every code change; never report DONE without a live PROD URL assertion confirming the change.
+Verify every acceptance criterion on the surface where the change ships. Keep evidence tied to the exact revision and report any unsupported claim as unresolved.
 
-## Deploy + Prod-E2E mandate (EVERY ADD/FIX)
+## TDD and coverage
 
-Any code change to a deployable project:
+- Map the OpenSpec change to roles, controls, routes, state transitions, failures and durable outcomes. Keep `e2e/FEATURES.md` and `e2e/COVERAGE.yml` current.
+- Reproduce the bug or missing behavior with a failing test first. Add Playwright journeys for UI changes and direct contract checks for APIs, jobs and libraries.
+- Cover every action, field, link, modal, shortcut, endpoint, loading, empty and error state. Check permissions, retries, persistence and recovery.
+- For ledger projects, the source checkout includes `reference/requirement-ledger.md`. Check `bin/req.mjs` for current CLI behavior. Coverage links still need passing results.
+- Apply the coverage, mutation and missing-test gates in [[complete-saas-before-first-review]]. Reconcile expected and actual test IDs, shards and exit statuses.
+- For a changed verifier, inject a local negative control for each failure mode, including wrong revision, false assertion, missing report, insufficient coverage, runner failure and failed cleanup.
+- Reject unexpected zero tests, focused runs, missing required cases or stale reports. Record flakes even when a retry passes.
 
-1. Build
-2. Deploy
-3. `curl` / Playwright E2E against PROD URL targeting changed pages/routes/endpoints
-4. Fix-forward (max 3 redeploys)
-5. Report DONE only then
+## Deploy and production verification
 
-### Auth fallback chain
+- Follow [[production-delivery-closure]] for every deployed change, including internal services. Reconcile generated outputs, build and verify the exact final tree.
+- Secure the per-app release lease before pushing a candidate. Hold it through verification or recovery. Confirm authority, provenance, recovery plan and credentials.
+- Commit the tested tree, push normally to `origin/main`, publish the same artifact through the approved rail and purge affected CDN entries. Verify the revision actually serving traffic.
+- Run production checks fresh. Preserve the application, release, environment, timestamps, commands, assertion results, redacted artifacts and outstanding failures.
+- Keep GitHub Actions disabled by default. Run routine checks independently under [[github-actions-manual-only]]. Crons are for monitoring only.
 
-`wrangler whoami` failure is NOT a pass:
+### Authentication and container builds
 
-1. `get-secret CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` via `/Users/Apple/.local/bin/get-secret`
-2. Fall back to `CLOUDFLARE_API_KEY` + `CLOUDFLARE_EMAIL`
-3. If both stale, ask user `! npx wrangler login` and resume deploy
+- For Wrangler, verify the selected identity and intended account with `wrangler whoami` and a scoped read. Resolve approved credentials privately. Never log secret values.
+- For automation use scoped `CLOUDFLARE_API_TOKEN` and the intended `CLOUDFLARE_ACCOUNT_ID`. If authorization fails, repair the approved session or report the exact blocker.
+- For Dockerfile-based Cloudflare Containers, verify the configured Docker-compatible engine. Bound startup and readiness probes with a deadline.
+- If unavailable, use an approved builder or verified prebuilt image where supported. Ordinary Durable Objects alone do not require a local image build.
 
-### Docker (Cloudflare Worker container builds)
+### Production isolation
 
-- Container/Durable-Object image builds require **Docker daemon running** locally.
-- On macOS: `open -a "Docker Desktop"` then poll: `until docker info >/dev/null 2>&1; do sleep 2; done` (~20-40s). Deploy only after `docker info` succeeds.
-- If Docker can't start (headless/CI): push → Workers Builds (CF CI has Docker) or `gh workflow run container-deploy.yaml`. Frontend R2 deploys have no Docker dependency.
+- Use a synthetic production tenant with ordinary authorization. Separate accounts, contexts and data by release, role, browser, shard and worker.
+- Use sandbox payment providers and controlled message destinations. Never charge customers, send live test messages to users or rewind shared data.
+- Keep fault injection and mutation testing local. Verify scoped cleanup and expiry after interruptions. Disclose which integrations were simulated.
 
-### Done definition
+## Post-deploy smoke test
 
-- Local typecheck + build pass is NEVER sufficient.
-- DONE requires change verified live.
-- Every page relevant to add/fix MUST be HTTP-fetched post-deploy and asserted (new content present, no 5xx, security headers intact, no CSP/console errors).
+Record project-specific routes and expected results in `docs/smoke-test.md`. Check every changed surface and the critical journey after each promotion.
 
-## TDD
+1. **Entry and assets.** Fetch `/`, `/og.png`, `/favicon.svg` and `/apple-touch-icon.png` for sites. Assert exact status, media type, content identity and permitted redirects. Confirm the homepage paints and navigation works.
+2. **Known and unknown routes.** Assert a real page returns 200 and an unknown page returns HTTP 404 with a working Home link. Share route definitions with the build-time link validator. Reject a 200 fallback shell.
+3. **PWA.** Wait with a deadline for activation and page control. Test a cached route and uncached navigation offline. Verify the branded fallback, cache invalidation and reconnection.
+4. **Recovery.** Test a throwing child and recovery action locally. In production verify normal rendering, safe retry paths, existing sessions, retained assets and queued operations.
+5. **Service health.** Require `/api/health` to return 200, the expected structured readiness body and release identity. Check the API's JSON 404, security headers and changed endpoints. For non-HTTP workers inspect an attributable synthetic event and its durable outcome.
+6. **Conversion.** Start at the homepage and navigate by clicks and keyboard. Verify the primary flow and resulting state. For donations check campaign data, amount selection and payment field readiness within the approved test boundary.
 
-- Failing Playwright test FIRST → implement → pass.
-- Real user flows: homepage → navigate via clicks/keyboard → interact → verify.
-- Test account: `test@megabyte.space` (`TEST_USER_PASSWORD`).
+### Console-error gate
 
-## Code-change flow
+- Capture console messages, uncaught exceptions, CSP and Trusted Types violations, network failures and unexpected HTTP errors from before navigation through completion.
+- Check HSTS and CSP on the appropriate responses. Resolve unexpected errors, blocked resources, autoplay failures, third-party failures and deprecation warnings. Scope any expected 404 to its explicit test.
 
-Code change → `SPEC.md` → failing tests (PROD_URL) → implement slice-by-slice → deploy + purge → E2E 6bp → screenshot → AI vision → fix → redeploy (max 3) → DONE when all pass.
+### Browser and visual verification
 
-## Ralph Loop
+- Exercise six breakpoints, keyboard and touch. Record actual browser names and versions. Use real Chrome for routine releases and Chromium, Firefox and WebKit for final handoff or compatibility risk.
+- Parallelize independent journeys within provider, CPU and tenant limits. Keep dependent actions ordered. Require one owner per change.
+- Use role and accessible-name assertions alongside visible outcomes. Playwright planner, generator and healer agents may assist. Review generated edits and retain the original assertions.
+- Capture screenshots and traces for changed states. Use deterministic fonts, data, viewport and motion for visual comparisons. Run independent AI visual review and preserve failures before updating any baseline.
 
-- `SPEC.md` + `progress.md` → pick AC → test → build → deploy → verify → mark done → next
-- Context >60% → save + spawn fresh
-- All ACs done → recommendations loop → zero remain
+### INP debugging
 
-## Playwright Test Agents (built-in v1.56+)
+- Check field INP at the 75th percentile by device class against the 200 ms gate. Use lab traces to identify slow handlers, layout and paint costs.
+- Feature-detect long animation frame support. Verify library support before attributing soft navigations. Keep diagnostic timings separate from field results.
 
-- **Planner** → Markdown plan; **Generator** → test code; **Healer** → auto-fix broken selectors
-- Init: `npx playwright init-agents --loop=claude`
-- v1.59+ adds `browser.bind()` for MCP interop + `page.screencast` for video receipts
-- Use Healer for flaky selector recovery before manual rewrite
-- MCP a11y tree testing preferred over screenshot-based assertions — more reliable, faster, catches real a11y issues
+### Gradual deploy verification and recovery
 
-## Visual regression
+- Where supported, progress from 1% to 10% to 100%. Observe each partial stage for at least five minutes and require enough version-specific traffic to evaluate it.
+- Stop promotion on failed checks, an error rate above 1% or an LCP regression above 20% against a comparable baseline. Apply stricter project thresholds.
+- Distinguish application regression, verifier failure and external blocker. For severe regressions restore the last verified compatible release under the approved rollback policy.
+- Check storage migrations, bindings and retained assets first. Preserve production data. If rollback is unsafe, contain the failure and fix forward.
+- Verify the routed release, health and core flows again after recovery. Keep the failed candidate incomplete. Limit fix-forward attempts to three redeploys before reporting the blocker.
 
-- **Percy AI Visual Review** — 3× faster review, 40% OCR-based noise filter — full-page + flows
-- **Chromatic** — component-level via Storybook
-- **pixelmatch** (or `toHaveScreenshot()`) — local deterministic CI
-- Three-tier: local → PR → deploy
+### Fresh-hostname DNS
 
-## INP debugging
+- Compare the local resolver with authoritative and approved recursive answers. Negative DNS responses can remain cached until expiry.
+- A bounded `curl --resolve` probe with the actual hostname and trusted address isolates edge behavior. Repeat via ordinary DNS and a real browser before closure.
 
-- `PerformanceObserver` type:`long-animation-frame` (LoAF, Chrome 123+)
-- SPA per-route CWV: web-vitals v6 (API since v4) with `softNavs:true`
+## Repositories without a deployed surface
 
-## Hard rules
+- For agent-skills run `npm run check:catalog`, `npm run lint` and applicable hook checks. Verify installed discovery and affected consumers. Publish packages only under the release procedure.
+- For CLIs check unit tests, integrations, real invocations, streams and exit codes. For libraries run the supported runtime matrix and test the actual candidate in downstream consumers.
 
-- No screenshot = not verified
-- No test = not done
-- No deploy = not shipped
-- Crons = monitoring ONLY
+## Verification before completion
 
-## Post-deploy smoke test (canonical 5-min recipe — run after EVERY deploy)
-
-A build that passes `npm run check`/CI is NOT verified — local gates can't see prod headers, the live Service Worker, or real DNS. After every deploy, run this against the PROD URL. Six surfaces, each with an explicit pass condition. Any red → `wrangler rollback` + fix-forward (max 3 redeploys).
-
-The curl-only steps (health, 404-status, donation API) run headless in ~20s and catch the most common breakages; the browser steps (offline, error-boundary, render) need real Chrome.
-
-1. **Homepage sanity** — `GET /` → 200, paints (H1 + nav), `document.getElementById('root').innerHTML.length > 0`, ZERO red console errors. Blank/white/5xx = roll back now.
-2. **404 (both halves)** — a styled 404 page AND a real `404` status. `curl -s -o /dev/null -w "%{http_code}" /this-page-does-not-exist` → **404** (a `200` is a soft-404 regression that indexes junk URLs); `curl … /<real-route>` → **200** (a real route must not false-404). In-browser: the friendly 404 renders with a working Home link.
-3. **Offline (PWA)** — visit once to install the SW (DevTools → Application → Service Workers: activated), then DevTools → Network → **Offline** → reload → the **branded `offline.html`** appears (not the browser dino, not a raw error). Cached routes still load. SW often registers prod-only + idle-deferred — wait a beat before testing.
-4. **Error boundary** — a render crash shows the recovery card ("Something went wrong" + Reset/Refresh/Sign-out), never a white screen. There's usually no user-facing "break me" button by design, so the authoritative gate is a unit test rendering a throwing child + asserting the fallback (`tests/unit/error-boundary.test.ts`); the manual step is a spot-check.
-5. **API health + security headers** — `GET /api/health` → `{status:"ok"}`, response carries `strict-transport-security`/`content-security-policy`; `GET /api/<bogus>` → clean JSON **404** (not the SPA shell — an unmatched `/api/*` returning 200 index.html is a soft-404).
-6. **Donation/conversion happy-path** — the revenue route (`/donate`) renders live counters + form; its data API (`/api/campaigns`) returns live JSON (not just static fallback); amount selection enables the pay button + mounts the payment field. **Never submit a real card in a manual pass** — a test card belongs in the E2E suite, not post-deploy smoke.
-
-- **Soft-404 doctrine**: unknown HTML path = real 404 STATUS while still serving the SPA shell (so the styled 404 page renders). Gate the known-route set in a shared SSOT module (`known-routes.ts` / `isKnownRoute`) imported by BOTH the Worker's status-rewrite AND the build-time link validator so they can't drift; unit-test `isKnownRoute` directly (the ASSETS-fallback path often isn't reachable in the Miniflare workers pool).
-- **Offline contract**: SW precaches `offline.html` at install; `networkFirstNav` falls through cached → index → shell → `offline.html` → 503. Bump `CACHE_VERSION` whenever the precache list changes.
-- Per-project full runbook lives at `docs/smoke-test.md` (reference impl: njsk.org). Copy it into every deployed-surface project; tailor route names + campaign/feature specifics.
-
-## Console-error gate
-
-- Console errors = not done.
-- Check browser console after every deploy: CSP violations, JS errors, failed resource loads.
-- Fix ALL before marking complete.
-- Gate captures: CSP `report-uri` violations, Trusted Types violations, deprecation warnings, `beforeunload` misuse, autoplay blocks, third-party script errors — each = build fail.
-
-## Gradual deploy verification
-
-1. 1% → watch error rate 5 min
-2. 10% → watch 5 min
-3. 100%
-
-- Auto-rollback at p99 error >1% or LCP regression >20%.
-
-## Value extraction every prompt
-
-- Universal → `~/.claude/`
-- Project → `./.claude/` (path-scoped)
-- New projects auto-scaffold `.claude/` + `SPEC.md` + tests
-
-## TDD-First + Total-Coverage
-
-Every clickable / form field / nav link / API endpoint / modal / keyboard shortcut / error / empty / loading state has ≥1 Playwright test against PROD.
-
-### Inventory
-
-- `e2e/FEATURES.md` + `e2e/COVERAGE.yml`
-- CI fails if any feature lacks entry or test
-
-### Execution
-
-- `fullyParallel: true` × 4-8 workers × 3 browsers × 6 breakpoints
-- Spawn parallel Playwright Test Agents — one per feature
-
-### Bug + change protocol
-
-- Bug fix = failing test first reproducing the bug
-- Code change: (1) write failing test → (2) implement → (3) `npm run e2e:prod` → (4) screenshot artifacts uploaded to R2
-- No feature without ≥1 test; no bug fix without ≥1 regression test
-
-## Self-application — when this rule is N/A
-
-- **agentskills repo** — no deployed surface; ship via `git push` + npm publish. Deploy+prod-E2E gate replaced with: `validate-packs.mjs` + `sha-pin-actions.mjs --check` + actionlint + ruff + shellcheck/shfmt + markdownlint + semgrep on every push per `lefthook.yml` + `publish.yml` CI.
-- **CLI tools without webapp** — replace E2E-against-prod with unit + integration tests + manual CLI smoke.
-- **Library packages (`@scope/lib`)** — replace prod-E2E with `npm run test` matrix across supported Node versions + downstream consumer integration tests.
-
-For any repo with a deployed surface (Cloudflare Worker, Pages, Vercel, etc.), the deploy+prod-E2E mandate applies as written. No exceptions for "internal-only" or "low-traffic".
-
-<!-- grow-ok -->
-<!-- Growth justified: folded vendored Superpowers verification-before-completion discipline (2026-06-28, user request) — net-new epistemic layer, not redundancy. -->
-
-## Folded from Superpowers — verification-before-completion
-
-*Vendored discipline from [obra/Superpowers](https://github.com/obra/Superpowers) (MIT, Jesse Vincent). Full skill: `20-superpowers` → verification-before-completion/SKILL.md.*
-
-- Iron law: no completion claim without FRESH verification evidence — if the proving command didn't run in THIS message, you can't claim it passes.
-- Gate before any success statement: identify the proving command → run it FULL → read output + exit code → claim only WITH the evidence. A prior run or "looks correct" is not evidence.
-- Applies to ALL completion language — paraphrases, synonyms, and any wording that merely IMPLIES success. Spirit over letter.
-- Red-flag rationalizations = STOP-and-run, never ship: "it should work", "I'm confident", "the change is trivial / just this once", "I'm tired", "partial check is enough".
-- Distinct gates need distinct output: confidence ≠ evidence; linter passing ≠ compiler/build passing.
-- An agent's "success" report is not verification — independently check the VCS diff / artifacts before relaying completion. Requirements met ≠ tests pass: checklist the plan line-by-line, verify each item.
-- Binding before committing, pushing, or opening a PR — each is a completion claim demanding the gate first. See `20-superpowers`.
-
-## Fresh-hostname DNS gotcha (2026-09-29)
-
-- Verifying a JUST-created hostname (Worker custom domain, brand-new subdomain) after having queried it while unresolved → the LOCAL negative-DNS cache serves ENOTFOUND false-RED while the edge is already live.
-- Cross-check via `dig @1.1.1.1 <host>` + `curl --resolve <host>:443:<ip>` BEFORE declaring the deploy broken; flush macOS cache (`sudo dscacheutil -flushcache && sudo killall -HUP mDNSResponder`) so node/browser verifiers resolve again.
-- First seen: megabyte.space Cloudflare OS launch — apex ENOTFOUND locally for minutes while 1.1.1.1 + `--resolve` proved the Access 302 live.
+- Apply the [Superpowers verification discipline](https://github.com/obra/superpowers/blob/main/skills/verification-before-completion/SKILL.md) (MIT, Jesse Vincent). Run each proving command, read fresh output and check the exit status.
+- Reconcile the actual diff, artifacts and each acceptance criterion independently. A build, screenshot, coverage percentage or delegated report alone cannot establish completion.
+- At 60% context, checkpoint the active change, verified results and pending work in `progress.md` before handoff. Follow [[prompt-as-training-signal]] for durable lessons.

@@ -1,68 +1,118 @@
 #!/usr/bin/env node
 /**
- * check-reference-pointers.mjs — integrity gate for the dynamic-sourcing arc.
- *
- * The compression arc moved implementation detail out of ~32 rules into
- * router-invisible `reference/*.md`, leaving a plain-path pointer (`See
- * `reference/<basename>.md``) in each rule. Those pointers are NOT `[[crosslinks]]`,
- * so the crosslinks gate (16) does not validate them — a rename/typo would
- * silently leave a rule pointing at a dead file, and the AI would follow it to
- * nothing. This gate closes that hole.
- *
- * FATAL (exit 1 with --ci): a `reference/<file>.md` pointer whose target is missing.
- * WARN (non-fatal): an orphan reference/*.md that no rule/skill points to (dead weight).
- *
- * Placeholders in doctrine text (containing `<`/`>`, or the literal `reference/x.md`
- * example) are skipped.
- *
- * @example
- * node bin/check-reference-pointers.mjs          // report
- * node bin/check-reference-pointers.mjs --ci     // exit 1 on any broken pointer
+ * Validate local reference documents mentioned by rules and skill resources.
+ * node bin/check-reference-pointers.mjs [--root DIR] [--ci]
+ * Broken pointers are advisory unless --ci is set. Incomplete scans exit 2.
  */
-import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { lstatSync, readFileSync, readdirSync, readlinkSync } from 'node:fs';
+import { dirname, join, posix, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const CI = process.argv.includes('--ci');
-const POINTER = /reference\/([A-Za-z0-9._-]+\.md)/g; // excludes `<...>` placeholders by charclass
-
-function sourceFiles() {
-  const out = [];
-  for (const f of readdirSync(join(ROOT, 'rules'))) if (f.endsWith('.md')) out.push(`rules/${f}`);
-  for (const d of readdirSync(ROOT)) {
-    if (/^\d\d-/.test(d) && existsSync(join(ROOT, d, 'SKILL.md'))) out.push(`${d}/SKILL.md`);
+function inventory(root) {
+  const sources = [];
+  const targets = new Set();
+  const info = file => lstatSync(join(root, file), { throwIfNoEntry: false });
+  const entries = dir => readdirSync(join(root, dir), { withFileTypes: true })
+    .filter(entry => !entry.name.startsWith('.') && entry.name !== 'node_modules');
+  function documents(dir, collect) {
+    if (!info(dir)?.isDirectory()) throw Error('Expected a local directory: ' + dir);
+    for (const entry of entries(dir)) {
+      const file = dir + '/' + entry.name;
+      if (entry.isDirectory()) documents(file, collect);
+      else if (entry.isSymbolicLink()) throw Error('Unexpected linked resource: ' + file);
+      else if (entry.name.endsWith('.md')) {
+        if (!entry.isFile()) throw Error('Invalid Markdown file: ' + file);
+        collect(file);
+      }
+    }
   }
-  return out;
+  const add = file => sources.push(file);
+  if (info('rules')) documents('rules', add);
+  if (info('reference')) documents('reference', file => targets.add(file));
+  const canonical = new Set();
+  for (const entry of entries('')) {
+    if (['rules', 'skills', 'reference'].includes(entry.name)) continue;
+    if (!entry.isDirectory() && !entry.isSymbolicLink()) continue;
+    const manifest = info(entry.name + '/SKILL.md');
+    if (!manifest) continue;
+    if (!manifest.isFile()) throw Error('Invalid skill entry: ' + entry.name);
+    documents(entry.name, add);
+    canonical.add(entry.name);
+  }
+  if (info('skills')) {
+    if (!info('skills').isDirectory()) throw Error('Expected a local skills directory');
+    for (const entry of entries('skills')) {
+      const dir = 'skills/' + entry.name;
+      if (entry.isSymbolicLink()) {
+        const link = readlinkSync(join(root, dir));
+        if (!link.startsWith('../') || !canonical.has(link.slice(3))) throw Error('Invalid alias: ' + dir);
+      } else if (entry.isDirectory()) {
+        if (!info(dir + '/SKILL.md')?.isFile()) throw Error('Missing portable skill: ' + dir);
+        documents(dir, add);
+      }
+    }
+  }
+  if (!sources.length) throw Error('No Markdown sources found');
+  return { sources: sources.sort(), targets };
 }
 
-const broken = [];
-const pointed = new Set();
-let total = 0;
+// Match the repository notation, including inline examples in code spans.
+// Consume external URLs as a unit so their path segments never become local links.
+const pointer = /(?:https?:)?\/\/[^\s`<>"')]+|(?<![\w./-])(?:~\/\.agentskills\/|(?:\.{1,2}\/)*)reference\/[^\s`<>"'()?#]+?\.md(?![\w/-]|\.\w)/gi;
+const own = 'https://github.com/heymegabyte/agent-skills/blob/main/';
 
-for (const rel of sourceFiles()) {
-  const src = readFileSync(join(ROOT, rel), 'utf8');
-  for (const m of src.matchAll(POINTER)) {
-    const target = m[1];
-    if (target === 'x.md') continue; // doctrine placeholder
-    total++;
-    pointed.add(target);
-    if (!existsSync(join(ROOT, 'reference', target))) broken.push({ rel, target });
+function* references(source, text) {
+  for (const [token] of text.matchAll(pointer)) {
+    let path = token;
+    if (/^(?:https?:)?\/\//i.test(path)) {
+      if (!path.startsWith(own + 'reference/')) continue;
+      path = path.slice(own.length).split(/[?#]/, 1)[0].replace(/[.,;:]+$/, '');
+      if (!path.endsWith('.md')) continue;
+    }
+    path = path.replace(/^~\/\.agentskills\//, '');
+    const prefix = path.slice(0, path.toLowerCase().indexOf('reference/'));
+    const name = path.slice(prefix.length + 'reference/'.length);
+    if (name === 'x.md') continue;
+    let decoded;
+    try { decoded = decodeURIComponent(name); } catch { yield { token }; continue; }
+    const invalid = decoded.split('/').some(part => !part || part === '.' || part === '..');
+    if (invalid || /[\\\u0000-\u001f]/.test(decoded) ||
+        (prefix && posix.join(posix.dirname(source), prefix, 'reference') !== 'reference')) {
+      yield { token };
+    } else {
+      yield { token, file: path.slice(prefix.length, prefix.length + 'reference/'.length) + decoded };
+    }
   }
 }
 
-const refFiles = existsSync(join(ROOT, 'reference'))
-  ? readdirSync(join(ROOT, 'reference')).filter((f) => f.endsWith('.md') && f !== 'README.md')
-  : [];
-const orphans = refFiles.filter((f) => !pointed.has(f));
-
-console.log('=== reference/ pointer integrity (dynamic-sourcing arc) ===');
-console.log(`  ${total} pointers · ${pointed.size} unique targets · ${refFiles.length} reference files · ${broken.length} broken · ${orphans.length} orphan`);
-for (const b of broken) console.error(`  ✗ BROKEN: ${b.rel} → reference/${b.target} (missing)`);
-for (const o of orphans) console.warn(`  ⚠ orphan: reference/${o} (no rule points to it)`);
-
-if (broken.length) {
-  console.error('\n  FATAL: a rule points to a reference/ file that does not exist. Restore the file or fix the pointer.');
-  if (CI) process.exit(1);
+function audit(root) {
+  const { sources, targets } = inventory(root);
+  const broken = [];
+  const pointed = new Set();
+  let total = 0;
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  for (const source of sources) {
+    const text = decoder.decode(readFileSync(join(root, source)));
+    for (const { token, file } of references(source, text)) {
+      total++;
+      if (file) pointed.add(file);
+      if (!targets.has(file)) broken.push({ source, token });
+    }
+  }
+  const files = [...targets].filter(file => posix.basename(file) !== 'README.md').sort();
+  const orphans = files.filter(file => !pointed.has(file));
+  console.log('=== reference/ pointer integrity ===');
+  console.log(`  ${total} pointers · ${pointed.size} unique targets · ${files.length} reference files · ${broken.length} broken · ${orphans.length} orphan`);
+  for (const { source, token } of broken) console.error(`  ✗ BROKEN: ${source} → ${token}`);
+  for (const file of orphans) console.warn(`  ⚠ orphan: ${file} (no scanned source points to it)`);
+  return broken.length;
 }
-process.exit(0);
+
+try {
+  const { values } = parseArgs({ options: { root: { type: 'string' }, ci: { type: 'boolean' } } });
+  if (values.root !== undefined && !values.root.trim()) throw Error('Expected a catalog directory');
+  if (audit(resolve(values.root ?? dirname(import.meta.dirname))) && values.ci) process.exitCode = 1;
+} catch (error) {
+  console.error('Reference check failed:', error.message);
+  process.exitCode = 2;
+}
