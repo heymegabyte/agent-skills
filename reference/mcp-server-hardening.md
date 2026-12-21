@@ -145,34 +145,35 @@ For stdio servers, the parent process sets `process.env.ALLOW_DESTRUCTIVE` or
 
 ## 4. Auth — `verifyRequest` for HTTP transport
 
-CF Access JWT preferred; static bearer token as internal fallback. Add to Hono handler
-or raw `fetch` entry point BEFORE routing to MCP transport layer.
+For an internal human-only MCP Worker, call this guard before dispatch. Replace the
+team issuer and audience with trusted application configuration. Return HTTP 401 on
+verification failure. Authorize the verified actor for each tool and resource separately.
 
 ```ts
-// src/auth.ts
 import { jwtVerify, createRemoteJWKSet } from 'jose';
 
-const CF_ACCESS_CERTS = createRemoteJWKSet(
-  new URL(`https://${CF_ACCESS_TEAM}.cloudflareaccess.com/cdn-cgi/access/certs`)
-);
+const issuer = 'https://your-team.cloudflareaccess.com';
+const keys = createRemoteJWKSet(new URL('/cdn-cgi/access/certs', issuer));
 
-export async function verifyRequest(req: Request, env: Env): Promise<string> {
-  // 1. Try CF Access JWT (preferred — zero-trust, no secret in client)
-  const cfJwt = req.headers.get('Cf-Access-Jwt-Assertion');
-  if (cfJwt) {
-    const { payload } = await jwtVerify(cfJwt, CF_ACCESS_CERTS, { audience: env.CF_ACCESS_AUD });
-    return String(payload.sub ?? payload.email ?? 'cf-access:unknown');
+export async function verifyRequest(req: Request): Promise<string> {
+  const token = req.headers.get('Cf-Access-Jwt-Assertion');
+  if (!token) throw new Error('Missing Access assertion');
+  const { payload } = await jwtVerify(token, keys, {
+    algorithms: ['RS256'],
+    issuer,
+    audience: 'mcp-aud',
+    requiredClaims: ['exp', 'sub', 'email'],
+  });
+  if (typeof payload.sub !== 'string' || !payload.sub.trim() ||
+      typeof payload.email !== 'string' || !payload.email.trim()) {
+    throw new Error('Missing human identity');
   }
-
-  // 2. Fall back to static bearer token (internal services)
-  const auth = req.headers.get('Authorization') ?? '';
-  if (auth.startsWith('Bearer ') && auth.slice(7) === env.MCP_API_TOKEN) {
-    return 'bearer:internal';
-  }
-
-  throw new McpError(ErrorCode.InvalidRequest, 'Unauthorized — CF Access JWT or Bearer token required.');
+  return payload.sub;
 }
 ```
+
+Use a separate service audience for workloads. Keep OAuth resource validation in place
+for protected MCP transports. See `[[mcp-auth-options]]` for credential selection.
 
 ---
 

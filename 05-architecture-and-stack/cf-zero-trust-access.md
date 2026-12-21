@@ -22,234 +22,133 @@ paths:
 
 # CF Zero Trust Access
 
-Protect Worker routes with identity-aware access policies — no auth boilerplate, no session management, no login UI to build. CF Access sits in front of your Worker, validates identity via your IdP (Google, GitHub, Okta, Azure AD, etc.), issues a signed JWT, and forwards it on every request.
+Use [Cloudflare Access](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) to gate a Worker at the edge. Verify the application assertion again inside the Worker. Keep resource permissions in application code.
 
-Source: `developers.cloudflare.com/cloudflare-one`, `@hono/cloudflare-access`. See `[[cloudflare-lock-in-is-leverage]]`.
+## Choose the boundary
 
-## When to use CF Access vs Clerk
+- Use an identity provider group for employee dashboards, private previews and internal tools.
+- Use product authentication for customer accounts, memberships and tenant isolation. Preserve an existing Clerk integration where required.
+- Use a separate Service Auth application for a scheduled job. Keep its audience distinct from every interactive application.
 
-| Scenario | Use |
-|---|---|
-| Admin dashboard, internal tooling, `/admin/*` routes | **CF Access** — zero code, IdP-backed, audit logs included |
-| End-user SaaS login, multi-tenant user accounts | **Clerk** — full UI, magic links, MFA, org management |
-| Beta feature gate for specific emails/groups | **CF Access** — policy by email list or IdP group |
-| Machine-to-machine (M2M) service tokens | **CF Access** — service tokens with no human login |
-| Developer tools, staging environments | **CF Access** — one policy, no env vars in app code |
+## Configure the edge
 
-## Setup (CF Dashboard)
+1. Create a [self-hosted application](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/) for the proxied hostname `admin.example.com`.
+2. Add an Allow policy for the approved administrator group. Require the appropriate IdP and any mandatory device conditions. Exclude Everyone and Bypass.
+3. Copy the team slug from `your-team.cloudflareaccess.com` and the exact application audience tag. Replace sample values in trusted deployment configuration. Reject empty values at startup.
+4. For a shared hostname, cover [both the parent and descendants](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/app-paths/). A wildcard like `/admin/*` misses `/admin`. Check more specific applications for overrides.
+5. Inventory custom domains, routes, direct origins and alternate Worker URLs. Protect each or disable unused entry points. In Wrangler TOML, put these settings above any tables when both alternate endpoints are unnecessary.
 
-1. Zero Trust → Access → Applications → Add an application → Self-hosted
-2. Set **Application domain**: `admin.yourdomain.com` or `yourdomain.com/admin/*`
-3. Create policy: Allow → Include → Emails / Email domain / IdP group / Everyone
-4. Copy the **Audience tag** (AUD) — needed for JWT verification
-5. Note your **Team domain**: `your-team.cloudflareaccess.com`
-
-CF now intercepts every request to that path, redirects unauthenticated users to your IdP login, and forwards authenticated requests with a signed `Cf-Access-Jwt-Assertion` header.
-
-## JWT structure
-
-CF Access injects this header on every authenticated request:
-
-```
-Cf-Access-Jwt-Assertion: eyJ...
+```toml
+workers_dev = false
+preview_urls = false
 ```
 
-Claims in the payload:
+## Verify the assertion
 
-```json
-{
-  "iss": "https://your-team.cloudflareaccess.com",
-  "aud": ["your-application-audience-tag"],
-  "email": "brian@megabyte.space",
-  "sub": "user-uuid",
-  "iat": 1718700000,
-  "exp": 1718703600
-}
-```
+- Read `Cf-Access-Jwt-Assertion` at the origin. The browser session cookie is separate. Reject missing or invalid assertions before returning private content.
+- Check RS256, the signature, exact team issuer, intended audience, expiry and any not-before time. Use [the team's rotating keys](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/) from trusted configuration.
+- Select a matching key by `kid` from the JWKS. Keep the resolver at module scope and allow key refresh. Never build a key URL from an incoming claim.
+- [Human and service claims differ](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/application-token/). Require the identity fields used for authorization. Avoid logging assertions, cookies or raw identity claims.
 
-Public keys for verification: `https://your-team.cloudflareaccess.com/cdn-cgi/access/certs`
+## Hono admin Worker
 
-Always match the `kid` in the JWT header to `public_certs` (not `public_cert`) — the single-cert endpoint may serve a cached expired key during rotation.
-
-## Pattern 1 — `@hono/cloudflare-access` middleware (recommended)
-
-Zero manual JWT verification. The middleware fetches CF's public keys, verifies the token, and populates `c.get('accessPayload')`.
-
-```bash
-npm i @hono/cloudflare-access
-```
+Install `hono` and `@hono/cloudflare-access`. This example uses the 0.4.2 middleware on a dedicated admin Worker. Give the factory a team slug and an explicit audience. Its cookie fallback makes the initial header check important.
 
 ```ts
-// src/worker/index.ts
 import { Hono } from 'hono';
-import { cloudflareAccess, type CloudflareAccessVariables } from '@hono/cloudflare-access';
+import { cloudflareAccess } from '@hono/cloudflare-access';
 
-type Variables = CloudflareAccessVariables; // adds accessPayload to c.get()
-
-const app = new Hono<{ Bindings: Env; Variables: Variables }>();
-
-// Protect all /admin/* routes
-app.use(
-  '/admin/*',
-  cloudflareAccess(
-    'your-team',              // team name (subdomain of cloudflareaccess.com)
-    'your-aud-tag-here'       // audience tag from CF Access dashboard
-  )
-);
-
-app.get('/admin/dashboard', (c) => {
-  const payload = c.get('accessPayload');
-  return c.json({
-    message: `Hello ${payload.email}`,
-    sub: payload.sub,
-  });
+const app = new Hono();
+app.use('*', async (c, next) => {
+  if (!c.req.header('Cf-Access-Jwt-Assertion')?.trim()) return c.body(null, 401);
+  await next();
+});
+app.use('*', cloudflareAccess('your-team', 'admin-aud'));
+app.use('*', async (c, next) => {
+  const { sub, email } = c.get('accessPayload');
+  if (typeof sub !== 'string' || !sub.trim() ||
+      typeof email !== 'string' || !email.trim()) return c.body(null, 403);
+  await next();
 });
 
-app.get('/admin/feature-flags', (c) => {
-  // payload.email is the verified CF Access identity — use for audit logs
-  const { email } = c.get('accessPayload');
-  console.log(`Feature flag change by ${email}`);
-  return c.json({ flags: [] });
-});
-
+app.get('/admin', (c) => c.json({ authenticated: true }));
+app.get('/admin/dashboard', (c) => c.json({ authenticated: true }));
 export default app;
 ```
 
-## Pattern 2 — Manual JWT verification (jose library)
+Register all private handlers after the guards. For a shared Worker, mount this app with `parent.route('/', app)` only if the entire parent should be protected. Otherwise use a dedicated sub-app with relative routes and mount it at `/admin`. Test the bare path and descendants. Enforce permissions and CSRF controls before mutations.
 
-Use when you need fine-grained control, custom claims, or are not using Hono.
+## Service Worker with jose
+
+Create a separate application for `jobs.example.com`. Add a [Service Auth policy](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/) limited to the intended service token. Install `jose`. Replace the sample issuer, job audience and client ID with the provisioned values.
 
 ```ts
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 
-interface AccessPayload {
-  iss: string;
-  aud: string[];
-  email: string;
-  sub: string;
-  iat: number;
-  exp: number;
-}
+const issuer = 'https://your-team.cloudflareaccess.com';
+const keys = createRemoteJWKSet(new URL('/cdn-cgi/access/certs', issuer));
 
-async function verifyAccessToken(
-  token: string,
-  teamDomain: string,    // e.g. 'your-team.cloudflareaccess.com'
-  audienceTag: string
-): Promise<AccessPayload> {
-  const JWKS = createRemoteJWKSet(
-    new URL(`https://${teamDomain}/cdn-cgi/access/certs`)
-  );
-
-  const { payload } = await jwtVerify(token, JWKS, {
-    issuer: `https://${teamDomain}`,
-    audience: audienceTag,
-  });
-
-  return payload as unknown as AccessPayload;
-}
-
-// In your Worker fetch handler:
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request): Promise<Response> {
+    if (new URL(request.url).pathname !== '/internal/check') return new Response(null, { status: 404 });
+    if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } });
     const token = request.headers.get('Cf-Access-Jwt-Assertion');
-    if (!token) return new Response('Unauthorized', { status: 401 });
-
+    if (!token) return new Response(null, { status: 401 });
     try {
-      const payload = await verifyAccessToken(
-        token,
-        env.CF_ACCESS_TEAM_DOMAIN,
-        env.CF_ACCESS_AUD
-      );
-      // payload.email, payload.sub available
-      return Response.json({ user: payload.email });
+      const { payload } = await jwtVerify(token, keys, {
+        algorithms: ['RS256'],
+        issuer,
+        audience: 'jobs-aud',
+        requiredClaims: ['exp', 'common_name'],
+      });
+      if (payload.common_name !== 'job-client.access') return new Response(null, { status: 403 });
     } catch {
-      return new Response('Forbidden', { status: 403 });
+      return new Response(null, { status: 401 });
     }
+    return new Response(null, { status: 204 });
   },
 };
 ```
 
-## Pattern 3 — Service tokens (M2M, no human login)
+The service-token application must allow only the expected token. Other credential types can also carry a common name. Keep the job action outside the verification catch block so failures remain observable.
+
+## Calling Worker
+
+Store credentials as [Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/) on the caller. Send both headers on each Service Auth request. Reject redirects and unexpected responses so an HTML login page cannot count as a successful job.
 
 ```ts
-// CF Access → Service Auth → Create a service token
-// Outputs: CF-Access-Client-Id + CF-Access-Client-Secret headers
+interface Credentials {
+  SERVICE_TOKEN_ID: string;
+  SERVICE_TOKEN_SECRET: string;
+}
 
-// In your calling Worker/script:
-const res = await fetch('https://admin.yourdomain.com/api/internal', {
-  headers: {
-    'CF-Access-Client-Id': env.SERVICE_TOKEN_ID,
-    'CF-Access-Client-Secret': env.SERVICE_TOKEN_SECRET,
-  },
-});
-
-// In the receiving Worker — CF verifies the service token automatically,
-// no code needed. The Cf-Access-Jwt-Assertion header is still present.
+export async function checkJob(env: Credentials): Promise<void> {
+  if (!env.SERVICE_TOKEN_ID?.trim() || !env.SERVICE_TOKEN_SECRET?.trim()) {
+    throw new Error('Missing job credentials');
+  }
+  const response = await fetch('https://jobs.example.com/internal/check', {
+    method: 'POST',
+    redirect: 'error',
+    headers: {
+      'CF-Access-Client-Id': env.SERVICE_TOKEN_ID,
+      'CF-Access-Client-Secret': env.SERVICE_TOKEN_SECRET,
+    },
+  });
+  if (response.status !== 204) throw new Error('Job identity check failed');
+}
 ```
 
-## wrangler.toml (env vars for manual verification)
+Rotate the caller secret in coordination with the service token. If the client ID changes, update the policy and receiver allowlist as well. Verify the previous credential stops working after revocation.
 
-```toml
-[vars]
-CF_ACCESS_TEAM_DOMAIN = "your-team.cloudflareaccess.com"
-CF_ACCESS_AUD = "your-application-audience-tag-32-chars"
-```
+## Identity, testing and audit
 
-For `@hono/cloudflare-access`, these are passed directly in code (not env vars) since the middleware signature takes the team name and aud as string literals.
+- Configure an [identity provider](https://developers.cloudflare.com/cloudflare-one/integrations/identity-providers/) that supplies the group attributes your policy needs. Recheck membership mapping and session duration after changes.
+- In local tests use disposable signed fixtures and a stub key endpoint. Keep the verification path enabled. Exercise wrong issuer, audience, expiry, missing identity, denied users and unavailable keys.
+- On an authorized deployment test permitted and denied identities on each hostname, parent path and nested route. Verify the public status route independently if present.
+- [Authentication logs](https://developers.cloudflare.com/cloudflare-one/insights/logs/dashboard-logs/access-authentication-logs/) record login decisions. Check availability and retention of per-request logs separately. Record privileged actions with a minimal actor reference and outcome. Assess compliance requirements independently.
 
-## Identity provider integrations
+## Related controls
 
-CF Access supports these IdPs out of the box — no SDK needed in your Worker:
-
-- Google Workspace (email domain or specific group)
-- GitHub (org membership)
-- Microsoft Azure AD / Entra (group-based)
-- Okta / OneLogin / SAML 2.0
-- OTP via email (no IdP account required — useful for external contractors)
-- PIN-based one-time codes
-
-Switch IdP without changing Worker code. CF handles the OIDC/SAML dance.
-
-## Protecting specific Hono route groups
-
-```ts
-// Layered: public API + CF-Access-protected admin
-const app = new Hono<{ Bindings: Env; Variables: CloudflareAccessVariables }>();
-
-// Public routes — no Access required
-app.get('/api/status', (c) => c.json({ ok: true }));
-app.get('/api/v1/*', publicApiHandler);
-
-// Admin routes — CF Access JWT required
-const adminAccess = cloudflareAccess('your-team', 'your-aud-tag');
-app.use('/admin/*', adminAccess);
-app.get('/admin/*', adminRouter.fetch);
-
-// Internal cron trigger — also protect via Access service token
-app.post('/internal/cron-trigger', adminAccess, cronHandler);
-```
-
-## Audit logs
-
-Every Access request is logged in Zero Trust → Logs → Access with:
-
-- User email
-- Timestamp
-- Allowed/denied decision
-- Policy matched
-- IP + country
-
-No code needed. Built-in compliance trail for SOC 2 / HIPAA requirements.
-
-## Gotchas
-
-- **Local dev bypass** — `@hono/cloudflare-access` throws in local `wrangler dev` because CF cannot inject the JWT locally. Use `wrangler dev --remote` or skip Access middleware behind an `env.CF_ENV !== 'local'` guard during dev
-- **Cookie vs header** — CF Access sets both a cookie (`CF_Authorization`) and the `Cf-Access-Jwt-Assertion` header. The middleware reads the header; direct browser navigation uses the cookie. Both are verified the same way
-- **Session duration** — Access sessions last the duration you configure (default 24h). After expiry, CF prompts re-authentication transparently
-- **Audience tag is not secret** — it is the identifier for your application, not a secret. Store it as a plain var, not a Secret
-
-## Cross-links
-
-- `[[cloudflare-lock-in-is-leverage]]` — no external auth vendor for internal tooling
-- `[[feature-flags]]` — `/admin/feature-flags` route protected by CF Access
-- `[[cf-do-rate-limiter]]` — even Access-protected routes benefit from rate limiting for abuse prevention
+- `[[feature-flags]]` for rollout and admin permissions.
+- `[[cf-do-rate-limiter]]` for abuse controls on authenticated traffic.
+- `[[cloudflare-lock-in-is-leverage]]` for platform tradeoffs.

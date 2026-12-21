@@ -132,13 +132,13 @@ TAGGED=$(grep -c '@dangerous' src/index.ts)
 
 ### HTTP transport (Cloudflare Workers)
 
-Every request MUST verify a CF Access JWT or static bearer token before reaching the MCP transport layer. No anonymous tool calls.
+Authenticate every protected HTTP request before MCP dispatch. Enforce tool permissions separately.
 
-- **Spec 2026-07-28 — stateless core**: the initialize handshake + protocol-level sessions are gone, so per-request auth is mandatory — never trust state from a prior request.
-- CF Access JWT is preferred (zero-trust, no secret in client); static bearer token is the internal-service fallback.
-- Apply CF Access policy to the Worker route — the Worker is the last line of auth defense, not the first, per `[[cf-zero-trust-access]]`.
+- Validate the current resource, actor and scopes on every request. Session identifiers cannot prove identity.
+- For Access applications validate the signed assertion at the Worker. Reject missing identity and never fall back to a shared secret on that endpoint.
+- Separate service and user audiences. Apply the edge policy to all relevant routes and check alternate entry points per `[[cf-zero-trust-access]]`.
 
-See `reference/mcp-server-hardening.md` for the `verifyRequest` implementation.
+See `reference/mcp-server-hardening.md` for the human Access guard and `[[mcp-auth-options]]` for resource OAuth.
 
 ---
 
@@ -166,7 +166,7 @@ See `reference/mcp-server-hardening.md` for the dispatch enforcement code.
 - [ ] All tool schemas use `.strict()`
 - [ ] All tools have 1-line description
 - [ ] All destructive tools have `@dangerous` JSDoc tag + bash gate in CI
-- [ ] HTTP servers: CF Access JWT + bearer fallback wired
+- [ ] HTTP servers: expected issuer, audience and identity enforced, no fallback on failure
 - [ ] stdio servers: `userId = 'stdio:parent'` in log entries
 - [ ] Resource limits (args, response, timeout) set in dispatch
 

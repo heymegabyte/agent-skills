@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-06-29
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "mcp-auth-options"
 priority: 2
@@ -25,59 +25,51 @@ Pick auth at MCP design time — retrofitting is painful. Decision is driven by 
 
 For estate-wide routing and profiles, load `mcp-estate-control-plane`. Distinguish portal authentication, upstream user delegation, direct Worker authentication, and LiteLLM virtual-key authorization. They are not interchangeable.
 
-- **Spec 2026-07-28**: authorization metadata MUST name an explicit issuer (OAuth 2.1/OIDC alignment) — set it on every HTTP MCP; clients reject ambiguous issuer metadata.
+Follow [MCP authorization](https://modelcontextprotocol.io/specification/latest/basic/authorization) for protected HTTP servers. Publish RFC 9728 metadata with the resource identifier and associated authorization servers. Check each authorization server's issuer against its expected URL. Validate tokens for this resource and enforce scopes per tool.
 
 ## Transport determines the auth floor
 
-| Transport     | Auth needed?       | Why                                                             |
-|---------------|--------------------|-----------------------------------------------------------------|
-| stdio         | No                 | Parent process (Claude Code CLI) is the trust boundary         |
-| HTTP/SSE      | Yes — always       | Network-reachable; any client can call it                       |
+- Local stdio inherits the launcher’s permissions. Scope file access and pass only required credentials.
+- For protected Streamable HTTP, validate Origin when present, authenticate each request and enforce authorization independently of session IDs. Bind local listeners to loopback.
+- Public anonymous access requires an intentionally public, read-only service isolated from private tools and data. Enforce usage limits.
 
-## Option 1 — stdio (no auth)
+## Option 1 — Local stdio
 
-Use when: the MCP runs locally, launched by Claude Code CLI, on a developer's machine.
-
-- Claude Code CLI owns the process — it is the auth layer
-- No credentials needed; the process can access local files, env vars, and system resources per the developer's own permissions
-- Never expose a stdio MCP via a reverse proxy or tunnel — that defeats the trust model
-- Suitable for: local dev tools, file-system MCPs, CLI wrappers
-
-```jsonc
-// claude_desktop_config.json
-{
-  "mcpServers": {
-    "my-tool": {
-      "command": "node",
-      "args": ["dist/index.js"],
-      "env": { "MY_API_KEY": "..." }
-    }
-  }
-}
-```
+- Pin a trusted executable and use an absolute path. Review the package and launch arguments before running it.
+- Inject downstream credentials through a scoped launcher or secret manager. Keep tokens out of shared config, process arguments and logs.
+- Keep protocol messages on stdout and send sanitized diagnostics to stderr.
+- A network bridge changes the trust boundary. Apply HTTP authentication and authorization before exposing a local tool.
 
 ## Option 2 — HTTP + Cloudflare Access JWT
 
 Use when: the MCP is deployed as a Worker, called by Claude Code CLI or internal agents, and the caller is always a Megabyte Labs / emdash org member.
 
 - Deploy the Worker behind a Cloudflare Access application (zero-trust policy)
-- Use `@hono/cloudflare-access` middleware to validate the `Cf-Access-Jwt-Assertion` header
-- Service tokens for M2M callers (non-human agents); user tokens for human-proxied calls
-- Suitable for: internal tooling MCPs, admin MCPs, org-internal data access
+- Assign a distinct Access audience to the MCP application. Gate human access by the approved group.
+- For agents, use a separate Service Auth application and validate its service identity as described in `[[cf-zero-trust-access]]`.
+- For a dedicated human-only MCP Worker, replace the team slug and audience below and register the MCP transport after the guards.
 
 ```ts
-import { CloudflareAccess } from "@hono/cloudflare-access";
+import { Hono } from 'hono';
+import { cloudflareAccess } from '@hono/cloudflare-access';
 
-app.use(
-  "*",
-  CloudflareAccess({
-    teamDomain: env.CF_ACCESS_TEAM_DOMAIN,   // "yourteam.cloudflareaccess.com"
-    aud: env.CF_ACCESS_AUD,                  // Application Audience tag from CF Access UI
-  }),
-);
+const app = new Hono();
+app.use('*', async (c, next) => {
+  if (!c.req.header('Cf-Access-Jwt-Assertion')?.trim()) return c.body(null, 401);
+  await next();
+});
+app.use('*', cloudflareAccess('your-team', 'mcp-aud'));
+app.use('*', async (c, next) => {
+  const { sub, email } = c.get('accessPayload');
+  if (typeof sub !== 'string' || !sub.trim() ||
+      typeof email !== 'string' || !email.trim()) return c.body(null, 403);
+  await next();
+});
+
+export default app;
 ```
 
-CF Access blocks unauthenticated requests at the edge — the Worker never sees them.
+Validate the Access assertion at the origin even when alternate entry points are disabled. Check tool-level permissions before dispatch. Keep transport OAuth requirements separate from the edge policy.
 
 When this server is linked through a Cloudflare MCP Portal, portal OAuth authenticates humans. WARP may be required as device posture but does not replace browser OAuth. A service-token workload must be authorized at both the portal and upstream Access application; an admin-credential mapping uses `on_behalf=false` and must be explicitly approved.
 
@@ -85,74 +77,52 @@ Cross-link: `[[cf-zero-trust-access]]`
 
 ## Option 3 — HTTP + OAuth via Auth0 Token Vault
 
-Use when: the MCP acts on behalf of a specific end-user, accessing resources the user owns (e.g., their Google Calendar, their Stripe account, their GitHub repos).
+Use this pattern for delegated operations against a customer's connected provider account.
 
-- Auth0 Token Vault stores per-user OAuth tokens securely
-- The MCP receives an agent-scoped JWT, exchanges it with Token Vault for the user's access token
-- The downstream API call runs as that user, not as a service account
-- Suitable for: customer-facing MCPs, delegated integrations, multi-tenant agent platforms
+1. Validate the incoming Auth0 access token for this MCP resource. Check issuer, audience, validity period, scopes and tenant membership. Reject invalid tokens before calling the vault.
+2. Derive the actor from the verified issuer and subject. Ignore `x-user-id` for identity. Verify account ownership server-side and restrict the connection to the requested tool.
+3. Configure the [Token Vault access token exchange](https://auth0.com/docs/secure/tokens/token-vault/access-token-exchange-with-token-vault) for the API's confidential client. Send the validated Auth0 access token as `subject_token` to the tenant token endpoint with the permitted connection.
+4. Use the returned provider token only for the intended API and granted operation. Keep it out of tool responses and logs. On missing consent, request account connection and stop the operation.
+5. Test cross-tenant account selection, revoked consent and insufficient scope. Verify no provider operation runs on failure.
 
-```ts
-// Middleware: extract agent JWT → exchange for user token
-app.use("*", async (c, next) => {
-  const agentJwt = c.req.header("Authorization")?.replace("Bearer ", "");
-  if (!agentJwt) return c.json({ error: "unauthorized" }, 401);
-  const userToken = await tokenVault.exchange(agentJwt, c.req.header("x-user-id")!);
-  c.set("userToken", userToken);
-  await next();
-});
-```
+Cross-link to `[[auth0-token-vault]]` for configuration.
 
-Cross-link: `[[auth0-token-vault]]`
+## Option 4 — Machine identities
 
-## Option 4 — HTTP + Bearer token (M2M)
-
-Use when: the MCP is called by another service or agent that you control, there is no user delegation, and the caller pool is small and static.
-
-- The caller includes `Authorization: Bearer <token>` on every request
-- The MCP validates the token against a known hash stored in a Worker secret (never plaintext compare)
-- Rotate tokens via Wrangler secrets — no redeploy needed
-- Suitable for: inter-Worker calls, CI job MCPs, simple webhook receivers
-
-```ts
-app.use("*", async (c, next) => {
-  const token = c.req.header("Authorization")?.replace("Bearer ", "");
-  const expected = await env.MCP_BEARER_TOKEN_HASH; // SHA-256 hex of the token
-  if (!token || sha256(token) !== expected) return c.json({ error: "unauthorized" }, 401);
-  await next();
-});
-```
-
-Never store the raw token in env — hash it. Use `crypto.subtle.digest("SHA-256", ...)` to validate.
+- Prefer a separate Access Service Auth application or short-lived, resource-bound OAuth credentials supported by the deployment.
+- For a private legacy HTTP integration with a fixed caller, isolate any static bearer credential from the user OAuth endpoint. Issue independent, revocable, high-entropy credentials per workload.
+- Use TLS and a maintained bearer validator. Accept one Authorization header with a valid Bearer scheme. Reject malformed, duplicate, revoked and missing credentials.
+- Store secrets in the platform secret manager. Map each verified caller to explicit tools and resources. Rotate with a bounded overlap and test rejection of retired credentials.
+- Return a bearer challenge with 401 for failed authentication and 403 for insufficient permissions. Avoid logging credential values.
 
 ## Decision table
 
 | Who owns the MCP | Who calls it         | What it does            | Auth option            |
 |------------------|----------------------|-------------------------|------------------------|
-| You (local)      | Claude Code CLI      | Read/write local        | stdio (no auth)        |
+| You (local)      | Claude Code CLI      | Read/write local        | Local stdio        |
 | You (deployed)   | You (Claude Code)    | Read internal data      | CF Access JWT          |
 | You (deployed)   | Org members          | Read/write internal     | CF Access JWT          |
 | You (deployed)   | Customer agents      | Act as customer         | OAuth / Token Vault    |
-| You (deployed)   | Another Worker/agent | Read/write (no user)    | Bearer token (M2M)     |
-| You (deployed)   | Public internet      | Public read             | No auth + rate-limit   |
+| You (deployed)   | Another Worker/agent | Read/write (no user)    | Machine identity     |
+| You (deployed)   | Public internet      | Public read             | Isolated public reads   |
 
 ## Destructive operations — extra gate regardless of auth
 
-Any MCP tool with a destructive effect (delete, overwrite, deploy, send email, charge card) MUST:
+For deletes, deployments, payments and outbound messages, enforce these application controls.
 
-1. Require a second auth factor or explicit confirmation token in the request body
-2. Log the caller identity + traceId to D1 audit table before executing
-3. Return a preview response when called with `?dry_run=true`
+1. Authorize the actor and target. Offer an explicit side-effect-free preview with the exact affected resources.
+2. Require approval through a trusted interface. Bind it to the actor, tenant, action and parameters with a short lifetime and single-use enforcement.
+3. Record a sanitized audit event and idempotency key before execution. Reject replay and record the result. Test that a changed target invalidates approval.
 
 Per `[[mcp-server-hardening]]` and `[[blast-radius-minimization]]`.
 
 ## Common mistakes
 
-- Using Bearer tokens for user-delegated flows — the token has no user identity, escalation risk
+- Treating a shared machine credential as proof of user identity
 - Deploying stdio MCPs behind a tunnel — destroys the stdio trust model
 - CF Access on a public-facing MCP that customers call — wrong tool; use OAuth
-- Storing raw Bearer tokens in wrangler.toml — use `wrangler secret put MCP_BEARER_TOKEN_HASH`
-- No auth on an HTTP MCP "because it's internal" — network-adjacent callers can reach it; always add CF Access at minimum
+- Storing raw credentials in Wrangler configuration or client-visible flags
+- Assuming an internal network alone authenticates callers
 - Treating WARP as the MCP credential — it is posture/private routing, while portal OAuth or service-token headers authenticate the caller
 - Assuming a portal tool allowlist protects a directly reachable upstream — enforce authorization at the upstream too
 - Sharing one LiteLLM key behind a portal — this collapses caller identity and revocation; map identities or keep the planes separate
