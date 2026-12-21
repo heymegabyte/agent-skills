@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Advisory dependency waves for prompt hydration. Execution is owned by the evidence-gated coordinator.
 import { conveneScrumQuorum, type DagTaskNode, type SwarmHarness } from './scrum-deliberation-quorum.ts';
+import { validateOwnershipGraph } from './swarm-execution-kernel.ts';
 import { isCliEntrypoint } from './cli-entrypoint.ts';
 
 export interface SwarmWave {
@@ -20,6 +21,8 @@ export interface MultiSwarmExecutionManifest {
   executionEntrypoint: string;
   prompt: string;
   scrumMeetingId: string;
+  executionEvidence: { resourcesReserved: false; workersLaunched: false; releaseAuthorized: false };
+  /** Legacy name for planning checks, independent of actual execution. */
   top15StrategiesEnabled: string[];
   waves: SwarmWave[];
   offloadSummary: {
@@ -39,21 +42,21 @@ export interface MultiSwarmExecutionManifest {
 }
 
 export const TOP_15_SWARM_STRATEGIES: string[] = [
-  '1. Zero-Latency UserPromptSubmit Hyper-Saturation & Codebase Gap Audit',
-  '2. Recursive Categorical Web-Research Saturation & Parallel Plugin-Catalog Factory',
-  '3. Dynamic Right-Sized SCRUM Deliberation Quorum (Minimum Required Specialists)',
-  '4. Heterogeneous Tri-Frontier Cognitive Division (Claude + Codex + Gemini)',
-  '5. Contract-First OpenSpec DAG Compiler (Locked Zod/Hono/OpenAPI Schemas)',
-  '6. OpenCode with DeepSeek via LiteLLM for suitable bounded changes',
-  '7. Pre-Warmed Ephemeral Git Worktree Pool with Zero-Copy Symlink Hydration',
-  '8. Deterministic Per-Worktree Port & Local D1/Miniflare Resource Leasing',
-  '9. Independent review for critical-path changes',
-  '10. Mid-Task Altitude Downgrade (Frontier Contract Lock -> OpenCode DeepSeek Volume Finish)',
-  '11. 28-Library @theme.tools/* Thin-Shell Extraction & Consumer Convergence Swarm',
-  '12. Parallel Cloudflare Browser Run (@cloudflare/playwright) 6-Breakpoint x 16-State E2E Swarm',
-  '13. Cross-Family Adversarial Verification & AST Import Boundary Merge Gate',
-  '14. Continuous Parallel Context, Inline Comment & Documentation Enrichment Swarm',
-  '15. Autonomous Production Finish Line (main Commit + CF Bindings + Domain SSL + CDN Purge + Triad Sync)',
+  '1. Confirm request scope',
+  '2. Research affected workflows',
+  '3. Select relevant reviewers',
+  '4. Check provider capabilities',
+  '5. Define change ownership',
+  '6. Route bounded implementation',
+  '7. Verify worktree ownership',
+  '8. Reserve runtime resources',
+  '9. Review critical changes independently',
+  '10. Preserve ownership through verification',
+  '11. Verify shared library ownership',
+  '12. Plan browser journeys',
+  '13. Check integration boundaries',
+  '14. Keep documentation aligned',
+  '15. Verify authorized releases',
 ];
 
 // Process each dependency once. A wave is a planning aid, never a launch receipt.
@@ -61,7 +64,7 @@ export function dependencyWaves<T extends { id: string; dependsOn: string[] }>(t
   const pending = new Map<string, number>();
   const children = new Map<string, T[]>();
   for (const task of tasks) {
-    if (!task.id.trim() || pending.has(task.id)) throw new Error(`Empty or duplicate task ID: ${task.id}`);
+    if (!task.id.trim() || task.id.trim() !== task.id || pending.has(task.id)) throw new Error(`Invalid or duplicate task ID: ${task.id}`);
     if (new Set(task.dependsOn).size !== task.dependsOn.length) {
       throw new Error(`Duplicate dependency for ${task.id}`);
     }
@@ -95,18 +98,34 @@ export function dependencyWaves<T extends { id: string; dependsOn: string[] }>(t
   return waves;
 }
 
+// Compare conservative portable prefixes while keeping original spellings in the plan.
+function ownershipPrefix(value: string): string {
+  const path = value.replace(/\/(?:\*\*)?$/, '');
+  const segments = path.normalize('NFC').toLowerCase().split('/');
+  if (/[\\:*?\x00-\x1f\x7f]/.test(path) ||
+      segments.some(part => !part || part !== part.trim() || ['.', '..', '.git'].includes(part))) {
+    throw new Error('Expected a repository-relative ownership path');
+  }
+  return segments.join('/');
+}
+
 export function compileSwarmWaves(tasks: DagTaskNode[]): SwarmWave[] {
-  return dependencyWaves(tasks).map((ready, index) => {
+  const waves = dependencyWaves(tasks);
+  validateOwnershipGraph(tasks.map(task => {
+    if (task.planningOnly !== true) throw new Error('Expected planning-only tasks');
+    return { id: task.id, dependsOn: task.dependsOn, ownedPaths: task.ownedFiles.map(ownershipPrefix) };
+  }));
+  return waves.map((ready, index) => {
     const slots = new Set<string>();
     const ports = new Set<number>();
     const parallelWorkers = ready.map(task => {
-      if (!task.worktreeSlot.trim() || slots.has(task.worktreeSlot)) {
+      if (!/^[a-zA-Z0-9_-]+$/.test(task.worktreeSlot) || slots.has(task.worktreeSlot.toLowerCase())) {
         throw new Error(`Missing or duplicate worktree slot for ${task.id}`);
       }
       if (!Number.isInteger(task.portLease) || task.portLease < 1 || task.portLease > 65535 || ports.has(task.portLease)) {
         throw new Error(`Invalid or duplicate port lease for ${task.id}`);
       }
-      slots.add(task.worktreeSlot);
+      slots.add(task.worktreeSlot.toLowerCase());
       ports.add(task.portLease);
       return {
         taskId: task.id,
@@ -122,15 +141,16 @@ export function compileSwarmWaves(tasks: DagTaskNode[]): SwarmWave[] {
 }
 
 export function planMultiSwarmExecution(prompt: string, missingSurfaces: string[] = []): MultiSwarmExecutionManifest {
+  if (!prompt.trim()) throw new Error('A nonempty planning request is required');
   const scrum = conveneScrumQuorum(prompt, missingSurfaces);
   const waves = compileSwarmWaves(scrum.dagTasks);
   const browser = scrum.dagTasks.some(task => task.id === 'task-07-cloudflare-browser-run-parallel-e2e');
-  const implementation = scrum.dagTasks.some(task => task.id === 'task-06-unit-tests-100-coverage');
   return {
     planningOnly: true,
     executionEntrypoint: 'bin/evidence-gated-orchestrator.ts',
     prompt,
     scrumMeetingId: scrum.meetingId,
+    executionEvidence: { resourcesReserved: false, workersLaunched: false, releaseAuthorized: false },
     top15StrategiesEnabled: [...TOP_15_SWARM_STRATEGIES],
     waves,
     offloadSummary: {
@@ -144,13 +164,18 @@ export function planMultiSwarmExecution(prompt: string, missingSurfaces: string[
       e2eEngine: '@cloudflare/playwright (Cloudflare Browser Run)',
       e2eBreakpoints: browser ? [375, 390, 768, 1024, 1280, 1920] : [],
       gitTargetBranch: 'main',
-      cloudflareDeployAndDomainVerify: implementation,
-      triadSync: implementation ? ['heymegabyte/agent-skills', 'heymegabyte/install.doctor', 'heymegabyte/theme.tools'] : [],
+      cloudflareDeployAndDomainVerify: false,
+      triadSync: [],
     },
   };
 }
 
 if (isCliEntrypoint(import.meta.url)) {
-  const prompt = process.argv.slice(2).join(' ') || 'Build full SaaS feature with plugin catalog, settings, and Cloudflare Browser Run E2E';
-  console.log(JSON.stringify(planMultiSwarmExecution(prompt), null, 2));
+  const prompt = process.argv.slice(2).join(' ');
+  if (!prompt.trim()) {
+    console.error('Usage: node bin/multi-swarm-orchestrator.ts <planning request>');
+    process.exitCode = 2;
+  } else {
+    console.log(JSON.stringify(planMultiSwarmExecution(prompt), null, 2));
+  }
 }

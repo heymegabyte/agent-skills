@@ -7,6 +7,10 @@ export const hydrationModules = [
   'lib/telemetry-privacy.ts',
   'scrum-deliberation-quorum.ts',
   'multi-swarm-orchestrator.ts',
+  // The advisory planner imports the kernel's ownership validator.
+  'swarm-execution-kernel.ts',
+  'local-development-worktree.ts',
+  'repository-worktree-budget.ts',
   'cli-entrypoint.ts',
   'theme-tools-research-rail.ts',
   'evidence-gated-deliberation.ts',
