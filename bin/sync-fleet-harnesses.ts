@@ -558,21 +558,7 @@ if (!fs.existsSync(pub)) {
 process.stdout.write(fs.readFileSync(pub, "utf8").trim() + "\\n");
 `;
 
-const REMOTE_CONVERGE_SCRIPT = `
-const fs = require("node:fs");
-const os = require("node:os");
-const path = require("node:path");
-const cp = require("node:child_process");
-
-const rawInput = fs.readFileSync(0, "utf8");
-const payload = JSON.parse(rawInput);
-const home = os.homedir();
-
-// A. ~/.config/agent-fleet/machine.json
-const fleetDir = path.join(home, ".config", "agent-fleet");
-fs.mkdirSync(fleetDir, { recursive: true, mode: 0o700 });
-fs.writeFileSync(path.join(fleetDir, "machine.json"), JSON.stringify(payload.machine, null, 2) + "\\n");
-
+export const GLOBAL_INSTRUCTION_SYNC = `
 // B. Global doctrine files
 const agDir = path.join(home, ".agentskills");
 const doctrinePairs = [
@@ -590,6 +576,24 @@ for (const [destRel, srcName] of doctrinePairs) {
   }
 }
 
+`;
+
+const REMOTE_CONVERGE_SCRIPT = `
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const cp = require("node:child_process");
+
+const rawInput = fs.readFileSync(0, "utf8");
+const payload = JSON.parse(rawInput);
+const home = os.homedir();
+
+// A. ~/.config/agent-fleet/machine.json
+const fleetDir = path.join(home, ".config", "agent-fleet");
+fs.mkdirSync(fleetDir, { recursive: true, mode: 0o700 });
+fs.writeFileSync(path.join(fleetDir, "machine.json"), JSON.stringify(payload.machine, null, 2) + "\\n");
+
+${GLOBAL_INSTRUCTION_SYNC}
 // C. cua-driver MCP across Claude, Codex, OpenCode, Gemini CLI, and Antigravity
 const cuaBin = path.join(home, ".local", "bin", "cua-driver");
 function upsertStdioMcpJson(relPath, keyName) {

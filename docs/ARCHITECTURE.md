@@ -484,7 +484,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3 and PyYAML 6 to ru
 
 ## Validators and tools
 
-224 top-level JavaScript, TypeScript, shell, Python and extensionless Emdash scripts in `bin/`. This includes tests and helpers.
+225 top-level JavaScript, TypeScript, shell, Python and extensionless Emdash scripts in `bin/`. This includes tests and helpers.
 
 - [`__init__.py`](../bin/__init__.py)
 - [`agent-mcp-map.mjs`](../bin/agent-mcp-map.mjs)
@@ -703,6 +703,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3 and PyYAML 6 to ru
 - [`validate-template-utils.mjs`](../bin/validate-template-utils.mjs)
 - [`validate-ttfr.mjs`](../bin/validate-ttfr.mjs)
 - [`verify-change-ownership.sh`](../bin/verify-change-ownership.sh)
+- [`verify-provider-ownership.mjs`](../bin/verify-provider-ownership.mjs)
 - [`verify-square-snapshot.mjs`](../bin/verify-square-snapshot.mjs)
 - [`with-subscription-cli.sh`](../bin/with-subscription-cli.sh)
 - [`workflow-fallback.py`](../bin/workflow-fallback.py)
