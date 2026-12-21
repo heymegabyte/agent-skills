@@ -5,7 +5,7 @@
 
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { CallToolRequestSchema, ErrorCode, ListToolsRequestSchema, McpError } from '@modelcontextprotocol/sdk/types.js';
+import { CallToolRequestSchema, ErrorCode, ListToolsRequestSchema, McpError, type Tool } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 
 // ── Hardening constants ───────────────────────────────────────────────────────
@@ -256,7 +256,7 @@ const server = new Server(
 
 // ── ListTools ─────────────────────────────────────────────────────────────────
 
-const TOOL_DEFINITIONS: import('@modelcontextprotocol/sdk/types.js').Tool[] = [
+const TOOL_DEFINITIONS: Tool[] = [
     {
       name: 'environments_dashboards_list',
       description:
