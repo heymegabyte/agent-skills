@@ -406,7 +406,7 @@ test('provider slots honor zero and reject invalid or duplicate capacity claims'
 test('risk review requires literal approval, assigned families and meaningful evidence', () => {
   const plan = planConferenceCapabilities(candidates.slice(0, 2).map(({ family }) => ({ family, available: true, slots: 1, evidence: family })), candidates);
   const review = { authorized: true, passed: true, authorityEvidence: 'owner', grantedScopes: ['payments' as const],
-    reviewerFamilies: ['claude' as const, 'codex' as const], evidence: ['review'] };
+    reviewerFamilies: ['claude' as const, 'codex' as const], evidence: ['review:claude', 'review:codex'] };
   for (const invalid of [{ authorized: 'false' }, { passed: 1 }, { reviewerFamilies: ['codex', 'gemini'] }, { evidence: [' '] }]) {
     assert.equal(evaluateConferenceRiskGate('Review billing', { ...review, ...invalid } as typeof review, plan).decision, 'block');
   }
@@ -414,7 +414,7 @@ test('risk review requires literal approval, assigned families and meaningful ev
   const receipt = evaluateConferenceRiskGate('Review billing', review, plan);
   assert.equal(receipt.decision, 'allow');
   review.evidence.length = 0;
-  assert.deepEqual(receipt.evidence, ['review']);
+  assert.deepEqual(receipt.evidence, ['review:claude', 'review:codex']);
 });
 
 test('conference resolution requires unmodified exchanges covering all assignments', async () => {

@@ -68,6 +68,8 @@ export interface ConferenceRiskReview {
   evidence: string[];
 }
 export interface ConferenceRiskGateReceipt {
+  actionDigest: string;
+  grantedScopes: ConferenceRiskCategory[];
   receiptId: string;
   categories: ConferenceRiskCategory[];
   decision: 'allow' | 'block';
@@ -480,15 +482,26 @@ export function selectConferenceRoster(seed: string, prompt: string, candidates:
     if (candidate) selected.push(candidate);
   }
   for (const candidate of base) if (selected.length < Math.min(6, Math.max(3, pool.length)) && !selected.includes(candidate)) selected.push(candidate);
-  const highRisk = /\b(auth|security|payment|billing|destructive|migration|tenant|credential|architecture)\b/i.test(prompt);
-  const architects = selected.filter((item) => item.architectEligible);
-  if (highRisk && architects.length < 2) {
-    const second = base.find((item) => item.architectEligible && !selected.includes(item));
-    if (second) selected.push(second);
+  const highRisk = classifyConferenceRisk(prompt).length > 0 || /\b(migration|tenant|architecture)\b/i.test(prompt);
+  const architects = new Set(selected.filter((item) => item.architectEligible).map(({ id }) => id));
+  if (highRisk && architects.size < 2) {
+    const fallback = [...candidates].sort((a, b) => seeded(seed, a.id) - seeded(seed, b.id));
+    for (const candidate of [...base, ...fallback]) {
+      if (!candidate.architectEligible || selected.some(({ id }) => id === candidate.id)) continue;
+      if (selected.length >= 6) {
+        const replace = selected.findLastIndex((item, index) => !item.architectEligible
+          && selected.some((other, i) => i !== index && other.family === item.family));
+        if (replace < 0) continue;
+        selected.splice(replace, 1);
+      }
+      selected.push(candidate);
+      architects.add(candidate.id);
+      if (architects.size >= 2) break;
+    }
   }
-  const secondArchitect = selected.filter((item) => item.architectEligible).length >= 2;
+  const secondArchitect = architects.size >= 2;
   if (highRisk && !secondArchitect) throw new Error('High-risk conference requires a second eligible architect');
-  return { seed, participants: selected, secondArchitect, reasons: [highRisk ? 'high-risk-scope' : 'domain-and-diversity', ...(highRisk && !secondArchitect ? ['missing-required-second-architect'] : [])], diversity: { families: new Set(selected.map((p) => p.family)).size, expertise: new Set(selected.flatMap((p) => p.expertise)).size } };
+  return { seed, participants: selected, secondArchitect, reasons: [highRisk ? 'high-risk-scope' : 'domain-and-diversity'], diversity: { families: new Set(selected.map((p) => p.family)).size, expertise: new Set(selected.flatMap((p) => p.expertise)).size } };
 }
 
 export function assignConferenceResponsibilities(participants: Specialist[]): ConferenceRoleAssignment[] {
@@ -574,25 +587,32 @@ export function discoverProviderSlotCapabilities(snapshot: ProviderCapabilitySna
 
 export function classifyConferenceRisk(prompt: string): ConferenceRiskCategory[] {
   const categories: ConferenceRiskCategory[] = [];
-  if (/\b(auth(?:entication|orization)?|security|credential|tenant isolation|privacy)\b/i.test(prompt)) categories.push('auth-security');
+  if (/\b(auth(?:entication|orization)?|oauth(?:2(?:\.0)?)?|security|credentials?|tenant isolation|privacy)\b/i.test(prompt)) categories.push('auth-security');
   if (/\b(payments?|billing|charges?|refunds?|invoices?|subscriptions?)\b/i.test(prompt)) categories.push('payments');
-  if (/\b(destructive|delete|drop|purge|erase|force[- ]?push|irreversible)\b/i.test(prompt)) categories.push('destructive-operation');
-  if (/\b(external authority|send (?:an )?email|publish|purchase|buy|sign contract|contact customer|create credential|production account)\b/i.test(prompt)) categories.push('external-authority');
+  const forcedPush = /\bgit\s+push\b/i.test(prompt) && prompt.split(/[\n;&|]/).some((command) =>
+    /\bgit[ \t]+push\b/i.test(command) && /(?:^|\s)(?:-f|--force(?:-with-lease)?)(?=[=\s,.\x60'"]|$)/.test(command));
+  if (forcedPush || /\b(destructive|delete|drop|purge|erase|force[- ]?push|irreversible)\b/i.test(prompt)) categories.push('destructive-operation');
+  if (/\b(external authority|send\s+(?:an\s+)?emails?|publish|purchase|buy|sign contract|contact customer|create credentials?|production account)\b/i.test(prompt)) categories.push('external-authority');
   return categories;
 }
 
 export function evaluateConferenceRiskGate(prompt: string, review: ConferenceRiskReview | undefined, plan: ConferenceCapabilityPlan): ConferenceRiskGateReceipt {
   const categories = classifyConferenceRisk(prompt);
   const blockers: string[] = [];
+  const grantedScopes = textList(review?.grantedScopes) ? [...review.grantedScopes] : [];
   const reviewerFamilies = new Set(Array.isArray(review?.reviewerFamilies) ? review.reviewerFamilies : []);
   if (categories.length) {
     if (review?.authorized !== true || !hasText(review.authorityEvidence)) blockers.push('explicit authority evidence is required');
-    for (const category of categories) if (!Array.isArray(review?.grantedScopes) || !review.grantedScopes.includes(category)) blockers.push(`authority scope is missing: ${category}`);
-    if (review?.passed !== true || !hasEvidence(review.evidence)) blockers.push('attributable risk review evidence is required');
+    for (const category of categories) if (!grantedScopes.includes(category)) blockers.push(`authority scope is missing: ${category}`);
+    if (review?.passed !== true || !hasEvidence(review.evidence)
+      || review.evidence.length !== reviewerFamilies.size
+      || new Set(review.evidence.map((ref) => ref.trim())).size !== reviewerFamilies.size) blockers.push('attributable risk review evidence is required');
     const assigned = new Set(plan.assignments.map(({ family }) => family));
-    if (plan.independent !== true || reviewerFamilies.size < 2 || [...reviewerFamilies].some((family) => !assigned.has(family))) blockers.push('high-risk work requires independent verification from two provider families');
+    if (plan.independent !== true || reviewerFamilies.size < 2 || reviewerFamilies.size !== review?.reviewerFamilies.length || [...reviewerFamilies].some((family) => !assigned.has(family))) blockers.push('high-risk work requires independent verification from two provider families');
   }
   const base = {
+    actionDigest: digest(prompt),
+    grantedScopes,
     categories,
     decision: blockers.length ? 'block' as const : 'allow' as const,
     blockers,

@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { harnessMembers } from '../bin/lib/package-inventory.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -110,7 +112,10 @@ test('list and check are read-only and repeat generation preserves files', t => 
   f.ok(f.run());
   f.ok(f.run('--check'));
   assert.deepEqual(outputs.map(file => statSync(f.path(file), { bigint: true }).mtimeNs), original);
-  assert.equal(new Set(outputs.map(file => JSON.parse(f.read(file)).policy.source_digest)).size, 1);
+  const digest = 'sha256:' + createHash('sha256').update(canonical).digest('hex');
+  for (const file of outputs) assert.equal(JSON.parse(f.read(file)).policy.source_digest, digest);
+  const inventory = JSON.parse(f.read(outputs[1]));
+  assert.deepEqual(inventory.skills.map(skill => skill.path), f.ok(f.run('--list-skill-paths')).trim().split('\n'));
   f.write(outputs[1], 'drift');
   assert.equal(f.run('--check').status, 1);
   assert.equal(f.read(outputs[1]), 'drift');
@@ -193,4 +198,18 @@ for (const [kind, asset] of [
   rmSync(f.path(asset));
   symlinkSync(f.path('other.md'), f.path(asset));
   reject();
+});
+
+test('package closure respects client-specific paths and rejects malformed companion lists', () => {
+  const skills = [{ path: 'example/SKILL.md' }];
+  const instructions = ['rules/example.md'];
+  assert.deepEqual(harnessMembers(outputs[0], { files: instructions, skills: './.agents/skills/' }), instructions);
+  assert.deepEqual(harnessMembers(outputs[1], { instructions, skills }), [...instructions, skills[0].path]);
+  assert.deepEqual(harnessMembers(outputs[2], { skills: [{ path: '../example/SKILL.md' }] }), [skills[0].path]);
+  for (const invalid of [undefined, null, '', [], [null], ['/outside'], ['../outside'], [{ path: '../../outside' }], [' '], [{}], [{ path: ' ' }]]) {
+    assert.throws(() => harnessMembers(outputs[1], { instructions: invalid, skills }), /instructions/);
+    assert.throws(() => harnessMembers(outputs[1], { instructions, skills: invalid }), /skills/);
+    assert.throws(() => harnessMembers(outputs[2], { skills: invalid }), /skills/);
+    assert.throws(() => harnessMembers(outputs[0], { files: invalid }), /files/);
+  }
 });

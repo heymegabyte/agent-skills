@@ -256,3 +256,22 @@ export function verifyBundleLock(manifest, lock, unpacked, packed) {
   }
   return expected.size;
 }
+
+export function harnessMembers(path, manifest) {
+  function paths(key, base = '.') {
+    const entries = manifest[key];
+    const invalid = () => new Error('Invalid ' + key + ' in ' + path);
+    if (!Array.isArray(entries) || !entries.length) throw invalid();
+    return Array.from(entries, entry => {
+      const file = key === 'skills' ? entry?.path : entry;
+      if (typeof file !== 'string' || !file.trim() || posix.isAbsolute(file)) throw invalid();
+      const member = posix.join(base, file);
+      if (member === '..' || member.startsWith('../')) throw invalid();
+      return member;
+    });
+  }
+  if (path === '.codex-plugin/plugin.json') return paths('files');
+  if (path === '.kimi-plugin/plugin.json') return paths('skills', posix.dirname(path));
+  if (path === '.opencode/config.json') return [...paths('instructions'), ...paths('skills')];
+  throw new Error('Unknown harness manifest ' + path);
+}

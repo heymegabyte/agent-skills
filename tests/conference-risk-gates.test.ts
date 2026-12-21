@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 
-import { classifyConferenceRisk, evaluateConferenceRiskGate, planConferenceCapabilities, type ConferenceRiskCategory, type Specialist } from '../bin/evidence-gated-deliberation.ts';
+import { classifyConferenceRisk, evaluateConferenceRiskGate, planConferenceCapabilities, selectConferenceRoster, type ConferenceRiskReview, type ConferenceRiskCategory, type Specialist } from '../bin/evidence-gated-deliberation.ts';
 
 const fixture = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'fixtures', 'orchestration', 'risk-gates.json'), 'utf8')) as {
   cases: Array<{ id: string; prompt: string; category: ConferenceRiskCategory }>;
@@ -20,7 +20,14 @@ const independentPlan = planConferenceCapabilities([
 ], participants);
 
 test('risk classification covers every protected conference category', () => {
-  for (const scenario of fixture.cases) assert.ok(classifyConferenceRisk(scenario.prompt).includes(scenario.category), scenario.id);
+  const expected = ['auth-security', 'payments', 'destructive-operation', 'external-authority'];
+  assert.deepEqual(new Set(fixture.cases.map(({ category }) => category)), new Set(expected));
+  for (const scenario of fixture.cases) assert.deepEqual(classifyConferenceRisk(scenario.prompt), [scenario.category], scenario.id);
+  const mixed = 'rotate OAuth credentials, refund invoices, git push --force and send emails';
+  assert.deepEqual(classifyConferenceRisk(mixed), expected);
+  for (const text of ['read email templates', 'git push origin main', 'push notifications and force refresh']) {
+    assert.deepEqual(classifyConferenceRisk(text), []);
+  }
 });
 
 test('protected work blocks without explicit scoped authority and attributable review', () => {
@@ -67,4 +74,38 @@ test('protected work proceeds only with exact authority scope and two-family rev
   assert.equal(result.decision, 'allow');
   assert.deepEqual(result.blockers, []);
   assert.equal(result.receiptId.length, 64);
+});
+
+test('protected prompts recruit distinct eligible architects beyond keyword matches', () => {
+  const experts = Array.from({ length: 7 }, (_, i) => ({
+    ...participants[2], id: 'expert-' + i, expertise: ['security'],
+  }));
+  const full = selectConferenceRoster('full', 'security', [...experts, ...participants]);
+  assert.equal(full.participants.length, 6);
+  assert.equal(full.secondArchitect, true);
+  for (const prompt of ['security', 'refund invoices', 'send emails', 'git push -f']) {
+    assert.equal(selectConferenceRoster('test', prompt, participants).secondArchitect, true);
+    assert.throws(() => selectConferenceRoster('test', prompt, [participants[0], { ...participants[0] }]), /second eligible/);
+  }
+});
+
+test('review references are distinct and receipts identify the action and granted scopes', () => {
+  const review: ConferenceRiskReview = {
+    authorized: true, authorityEvidence: 'owner', grantedScopes: ['destructive-operation'],
+    reviewerFamilies: ['codex', 'claude'], passed: true, evidence: ['one', 'two'],
+  };
+  const gate = (prompt: string, patch: Partial<ConferenceRiskReview> = {}) =>
+    evaluateConferenceRiskGate(prompt, { ...review, ...patch }, independentPlan);
+  const first = gate('delete A');
+  assert.equal(first.decision, 'allow');
+  assert.deepEqual(first, gate('delete A'));
+  assert.notEqual(first.receiptId, gate('delete B').receiptId);
+  assert.notEqual(first.receiptId, gate('delete A', { grantedScopes: ['payments', 'destructive-operation'] }).receiptId);
+  assert.ok(!JSON.stringify(first).includes('delete A'));
+  assert.equal(gate('delete A', { grantedScopes: ['destructive-operation', ...Array<ConferenceRiskCategory>(1)] }).decision, 'block');
+  assert.equal(gate('delete A and send emails').decision, 'block');
+  for (const evidence of [['one'], ['one', ' one '], ['one', 'two', 'three'], Array<string>(2)]) {
+    assert.equal(gate('delete A', { evidence }).decision, 'block');
+  }
+  assert.equal(gate('delete A', { reviewerFamilies: ['codex', 'claude', 'codex'] }).decision, 'block');
 });

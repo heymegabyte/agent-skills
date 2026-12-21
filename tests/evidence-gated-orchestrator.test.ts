@@ -247,6 +247,21 @@ test('low-risk pipeline completes with one provider through labeled sequential r
   assert.ok(!calls.some((call) => call === 'provider:claude' || call === 'provider:gemini'));
 });
 
+test('protected work blocks before provider calls when one family lacks evidence', async () => {
+  const { checkout, paths, specialists } = fixture();
+  specialists[1].architectEligible = true;
+  const calls: string[] = [];
+  const request = {
+    ...input(checkout, specialists), prompt: 'rotate OAuth credentials',
+    riskReview: {
+      authorized: true, authorityEvidence: 'owner', grantedScopes: ['auth-security' as const],
+      reviewerFamilies: ['codex' as const, 'claude' as const], passed: true, evidence: ['one'],
+    },
+  };
+  await assert.rejects(runEvidenceGatedPipeline(request, configured(checkout, paths, calls)), /attributable risk review/);
+  assert.deepEqual(calls, []);
+});
+
 test('high-risk conference invokes two distinct architect participants through approved provider calls', async () => {
   const { checkout, paths } = fixture(); const calls: string[] = [];
   const specialists: Specialist[] = [

@@ -16,7 +16,7 @@ function sample(field) {
   assert.fail('Missing fixture for ' + field.constructor.name);
 }
 
-const counts = { github: 57, openai: 12, square: 50, stripe: 37, twilio: 58 };
+const counts = { bitwarden: 28, github: 57, openai: 12, resend: 83, square: 50, stripe: 37, twilio: 58 };
 for (const [provider, count] of Object.entries(counts)) {
   for (const variant of ['-mcp', '-hardened-mcp']) test(provider + variant + ' HTTP results for ' + count + ' tools', async () => {
     const root = new URL('../mcp-servers/' + provider + variant + '/', import.meta.url);

@@ -1,6 +1,17 @@
 {
   "schemaVersion": 1,
   "cases": [
+    { "id": "oauth", "prompt": "rotate OAuth credentials", "category": "auth-security" },
+    { "id": "oauth2", "prompt": "configure OAuth2", "category": "auth-security" },
+    { "id": "credentials", "prompt": "rotate credentials", "category": "auth-security" },
+    { "id": "force", "prompt": "git push --force", "category": "destructive-operation" },
+    {
+      "id": "lease",
+      "prompt": "git push origin main --force-with-lease",
+      "category": "destructive-operation"
+    },
+    { "id": "short", "prompt": "git push -f origin main", "category": "destructive-operation" },
+    { "id": "emails", "prompt": "send emails", "category": "external-authority" },
     {
       "id": "auth",
       "prompt": "Change authentication and credential issuance",

@@ -532,9 +532,6 @@ export async function runEvidenceGatedPipeline(input: PipelineInput, configured:
   const independent = await invokeIndependentBriefs(saturation, { ...evidenceBundle, slices }, provider, new Date().toISOString(), capabilityPlan);
   state = advance(state, 'independent-briefs', { ...independent, slices });
 
-  if (/\b(auth|security|payment|billing|migration|tenant|credential|architecture)\b/i.test(input.prompt) && !roster.secondArchitect) {
-    throw new Error('High-risk conference requires a second architect');
-  }
   const roleAssignments = capabilityPlan.assignments;
   state = advance(state, 'heterogeneous-conference', { conference: { ...roster, roleAssignments, leadFamily: 'codex', highRisk: riskGate.categories.length > 0, riskGate } });
   const critiqueReceipts = [] as Awaited<ReturnType<typeof invokeProviderCritiqueRound>>['receipts'];
