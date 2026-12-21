@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Regenerate the checkout map or compare it without writing. Requires Python 3 and PyYAML 6.
+// Regenerate the checkout map or compare it without writing. Requires Python 3.9+ and PyYAML 6.
 import { execFileSync } from 'node:child_process';
 import { lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -46,7 +46,7 @@ def documents(directory):
         raise ValueError(f'No entries in {directory}')
     return result
 
-print(json.dumps([rows, report['rules'], documents('commands'), documents('agents')]))
+print(json.dumps([rows, report['rules'], documents('commands'), documents('agents'), documents('output-styles')]))
 `;
   return JSON.parse(
     execFileSync('python3', ['-B', '-c', program], {
@@ -98,6 +98,34 @@ function rules(packs, count) {
   return lines;
 }
 
+function outputStyles(styles) {
+  const declared = read('.claude-plugin/plugin.json').outputStyles;
+  const paths = new Set(styles.map(([name]) => './output-styles/' + name + '.md'));
+  if (!Array.isArray(declared) || declared.some((path) => !paths.has(path))) {
+    throw new Error('Invalid output style declaration');
+  }
+  return [
+    '## Output styles',
+    '',
+    'The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files marked yes.',
+    '',
+    '| Style | Listed | Description |',
+    '| --- | --- | --- |',
+    ...styles.map(([name, , description]) => {
+      const path = 'output-styles/' + name + '.md';
+      return (
+        '| ' +
+        link(name, path) +
+        ' | ' +
+        (declared.includes('./' + path) ? 'yes' : 'no') +
+        ' | ' +
+        prose(description) +
+        ' |'
+      );
+    }),
+  ];
+}
+
 function scripts() {
   const files = entries('bin')
     .filter(
@@ -121,7 +149,7 @@ function hooks() {
   const lines = [
     '## Hooks',
     '',
-    'The [plugin manifest](../hooks/hooks.json) declares these handlers. Local registration and execution depend on the client.',
+    'The [hook configuration](../hooks/hooks.json) declares these handlers and their timeouts in seconds. Local registration and execution depend on the client.',
     '',
   ];
   if (!hooks || Array.isArray(hooks) || !Object.keys(hooks).length)
@@ -132,9 +160,10 @@ function hooks() {
     for (const group of hooks[event]) {
       if (!Array.isArray(group.hooks) || !group.hooks.length)
         throw new Error('Missing handlers for ' + event);
-      for (const { type, command } of group.hooks) {
+      for (const { type, command, timeout } of group.hooks) {
         if (
           type !== 'command' ||
+          (timeout !== undefined && (!Number.isFinite(timeout) || timeout <= 0)) ||
           typeof command !== 'string' ||
           !command.trim() ||
           /[`\r\n]/.test(command)
@@ -145,7 +174,13 @@ function hooks() {
         );
         if (!entry || !lstatSync(join(root, entry[1])).isFile())
           throw new Error('Expected a plugin-local command script for ' + event);
-        lines.push('- ' + code(event) + ' — ' + code(command));
+        lines.push(
+          '- ' +
+            code(event) +
+            ' — ' +
+            code(command) +
+            (timeout === undefined ? '' : ' (' + timeout + ' s)'),
+        );
       }
     }
   }
@@ -153,7 +188,7 @@ function hooks() {
 }
 
 function servers() {
-  const { count, servers } = read('mcp-servers/_registry.json');
+  const { count, servers, toolCount } = read('mcp-servers/_registry.json');
   const dirs = entries('mcp-servers')
     .filter((e) => e.isDirectory() && e.name.endsWith('-mcp'))
     .map((e) => e.name)
@@ -161,20 +196,30 @@ function servers() {
   if (!Array.isArray(servers) || !count || count !== dirs.length || count !== servers.length)
     throw new Error('MCP registry count differs from checkout');
   const byName = new Map(servers.map((server) => [server.name, server]));
+  if (toolCount !== servers.reduce((sum, server) => sum + server.toolCount, 0)) {
+    throw new Error('MCP registry tool total differs from entries');
+  }
   const lines = [
     '## MCP servers',
     '',
     count +
-      ' implementations in the [registry](../mcp-servers/_registry.json). Variants describe source packages. Availability depends on client configuration.',
+      ' implementations in the [registry](../mcp-servers/_registry.json). Choose the canonical implementation for each integration. A hardened variant supersedes its paired base.',
     '',
-    '| Server | Variant | Tool names |',
-    '| --- | --- | --- |',
+    'Counts cover listed names per source package and include repeated names across variants. Use `tools/list` on a configured connection to check available tools.',
+    '',
+    '| Server | Variant | Canonical | Listed names |',
+    '| --- | --- | --- | --- |',
   ];
   for (const name of dirs) {
     const server = byName.get(name);
+    const hardened = name.endsWith('-hardened-mcp');
+    const base = name.replace(/-hardened-mcp$/, '-mcp');
+    const canonical = hardened || !byName.has(name.replace(/-mcp$/, '-hardened-mcp'));
     if (
       !server ||
-      server.variant !== (name.endsWith('-hardened-mcp') ? 'hardened' : 'base') ||
+      server.variant !== (hardened ? 'hardened' : 'base') ||
+      server.canonical !== canonical ||
+      server.supersedes !== (hardened && byName.has(base) ? base : null) ||
       !Number.isSafeInteger(server.toolCount) ||
       server.toolCount < 0 ||
       server.mainEntry !== 'mcp-server/src/index.ts' ||
@@ -187,6 +232,8 @@ function servers() {
         ' | ' +
         server.variant +
         ' | ' +
+        (server.canonical ? 'yes' : 'no') +
+        ' | ' +
         server.toolCount +
         ' |',
     );
@@ -195,7 +242,7 @@ function servers() {
 }
 
 function render() {
-  const [packs, ruleCount, commands, agents] = metadata();
+  const [packs, ruleCount, commands, agents, styles] = metadata();
   const profiles = agents.filter(([name, target]) => name === target);
   const aliases = agents.filter(([name, target]) => name !== target);
   return [
@@ -203,11 +250,12 @@ function render() {
     '',
     '# Plugin Architecture Map',
     '',
-    'Start with the [router](../_router.md). Use Node 24, Python 3 and PyYAML 6 to run `node bin/gen-architecture-map.mjs` from the checkout. Add `--check` to detect drift without writing.',
+    'Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to run `node bin/gen-architecture-map.mjs` from the checkout. Add `--check` to detect drift without writing.',
     '',
     '## Packs',
     '',
-    packs.length + ' packs. Members include rules, skills and scripts.',
+    packs.length +
+      ' packs. Members include rules, skills and scripts. See the [pack format](../_packs/README.md) for membership and validation checks.',
     '',
     '| Pack | Description | Members |',
     '| --- | --- | --- |',
@@ -249,6 +297,8 @@ function render() {
     ...aliases.map(
       ([name, target]) => '- ' + code(name) + ' → ' + link(target, 'agents/' + target + '.md'),
     ),
+    '',
+    ...outputStyles(styles),
     '',
     ...scripts(),
     '',

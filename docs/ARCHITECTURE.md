@@ -2,11 +2,11 @@
 
 # Plugin Architecture Map
 
-Start with the [router](../_router.md). Use Node 24, Python 3 and PyYAML 6 to run `node bin/gen-architecture-map.mjs` from the checkout. Add `--check` to detect drift without writing.
+Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to run `node bin/gen-architecture-map.mjs` from the checkout. Add `--check` to detect drift without writing.
 
 ## Packs
 
-19 packs. Members include rules, skills and scripts.
+19 packs. Members include rules, skills and scripts. See the [pack format](../_packs/README.md) for membership and validation checks.
 
 | Pack | Description | Members |
 | --- | --- | --- |
@@ -482,6 +482,17 @@ Start with the [router](../_router.md). Use Node 24, Python 3 and PyYAML 6 to ru
 - `theme.tools-designer` → [`theme-tools-designer`](../agents/theme-tools-designer.md)
 - `ui-ux-designer` → [`theme-tools-designer`](../agents/theme-tools-designer.md)
 
+## Output styles
+
+The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files marked yes.
+
+| Style | Listed | Description |
+| --- | --- | --- |
+| [`emdash-concise`](../output-styles/emdash-concise.md) | yes | Sharp, punchy, anti-slop output. 2-sentence text responses, 100-160 char descriptions, 4-8 word headlines. Brian's personal voice — no preamble, no hedging, no AI slop. |
+| [`exploring`](../output-styles/exploring.md) | no | Discovery mode. Half-baked ideas, digressions, branching paths. Divergence before convergence. |
+| [`reviewing`](../output-styles/reviewing.md) | no | Audit and critique mode. Structural review, trade-off analysis, opinionated assessment. |
+| [`shipping`](../output-styles/shipping.md) | no | Minimum viable pull. Ship or get out of the way. Four-box summary, fix-instead-of-describe, zero options. |
+
 ## Validators and tools
 
 225 top-level JavaScript, TypeScript, shell, Python and extensionless Emdash scripts in `bin/`. This includes tests and helpers.
@@ -714,33 +725,35 @@ Start with the [router](../_router.md). Use Node 24, Python 3 and PyYAML 6 to ru
 
 ## Hooks
 
-The [plugin manifest](../hooks/hooks.json) declares these handlers. Local registration and execution depend on the client.
+The [hook configuration](../hooks/hooks.json) declares these handlers and their timeouts in seconds. Local registration and execution depend on the client.
 
-- `PreCompact` — `bash "${CLAUDE_PLUGIN_ROOT}/hooks/openspec-ownership-precompact.sh"`
-- `SessionStart` — `bash "${CLAUDE_PLUGIN_ROOT}/hooks/openspec-ownership-session-start.sh"`
-- `UserPromptSubmit` — `node "${CLAUDE_PLUGIN_ROOT}/bin/prompt-hydration-hook.mjs"`
+- `PreCompact` — `bash "${CLAUDE_PLUGIN_ROOT}/hooks/openspec-ownership-precompact.sh"` (10 s)
+- `SessionStart` — `bash "${CLAUDE_PLUGIN_ROOT}/hooks/openspec-ownership-session-start.sh"` (10 s)
+- `UserPromptSubmit` — `node "${CLAUDE_PLUGIN_ROOT}/bin/prompt-hydration-hook.mjs"` (25 s)
 
 ## MCP servers
 
-18 implementations in the [registry](../mcp-servers/_registry.json). Variants describe source packages. Availability depends on client configuration.
+18 implementations in the [registry](../mcp-servers/_registry.json). Choose the canonical implementation for each integration. A hardened variant supersedes its paired base.
 
-| Server | Variant | Tool names |
-| --- | --- | --- |
-| [`bitwarden-hardened-mcp`](../mcp-servers/bitwarden-hardened-mcp/mcp-server/src/index.ts) | hardened | 28 |
-| [`bitwarden-mcp`](../mcp-servers/bitwarden-mcp/mcp-server/src/index.ts) | base | 28 |
-| [`github-hardened-mcp`](../mcp-servers/github-hardened-mcp/mcp-server/src/index.ts) | hardened | 57 |
-| [`github-mcp`](../mcp-servers/github-mcp/mcp-server/src/index.ts) | base | 57 |
-| [`openai-hardened-mcp`](../mcp-servers/openai-hardened-mcp/mcp-server/src/index.ts) | hardened | 12 |
-| [`openai-mcp`](../mcp-servers/openai-mcp/mcp-server/src/index.ts) | base | 12 |
-| [`posthog-hardened-mcp`](../mcp-servers/posthog-hardened-mcp/mcp-server/src/index.ts) | hardened | 13 |
-| [`posthog-mcp`](../mcp-servers/posthog-mcp/mcp-server/src/index.ts) | base | 13 |
-| [`projectsites-mcp`](../mcp-servers/projectsites-mcp/mcp-server/src/index.ts) | base | 34 |
-| [`resend-hardened-mcp`](../mcp-servers/resend-hardened-mcp/mcp-server/src/index.ts) | hardened | 83 |
-| [`resend-mcp`](../mcp-servers/resend-mcp/mcp-server/src/index.ts) | base | 83 |
-| [`skills-gateway-mcp`](../mcp-servers/skills-gateway-mcp/mcp-server/src/index.ts) | base | 3 |
-| [`square-hardened-mcp`](../mcp-servers/square-hardened-mcp/mcp-server/src/index.ts) | hardened | 50 |
-| [`square-mcp`](../mcp-servers/square-mcp/mcp-server/src/index.ts) | base | 50 |
-| [`stripe-hardened-mcp`](../mcp-servers/stripe-hardened-mcp/mcp-server/src/index.ts) | hardened | 37 |
-| [`stripe-mcp`](../mcp-servers/stripe-mcp/mcp-server/src/index.ts) | base | 37 |
-| [`twilio-hardened-mcp`](../mcp-servers/twilio-hardened-mcp/mcp-server/src/index.ts) | hardened | 58 |
-| [`twilio-mcp`](../mcp-servers/twilio-mcp/mcp-server/src/index.ts) | base | 58 |
+Counts cover listed names per source package and include repeated names across variants. Use `tools/list` on a configured connection to check available tools.
+
+| Server | Variant | Canonical | Listed names |
+| --- | --- | --- | --- |
+| [`bitwarden-hardened-mcp`](../mcp-servers/bitwarden-hardened-mcp/mcp-server/src/index.ts) | hardened | yes | 28 |
+| [`bitwarden-mcp`](../mcp-servers/bitwarden-mcp/mcp-server/src/index.ts) | base | no | 28 |
+| [`github-hardened-mcp`](../mcp-servers/github-hardened-mcp/mcp-server/src/index.ts) | hardened | yes | 57 |
+| [`github-mcp`](../mcp-servers/github-mcp/mcp-server/src/index.ts) | base | no | 57 |
+| [`openai-hardened-mcp`](../mcp-servers/openai-hardened-mcp/mcp-server/src/index.ts) | hardened | yes | 12 |
+| [`openai-mcp`](../mcp-servers/openai-mcp/mcp-server/src/index.ts) | base | no | 12 |
+| [`posthog-hardened-mcp`](../mcp-servers/posthog-hardened-mcp/mcp-server/src/index.ts) | hardened | yes | 13 |
+| [`posthog-mcp`](../mcp-servers/posthog-mcp/mcp-server/src/index.ts) | base | no | 13 |
+| [`projectsites-mcp`](../mcp-servers/projectsites-mcp/mcp-server/src/index.ts) | base | yes | 34 |
+| [`resend-hardened-mcp`](../mcp-servers/resend-hardened-mcp/mcp-server/src/index.ts) | hardened | yes | 83 |
+| [`resend-mcp`](../mcp-servers/resend-mcp/mcp-server/src/index.ts) | base | no | 83 |
+| [`skills-gateway-mcp`](../mcp-servers/skills-gateway-mcp/mcp-server/src/index.ts) | base | yes | 3 |
+| [`square-hardened-mcp`](../mcp-servers/square-hardened-mcp/mcp-server/src/index.ts) | hardened | yes | 50 |
+| [`square-mcp`](../mcp-servers/square-mcp/mcp-server/src/index.ts) | base | no | 50 |
+| [`stripe-hardened-mcp`](../mcp-servers/stripe-hardened-mcp/mcp-server/src/index.ts) | hardened | yes | 37 |
+| [`stripe-mcp`](../mcp-servers/stripe-mcp/mcp-server/src/index.ts) | base | no | 37 |
+| [`twilio-hardened-mcp`](../mcp-servers/twilio-hardened-mcp/mcp-server/src/index.ts) | hardened | yes | 58 |
+| [`twilio-mcp`](../mcp-servers/twilio-mcp/mcp-server/src/index.ts) | base | no | 58 |

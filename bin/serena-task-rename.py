@@ -129,15 +129,23 @@ async def call_serena(checkout, state, uvx, tool, request, mode="planning"):
         raise RuntimeError("Serena closed the MCP session")
 
     try:
-        await send(
+        protocol = "2025-03-26"
+        initialized = await send(
             "initialize",
             {
-                "protocolVersion": "2025-03-26",
+                "protocolVersion": protocol,
                 "capabilities": {},
                 "clientInfo": {"name": "serena-task-rename", "version": "1"},
             },
             1,
         )
+        capabilities = initialized.get("capabilities")
+        if (
+            initialized.get("protocolVersion") != protocol
+            or not isinstance(capabilities, dict)
+            or not isinstance(capabilities.get("tools"), dict)
+        ):
+            raise ValueError("Incompatible Serena handshake")
         await send("notifications/initialized")
         result = await send("tools/call", {"name": tool, "arguments": request}, 2)
         end = os.fstat(diagnostics.fileno()).st_size
@@ -359,7 +367,14 @@ def record_invariant(checkout, declaration, owned, source, symbol):
         payload = stream.read(4097)
     if len(payload) > 4096:
         raise ValueError("Invariant declaration exceeds the input limit")
-    value = json.loads(payload)
+
+    def unique_fields(pairs):
+        fields = dict(pairs)
+        if len(fields) != len(pairs):
+            raise ValueError("Invariant declaration contains duplicate fields")
+        return fields
+
+    value = json.loads(payload, object_pairs_hook=unique_fields)
     if not isinstance(value, dict) or set(value) != {"id", "document", "statement"}:
         raise ValueError("Invariant declaration requires id, document and statement")
     identifier, document, statement = (value[key] for key in ("id", "document", "statement"))
@@ -380,9 +395,10 @@ def record_invariant(checkout, declaration, owned, source, symbol):
     relative_source = quote(relpath(source, dirname(document) or "."), safe="/")
     entry = [marker, f"- {statement}", f"  Verified against [`{symbol}`]({relative_source}) by the task check."]
     target = checkout / document
+    limit = 256 * 1024
     with target.open("rb") as stream:
-        raw = stream.read(256 * 1024 + 1)
-    if len(raw) > 256 * 1024:
+        raw = stream.read(limit + 1)
+    if len(raw) > limit:
         raise ValueError("Invariant document exceeds the edit limit")
     current = raw.decode("utf-8")
     lines = current.splitlines()
@@ -393,7 +409,10 @@ def record_invariant(checkout, declaration, owned, source, symbol):
         raise ValueError(f"Invariant {identifier} already has a different or duplicate record")
     newline = "\r\n" if "\r\n" in current else "\n"
     separator = "" if not current else newline if current.endswith("\n") else newline * 2
-    target.write_bytes(raw + (separator + newline.join(entry) + newline).encode())
+    updated = raw + (separator + newline.join(entry) + newline).encode()
+    if len(updated) > limit:
+        raise ValueError("Invariant document exceeds the edit limit")
+    target.write_bytes(updated)
 
 
 def reference_report(before, after, workspace, state, server):
@@ -428,7 +447,10 @@ def reference_report(before, after, workspace, state, server):
         )
         if preview not in excerpt:
             raise ValueError("Context Mode did not retrieve the reference summary")
-        evidence = announce_excerpt_limits({"route": "context_mode", **budget_excerpt(excerpt, 2048)}, 2048)
+        bounded = budget_excerpt(excerpt, 2048)
+        if preview not in bounded["excerpt"]:
+            bounded = {"excerpt": preview, "excerptLimited": True}
+        evidence = announce_excerpt_limits({"route": "context_mode", **bounded}, 2048)
         return {**counts, "referenceEvidence": evidence}
     except (TimeoutError, OSError, RuntimeError, ValueError) as error:
         timed_out = isinstance(error, asyncio.TimeoutError)

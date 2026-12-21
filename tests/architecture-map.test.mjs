@@ -32,6 +32,7 @@ function fixture(t) {
     'rules',
     'commands',
     'hooks',
+    'output-styles',
     'mcp-servers/_registry.json',
     '.claude-plugin/plugin.json',
     '.validate-packs-ignore',
@@ -116,4 +117,50 @@ test('invalid inputs and linked output leave existing data alone', (t) => {
   symlinkSync('../other', output);
   run(1);
   assert.equal(readFileSync(file('other'), 'utf8'), 'preserve');
+});
+
+test('distinguishes declared styles, handler configuration and canonical MCP implementations', (t) => {
+  const { output, run } = fixture(t);
+  run(0);
+  const map = readFileSync(output, 'utf8');
+  assert.ok(map.includes('Python 3.9+'));
+  assert.ok(map.includes('[plugin manifest](../.claude-plugin/plugin.json)'));
+  assert.ok(map.includes('[hook configuration](../hooks/hooks.json)'));
+  assert.match(map, /emdash-concise.md\) \| yes/);
+  assert.match(map, /reviewing.md\) \| no/);
+  for (const [event, groups] of Object.entries(metadata('hooks/hooks.json').hooks)) {
+    for (const group of groups) {
+      for (const handler of group.hooks) {
+        assert.ok(
+          map
+            .split('\n')
+            .some((line) => line.includes(event) && line.includes(handler.timeout + ' s')),
+        );
+      }
+    }
+  }
+  assert.ok(map.includes('tools/list'));
+  for (const { name, canonical, toolCount } of metadata('mcp-servers/_registry.json').servers) {
+    const row = map.split('\n').find((line) => line.includes('/' + name + '/mcp-server/'));
+    assert.ok(row.endsWith('| ' + (canonical ? 'yes' : 'no') + ' | ' + toolCount + ' |'), name);
+  }
+});
+
+test('rejects inconsistent catalog declarations before replacing the map', (t) => {
+  const { output, run, file } = fixture(t);
+  mkdirSync(file('docs'));
+  writeFileSync(output, 'preserve');
+  for (const [path, change] of [
+    ['mcp-servers/_registry.json', (data) => data.toolCount++],
+    ['mcp-servers/_registry.json', (data) => (data.servers[0].canonical = false)],
+    ['mcp-servers/_registry.json', (data) => (data.servers[0].supersedes = 'unrelated')],
+    ['.claude-plugin/plugin.json', (data) => data.outputStyles.push('./output-styles/missing.md')],
+  ]) {
+    const data = metadata(path);
+    change(data);
+    writeFileSync(file(path), JSON.stringify(data));
+    run(1);
+    assert.equal(readFileSync(output, 'utf8'), 'preserve');
+    writeFileSync(file(path), JSON.stringify(metadata(path)));
+  }
 });

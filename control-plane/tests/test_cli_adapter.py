@@ -1776,7 +1776,7 @@ globalThis.fetch = async (url, opts) => {
         bundle = self.home / "runtime-bundle"
         control = bundle / "control-plane"
         control.mkdir(parents=True)
-        for name in ("rtk-claude.py", "rtk_claude_observations.py", "rtk_output.py"):
+        for name in ("rtk-claude.py", "rtk_claude_observations.py", "rtk_artifacts.py", "rtk_output.py"):
             shutil.copyfile(ADAPTER.parents[1] / name, control / name)
         binary = self.bin / "rtk"
         binary.write_text("#!/bin/sh\necho 'rtk 1.2.1'\n")
