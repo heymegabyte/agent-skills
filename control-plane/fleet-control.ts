@@ -8,11 +8,12 @@
  */
 
 import { execFileSync, spawnSync } from "node:child_process";
-import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {
   buildCloudflareFreeTierSecurityManifest,
+  CIRCUIT_BREAKER_STRIKE_THRESHOLD,
+  MANDATORY_TELEMETRY_TIMEOUT_MS,
   CANONICAL_28_THEME_TOOLS_LIBRARIES,
   evaluateVoiceKitCreditRunway,
   generateCloudflareFirstPartyTelemetryWorkerSource,
@@ -21,11 +22,22 @@ import {
 
 const cmd = process.argv[2] ?? "status";
 const home = os.homedir();
-const skillsRoot = fs.existsSync("/home/professormanhattan/ai/repos/agent-skills")
-  ? "/home/professormanhattan/ai/repos/agent-skills"
-  : path.join(home, ".agentskills");
+const skillsRoot = path.join(home, ".agentskills");
+const args = process.argv.slice(3);
+const delegated = ["sync", "converge", "cloudflare-harden"];
+const fixed = [
+  "status", "health", "wiki-sync", "telemetry-status", "telemetry-check",
+  "promptfoo-eval", "cloudflare-telemetry-worker", "voicekit-status",
+];
+const usage = "fleet-control.ts <" + [...fixed, ...delegated].join("|") + ">";
+const help = ["usage", "--help", "-h"].includes(cmd);
 
-if (cmd === "status" || cmd === "health") {
+if (help && !args.length) {
+  process.stdout.write(JSON.stringify({ usage, skillsRoot }) + "\n");
+} else if (!delegated.includes(cmd) && (!fixed.includes(cmd) || args.length)) {
+  process.stderr.write("Usage: " + usage + "\n");
+  process.exitCode = 2;
+} else if (cmd === "status" || cmd === "health") {
   const companyId = "72408921-0094-4ffb-b4f4-f24db9026191";
   const unavailable = { error: "Paperclip roster unavailable", delivery: "unverified" };
   try {
@@ -61,68 +73,64 @@ if (cmd === "status" || cmd === "health") {
   }
 } else if (cmd === "converge") {
   const { runConvergenceCli } = await import("../bin/serene-convergence-loop.ts");
-  process.exitCode = runConvergenceCli(process.argv.slice(3));
-} else if (cmd === "sync") {
-  const syncPath = path.resolve(import.meta.dirname, "..", "bin", "fleet-cr-sync.ts");
-  const result = spawnSync(process.execPath, ["--experimental-strip-types", syncPath, ...process.argv.slice(3)], {
+  process.exitCode = runConvergenceCli(args);
+} else if (cmd === "sync" || cmd === "cloudflare-harden") {
+  const adapter = cmd === "sync"
+    ? path.resolve(import.meta.dirname, "..", "bin", "fleet-cr-sync.ts")
+    : path.join(skillsRoot, "bin", "cloudflare-free-tier-hardener.ts");
+  const result = spawnSync(process.execPath, ["--experimental-strip-types", adapter, ...args], {
     stdio: "inherit",
   });
+  if (result.error || result.signal) process.stderr.write("Adapter execution interrupted. Verify outcomes before retrying.\n");
   process.exitCode = result.status ?? 1;
 } else if (cmd === "telemetry-status") {
-  const logsDir = path.join(home, ".agentskills", "logs");
-  const lfSpool = path.join(logsDir, "langfuse-spool.jsonl");
-  const pillarSpool = path.join(logsDir, "telemetry-8pillar-spool.jsonl");
-  const { telemetryJournalStatus } = await import("./rtk-telemetry-journal.mjs");
-  const countLines = (f: string) =>
-    fs.existsSync(f) ? fs.readFileSync(f, "utf8").trim().split("\n").filter(Boolean).length : 0;
+  const logsDir = path.join(skillsRoot, "logs");
+  const { telemetryJournalStatus, legacyTelemetryCount } = await import("./rtk-telemetry-journal.mjs");
+  const langfuseSpooledTraces = legacyTelemetryCount(logsDir, "langfuse");
+  const eightPillarSpooledEvents = legacyTelemetryCount(logsDir, "eight-pillar");
+  const telemetryJournal = telemetryJournalStatus(logsDir);
+  const contractChecks = runTelemetryContractChecks();
+  const ok = contractChecks.passed && telemetryJournal.state !== "unavailable"
+    && langfuseSpooledTraces !== null && eightPillarSpooledEvents !== null;
   process.stdout.write(
     JSON.stringify(
       {
-        ok: true,
+        ok,
+        scope: "local-diagnostics",
+        liveFleetVerified: false,
         pillars: 8,
-        langfuseTimeoutMs: 2500,
-        circuitBreakerStrikes: 3,
-        langfuseSpooledTraces: countLines(lfSpool),
-        eightPillarSpooledEvents: countLines(pillarSpool),
-        telemetryJournal: telemetryJournalStatus(logsDir),
-        themeToolsCanonicalPackages: 28,
+        langfuseTimeoutMs: MANDATORY_TELEMETRY_TIMEOUT_MS,
+        circuitBreakerStrikes: CIRCUIT_BREAKER_STRIKE_THRESHOLD,
+        langfuseSpooledTraces,
+        eightPillarSpooledEvents,
+        telemetryJournal,
+        themeToolsCanonicalPackages: Object.values(CANONICAL_28_THEME_TOOLS_LIBRARIES).flat().length,
         libraries: CANONICAL_28_THEME_TOOLS_LIBRARIES,
-        contractChecks: runTelemetryContractChecks(),
+        contractChecks,
       },
       null,
       2,
     ) + "\n",
   );
+  if (!ok) process.exitCode = 1;
 } else if (cmd === "telemetry-check" || cmd === "promptfoo-eval") {
   const report = runTelemetryContractChecks();
   process.stdout.write(JSON.stringify(report, null, 2) + "\n");
-  if (!report.passed) process.exit(1);
+  if (!report.passed) process.exitCode = 1;
 } else if (cmd === "cloudflare-telemetry-worker") {
   process.stdout.write(generateCloudflareFirstPartyTelemetryWorkerSource());
-} else if (cmd === "cloudflare-harden") {
-  const hardenerPath = path.join(skillsRoot, "bin", "cloudflare-free-tier-hardener.ts");
-  const out = execFileSync(process.execPath, ["--experimental-strip-types", hardenerPath, ...process.argv.slice(3)], {
-    encoding: "utf8",
-  });
-  process.stdout.write(out);
 } else if (cmd === "voicekit-status") {
   process.stdout.write(
     JSON.stringify(
       {
         ok: true,
+        scope: "configured-defaults",
+        liveFleetVerified: false,
         voicekit: evaluateVoiceKitCreditRunway(),
         cloudflareFreeTier: buildCloudflareFreeTierSecurityManifest(),
       },
       null,
       2,
     ) + "\n",
-  );
-} else {
-  process.stdout.write(
-    JSON.stringify({
-      usage:
-        "fleet-control.ts <status|wiki-sync|converge|sync|telemetry-status|telemetry-check|promptfoo-eval|cloudflare-telemetry-worker|cloudflare-harden|voicekit-status>",
-      skillsRoot,
-    }) + "\n",
   );
 }

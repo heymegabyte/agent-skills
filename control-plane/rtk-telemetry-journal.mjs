@@ -1,9 +1,11 @@
+import { isUtf8 } from "node:buffer";
 import { createHash } from "node:crypto";
-import { constants, fchmodSync, fstatSync, fsyncSync, writeFileSync, closeSync, existsSync, lstatSync, openSync, readFileSync } from "node:fs";
+import { constants, fchmodSync, fstatSync, fsyncSync, writeFileSync, closeSync, existsSync, lstatSync, openSync, readFileSync, readSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 const RETAINED_RECEIPTS = 500;
+const MAX_LEGACY_BYTES = 16 * 1024 * 1024;
 
 function privateFile(filename, readOnly = false) {
   if (!readOnly) {
@@ -134,14 +136,19 @@ export function telemetryJournalStatus(logsDirectory) {
   const counts = { langfuse: 0, "eight-pillar": 0 };
   let database;
   try {
+    if (lstatSync(logsDirectory, { throwIfNoEntry: false })?.isSymbolicLink()) return { state: "unavailable" };
     const info = lstatSync(filename, { throwIfNoEntry: false });
     if (!info) return { state: "absent", counts, legacySnapshotImported: false };
-    if (!info.isFile() || (info.mode & 0o777) !== 0o600) return { state: "unavailable" };
-    database = new DatabaseSync(filename, { readOnly: true });
+    database = openJournal(logsDirectory, { readOnly: true });
     database.exec("PRAGMA busy_timeout = 500; BEGIN");
     for (const { stream, count } of database.prepare(
       "SELECT stream, COUNT(*) AS count FROM receipts GROUP BY stream",
-    ).all()) counts[stream] = count;
+    ).all()) {
+      if (typeof stream !== "string" || !Object.hasOwn(counts, stream) || !Number.isSafeInteger(count) || count < 1) {
+        return { state: "unavailable" };
+      }
+      counts[stream] = count;
+    }
     const hasMigrations = database.prepare(
       "SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'migrations'",
     ).get();
@@ -162,6 +169,47 @@ const LEGACY_SOURCES = [
   ["telemetry-8pillar-spool.jsonl", "eight-pillar"],
 ];
 
+// Diagnostics only. Never return receipt contents or treat a failed read as an empty spool.
+export function legacyTelemetryCount(directory, stream) {
+  const source = LEGACY_SOURCES.find(([, kind]) => kind !== null && kind === stream);
+  if (!source) throw new TypeError("Unknown telemetry stream");
+  const file = join(directory, source[0]);
+  let fd;
+  try {
+    if (lstatSync(directory, { throwIfNoEntry: false })?.isSymbolicLink()) return null;
+    const info = lstatSync(file, { throwIfNoEntry: false });
+    if (!info) return 0;
+    if (!info.isFile() || info.nlink !== 1 || info.size > MAX_LEGACY_BYTES) return null;
+    fd = openSync(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+    const before = fstatSync(fd);
+    if (!before.isFile() || before.nlink !== 1 || before.dev !== info.dev || before.ino !== info.ino ||
+        before.size > MAX_LEGACY_BYTES) return null;
+    const bytes = Buffer.alloc(before.size);
+    for (let offset = 0; offset < bytes.length;) {
+      const read = readSync(fd, bytes, offset, bytes.length - offset, null);
+      if (!read) return null;
+      offset += read;
+    }
+    const after = fstatSync(fd);
+    if (after.size !== before.size || after.ctimeMs !== before.ctimeMs || !isUtf8(bytes)) return null;
+    let count = 0;
+    for (let start = 0; start < bytes.length;) {
+      const end = bytes.indexOf(10, start);
+      const line = bytes.toString("utf8", start, end < 0 ? bytes.length : end).trim();
+      start = end < 0 ? bytes.length : end + 1;
+      if (!line) continue;
+      const row = JSON.parse(line);
+      if (!row || typeof row !== "object" || Array.isArray(row)) return null;
+      count++;
+    }
+    return count;
+  } catch {
+    return null;
+  } finally {
+    if (fd !== undefined) closeSync(fd);
+  }
+}
+
 function readLegacySnapshot(directory) {
   const digest = createHash("sha256");
   const files = new Map();
@@ -169,7 +217,7 @@ function readLegacySnapshot(directory) {
     const path = join(directory, name);
     const info = lstatSync(path, { throwIfNoEntry: false });
     if (!info) continue;
-    if (!info.isFile() || (info.mode & 0o077) !== 0 || info.size > 16 * 1024 * 1024) {
+    if (!info.isFile() || (info.mode & 0o077) !== 0 || info.size > MAX_LEGACY_BYTES) {
       throw new Error(`Invalid legacy telemetry snapshot file: ${name}`);
     }
     const bytes = readFileSync(path);
