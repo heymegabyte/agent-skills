@@ -51,7 +51,7 @@
     "check:ci:json": "bash bin/check-ci-status.sh --json",
     "generate:mcp-catalog": "node bin/gen-mcp-registry.mjs --guides",
     "check:release-probe": "node --test tests/theme-tools-release-chain.red.test.ts tests/theme-tools-release-receipt.test.ts tests/durability-evaluation.test.ts tests/operational-change-delivery-trace.test.ts",
-    "check:mcp-builds": "node bin/check-mcp-builds.mjs",
+    "check:mcp-builds": "node bin/check-mcp-builds.mjs && node tests/verify-forged-worker.mjs",
     "test:mcp-golden": "node --test tests/mcp-golden.test.mjs tests/mcp-http-results.test.mjs",
     "test:mcp-fleet": "npm run check:mcp-catalog && npm run test:gateway-golden && npm --prefix mcp-servers/projectsites-mcp/mcp-server test",
     "test:gateway-golden": "npm --prefix mcp-servers/skills-gateway-mcp/mcp-server run build && node mcp-servers/skills-gateway-mcp/evals/run-golden-evals.mjs",

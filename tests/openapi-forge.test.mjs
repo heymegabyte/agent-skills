@@ -237,3 +237,48 @@ test('generated audit wrapper filters sensitive arguments and preserves handler 
   assert.equal(await call('read', {}), 'ok');
   await assert.rejects(call('bad', {}), err => err === original);
 });
+
+test('hardened tools require explicit permission before validation and fetch', async t => {
+  const paths = {
+    '/opaque': { delete: { ...read, operationId: 'archive' } },
+    '/delete': { post: { ...read, operationId: 'deleteThing' } },
+    '/void': { post: { ...read, operationId: 'invoice.void' } },
+    '/purge': { post: { ...read, operationId: 'PURGE-ALL' } },
+    '/refund': { post: { ...read, operationId: 'refund_charge' } },
+    '/cancel': { post: { ...read, operationId: 'ordersCancelItem' } },
+    '/items': { delete: read },
+    '/list': { get: { ...read, operationId: 'listRefunds' } },
+  };
+  const files = run(t, { paths }, ['--target=mcp-server', '--harden']);
+  const source = files.text('mcp-server/src/index.ts');
+  const runtime = env => recordingServer(source, {}, undefined, env);
+  const blocked = async (client, name, args = {}) => {
+    client.requests.length = 0;
+    const result = await client.call({ params: { name, arguments: args } });
+    assert.equal(result.isError, true, name);
+    assert.equal(JSON.parse(result.content[0].text).code, 'DESTRUCTIVE_BLOCKED', name);
+    assert.equal(client.requests.length, 0);
+  };
+  for (const flag of ['', 'false', '0', 'TRUE', 'yes', ' true ']) {
+    const client = runtime({ ALLOW_DESTRUCTIVE: flag, DESTRUCTIVE_ALLOWLIST: 'archiveAll, *' });
+    for (const name of ['archive', 'deleteThing', 'invoice.void', 'PURGE-ALL', 'refund_charge', 'ordersCancelItem', 'delete-items']) {
+      await blocked(client, name);
+    }
+    await blocked(client, 'archive', { unexpected: true });
+    await client.send('listRefunds', {});
+  }
+  const limited = runtime({ DESTRUCTIVE_ALLOWLIST: ' refund_charge, archive ' });
+  await limited.send('archive', {});
+  await limited.send('refund_charge', {});
+  await blocked(limited, 'deleteThing');
+  await runtime({ ALLOW_DESTRUCTIVE: 'true' }).send('deleteThing', {});
+});
+
+test('HTTP output uses the Web Standard SDK and request bindings only', t => {
+  const files = run(t, { paths: { '/archive': { delete: read } } }, ['--target=mcp-server', '--transport=http', '--harden']);
+  const source = files.text('mcp-server/src/index.ts');
+  assert.match(source, /WebStandardStreamableHTTPServerTransport/);
+  assert.doesNotMatch(source, /process\.env/);
+  assert.match(source, /env\.API_KEY/);
+  assert.doesNotMatch(files.text('mcp-server/wrangler.toml'), /^\[\[(?:d1_databases|durable_objects)/m);
+});

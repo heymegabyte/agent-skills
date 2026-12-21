@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm';
 import { z } from 'zod';
 
 // Only for reviewed repository fixtures. No module loader, SDK transport or network fetch.
-export function recordingServer(source, helpers = {}, reply = () => Response.json({ ok: true })) {
+export function recordingServer(source, helpers = {}, reply = () => Response.json({ ok: true }), env = {}) {
   const handlers = new Map();
   const requests = [];
   class Server {
@@ -16,7 +16,7 @@ export function recordingServer(source, helpers = {}, reply = () => Response.jso
   const parsers = runInNewContext(stripTypeScriptTypes(code) + '\n;({' + schemas.join(',') + '})', {
     ...(source.includes("from './mcp-error-response.js'") ? responseHelpers : {}),
     AbortSignal, ...helpers, z, Server, CallToolRequestSchema: 'call', ListToolsRequestSchema: 'list',
-    URL, URLSearchParams, FormData, Blob, File, atob, Buffer, AbortController, TextEncoder, TextDecoder, process: { env: { POSTHOG_PERSONAL_API_KEY: 'fixture-posthog', POSTHOG_PROJECT_ID: 'project', POSTHOG_ENVIRONMENT_ID: 'environment' } },
+    URL, URLSearchParams, FormData, Blob, File, atob, Buffer, AbortController, TextEncoder, TextDecoder, process: { env: { POSTHOG_PERSONAL_API_KEY: 'fixture-posthog', POSTHOG_PROJECT_ID: 'project', POSTHOG_ENVIRONMENT_ID: 'environment', ...env } },
     setTimeout: () => 1, clearTimeout: () => {},
     fetch: async (url, init) => {
       requests.push(new Request(url, init));

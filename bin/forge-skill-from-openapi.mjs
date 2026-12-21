@@ -803,8 +803,16 @@ function mcpHelpers(ops) {
   return helpers.map(name => readFileSync(new URL('../forge-templates/mcp-' + name + '.ts.tpl', import.meta.url), 'utf8')).join('\n');
 }
 
+// Classify at generation time. An opaque operation ID cannot hide a DELETE.
+function destructiveOperation({ method, op }) {
+  const words = op.operationId.replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z])([A-Z][a-z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/);
+  return method.toLowerCase() === 'delete' ||
+    words.some(word => /^(delete|cancel|void|refund|destroy|remove|purge|wipe|drop)$/.test(word));
+}
+
 /** Build the CallTool handler branch string for one operation */
-function buildHandlerStr(op, baseUrl, harden = false) {
+function buildHandlerStr(op, baseUrl, harden = false, bindings = 'process.env') {
   const { params, method, path } = op;
   const opId = op.op.operationId ?? `${method}-${slugify(path)}`;
   const { schemaName } = op;
@@ -821,7 +829,7 @@ function buildHandlerStr(op, baseUrl, harden = false) {
   const serialize = multipart ? 'requestParts(bodyPayload ?? {})' : form
     ? 'requestFields(bodyPayload ?? {}, ' + indexed + ')' : 'JSON.stringify(bodyPayload)';
 
-  const isDestructive = harden && /^(delete_|cancel_|void_|refund_|destroy_|remove_|purge_)/.test(opId);
+  const isDestructive = harden && destructiveOperation(op);
 
   // Build path interpolation lines
   const pathReplaceLines = pathParams
@@ -841,15 +849,14 @@ function buildHandlerStr(op, baseUrl, harden = false) {
       "      if (qs.size) url += '?' + qs.toString();"
     : '';
 
-  // Destructive gate (harden only)
   const destructiveGate = isDestructive
-    ? `      // Destructive tool gate\n` +
-      `      if (!process.env['ALLOW_DESTRUCTIVE'] && !(process.env['DESTRUCTIVE_ALLOWLIST'] ?? '').split(',').includes(${JSON.stringify(opId)})) {\n` +
-      `        return mcpSizeLimitError('Destructive tool', 'DESTRUCTIVE_BLOCKED — set ALLOW_DESTRUCTIVE=true or add to DESTRUCTIVE_ALLOWLIST');\n` +
+    ? `      if (${bindings}.ALLOW_DESTRUCTIVE !== 'true' &&\n` +
+      `          !(${bindings}.DESTRUCTIVE_ALLOWLIST ?? '').split(',').some(id => id.trim() === request.params.name)) {\n` +
+      `        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'DESTRUCTIVE_BLOCKED', message: 'Operation requires explicit permission.' }) }] };\n` +
       `      }\n`
     : '';
 
-  // Resource limits + Zod validation (harden only — uses helper functions)
+  // Hardened argument limits precede validation.
   const argsCheck = harden
     ? `      if (new TextEncoder().encode(JSON.stringify(request.params.arguments ?? {})).byteLength > 65_536) {\n` +
       `        return mcpSizeLimitError('Input', '65536 bytes');\n` +
@@ -869,7 +876,7 @@ function buildHandlerStr(op, baseUrl, harden = false) {
     `          signal: AbortSignal.timeout(30_000),\n` +
     `          headers: {\n` +
     header +
-    `            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),\n` +
+    `            'Authorization': 'Bearer ' + (${bindings}.API_KEY ?? ''),\n` +
     `          },\n` +
     `          ${hasBody ? `body: ${serialize},` : ''}\n` +
     `        }));\n`;
@@ -878,9 +885,9 @@ function buildHandlerStr(op, baseUrl, harden = false) {
   const dangerousTag = isDestructive ? `    /** @dangerous */\n` : '';
 
   return `${dangerousTag}    if (request.params.name === ${JSON.stringify(opId)}) {
-${argsCheck}${zodParse}
+${destructiveGate}${argsCheck}${zodParse}
       let url = ${JSON.stringify(baseUrl + path)};
-${pathReplaceLines ? pathReplaceLines + '\n' : ''}${bodyPayload ? bodyPayload + '\n' : ''}${qsLines ? qsLines + '\n' : ''}${destructiveGate}      try {
+${pathReplaceLines ? pathReplaceLines + '\n' : ''}${bodyPayload ? bodyPayload + '\n' : ''}${qsLines ? qsLines + '\n' : ''}      try {
 ${fetchCall}      } catch (err) {
         ${catchBlock}
       }
@@ -955,7 +962,7 @@ main().catch((err) => {
 function renderHttpIndexTs(name, ops, baseUrl, harden = false) {
   const zodSchemas = ops.map((op) => buildZodSchemaStr(op)).join('\n\n');
   const toolDefs = ops.map((op) => buildToolDef(op));
-  const handlerBranches = ops.map((op) => buildHandlerStr(op, baseUrl, harden)).join('\n\n');
+  const handlerBranches = ops.map((op) => buildHandlerStr(op, baseUrl, harden, 'env')).join('\n\n');
 
   const responseImport = harden
     ? `import { mcpFetch, mcpCaughtError, mcpValidationError, mcpSizeLimitError } from './mcp-error-response.js';\n`
@@ -966,7 +973,7 @@ function renderHttpIndexTs(name, ops, baseUrl, harden = false) {
 // DO NOT EDIT — re-run forge to regenerate
 
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
-import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 ${responseImport}
@@ -977,6 +984,8 @@ ${mcpHelpers(ops)}
 interface Env {
   API_KEY?: string;
   MCP_SECRET?: string;
+  ALLOW_DESTRUCTIVE?: string;
+  DESTRUCTIVE_ALLOWLIST?: string;
 }
 
 // ── Zod input schemas (one per operation) ────────────────────────────────────
@@ -986,9 +995,6 @@ ${zodSchemas}
 // ── MCP server factory (stateless — one per request) ─────────────────────────
 
 function createMcpServer(env: Env): Server {
-  // Expose API_KEY to handler branches via process.env shim
-  if (env.API_KEY) (process.env as Record<string, string>)['API_KEY'] = env.API_KEY;
-
   const server = new Server(
     { name: ${JSON.stringify(name)}, version: '1.0.0' },
     { capabilities: { tools: {} } },
@@ -1026,16 +1032,23 @@ export default {
       return new Response('Not found', { status: 404 });
     }
 
-    // Bearer auth guard
-    const auth = request.headers.get('Authorization') ?? '';
-    const secret = env.MCP_SECRET ?? '';
-    if (secret && auth !== \`Bearer \${secret}\`) {
-      return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    const origin = request.headers.get('Origin');
+    if (origin !== null && origin !== url.origin) {
+      return Response.json({ error: 'Forbidden' }, { status: 403 });
     }
-
+    const secret = env.MCP_SECRET;
+    if (!secret?.trim() || !env.API_KEY?.trim()) {
+      return Response.json({ error: 'Service unavailable' }, { status: 503 });
+    }
+    if (request.headers.get('Authorization') !== 'Bearer ' + secret) {
+      return Response.json({ error: 'Unauthorized' }, {
+        status: 401, headers: { 'WWW-Authenticate': 'Bearer' },
+      });
+    }
     const server = createMcpServer(env);
-    const transport = new StreamableHTTPServerTransport({
-      sessionIdGenerator: () => crypto.randomUUID(),
+    const transport = new WebStandardStreamableHTTPServerTransport({
+      sessionIdGenerator: undefined,
+      enableJsonResponse: true,
     });
     await server.connect(transport);
     return transport.handleRequest(request);
@@ -1055,9 +1068,8 @@ function renderMcpPackageJson(name, transport) {
         ? { build: 'tsc', dev: 'tsx src/index.ts', start: 'node dist/index.js' }
         : { build: 'tsc', deploy: 'wrangler deploy', dev: 'wrangler dev' },
     dependencies: {
-      '@modelcontextprotocol/sdk': '^1.12.0',
+      '@modelcontextprotocol/sdk': transport === 'http' ? '^1.29.0' : '^1.12.0',
       zod: '^3.23.0',
-      ...(transport === 'http' ? { hono: '^4.7.0' } : {}),
     },
     devDependencies: {
       typescript: '^7.0',
@@ -1080,16 +1092,7 @@ function renderMcpTsconfig(transport) {
 /** Render wrangler.toml (HTTP transport only) */
 function renderWranglerToml(name, harden = false) {
   const hardenBindings = harden
-    ? `
-[[durable_objects.bindings]]
-name = "MCP_RATE_LIMITER"
-class_name = "McpRateLimiter"
-
-[[d1_databases]]
-binding = "AUDIT_DB"
-database_name = "mcp-audit"
-database_id = "replace-with-real-id"
-`
+    ? '# Configure MCP_RATE_LIMITER and AUDIT_DB only after integrating their handlers.\n'
     : '';
 
   return `name = "${name}"
@@ -1155,8 +1158,8 @@ ${claudeJson}
 ## Auth
 
 Set \`API_KEY\` (env var for stdio, \`wrangler secret\` for http) to your upstream API token.
-${transport === 'http' ? 'Set `MCP_SECRET` to gate access to the `/mcp` endpoint.\n' : ''}
-${harden ? '## Audit integration\n\nThe generated helpers are inactive until you bind AUDIT_DB, apply migrations/0001_mcp_tool_calls.sql and wrap the validated handler with withAuditLog. Use a registered tool name and opaque actor ID. Never log response bodies. Storage is best effort. Verify actual rows with synthetic calls before relying on audit coverage.\n\n' : ''}## Re-generate
+${transport === 'http' ? 'The `/mcp` endpoint requires both secrets and a matching bearer token. Browser requests must use the same origin.\n' : ''}
+${harden ? '## Destructive operations\n\nDELETE requests and destructive action names are denied by default. Set `DESTRUCTIVE_ALLOWLIST` to exact comma-separated tool names. Only `ALLOW_DESTRUCTIVE=true` enables all protected tools. Review custom operation names before deployment. This operator setting does not grant user authorization.\n\n## Audit integration\n\nThe generated helpers are inactive until you bind AUDIT_DB, apply migrations/0001_mcp_tool_calls.sql and wrap the validated handler with withAuditLog. Use a registered tool name and opaque actor ID. Never log response bodies. Storage is best effort. Verify actual rows with synthetic calls before relying on audit coverage.\n\n' : ''}## Re-generate
 
 Review a fresh output directory first. Add \`--overwrite\` to replace changed generated files. Older files outside this run are retained.
 
@@ -1178,18 +1181,19 @@ function generateHardeningScaffold(files, mcpDir, name, transport, allOps) {
 // Auto-generated by forge-skill-from-openapi --harden
 // Sliding-window DO rate limiter — bind as MCP_RATE_LIMITER in wrangler.toml
 
-export class McpRateLimiter implements DurableObject {
+export class McpRateLimiter {
   private requests: number[] = [];
-  private state: DurableObjectState;
-
-  constructor(state: DurableObjectState) {
-    this.state = state;
-  }
 
   async fetch(req: Request): Promise<Response> {
-    const body = await req.json<{ toolName: string; windowMs: number; limit: number }>();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object' ||
+        !('windowMs' in body) || typeof body.windowMs !== 'number' || !Number.isSafeInteger(body.windowMs) || body.windowMs < 1 ||
+        !('limit' in body) || typeof body.limit !== 'number' || !Number.isSafeInteger(body.limit) || body.limit < 1) {
+      return Response.json({ error: 'Invalid rate limit' }, { status: 400 });
+    }
+    const windowMs = body.windowMs;
     const now = Date.now();
-    this.requests = this.requests.filter(t => t > now - body.windowMs);
+    this.requests = this.requests.filter(t => t > now - windowMs);
     if (this.requests.length >= body.limit) {
       const retryAfter = Math.ceil((this.requests[0] + body.windowMs - now) / 1000);
       return Response.json({ allowed: false, retryAfter }, { status: 429 });
@@ -1211,9 +1215,11 @@ export const TOOL_RATE_LIMITS: Record<string, { windowMs: number; limit: number 
   _default:    { windowMs: 60_000, limit: 60 },
 };
 
+const protectedTools = new Set<string>(${JSON.stringify(allOps.filter(destructiveOperation).map(({ op }) => op.operationId))});
+
 export function getRateLimit(toolName: string): { windowMs: number; limit: number } {
+  if (protectedTools.has(toolName)) return TOOL_RATE_LIMITS._destructive;
   if (/^(list_|get_|search_|find_)/.test(toolName)) return TOOL_RATE_LIMITS._read;
-  if (/^(delete_|cancel_|void_|refund_|destroy_|remove_|purge_)/.test(toolName)) return TOOL_RATE_LIMITS._destructive;
   if (/^(create_|update_|patch_|put_)/.test(toolName)) return TOOL_RATE_LIMITS._write;
   return TOOL_RATE_LIMITS._default;
 }

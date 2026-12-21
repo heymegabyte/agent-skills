@@ -74,13 +74,14 @@ See `reference/mcp-server-hardening.md` for the `McpRateLimiter` DO class and `c
 
 ## 4. Per-tool permission scoping — destructive allowlist
 
-Destructive tools (`delete_*`, `cancel_*`, `void_*`, `refund_*`) MUST be gated at the server level. The gate fires before rate limiting and before the handler.
+Classify every DELETE and recognize destructive actions across mixed case and punctuation. Review custom operation names for hidden side effects.
 
-- Default: ALL destructive tools are blocked unless `ALLOW_DESTRUCTIVE=true` or the tool name is in `DESTRUCTIVE_ALLOWLIST` (comma-separated env var).
-- Provision via `wrangler secret put ALLOW_DESTRUCTIVE` (full unlock) or `wrangler secret put DESTRUCTIVE_ALLOWLIST` (per-tool).
-- For stdio servers: parent process sets `process.env.ALLOW_DESTRUCTIVE` or `__MCP_ALLOW_DESTRUCTIVE` on the child.
+- Hardened forge output blocks classified operations before validation. Only the exact string `true` in `ALLOW_DESTRUCTIVE` enables all of them.
+- Prefer `DESTRUCTIVE_ALLOWLIST` with exact, comma-separated tool names. A wildcard grants no access to other tools.
+- Use request bindings on Workers and child environment variables for stdio. Never copy Worker credentials into process state.
+- Verify older deployments separately. Regenerating a scaffold does not change existing installations.
 
-See `reference/mcp-server-hardening.md` for `src/config.ts` and the `assertDestructiveAllowed` gate function.
+See `reference/mcp-server-hardening.md` for per-tool permission checks and actor authorization.
 
 ---
 

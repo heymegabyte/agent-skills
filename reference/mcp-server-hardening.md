@@ -73,49 +73,40 @@ const result = await invoke(registeredTool, validatedArgs)
 
 ---
 
-## 3. Destructive tool gate — `src/config.ts` + `assertDestructiveAllowed`
+## 3. Destructive tool permissions
 
-`ALLOW_DESTRUCTIVE` env var enables all destructive tools; `DESTRUCTIVE_ALLOWLIST` is a
-comma-separated list for per-tool allowlisting. Gate fires in dispatch before rate
-limiting and before the handler.
+Hardened forge output checks permission before validating arguments or issuing requests. Denials return `DESTRUCTIVE_BLOCKED` in a tool error.
 
-```ts
-// src/config.ts
-export const ALLOW_DESTRUCTIVE = env.ALLOW_DESTRUCTIVE === 'true'
-  || (globalThis as any).__MCP_ALLOW_DESTRUCTIVE === true;  // set by parent process for stdio
-
-export const DESTRUCTIVE_ALLOWLIST: Set<string> = new Set(
-  (env.DESTRUCTIVE_ALLOWLIST ?? '').split(',').map(s => s.trim()).filter(Boolean)
-);
-```
+- Identify DELETE methods even when their operation identifiers are opaque. Check action tokens in camelCase, snake_case and punctuated names.
+- Review the resulting list for operations with provider-specific side effects. Explicitly register additional destructive operations in a hand-written server.
+- Use only the exact string `true` to enable all classified operations. Prefer a comma-separated list of exact tool identifiers.
 
 ```ts
-function assertDestructiveAllowed(toolName: string): void {
-  const isDestructive = /^(delete|cancel|void|refund|remove|purge|wipe|drop)_/.test(toolName);
-  if (!isDestructive) return;
+interface PermissionBindings {
+  ALLOW_DESTRUCTIVE?: string;
+  DESTRUCTIVE_ALLOWLIST?: string;
+}
 
-  if (!ALLOW_DESTRUCTIVE && !DESTRUCTIVE_ALLOWLIST.has(toolName)) {
-    throw new McpError(
-      ErrorCode.InvalidRequest,
-      `Tool "${toolName}" is destructive and not in the allowlist. ` +
-      `Set ALLOW_DESTRUCTIVE=true or add to DESTRUCTIVE_ALLOWLIST env var to enable.`
-    );
-  }
+function permitsDestructiveTool(toolName: string, bindings: PermissionBindings): boolean {
+  return bindings.ALLOW_DESTRUCTIVE === 'true'
+    || (bindings.DESTRUCTIVE_ALLOWLIST ?? '').split(',').some(id => id.trim() === toolName);
 }
 ```
 
-Provision secrets:
+Check this only for known, nonempty registered names. For stdio, pass the child environment. For Workers, use the current request's bindings.
 
 ```bash
-# Enable all destructive tools (use with care):
-wrangler secret put ALLOW_DESTRUCTIVE    # enter: true
-
-# Or allowlist specific tools only (preferred):
-wrangler secret put DESTRUCTIVE_ALLOWLIST  # enter: delete_item,cancel_subscription
+wrangler secret put DESTRUCTIVE_ALLOWLIST
 ```
 
-For stdio servers, the parent process sets `process.env.ALLOW_DESTRUCTIVE` or
-`__MCP_ALLOW_DESTRUCTIVE` on the child.
+For example, entering `delete_item,cancel_subscription` permits those two identifiers. Setting `ALLOW_DESTRUCTIVE=false` leaves the list in effect.
+
+### Worker access
+
+- The generated HTTP endpoint requires `MCP_SECRET` and `API_KEY`. It rejects cross-origin browser requests and accepts authenticated clients without an Origin header.
+- The shared bearer secret authenticates a client. It supplies no individual actor identity or resource grants. Add actor authorization before exposing sensitive operations.
+- Enable audit and rate limiting only after connecting their handlers and provisioning the corresponding bindings.
+- Test with `npm run check:mcp-builds` in the catalog. The isolated fixture uses the locked SDK, synthetic bindings and local responses.
 
 ---
 
