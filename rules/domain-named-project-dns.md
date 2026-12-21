@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-10-04
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "domain-named-project-dns"
 priority: 2
@@ -14,46 +14,40 @@ triggers:
   - "workers.dev"
 ---
 
-# Domain-Named Project → DNS Must Be Live at That Domain (first prompt)
+# Domain-named project DNS
 
-If the project folder is a **git repo whose name is a domain** (contains a public TLD —
-`deskl.ink`, `projectsites.dev`, `njsk.org`, `megabyte.space`, …), then **the folder name
-IS the production domain.** Treat setting up DNS + pointing it at the deployment as part of
-the task — the site must be LIVE at `https://<folder-name>` by the end of the FIRST prompt,
-never left on a `*.workers.dev` / `*.pages.dev` / `*.vercel.app` / staging URL.
+Verify the project domain from public DNS through TLS to the deployed application before reporting a successful release.
 
-Extends the Prime Directive ("folder name = domain; deploy skeleton to CF first prompt") +
-`[[cloudflare-native-provisioning]]` (the API HOW) + `[[website-build-doctrine]]`.
+The project domain is the production destination. Include DNS and TLS in the first authorized release. A provider preview cannot establish success at the canonical URL. A folder name alone grants no authority to purchase a domain, move its delegation or replace a live service.
 
-## The mandate (when the folder name is a domain)
+## Discover the zone
 
-- **The real domain is the deliverable URL.** Deploying to the platform's throwaway subdomain
-  and reporting THAT is under-delivery — wire the custom domain the same turn and report the
-  real one. Shipping on `workers.dev` and waiting for the user to ask "why isn't it at X?" is
-  the failure this prevents.
-- **Ensure the DNS is pointed correctly, end-to-end:**
-  1. Is the zone in the account? `GET /zones?name=<domain>` (global key per `[[cloudflare-native-provisioning]]`). Active → attach now.
-  2. **Attach the custom domain** — Worker: `routes = [{ pattern = "<domain>", custom_domain = true }]` (+ `www`), keep `workers_dev = true` so nothing goes dark during propagation. Pages/other: the platform's custom-domain API.
-  3. Zone **not** in the account / not registered → create it (`POST /zones`) + surface the **nameservers** to the user as the one human step (registrar NS flip); pre-stage records + custom domain so they activate on flip.
-- **Verify it's actually UP before "done":** `https://<domain>` + key routes return 200 with real content + TLS valid. Fresh-hostname TLS/DNS lags — retry, and cross-check the EDGE (`dig @1.1.1.1 <domain>`, `curl --resolve <domain>:443:<ip>`) past a stale LOCAL negative-DNS cache (flush: `sudo dscacheutil -flushcache && sudo killall -HUP mDNSResponder`) before declaring it broken.
-- **"All the particulars":** favicon + `apple-touch` + `og:image` (per `[[logo-generation]]`), canonical/`og:url` on the real domain, security headers, and point tests/monitors at `https://<domain>` (not the throwaway URL).
+1. [MUST] Compare the domain with repository configuration, existing releases and the project record. Use scoped credentials under `[[cloudflare-native-provisioning]]`.
+2. Query authorized zones by account and exact name, handling pagination. Check delegated child zones and select the most specific authoritative zone. Stop on ownership ambiguity.
+3. Confirm zone status and compare authoritative nameservers with parent delegation. Registration, DNS hosting and Worker routing are distinct operations.
+4. If a zone is missing, confirm onboarding authority. Inventory records before an authorized [full setup](https://developers.cloudflare.com/dns/zone-setups/full-setup/setup/). Preserve MX, TXT, CAA, verification records and child delegations.
+5. Coordinate registrar nameservers and [DNSSEC](https://developers.cloudflare.com/dns/dnssec/) with the current operator. Avoid a stale parent DS during migration. Verify delegation and the resulting chain of trust before claiming readiness.
 
-## Reference incident (deskl.ink, 2026-10-04)
+## Cut over safely
 
-The deskl.ink app shipped + was reported on `deskl-ink-api.manhattan.workers.dev` for many
-turns; Brian: *"Why are you giving me the workers.dev URL? It should be at deskl.ink."* The
-`deskl.ink` zone was already active in-account — a one-edit custom-domain attach + redeploy
-would have had it live at `https://deskl.ink` on the first deploy. Lesson = this rule.
+- Record existing DNS values, TTLs, proxy settings, routes and deployment version. Keep the old origin available while propagation and certificate validation are pending.
+- For a Worker origin use the exact Custom Domain. A conflicting CNAME requires a coordinated migration. For a Worker in front of an existing origin use a proxied DNS record and a matching Route.
+- Keep development and preview exposure disabled. Verify any authorized aliases and redirect behavior. Use the SaaS workflow for customer-controlled hostnames.
 
-## Anti-patterns
+## Verify from outside the workstation
 
-- Reporting a `*.workers.dev`/`*.pages.dev` URL as the deliverable when the folder is a real domain.
-- "DNS is a later step" — it's part of the first prompt when the folder name is the domain.
-- Declaring the site up from a `curl` that hit a stale local negative-DNS cache (verify via the edge).
-- Leaving tests/monitors pointed at the throwaway subdomain after the custom domain is live.
+```bash
+dig +short NS example.com
+dig +short A example.com
+dig +short AAAA example.com
+curl --silent --show-error --fail --output /dev/null --write-out '%{http_code}\n' https://example.com/
+```
 
-## Cross-links
+- Substitute the actual zone and host. Compare independent recursive and authoritative answers with expected routing. An empty AAAA answer alone does not establish an outage.
+- Inspect TLS and the exact HTTP status. The command reports redirects separately. Verify final content, release marker, health and assets on the real domain as described in `06-build-and-slice-loop/domain-provisioning.md`.
+- A forced address with `curl --resolve` can isolate cached DNS failures. Verify normal public resolution again before declaring success. Report pending validation with its evidence and preserve rollback access.
+- Update monitors, canonical links and callbacks after verification. On regression restore the prior routing and verify again.
 
-`[[cloudflare-native-provisioning]]` (zones/custom-domains/Turnstile API) · `[[website-build-doctrine]]` ·
-`[[logo-generation]]` (favicon/og particulars) · `[[verification-loop]]` (fresh-hostname DNS gotcha) ·
-`[[secret-provisioning]]` (global-key auth for the CF API).
+## Incident lesson
+
+The deskl.ink incident showed why a working temporary URL can conceal missing production DNS. Follow `[[website-build-doctrine]]`, `[[verification-loop]]` and `[[logo-generation]]` for the remaining release checks.

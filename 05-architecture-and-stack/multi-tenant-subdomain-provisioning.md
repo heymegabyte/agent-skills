@@ -1,330 +1,102 @@
 ---
 name: "Multi-Tenant Subdomain Provisioning"
-description: "Custom-domain provisioning on Cloudflare Workers for multi-tenant SaaS: ACME via CF SSL for SaaS, Workers Custom Domains API, dispatch namespaces for tenant isolation, wildcard vs apex cert, DNS verification flow, billing per domain."
-updated: "2026-06-18"
+description: "Reserve tenant hostnames, verify customer DNS and certificates, isolate routing and reconcile deprovisioning."
+updated: "2026-12-21"
 always-load: false
 ---
 
 # Multi-Tenant Subdomain Provisioning
 
-Two modes: managed subdomains (`tenant.app.megabyte.space`) and tenant-owned custom domains (`dashboard.acme.com`). Managed is free and instant. Custom domains need ACME + DNS verification and cost $0.10/month per hostname on CF SSL for SaaS.
+## Choose the domain model
 
-## Architecture Decision
+- For an owned hostname served directly by a Worker, use an exact Worker Custom Domain. For many managed subdomains, plan proxied wildcard DNS, a Worker Route, origin behavior and certificate coverage separately.
+- For a customer-owned hostname, use [Cloudflare for SaaS](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/start/getting-started/). Check plan limits, validation methods, pricing and renewal behavior before offering it.
+- A wildcard for `*.example.com` cannot cover `tenant.app.example.com`. Check the actual certificate names and [Universal SSL limits](https://developers.cloudflare.com/ssl/edge-certificates/universal-ssl/limitations/). Include the apex explicitly when needed.
 
-| Mode | When | Cost | Complexity |
-|------|------|------|------------|
-| Managed subdomain (`*.app.megabyte.space`) | Default for all tenants | Free | Low — wildcard cert, no DNS work |
-| Custom apex (`acme.com`) | Enterprise, custom branding | $0.10/hostname/month | High — ACME, DNS TXT verify |
-| Custom subdomain (`app.acme.com`) | Mid-market | $0.10/hostname/month | Medium — CNAME to CF |
+## Resolve the tenant
 
-Always provision managed subdomain first. Custom domain is an upgrade.
+- Parse a hostname without a port, scheme, path, credentials or wildcard. Normalize to lowercase ASCII using a standards-based IDNA parser. Reject malformed labels, IP literals, reserved names and ambiguous trailing dots.
+- For managed names require exactly one permitted label under the configured suffix. Reserve the full canonical host atomically. Never infer a registrable domain from a label count.
+- Use the hostname from the trusted edge request URL. Ignore untrusted forwarding headers. Look up the complete hostname before loading tenant data or selecting a script.
+- Enforce tenant membership and operation permissions separately. Partition cache, storage and session keys by trusted tenant and origin. Reject unknown hosts before falling back to application content.
 
-## Managed Subdomain (Wildcard — Zero Work)
+## Enroll a customer domain
 
-One wildcard cert `*.app.megabyte.space` via CF dashboard. Workers route on `hostname`:
+1. Configure and verify a proxied fallback origin and SaaS target. A [Worker fallback](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/start/advanced-settings/worker-as-origin/) can use a zone-wide `*/*` route. Review unrelated traffic and exceptions before applying it.
+2. Authenticate the tenant administrator. Reserve the host with a fresh unguessable claim ID. Require a claim-specific DNS challenge bound to the tenant and host before accepting the assignment.
+3. Create the custom hostname via `POST /zones/{zone_id}/custom_hostnames` with supported SSL settings. Persist the returned ID conditionally on the current claim. Reconcile ambiguous outcomes by exact hostname and recorded ownership before retrying.
+4. Retrieve the current object via `GET /zones/{zone_id}/custom_hostnames/{id}`. Display hostname verification instructions from `ownership_verification` or `ownership_verification_http` separately from certificate challenges in `ssl.validation_records`. Poll with bounded backoff if records are pending.
+5. Coordinate cutover with the customer. Prefer prevalidation where supported. Require a traffic record pointing to the configured SaaS target. Check [apex proxying](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/start/advanced-settings/apex-proxying/) eligibility for root domains.
+6. Recheck [hostname and SSL status](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/domain-support/hostname-validation/), DNS and proof. Probe HTTPS with a restricted claim-specific challenge endpoint that exposes no tenant data. Admit normal traffic only after all checks succeed.
 
-```typescript
-// wrangler.toml
-[[routes]]
-pattern = "*.app.megabyte.space/*"
-zone_name = "megabyte.space"
+## Persist and activate the claim
 
-// worker/tenant-router.ts
-export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
-    const host = new URL(req.url).hostname           // tenant-slug.app.megabyte.space
-    const slug = host.split('.')[0]
-    const tenant = await getTenantBySlug(env, slug)
-    if (!tenant) return new Response('Not found', { status: 404 })
-    return handleTenantRequest(req, env, tenant)
-  }
-}
-
-async function getTenantBySlug(env: Env, slug: string) {
-  return env.DB.prepare('SELECT * FROM tenants WHERE slug = ? LIMIT 1')
-    .bind(slug).first<Tenant>()
-}
-```
-
-No cert provisioning, no DNS API — just a D1 row. Provision time: <50ms.
-
-## Custom Domain: CF SSL for SaaS
-
-CF SSL for SaaS provisions TLS for tenant-owned hostnames served from YOUR zone. Docs: `developers.cloudflare.com/ssl/ssl-for-saas`.
-
-### Prerequisites
-
-1. Your apex zone (`app.megabyte.space`) must use CF nameservers.
-2. Enable SSL for SaaS: CF Dashboard → SSL/TLS → Custom Hostnames → enable.
-3. Fallback origin: your Worker's route (not a plain IP).
-
-### Provisioning Flow (CF API)
-
-```typescript
-// worker/custom-domain-provisioning.ts
-const CF_API = 'https://api.cloudflare.com/client/v4'
-const headers = {
-  'Authorization': `Bearer ${env.CF_API_TOKEN}`,
-  'Content-Type': 'application/json',
-}
-
-export interface CustomHostnameProvision {
-  tenantId: string
-  hostname: string          // e.g. "dashboard.acme.com"
-  verificationMethod: 'txt' | 'http' | 'email'
-}
-
-export async function provisionCustomHostname(
-  env: Env,
-  { tenantId, hostname, verificationMethod }: CustomHostnameProvision
-): Promise<ProvisionResult> {
-  // 1. Create custom hostname on CF
-  const res = await fetch(
-    `${CF_API}/zones/${env.CF_ZONE_ID}/custom_hostnames`,
-    {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        hostname,
-        ssl: {
-          method: 'http',   // ACME HTTP-01 — no DNS access needed on tenant side
-          type: 'dv',
-          settings: {
-            min_tls_version: '1.2',
-            http2: 'on',
-          },
-        },
-        custom_origin_server: env.WORKER_ORIGIN,  // your Workers route
-      }),
-    }
-  )
-  if (!res.ok) throw new Error(`CF API error: ${res.status} ${await res.text()}`)
-  const { result } = await res.json<{ result: CFCustomHostname }>()
-
-  // 2. Persist to D1 (pending_verification)
-  await env.DB.prepare(`
-    INSERT INTO tenant_custom_domains
-      (tenant_id, hostname, cf_custom_hostname_id, status, verification_records, created_at)
-    VALUES (?, ?, ?, 'pending_verification', ?, datetime('now'))
-  `).bind(
-    tenantId, hostname, result.id,
-    JSON.stringify(result.ownership_verification ?? result.ssl.validation_records)
-  ).run()
-
-  return {
-    cfId: result.id,
-    status: result.status,
-    verificationRecords: result.ssl.validation_records,
-    ownershipVerification: result.ownership_verification,
-  }
-}
-```
-
-### DNS Verification Flow
-
-ACME HTTP-01 is simplest: tenant just needs to CNAME their hostname to your fallback origin. Tenant never touches TXT records.
-
-```
-tenant's DNS:  CNAME  dashboard.acme.com → fallback.app.megabyte.space
-your CF zone:  A      fallback.app.megabyte.space → Workers route
-```
-
-For apex domains (`acme.com`) where CNAME is illegal, use ANAME/ALIAS or CF nameserver delegation:
-
-```typescript
-// Return verification instructions based on hostname type
-function dnsInstructions(hostname: string): DnsInstructions {
-  const isApex = hostname.split('.').length === 2
-  if (isApex) {
-    return {
-      type: 'NS',
-      note: 'Apex domains require NS delegation or ANAME support.',
-      records: [
-        { type: 'ANAME', name: '@', value: 'fallback.app.megabyte.space' },
-      ],
-      alternative: 'Use a subdomain (e.g., app.acme.com) for simpler CNAME setup.',
-    }
-  }
-  return {
-    type: 'CNAME',
-    records: [{ type: 'CNAME', name: hostname.split('.')[0], value: 'fallback.app.megabyte.space' }],
-  }
-}
-```
-
-### Status Polling (Workers Cron)
-
-CF takes 1–15 min to issue a DV cert. Poll and update D1:
-
-```typescript
-// Cron: runs every 5 minutes
-export async function pollPendingDomains(env: Env) {
-  const pending = await env.DB.prepare(`
-    SELECT * FROM tenant_custom_domains
-    WHERE status IN ('pending_verification', 'pending_issuance')
-    AND created_at > datetime('now', '-7 days')
-  `).all<TenantCustomDomain>()
-
-  await Promise.all(pending.results.map(async (row) => {
-    const res = await fetch(
-      `${CF_API}/zones/${env.CF_ZONE_ID}/custom_hostnames/${row.cf_custom_hostname_id}`,
-      { headers }
-    )
-    const { result } = await res.json<{ result: CFCustomHostname }>()
-
-    if (result.status === 'active') {
-      await env.DB.prepare(
-        `UPDATE tenant_custom_domains SET status = 'active', activated_at = datetime('now')
-         WHERE id = ?`
-      ).bind(row.id).run()
-      await notifyTenantDomainActive(env, row.tenant_id, row.hostname)
-    } else if (result.ssl.status === 'validation_timed_out') {
-      await env.DB.prepare(
-        `UPDATE tenant_custom_domains SET status = 'failed', error = ? WHERE id = ?`
-      ).bind('SSL validation timed out — check DNS records', row.id).run()
-    }
-  }))
-}
-```
-
-## Workers Dispatch Namespaces (Tenant Isolation at Code Level)
-
-For tenants needing isolated Worker code (plugins, custom logic), use Workers for Platforms dispatch namespaces.
-
-```bash
-# One-time setup
-wrangler dispatch-namespace create saas-tenants
-
-# Deploy a tenant's custom script
-wrangler dispatch-namespace put saas-tenants/tenant-${tenantId} --script ./tenant-bundle.js
-```
-
-```typescript
-// wrangler.toml
-[[dispatch_namespaces]]
-binding = "TENANT_DISPATCHER"
-namespace = "saas-tenants"
-
-// worker/index.ts — route to tenant's custom Worker
-export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
-    const tenant = await resolveTenant(req, env)
-    if (tenant.has_custom_worker) {
-      const tenantWorker = env.TENANT_DISPATCHER.get(
-        `tenant-${tenant.id}`,
-        {},
-        { outbound: { worker: env.OUTBOUND_WORKER, params: { tenantId: tenant.id } } }
-      )
-      return tenantWorker.fetch(req)
-    }
-    return handleDefaultTenantRequest(req, env, tenant)
-  }
-}
-```
-
-Dispatch namespace billing: $0.02/million requests above free tier. Only use for true plugin-extensible SaaS.
-
-## D1 Schema
+This D1 example assumes `tenants(id)` exists. Bind every value through prepared statements. Use a fresh claim ID even for a returning customer. Store timestamps as integer Unix seconds.
 
 ```sql
-CREATE TABLE IF NOT EXISTS tenants (
-  id          TEXT PRIMARY KEY,
-  slug        TEXT UNIQUE NOT NULL,   -- managed subdomain handle
-  name        TEXT NOT NULL,
-  plan        TEXT NOT NULL DEFAULT 'free',
-  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
-);
-
-CREATE TABLE IF NOT EXISTS tenant_custom_domains (
-  id                    INTEGER PRIMARY KEY AUTOINCREMENT,
-  tenant_id             TEXT NOT NULL REFERENCES tenants(id),
-  hostname              TEXT UNIQUE NOT NULL,
-  cf_custom_hostname_id TEXT UNIQUE NOT NULL,
-  status                TEXT NOT NULL DEFAULT 'pending_verification',
-  -- pending_verification | pending_issuance | active | failed | deleted
-  verification_records  TEXT,   -- JSON array of DNS records to show tenant
-  error                 TEXT,
-  created_at            TEXT NOT NULL DEFAULT (datetime('now')),
-  activated_at          TEXT
-);
-
-CREATE INDEX idx_tcd_tenant ON tenant_custom_domains(tenant_id);
-CREATE INDEX idx_tcd_status ON tenant_custom_domains(status);
+CREATE TABLE hostname_claims (
+  claim_id TEXT PRIMARY KEY NOT NULL,
+  tenant_id TEXT NOT NULL REFERENCES tenants(id),
+  hostname TEXT COLLATE NOCASE NOT NULL UNIQUE,
+  provider_id TEXT UNIQUE CHECK (provider_id IS NULL OR length(trim(provider_id)) > 0),
+  revision INTEGER NOT NULL DEFAULT 0,
+  state TEXT NOT NULL DEFAULT 'pending' CHECK (state IN ('pending','active','revoking')),
+  proof INTEGER NOT NULL DEFAULT 0 CHECK (proof IN (0,1)),
+  dns INTEGER NOT NULL DEFAULT 0 CHECK (dns IN (0,1)),
+  probe INTEGER NOT NULL DEFAULT 0 CHECK (probe IN (0,1)),
+  hostname_status TEXT NOT NULL DEFAULT 'pending',
+  ssl_status TEXT NOT NULL DEFAULT 'pending',
+  expiry INTEGER NOT NULL DEFAULT 0,
+  CHECK (state <> 'active' OR (
+    provider_id IS NOT NULL AND proof = 1 AND dns = 1 AND probe = 1
+    AND hostname_status = 'active' AND ssl_status = 'active' AND expiry > 0
+  ))
+) STRICT;
 ```
 
-## Routing in the Main Worker
+A trusted verifier supplies these parameters from fresh evidence. Bound the expiry by policy and the shortest proof lifetime. Use [D1 ordered parameters](https://developers.cloudflare.com/d1/worker-api/prepared-statements/) in this order.
 
-```typescript
-// worker/tenant-router.ts — unified hostname → tenant resolver
-export async function resolveTenant(req: Request, env: Env): Promise<Tenant | null> {
-  const host = new URL(req.url).hostname
+1. Proof, DNS and probe flags as integers, hostname status, SSL status, expiry and current time.
+2. Claim ID, tenant ID, provider ID and expected revision.
 
-  // 1. Managed subdomain: slug.app.megabyte.space
-  if (host.endsWith('.app.megabyte.space')) {
-    const slug = host.replace('.app.megabyte.space', '')
-    return env.DB.prepare('SELECT * FROM tenants WHERE slug = ?').bind(slug).first<Tenant>()
-  }
+The conditional update also supports renewal. Require exactly one changed row. Discard stale callbacks and re-read on conflict.
 
-  // 2. Custom domain — look up active entry
-  const row = await env.DB.prepare(
-    `SELECT t.* FROM tenants t
-     JOIN tenant_custom_domains d ON d.tenant_id = t.id
-     WHERE d.hostname = ? AND d.status = 'active'`
-  ).bind(host).first<Tenant>()
-  return row ?? null
-}
+```sql
+UPDATE hostname_claims
+SET state = 'active', revision = revision + 1,
+    proof = ?1, dns = ?2, probe = ?3,
+    hostname_status = ?4, ssl_status = ?5, expiry = ?6
+WHERE claim_id = ?8 AND tenant_id = ?9 AND provider_id = ?10
+  AND revision = ?11 AND state IN ('pending','active')
+  AND ?1 = 1 AND ?2 = 1 AND ?3 = 1
+  AND ?4 = 'active' AND ?5 = 'active'
+  AND ?6 > ?7;
 ```
 
-## Billing Per Domain
+For a new request bind the canonical hostname and current server time. Use an authoritative read, such as a new D1 session starting with `first-primary`. Deny access if the lookup fails or returns no row.
 
-Track in D1, bill monthly via Stripe metered billing:
-
-```typescript
-// Cron: 1st of month — count active custom domains, report to Stripe
-export async function billCustomDomains(env: Env) {
-  const { results } = await env.DB.prepare(`
-    SELECT tenant_id, COUNT(*) as domain_count
-    FROM tenant_custom_domains WHERE status = 'active'
-    GROUP BY tenant_id
-  `).all<{ tenant_id: string; domain_count: number }>()
-
-  for (const { tenant_id, domain_count } of results) {
-    const tenant = await getTenantById(env, tenant_id)
-    if (!tenant.stripe_subscription_id) continue
-    // Report metered usage: $0.15/domain/month (CF cost $0.10 + $0.05 margin)
-    await stripe.subscriptionItems.createUsageRecord(tenant.stripe_usage_item_id, {
-      quantity: domain_count,
-      action: 'set',
-    })
-  }
-}
+```sql
+SELECT tenant_id FROM hostname_claims
+WHERE hostname = ?1 AND state = 'active' AND expiry > ?2;
 ```
 
-## Security
+## Revocation and recovery
 
-- Validate `hostname` input: must be valid FQDN, max 253 chars, no wildcard (`*`), no internal hostnames.
-- Rate limit provisioning API: max 5 custom domains per tenant on free, 50 on enterprise.
-- On tenant account deletion: `DELETE /zones/${CF_ZONE_ID}/custom_hostnames/${cfId}` for each domain before deleting D1 rows.
-- Log all CF API calls to R2 audit trail per `enterprise-multi-tenancy` pattern.
+- Periodically revalidate. On proof loss or provider suspension, demote the matching claim immediately and increment the revision. Invalidate routing caches and sessions. Expiry bounds exposure when checks stop.
+- For removal, move the current claim to `revoking` and increment its revision before provider cleanup. Confirm the customer removed or repointed the traffic record. Delete the matching provider hostname, verify removal and retain an audit record before releasing the reservation.
+- Keep failures reserved for reconciliation. Reassignment requires fresh proof. Never treat a dangling CNAME as permission to adopt the previous tenant’s route.
 
-## Wrangler Commands Reference
+## Isolate tenant code
+
+Use Workers for Platforms for tenant-supplied code. A shared application can serve multiple tenants with authenticated data isolation alone. For authorized provisioning in a separate dispatch namespace, use the pinned Wrangler version.
 
 ```bash
-# List custom hostnames (verify provisioning)
-wrangler api /zones/${CF_ZONE_ID}/custom_hostnames | jq '.result[] | {hostname, status}'
-
-# Force SSL recheck
-wrangler api /zones/${CF_ZONE_ID}/custom_hostnames/${CF_HOSTNAME_ID} --method PATCH \
-  --data '{"ssl":{"method":"http"}}'
-
-# Delete a custom hostname (on tenant churn)
-wrangler api /zones/${CF_ZONE_ID}/custom_hostnames/${CF_HOSTNAME_ID} --method DELETE
+pnpm exec wrangler dispatch-namespace create tenant-workers
+pnpm exec wrangler deploy --dispatch-namespace tenant-workers --name tenant-script
 ```
 
-## See
+Bind the namespace on the dispatch Worker. Resolve script names through the authorized tenant registry. Limit resources and use an outbound Worker for egress policy. Keep platform credentials out of customer bindings.
 
-- `enterprise-multi-tenancy` — D1-per-tenant isolation, RBAC, audit logging
-- `cf-auto-provision` — Worker + D1 + KV auto-setup scripts
-- `cloudflare-lock-in-is-leverage` — why CF primitives over portability layers
-- `stripe-billing` — metered billing for custom domain count
-- `secret-auto-provisioning` — `CF_API_TOKEN` retrieval via `get-secret`
+## Reconcile billing
+
+Check actual provider entitlements and the approved customer contract. Keep an auditable activation and removal ledger. For metered Stripe billing use [meter events](https://docs.stripe.com/billing/subscriptions/usage-based/recording-usage-api) with stable event identifiers, deduplication and reconciliation. Test retries, cancellation and late delivery in test mode.
