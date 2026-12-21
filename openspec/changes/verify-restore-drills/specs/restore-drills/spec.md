@@ -1,3 +1,7 @@
+## Purpose
+
+Prove that restored data matches independent expectations and meets recovery time and data loss limits before cutover.
+
 ## ADDED Requirements
 
 ### Requirement: Verify restored artifacts and recovery targets

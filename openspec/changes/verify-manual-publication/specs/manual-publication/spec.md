@@ -1,3 +1,7 @@
+## Purpose
+
+Restrict manually dispatched validation to reviewed, read-only checks that cannot publish releases or update instructions.
+
 ## ADDED Requirements
 
 ### Requirement: Manual validation boundary

@@ -1,3 +1,7 @@
+## Purpose
+
+Keep run recordings private and publish an evidence manifest only after every required upload succeeds.
+
 ## ADDED Requirements
 
 ### Requirement: Store private evidence packages

@@ -1,3 +1,7 @@
+## Purpose
+
+Keep the template utility entry point complete and preserve the source and type of every public binding.
+
 ## ADDED Requirements
 
 ### Requirement: Complete utility entry point

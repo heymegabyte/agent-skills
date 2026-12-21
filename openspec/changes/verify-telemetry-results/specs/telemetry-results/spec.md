@@ -1,3 +1,7 @@
+## Purpose
+
+Preserve measured zeroes and distinguish missing telemetry from invalid values before reporting results or scheduling retries.
+
 ## ADDED Requirements
 
 ### Requirement: Report measured telemetry results

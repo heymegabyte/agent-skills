@@ -1,3 +1,7 @@
+## Purpose
+
+Keep unsent analytics previews distinct from delivery and represent missing usage measurements as unknown.
+
 ## ADDED Requirements
 
 ### Requirement: Represent uncertainty

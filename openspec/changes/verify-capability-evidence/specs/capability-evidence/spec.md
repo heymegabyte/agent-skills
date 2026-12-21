@@ -1,3 +1,7 @@
+## Purpose
+
+Preserve the scope of the historical six-target capability assessment and detect contradictory claims about provider execution.
+
 ## ADDED Requirements
 
 ### Requirement: Consistent task 9.4 capability evidence

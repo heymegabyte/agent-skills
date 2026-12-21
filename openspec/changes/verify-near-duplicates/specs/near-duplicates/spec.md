@@ -1,3 +1,7 @@
+## Purpose
+
+Help maintainers spot overlapping rule prose while excluding examples and metadata from similarity scores.
+
 ## ADDED Requirements
 
 ### Requirement: Advisory rule comparison

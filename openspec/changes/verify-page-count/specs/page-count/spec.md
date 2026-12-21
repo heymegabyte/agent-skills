@@ -1,3 +1,7 @@
+## Purpose
+
+Measure actual published routes against retained pages and organization requirements so matching totals cannot hide missing content.
+
 ## ADDED Requirements
 
 ### Requirement: Verified static route inventory

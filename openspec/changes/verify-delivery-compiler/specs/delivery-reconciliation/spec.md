@@ -1,3 +1,7 @@
+## Purpose
+
+Protect the delivery ledger from ambiguous observations, altered release scope and later mutations of caller data.
+
 ## ADDED Requirements
 
 ### Requirement: Atomic evidence reconciliation

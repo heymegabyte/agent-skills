@@ -1,3 +1,7 @@
+## Purpose
+
+Verify performance on real routes and provide a private, accessible offline fallback without exempting ordinary public pages from release checks.
+
 ## ADDED Requirements
 
 ### Requirement: Repeatable performance and offline verification

@@ -1,3 +1,7 @@
+## Purpose
+
+Make generated clients honor their published API contracts and handle failures without exposing request or response data.
+
 ## ADDED Requirements
 
 ### Requirement: Standalone generated API clients

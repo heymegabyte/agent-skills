@@ -1,3 +1,7 @@
+## Purpose
+
+Reproduce the October research rankings, citations, implementation choices and validation totals from the dated evidence alone.
+
 ## ADDED Requirements
 
 ### Requirement: Reproducible October report

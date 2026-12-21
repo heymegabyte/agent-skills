@@ -1,3 +1,7 @@
+## Purpose
+
+Keep simultaneous publishers from losing or duplicating the first events in a new workspace journal.
+
 ## ADDED Requirements
 
 ### Requirement: Coordinate initial creation

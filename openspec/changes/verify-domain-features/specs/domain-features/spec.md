@@ -1,3 +1,7 @@
+## Purpose
+
+Match public features and structured data to verified business facts and show donation progress only for a confirmed campaign.
+
 ## ADDED Requirements
 
 ### Requirement: Evidence-backed category selection

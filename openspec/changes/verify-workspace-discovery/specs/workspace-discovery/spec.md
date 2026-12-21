@@ -1,3 +1,7 @@
+## Purpose
+
+Help contributors find the applicable workspace rules and verify changes independently before release or modification of shared systems.
+
 ## ADDED Requirements
 
 ### Requirement: Discoverable workspace checks

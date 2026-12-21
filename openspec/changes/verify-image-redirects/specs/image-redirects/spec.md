@@ -1,3 +1,7 @@
+## Purpose
+
+Keep legacy blog images reachable after renames through redirects to identical files in the selected project.
+
 ## ADDED Requirements
 
 ### Requirement: Preserve legacy blog image URLs

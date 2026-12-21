@@ -1,3 +1,7 @@
+## Purpose
+
+Keep generated Square clients aligned with the declared API version, required inputs and accurate operation documentation.
+
 ## ADDED Requirements
 
 ### Requirement: Preserve the declared Square version and inputs

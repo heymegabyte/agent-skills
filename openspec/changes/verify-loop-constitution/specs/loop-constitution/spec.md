@@ -1,3 +1,7 @@
+## Purpose
+
+Give every project portable instructions for authorized work and isolated verification while preserving local customizations during upgrades.
+
 ## ADDED Requirements
 
 ### Requirement: Portable loop instructions

@@ -1,3 +1,7 @@
+## Purpose
+
+Ground search guidance in observed outcomes, offer reviews equally to eligible customers and distinguish contact attempts from confirmed conversions.
+
 ## ADDED Requirements
 
 ### Requirement: Evidence-based search guidance

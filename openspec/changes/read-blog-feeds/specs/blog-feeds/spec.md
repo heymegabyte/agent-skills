@@ -1,3 +1,7 @@
+## Purpose
+
+Import complete, attributed articles from supplied or discovered feeds and reject partial collections before editing begins.
+
 ## ADDED Requirements
 
 ### Requirement: Complete feed records

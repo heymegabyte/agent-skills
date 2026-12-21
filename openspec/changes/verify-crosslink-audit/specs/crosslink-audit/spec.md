@@ -1,3 +1,7 @@
+## Purpose
+
+Find visible crosslinks that cannot resolve inside the catalog and give authors precise locations for repairs.
+
 ## ADDED Requirements
 
 ### Requirement: Complete crosslink reports

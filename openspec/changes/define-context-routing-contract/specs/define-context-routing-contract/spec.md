@@ -1,3 +1,7 @@
+## Purpose
+
+Choose context tools according to the evidence a task needs while preserving exact source, machine input and authorization boundaries.
+
 ## ADDED Requirements
 
 ### Requirement: Canonical context routing

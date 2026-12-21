@@ -1,3 +1,7 @@
+## Purpose
+
+Keep background work safe to retry by tracking durable handoffs, matching approvals to requests and preserving operation identity.
+
 ## ADDED Requirements
 
 ### Requirement: Durable job contracts

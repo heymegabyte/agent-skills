@@ -1,3 +1,7 @@
+## Purpose
+
+Verify that named controls are available when expected, produce observable results and use images appropriate to their purpose.
+
 ## ADDED Requirements
 
 ### Requirement: Verify intentional UI actions

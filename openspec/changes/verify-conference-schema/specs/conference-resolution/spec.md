@@ -1,3 +1,7 @@
+## Purpose
+
+Preserve individual conference decisions while detecting duplicate exchanges, blank evidence and repeated assumptions.
+
 ## ADDED Requirements
 
 ### Requirement: Conference resolution integrity

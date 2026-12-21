@@ -1,3 +1,7 @@
+## Purpose
+
+Check that each client receives the same ownership rules and intended checkpoint hooks across repeated installations while retaining native instructions.
+
 ## ADDED Requirements
 
 ### Requirement: Verify ownership independently of client defaults

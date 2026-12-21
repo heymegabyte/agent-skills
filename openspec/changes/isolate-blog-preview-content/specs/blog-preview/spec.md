@@ -1,3 +1,7 @@
+## Purpose
+
+Keep article metadata and embedded figures isolated from executable preview markup while preserving captions and image descriptions.
+
 ## ADDED Requirements
 
 ### Requirement: Keep article data out of page markup

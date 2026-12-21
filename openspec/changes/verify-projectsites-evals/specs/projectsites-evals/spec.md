@@ -1,3 +1,7 @@
+## Purpose
+
+Exercise each ProjectSites tool offline to verify request order, site identifiers and the distinction between failed provisioning and previews.
+
 ## ADDED Requirements
 
 ### Requirement: Discovery and dispatch

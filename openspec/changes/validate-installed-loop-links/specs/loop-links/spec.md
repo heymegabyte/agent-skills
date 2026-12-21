@@ -1,3 +1,7 @@
+## Purpose
+
+Check documentation links against the files and layout that new projects actually receive.
+
 ## ADDED Requirements
 
 ### Requirement: Installed link resolution

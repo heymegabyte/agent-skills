@@ -1,3 +1,7 @@
+## Purpose
+
+Report the actual response size and estimated token cost of gateway samples, disclosing pagination and unavailable comparisons.
+
 ## ADDED Requirements
 
 ### Requirement: Auditable sample accounting

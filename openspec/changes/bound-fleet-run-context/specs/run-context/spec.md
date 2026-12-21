@@ -1,3 +1,7 @@
+## Purpose
+
+Reuse bounded history from the same repository while keeping foreign worktrees, malformed receipts and unsafe deployment addresses out of run reports.
+
 ## ADDED Requirements
 
 ### Requirement: Keep history local and bounded

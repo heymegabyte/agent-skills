@@ -1,3 +1,7 @@
+## Purpose
+
+Give tool callers consistent outcomes for transport failures, malformed JSON and intentionally empty responses without exposing upstream diagnostics.
+
 ## ADDED Requirements
 
 ### Requirement: Tool outcomes

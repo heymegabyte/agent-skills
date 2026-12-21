@@ -1,3 +1,7 @@
+## Purpose
+
+Require evidence tied to the original request before launching a host and enforce consistent maintenance limits across entry points.
+
 ## ADDED Requirements
 
 ### Requirement: Require evidence before handoff

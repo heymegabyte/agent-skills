@@ -1,3 +1,7 @@
+## Purpose
+
+Check that production Sentry alerts cover the intended monitor and reach the right Slack destination without changing alert settings.
+
 ## ADDED Requirements
 
 ### Requirement: Validate notification routing

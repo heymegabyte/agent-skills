@@ -1,3 +1,7 @@
+## Purpose
+
+Help readers follow current skill routes and distinguish skills from agent aliases while preserving the original offline guide content.
+
 ## ADDED Requirements
 
 ### Requirement: Resolve examples and distinguish inventories

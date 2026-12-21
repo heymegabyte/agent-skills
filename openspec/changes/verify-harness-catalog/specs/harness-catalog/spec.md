@@ -1,3 +1,7 @@
+## Purpose
+
+Protect harness catalogs from unusable guidance by checking skill bodies and companion documents before replacing manifests.
+
 ## ADDED Requirements
 
 ### Requirement: Usable harness documents

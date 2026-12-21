@@ -1,3 +1,7 @@
+## Purpose
+
+Check that pack declarations, ownership claims and distributed files agree in both the checkout and the installed archive.
+
 ## ADDED Requirements
 
 ### Requirement: Verify pack declarations against distributed files

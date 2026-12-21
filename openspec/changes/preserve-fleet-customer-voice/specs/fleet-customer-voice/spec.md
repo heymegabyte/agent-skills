@@ -1,3 +1,7 @@
+## Purpose
+
+Preserve the source and revision of customer requests through delegation while applying current corrections and limiting excerpts to authorized recipients.
+
 ## ADDED Requirements
 
 ### Requirement: Preserve evidence across fleet delegation

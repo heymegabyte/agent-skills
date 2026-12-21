@@ -1,3 +1,7 @@
+## Purpose
+
+Reserve required guidance and recovery capacity before fitting explicit requests and their dependencies ahead of indirect suggestions.
+
 ## ADDED Requirements
 
 ### Requirement: Prefer direct requests

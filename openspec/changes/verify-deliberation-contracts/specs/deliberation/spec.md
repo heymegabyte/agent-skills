@@ -1,3 +1,7 @@
+## Purpose
+
+Tie research to its original request and preserve distinct unresolved reviewer positions across deliberation rounds.
+
 ## ADDED Requirements
 
 ### Requirement: Stable research evidence

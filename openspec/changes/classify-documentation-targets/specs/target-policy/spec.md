@@ -1,3 +1,7 @@
+## Purpose
+
+Identify examples before network checks and confirm apparent missing documents with a bounded GET request.
+
 ## ADDED Requirements
 
 ### Requirement: Confirm ambiguous failures

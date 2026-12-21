@@ -1,3 +1,7 @@
+## Purpose
+
+Let maintainers preview safe edits, preserve calls that consume results and distinguish unresolved findings from incomplete scans.
+
 ## ADDED Requirements
 
 ### Requirement: Reliable fail-mode outcomes

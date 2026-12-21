@@ -1,3 +1,7 @@
+## Purpose
+
+Keep the graph adapter responsive to valid requests and issue checkpoint receipts only for complete, successful queries.
+
 ## ADDED Requirements
 
 ### Requirement: Validate graph transport messages

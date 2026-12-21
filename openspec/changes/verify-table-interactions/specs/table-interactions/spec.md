@@ -1,3 +1,7 @@
+## Purpose
+
+Keep row selection scoped to the visible page and preserve stable ordering and tenant boundaries as users move through filtered results.
+
 ## ADDED Requirements
 
 ### Requirement: Scope page selection

@@ -1,3 +1,7 @@
+## Purpose
+
+Give authors accurate source locations and complete diagnostics for instruction prose while excluding code examples from language checks.
+
 ## ADDED Requirements
 
 ### Requirement: Reliable instruction audits

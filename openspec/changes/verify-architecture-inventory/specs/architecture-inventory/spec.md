@@ -1,3 +1,7 @@
+## Purpose
+
+Distinguish verified historical records from live provider and release evidence while preserving unresolved architecture findings.
+
 ## ADDED Requirements
 
 ### Requirement: Historical review boundaries

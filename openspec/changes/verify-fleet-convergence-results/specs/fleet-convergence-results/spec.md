@@ -1,3 +1,7 @@
+## Purpose
+
+Show which repositories actually contain the required fleet artifacts and generate fresh disclosure and tracing defaults where needed.
+
 ## ADDED Requirements
 
 ### Requirement: Report verified fleet artifacts

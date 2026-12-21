@@ -1,3 +1,7 @@
+## Purpose
+
+Keep root tests discoverable, validate readiness against real repository evidence and distinguish unsupported platform checks from successful runs.
+
 ## ADDED Requirements
 
 ### Requirement: Cover root tests

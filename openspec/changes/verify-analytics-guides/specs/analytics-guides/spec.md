@@ -1,3 +1,7 @@
+## Purpose
+
+Guide teams toward consent-aware analytics with reproducible counts and release decisions independent of experiment assignment.
+
 ## ADDED Requirements
 
 ### Requirement: Reproducible measurement

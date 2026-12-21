@@ -1,3 +1,7 @@
+## Purpose
+
+Track delivery of RTK observations without double submission or false acknowledgments when collector responses are ambiguous.
+
 ## ADDED Requirements
 
 ### Requirement: Accurate cloud delivery outcomes

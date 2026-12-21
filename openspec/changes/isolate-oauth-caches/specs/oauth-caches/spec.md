@@ -1,3 +1,7 @@
+## Purpose
+
+Reuse OAuth tokens only for the matching authorization context and prevent late responses from reviving invalidated credentials.
+
 ## ADDED Requirements
 
 ### Requirement: Isolate OAuth access tokens

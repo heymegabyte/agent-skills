@@ -1,3 +1,7 @@
+## Purpose
+
+Preserve approved brand and product assets while guiding optional generation through cost limits, authorization and subject review.
+
 ## ADDED Requirements
 
 ### Requirement: Preserve original assets and identify optional methods

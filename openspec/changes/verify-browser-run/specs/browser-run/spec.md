@@ -1,3 +1,7 @@
+## Purpose
+
+Prevent failed or mismatched renders from reaching publication and release dedicated browsers after every attempt.
+
 ## ADDED Requirements
 
 ### Requirement: Render only verified artifacts

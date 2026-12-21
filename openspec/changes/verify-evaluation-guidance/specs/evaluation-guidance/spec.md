@@ -1,3 +1,7 @@
+## Purpose
+
+Make evaluation scores reproducible by checking sample identity, deterministic outcomes and completeness of each required rating.
+
 ## ADDED Requirements
 
 ### Requirement: Recorded output evaluation

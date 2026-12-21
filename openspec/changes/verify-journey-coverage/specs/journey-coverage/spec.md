@@ -1,3 +1,7 @@
+## Purpose
+
+Require every release journey to pass on its first attempt in each intended project so retries and missing cases cannot conceal coverage gaps.
+
 ## ADDED Requirements
 
 ### Requirement: Verify the required journeys

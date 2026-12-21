@@ -1,3 +1,7 @@
+## Purpose
+
+Require consistent verification receipts and preserve execution history independently of later changes by delivery adapters.
+
 ## ADDED Requirements
 
 ### Requirement: Consistent delivery evidence

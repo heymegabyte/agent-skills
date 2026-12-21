@@ -1,3 +1,7 @@
+## Purpose
+
+Reconstruct SDK qualification and adoption offline so later publication evidence cannot erase earlier release failures.
+
 ## ADDED Requirements
 
 ### Requirement: Historical SDK release consistency

@@ -1,3 +1,7 @@
+## Purpose
+
+Keep Antigravity lifecycle evidence tied to the active conversation and checkout so unrelated activity cannot imply completion.
+
 ## ADDED Requirements
 
 ### Requirement: Lifecycle result integrity

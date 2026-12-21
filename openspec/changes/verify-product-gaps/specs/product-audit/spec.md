@@ -1,3 +1,7 @@
+## Purpose
+
+Keep product discovery within the requested scope and require observed behavior and operational evidence before declaring readiness.
+
 ## ADDED Requirements
 
 ### Requirement: Bounded discovery

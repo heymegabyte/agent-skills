@@ -1,3 +1,7 @@
+## Purpose
+
+Check unit prices against dated evidence, distinguish stale claims from missing annotations and flag incomplete source scans.
+
 ## ADDED Requirements
 
 ### Requirement: Reproducible price checks

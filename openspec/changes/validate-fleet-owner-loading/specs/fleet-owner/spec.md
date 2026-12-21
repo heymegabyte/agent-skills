@@ -1,3 +1,7 @@
+## Purpose
+
+Prevent invalid fleet selections from triggering side effects in an owner module.
+
 ## ADDED Requirements
 
 ### Requirement: Validate selection before loading an owner

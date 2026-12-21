@@ -1,3 +1,7 @@
+## Purpose
+
+Verify in the Worker runtime that outbound requests stay on approved destinations and treat redirects as failures.
+
 ## ADDED Requirements
 
 ### Requirement: Verify redirect denial in the deployed runtime

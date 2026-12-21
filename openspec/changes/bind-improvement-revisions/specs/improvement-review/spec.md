@@ -1,3 +1,7 @@
+## Purpose
+
+Count improvement reviews only against verified integration history and require two stable reviews of the same revision before closure.
+
 ## ADDED Requirements
 
 ### Requirement: Verify every review base

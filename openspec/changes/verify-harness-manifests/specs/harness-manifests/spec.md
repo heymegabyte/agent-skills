@@ -1,3 +1,7 @@
+## Purpose
+
+Give operators separate inspection and installation modes so invalid inputs or destinations cannot leave a partially updated harness.
+
 ## ADDED Requirements
 
 ### Requirement: Explicit generation modes

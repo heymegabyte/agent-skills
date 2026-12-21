@@ -1,3 +1,7 @@
+## Purpose
+
+Preserve harness authorization and exact shell output when considering RTK interception, including when filtering is disabled or permissions are unclear.
+
 ## ADDED Requirements
 
 ### Requirement: Preserve shell output and permission contracts

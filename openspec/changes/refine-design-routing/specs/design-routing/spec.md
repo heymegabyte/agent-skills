@@ -1,3 +1,7 @@
+## Purpose
+
+Route specific design requests to the relevant rules without triggering an unrelated website build or imposing file scopes.
+
 ## ADDED Requirements
 
 ### Requirement: Focused design rule selection

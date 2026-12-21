@@ -1,3 +1,7 @@
+## Purpose
+
+Show how rules connect to the broader catalog while preserving isolated entries and distributing rank from nodes without outgoing links.
+
 ## ADDED Requirements
 
 ### Requirement: Consistent rule graph

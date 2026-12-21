@@ -1,3 +1,7 @@
+## Purpose
+
+Keep editorial previews faithful to approved article revisions, image evidence, citations and the originating desk.
+
 ## ADDED Requirements
 
 ### Requirement: Accurate editorial preview

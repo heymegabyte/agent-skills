@@ -1,3 +1,7 @@
+## Purpose
+
+Verify that installed CLI and adapter entry points produce useful context from the published package and reject invalid requests.
+
 ## ADDED Requirements
 
 ### Requirement: Installed prompt hydration

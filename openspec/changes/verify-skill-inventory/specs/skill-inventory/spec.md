@@ -1,3 +1,7 @@
+## Purpose
+
+Identify canonical skills across linked and generated installations, flag invalid profiles and preserve usable entries during diagnosis.
+
 ## ADDED Requirements
 
 ### Requirement: Consistent local skill inventory

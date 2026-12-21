@@ -1,3 +1,7 @@
+## Purpose
+
+Keep browser audits reproducible by checking the actual response, document and accessibility findings together.
+
 ## ADDED Requirements
 
 ### Requirement: Collect reproducible browser evidence

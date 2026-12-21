@@ -1,3 +1,7 @@
+## Purpose
+
+Ground architecture choices in measured constraints and require evidence of authorized outcomes before closing a project.
+
 ## ADDED Requirements
 
 ### Requirement: Traceable architecture decisions

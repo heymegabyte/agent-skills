@@ -1,3 +1,7 @@
+## Purpose
+
+Qualify RTK against isolated repositories and reject inconsistent command evidence before reporting a result.
+
 ## ADDED Requirements
 
 ### Requirement: Reliable qualification evidence

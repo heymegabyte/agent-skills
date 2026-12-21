@@ -1,3 +1,7 @@
+## Purpose
+
+Apply reviewed blog edits as one complete update while protecting quotations, unrelated posts and concurrent author changes.
+
 ## ADDED Requirements
 
 ### Requirement: Subscription blog editing

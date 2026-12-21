@@ -1,3 +1,7 @@
+## Purpose
+
+Publish only the reviewed fleet commit, confirm the remote result and preserve the worktree when publication is uncertain.
+
 ## ADDED Requirements
 
 ### Requirement: Verified publication

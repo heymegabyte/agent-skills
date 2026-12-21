@@ -1,3 +1,7 @@
+## Purpose
+
+Restrict each stdio service to its own credentials, verify reviewed mail before mutation and report delegated outcomes accurately.
+
 ## ADDED Requirements
 
 ### Requirement: Isolate provider credentials

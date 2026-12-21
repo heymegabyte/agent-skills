@@ -1,3 +1,7 @@
+## Purpose
+
+Run authorized development tasks in isolated checkouts within verified provider capacity and tie each integration to its reviewed diff and acceptance evidence.
+
 ## ADDED Requirements
 
 ### Requirement: Approved local development dispatch

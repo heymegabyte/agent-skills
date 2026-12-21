@@ -1,3 +1,7 @@
+## Purpose
+
+Verify that pages load the complete font families required for each design role through supported stylesheet declarations.
+
 ## ADDED Requirements
 
 ### Requirement: Verify extracted font names

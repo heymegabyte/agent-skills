@@ -1,3 +1,7 @@
+## Purpose
+
+Confirm the reviewed parallel delivery rule belongs to the platform pack and has traceable approval and distribution records.
+
 ## ADDED Requirements
 
 ### Requirement: Validate the reviewed platform pack membership

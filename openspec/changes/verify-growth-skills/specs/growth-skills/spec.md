@@ -1,3 +1,7 @@
+## Purpose
+
+Ground growth and publishing decisions in verified results, authorized actions and evidence from the actual routes served.
+
 ## ADDED Requirements
 
 ### Requirement: Evidence before action

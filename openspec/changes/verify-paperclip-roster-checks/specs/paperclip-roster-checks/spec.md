@@ -1,3 +1,7 @@
+## Purpose
+
+Exercise the actual roster command and generated adapters offline so timeouts and incomplete reports cannot pass as successful delivery.
+
 ## ADDED Requirements
 
 ### Requirement: Verified roster fixture execution

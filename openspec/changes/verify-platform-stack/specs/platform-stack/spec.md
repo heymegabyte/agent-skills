@@ -1,3 +1,7 @@
+## Purpose
+
+Detect changes to required platform decisions, package membership and release controls even when inventory counts stay constant.
+
 ## ADDED Requirements
 
 ### Requirement: Validate governed decisions

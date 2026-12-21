@@ -1,3 +1,7 @@
+## Purpose
+
+Keep effort estimates consistent across entry points so routine scheduling hints cannot displace deep analysis or visual review.
+
 ## ADDED Requirements
 
 ### Requirement: Consistent effort precedence

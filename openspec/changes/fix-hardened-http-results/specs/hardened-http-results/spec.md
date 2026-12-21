@@ -1,3 +1,7 @@
+## Purpose
+
+Convey upstream HTTP failures accurately in MCP tool results while preserving bounded provider diagnostics.
+
 ## ADDED Requirements
 
 ### Requirement: Reflect upstream status in MCP results

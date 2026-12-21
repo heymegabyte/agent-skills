@@ -1,3 +1,7 @@
+## Purpose
+
+Verify that both routing profiles select essential website recovery guidance within budget from a clean offline checkout.
+
 ## ADDED Requirements
 
 ### Requirement: Verify both routing profiles

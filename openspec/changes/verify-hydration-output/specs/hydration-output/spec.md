@@ -1,3 +1,7 @@
+## Purpose
+
+Make research decisions visible in both reports, isolate request Markdown and prevent premature OpenSpec exports.
+
 ## ADDED Requirements
 
 ### Requirement: Consistent hydration output

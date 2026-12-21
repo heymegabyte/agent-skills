@@ -1,3 +1,7 @@
+## Purpose
+
+Help reviewers verify brand consistency, accessible social links and publication permissions against measured evidence.
+
 ## ADDED Requirements
 
 ### Requirement: Evidence for brand and content decisions

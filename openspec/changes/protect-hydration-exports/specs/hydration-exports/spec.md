@@ -1,3 +1,7 @@
+## Purpose
+
+Keep exact requests available for review while excluding credentials from generated briefs, proposals and error messages.
+
 ## ADDED Requirements
 
 ### Requirement: Separate exact input from public diagnostics

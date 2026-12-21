@@ -1,3 +1,7 @@
+## Purpose
+
+Validate Exa credentials and confirm requested storage before deploying Worker secrets, leaving uncertain writes for reconciliation.
+
 ## ADDED Requirements
 
 ### Requirement: Validate Exa inputs and output

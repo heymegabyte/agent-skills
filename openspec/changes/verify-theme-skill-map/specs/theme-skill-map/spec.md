@@ -1,3 +1,7 @@
+## Purpose
+
+Keep skill and provider guidance aligned with a complete, unambiguous map of shared packages that can be verified from the checkout alone.
+
 ## ADDED Requirements
 
 ### Requirement: Complete package routing

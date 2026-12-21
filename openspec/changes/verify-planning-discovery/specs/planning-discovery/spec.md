@@ -1,3 +1,7 @@
+## Purpose
+
+Help maintainers choose the appropriate planning rule and distinguish a recorded request from an approved implementation plan.
+
 ## ADDED Requirements
 
 ### Requirement: Identify planning responsibilities

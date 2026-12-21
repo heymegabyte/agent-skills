@@ -1,3 +1,7 @@
+## Purpose
+
+Help maintainers identify recurring lint violations through local reports and review proposed rule changes before activation.
+
 ## ADDED Requirements
 
 ### Requirement: Local lint review

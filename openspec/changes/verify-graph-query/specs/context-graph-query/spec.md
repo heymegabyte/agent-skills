@@ -1,3 +1,7 @@
+## Purpose
+
+Let packaged graph queries return current, verifiable evidence or a clear fallback when the checkpoint is unavailable.
+
 ## ADDED Requirements
 
 ### Requirement: Executable graph query bundle

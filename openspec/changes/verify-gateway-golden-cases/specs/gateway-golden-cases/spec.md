@@ -1,3 +1,7 @@
+## Purpose
+
+Test gateway ranking, tool results and section retrieval costs against meaningful examples over the local protocol.
+
 ## ADDED Requirements
 
 ### Requirement: Verify gateway outcomes

@@ -1,3 +1,7 @@
+## Purpose
+
+Help release owners confirm the exact candidate and migration history before relying on check results or applying changes.
+
 ## ADDED Requirements
 
 ### Requirement: Verify independent delivery evidence

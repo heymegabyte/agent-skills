@@ -1,3 +1,7 @@
+## Purpose
+
+Select guidance from explicit task phrases while avoiding incidental matches and keeping the historical changelog out of routing.
+
 ## ADDED Requirements
 
 ### Requirement: Explicit rule discovery

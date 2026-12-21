@@ -1,3 +1,7 @@
+## Purpose
+
+Reconcile known Paperclip issues without losing human notes, duplicating writes or mistaking completed checklists for proof of delivery.
+
 ## ADDED Requirements
 
 ### Requirement: Reconcile only known issue state

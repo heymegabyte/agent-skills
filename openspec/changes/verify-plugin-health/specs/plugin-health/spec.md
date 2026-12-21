@@ -1,3 +1,7 @@
+## Purpose
+
+Diagnose the selected plugin installation through independent checks without triggering user hooks or refreshing the state under inspection.
+
 ## ADDED Requirements
 
 ### Requirement: Plugin health evidence

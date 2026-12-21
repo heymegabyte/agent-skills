@@ -1,3 +1,7 @@
+## Purpose
+
+Show operators how to supply coordinator input by file or standard input and explain how the wrapper passes validated JSON.
+
 ## ADDED Requirements
 
 ### Requirement: Document coordinator input options and the wrapper handoff

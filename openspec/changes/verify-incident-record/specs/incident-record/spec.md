@@ -1,3 +1,7 @@
+## Purpose
+
+Preserve the distinction between missing logs, reported deletions and verified observations when reviewing historical containment evidence.
+
 ## ADDED Requirements
 
 ### Requirement: Historical evidence integrity

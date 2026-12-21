@@ -1,3 +1,7 @@
+## Purpose
+
+Keep worker leases tied to the approved directory and original commit even if the path or local Git references change.
+
 ## ADDED Requirements
 
 ### Requirement: Preserve approved worker root identity

@@ -1,3 +1,7 @@
+## Purpose
+
+Keep lists responsive during searches and saves by distinguishing load outcomes and ignoring stale requests.
+
 ## ADDED Requirements
 
 ### Requirement: Handle empty and loading states

@@ -1,3 +1,7 @@
+## Purpose
+
+Provide accurate dated changelog recaps from any project directory and preserve the selected source and text in packaged and JSON output.
+
 ## ADDED Requirements
 
 ### Requirement: Accurate session history

@@ -1,3 +1,7 @@
+## Purpose
+
+Check authorization, artifact integrity and revision identity at each planning boundary while protecting staged work and recovery history.
+
 ## ADDED Requirements
 
 ### Requirement: Verify each planning boundary

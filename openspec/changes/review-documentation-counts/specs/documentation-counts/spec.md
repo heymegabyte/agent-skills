@@ -1,3 +1,7 @@
+## Purpose
+
+Check documentation totals and manifest paths against tracked files and report every discrepancy independently of local temporary files.
+
 ## ADDED Requirements
 
 ### Requirement: Documentation totals reflect tracked files

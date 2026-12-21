@@ -1,3 +1,7 @@
+## Purpose
+
+Keep reviewed base servers available for regression comparisons while validating their relationship to canonical hardened implementations.
+
 ## ADDED Requirements
 
 ### Requirement: Evidence for paired variants

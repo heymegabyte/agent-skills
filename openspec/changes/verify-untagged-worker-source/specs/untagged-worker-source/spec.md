@@ -1,3 +1,7 @@
+## Purpose
+
+Identify the source behind an untagged Worker by comparing deployed modules, routes and bindings with an isolated candidate build.
+
 ## ADDED Requirements
 
 ### Requirement: Verify an untagged serving version

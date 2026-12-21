@@ -1,3 +1,7 @@
+## Purpose
+
+Help teams apply migrations to the intended database, prove constraints with repeatable seeds and obtain fresh reads after writes.
+
 ## ADDED Requirements
 
 ### Requirement: Discover and verify migrations

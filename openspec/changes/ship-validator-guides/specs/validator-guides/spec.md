@@ -1,3 +1,7 @@
+## Purpose
+
+Keep packaged validators, guides and reporting tools aligned with the reviewed repository versions.
+
 ## ADDED Requirements
 
 ### Requirement: Package parity for local guidance

@@ -1,3 +1,7 @@
+## Purpose
+
+Help operators distinguish approved internal models from product routes and confirm provider capabilities against current account evidence.
+
 ## ADDED Requirements
 
 ### Requirement: Verifiable routing guidance

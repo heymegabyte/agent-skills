@@ -1,3 +1,7 @@
+## Purpose
+
+Collect private ratings once, publish only moderated testimonials with current consent and report recommendation scores only from valid responses.
+
 ## ADDED Requirements
 
 ### Requirement: Collect feedback once and publish only approved quotes

@@ -1,3 +1,7 @@
+## Purpose
+
+Protect durable memory from repeated writes, obsolete approvals and unsafe journal updates when recovering from partial failures.
+
 ## ADDED Requirements
 
 ### Requirement: Preserve write identity

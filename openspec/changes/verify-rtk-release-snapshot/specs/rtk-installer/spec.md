@@ -1,3 +1,7 @@
+## Purpose
+
+Keep RTK installation and inspection tied to the same verified release contents while protecting existing activations.
+
 ## ADDED Requirements
 
 ### Requirement: Preserve release identity

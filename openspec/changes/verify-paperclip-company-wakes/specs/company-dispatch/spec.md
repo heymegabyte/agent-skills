@@ -1,3 +1,7 @@
+## Purpose
+
+Route company work to verified recipients, preserve independent approval gates and attribute scheduled outcomes to the execution that produced them.
+
 ## ADDED Requirements
 
 ### Requirement: Scope all routing and approval decisions

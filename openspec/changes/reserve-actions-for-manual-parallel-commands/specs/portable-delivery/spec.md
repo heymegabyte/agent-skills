@@ -1,3 +1,7 @@
+## Purpose
+
+Keep routine delivery checks independent of GitHub Actions while reserving manual dispatch for explicitly authorized parallel work.
+
 ## ADDED Requirements
 
 ### Requirement: Portable checks and exceptional manual dispatch

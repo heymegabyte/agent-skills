@@ -1,3 +1,7 @@
+## Purpose
+
+Keep generated briefs, shared policies and packaged skills consistent about inventory identifiers, approval boundaries and delivery guarantees.
+
 ## ADDED Requirements
 
 ### Requirement: Consistent skill handoffs

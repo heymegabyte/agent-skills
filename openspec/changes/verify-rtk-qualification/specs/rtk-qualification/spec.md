@@ -1,3 +1,7 @@
+## Purpose
+
+Confirm that filtered ESLint and TypeScript output preserves the expected diagnostics and leaves the fixture unchanged.
+
 ## ADDED Requirements
 
 ### Requirement: Verify optional diagnostic fixtures

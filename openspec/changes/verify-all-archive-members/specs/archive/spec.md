@@ -1,3 +1,7 @@
+## Purpose
+
+Verify that the full package inventory survives extraction and installation unchanged before running consumer commands.
+
 ## ADDED Requirements
 
 ### Requirement: Verify the entire package

@@ -1,3 +1,7 @@
+## Purpose
+
+Check portable entry points and local Markdown links even when generated API documentation qualifies for a length exception.
+
 ## ADDED Requirements
 
 ### Requirement: Validate portable skill references

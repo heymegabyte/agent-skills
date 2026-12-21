@@ -1,3 +1,7 @@
+## Purpose
+
+Confirm issue and page operations against their intended targets and distinguish local activity from verified remote changes.
+
 ## ADDED Requirements
 
 ### Requirement: Confirm issue and page operations

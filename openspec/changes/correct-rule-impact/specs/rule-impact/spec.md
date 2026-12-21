@@ -1,3 +1,7 @@
+## Purpose
+
+Rank rules by verified incoming references, routing priority, pack membership and distinct hooks so maintainers can judge the impact of changes.
+
 ## ADDED Requirements
 
 ### Requirement: Score incoming evidence from the validated catalog

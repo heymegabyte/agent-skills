@@ -1,3 +1,7 @@
+## Purpose
+
+Assign each task to the earliest safe group of parallel work and detect dependency errors or resource conflicts before execution.
+
 ## ADDED Requirements
 
 ### Requirement: Consistent planning graph

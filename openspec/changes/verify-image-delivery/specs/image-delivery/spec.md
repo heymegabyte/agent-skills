@@ -1,3 +1,7 @@
+## Purpose
+
+Serve verified image variants at their actual dimensions while preserving originals, transparency and working fallbacks.
+
 ## ADDED Requirements
 
 ### Requirement: Publish only verified derivatives

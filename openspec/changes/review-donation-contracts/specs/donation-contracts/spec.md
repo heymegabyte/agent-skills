@@ -1,3 +1,7 @@
+## Purpose
+
+Make recurring donation totals and consent explicit, validate checkout on the server and acknowledge each confirmed payment only once.
+
 ## ADDED Requirements
 
 ### Requirement: Consistent donation checkout

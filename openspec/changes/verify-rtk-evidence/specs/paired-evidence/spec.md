@@ -1,3 +1,7 @@
+## Purpose
+
+Compare filtered and unfiltered Claude turns under matching conditions using independent sessions and ordered tool evidence.
+
 ## ADDED Requirements
 
 ### Requirement: Matched Claude turns

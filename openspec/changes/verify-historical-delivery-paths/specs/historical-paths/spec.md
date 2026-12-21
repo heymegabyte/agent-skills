@@ -1,3 +1,7 @@
+## Purpose
+
+Distinguish files present at integration from evidence added later so historical task records remain auditable.
+
 ## ADDED Requirements
 
 ### Requirement: Compare recorded paths with Git objects

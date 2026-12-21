@@ -1,3 +1,7 @@
+## Purpose
+
+Tie source receipts to the selected worktree, its actual local changes, tracking revision and installed link.
+
 ## ADDED Requirements
 
 ### Requirement: Checkout-bound source evidence

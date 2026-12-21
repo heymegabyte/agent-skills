@@ -1,3 +1,7 @@
+## Purpose
+
+Allocate delivery capacity to distinct proposals and require independent, reproducible reviews before declaring improvement work complete.
+
 ## ADDED Requirements
 
 ### Requirement: Unique decisions

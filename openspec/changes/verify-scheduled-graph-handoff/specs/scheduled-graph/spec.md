@@ -1,3 +1,7 @@
+## Purpose
+
+Admit scheduled work only within a valid lease and verify that retained evidence still describes the latest checkpoint.
+
 ## ADDED Requirements
 
 ### Requirement: Dispatch within a valid lease

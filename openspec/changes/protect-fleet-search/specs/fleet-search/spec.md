@@ -1,3 +1,7 @@
+## Purpose
+
+Rebuild fleet search indexes without losing prior results, following redirected paths or disclosing credentials in reports.
+
 ## ADDED Requirements
 
 ### Requirement: Keep fleet state local and recoverable

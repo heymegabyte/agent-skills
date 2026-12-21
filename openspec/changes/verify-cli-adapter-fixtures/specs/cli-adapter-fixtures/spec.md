@@ -1,3 +1,7 @@
+## Purpose
+
+Keep adapter tests independent of developer credentials and configuration and enforce deadlines before launching providers.
+
 ## ADDED Requirements
 
 ### Requirement: Keep fixture launches local

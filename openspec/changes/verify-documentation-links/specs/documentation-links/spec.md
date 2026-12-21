@@ -1,3 +1,7 @@
+## Purpose
+
+Identify confirmed broken documentation links while bounding redirect destinations and making skipped checks visible.
+
 ## ADDED Requirements
 
 ### Requirement: Trustworthy link reports

@@ -1,3 +1,7 @@
+## Purpose
+
+Catch missing, unexpected or incorrectly versioned bundled dependencies before launching the installed CLI.
+
 ## ADDED Requirements
 
 ### Requirement: Check locked release dependencies

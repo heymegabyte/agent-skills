@@ -1,3 +1,7 @@
+## Purpose
+
+Help site authors offer fair feedback choices, verified donation flows and readable localized content without inventing campaign or contact details.
+
 ## ADDED Requirements
 
 ### Requirement: Accurate generation instructions

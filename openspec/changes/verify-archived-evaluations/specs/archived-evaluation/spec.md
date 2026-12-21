@@ -1,3 +1,7 @@
+## Purpose
+
+Detect substitutions in archived evaluations while retaining the original review verdict and limits on what the evidence proves.
+
 ## ADDED Requirements
 
 ### Requirement: Verify the scope of task 10.3 evidence

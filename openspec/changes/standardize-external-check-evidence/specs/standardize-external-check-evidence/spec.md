@@ -1,3 +1,7 @@
+## Purpose
+
+Help delivery owners record an external check exactly as performed so reviewers can reconstruct its inputs and interpret its exit status.
+
 ## ADDED Requirements
 
 ### Requirement: REQ-IMPROV-66FC5CB82D22D20A — External check evidence template

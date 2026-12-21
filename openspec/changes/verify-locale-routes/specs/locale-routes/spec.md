@@ -1,3 +1,7 @@
+## Purpose
+
+Publish complete translation groups with consistent language, direction and reciprocal links across locales.
+
 ## ADDED Requirements
 
 ### Requirement: Build coherent locale routes

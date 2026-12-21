@@ -1,3 +1,7 @@
+## Purpose
+
+Preserve user intent, evidence and ownership decisions through planning without overwriting reviewed proposals.
+
 ## ADDED Requirements
 
 ### Requirement: Consistent hydration

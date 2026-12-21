@@ -1,3 +1,7 @@
+## Purpose
+
+Index public skills once, preserve approved aliases and activate portable guidance only for relevant requests without risking the last valid index.
+
 ## ADDED Requirements
 
 ### Requirement: Portable skill discovery

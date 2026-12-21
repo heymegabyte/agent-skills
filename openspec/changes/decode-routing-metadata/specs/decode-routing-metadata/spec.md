@@ -1,3 +1,7 @@
+## Purpose
+
+Refresh routing fields from complete YAML headers while preserving the last usable catalog if parsing fails.
+
 ## ADDED Requirements
 
 ### Requirement: Read complete routing headers

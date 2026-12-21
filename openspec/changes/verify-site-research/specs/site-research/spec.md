@@ -1,3 +1,7 @@
+## Purpose
+
+Turn site research into a publication plan that preserves approved routes and records evidence, permissions, service areas and unresolved claims.
+
 ## ADDED Requirements
 
 ### Requirement: Verifiable site research

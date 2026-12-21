@@ -1,3 +1,7 @@
+## Purpose
+
+Admit only complete, current research tied to the original request and verify that the router acknowledges the same evidence.
+
 ## ADDED Requirements
 
 ### Requirement: Admit verified research only

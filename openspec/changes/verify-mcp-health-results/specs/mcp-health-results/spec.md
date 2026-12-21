@@ -1,3 +1,7 @@
+## Purpose
+
+Show transport readiness for every configured MCP server while avoiding local process launches and surfacing unknown results.
+
 ## ADDED Requirements
 
 ### Requirement: Report transport prerequisites

@@ -1,3 +1,7 @@
+## Purpose
+
+Help maintainers locate complex modules while distinguishing incomplete graph coverage from unavailable compiler measurements.
+
 ## ADDED Requirements
 
 ### Requirement: Scoped module metrics

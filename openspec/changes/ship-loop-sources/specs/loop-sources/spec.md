@@ -1,3 +1,7 @@
+## Purpose
+
+Let operators initialize projects from an offline loop package without overwriting existing work or misattributing source revisions.
+
 ## ADDED Requirements
 
 ### Requirement: Loop sources

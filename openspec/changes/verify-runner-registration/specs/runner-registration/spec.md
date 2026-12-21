@@ -1,3 +1,7 @@
+## Purpose
+
+Limit runner registration to approved repositories and verify online worker identities while preserving existing hook settings.
+
 ## ADDED Requirements
 
 ### Requirement: Limit runner authority

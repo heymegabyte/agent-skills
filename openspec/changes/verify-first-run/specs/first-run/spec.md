@@ -1,3 +1,7 @@
+## Purpose
+
+Measure the first successful workspace outcome independently of guide dismissal and count only members whose observation window has closed.
+
 ## ADDED Requirements
 
 ### Requirement: Count a verified first outcome

@@ -1,3 +1,7 @@
+## Purpose
+
+Locate conflicting directives in active Markdown with reproducible line references and disclose when the corpus could not be checked.
+
 ## ADDED Requirements
 
 ### Requirement: Reproducible lexical evidence

@@ -1,3 +1,7 @@
+## Purpose
+
+Identify Opus profiles whose effort or fallback settings would leave an agent without a usable alternative.
+
 ## ADDED Requirements
 
 ### Requirement: Complete fallback checks

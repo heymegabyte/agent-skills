@@ -1,3 +1,7 @@
+## Purpose
+
+Keep partitioned sitemaps within protocol limits and verify that deployed child files cover the expected pages exactly once.
+
 ## ADDED Requirements
 
 ### Requirement: Publish and inspect partitioned sitemaps

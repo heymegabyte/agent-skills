@@ -1,3 +1,7 @@
+## Purpose
+
+Verify the intended D1 mutation independently of aggregate write counts so triggered changes cannot mask a stale or unauthorized operation.
+
 ## ADDED Requirements
 
 ### Requirement: Distinguish operation success from aggregate writes

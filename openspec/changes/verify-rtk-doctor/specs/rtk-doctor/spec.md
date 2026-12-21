@@ -1,3 +1,7 @@
+## Purpose
+
+Verify that the selected RTK integration is enabled and responds to the intended startup probe without exposing the prompt.
+
 ## ADDED Requirements
 
 ### Requirement: Check selected doctor evidence

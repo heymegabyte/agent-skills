@@ -1,3 +1,7 @@
+## Purpose
+
+Keep the live skill index current as directories move, even when filesystem notifications omit filenames or recursive watching is unavailable.
+
 ## ADDED Requirements
 
 ### Requirement: Gateway subscription continuity

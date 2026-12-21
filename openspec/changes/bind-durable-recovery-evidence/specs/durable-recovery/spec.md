@@ -1,3 +1,7 @@
+## Purpose
+
+Resume the correct unfinished work from verified checkpoints and publish only the tested revision to the intended branch.
+
 ## ADDED Requirements
 
 ### Requirement: Revalidate planned delivery

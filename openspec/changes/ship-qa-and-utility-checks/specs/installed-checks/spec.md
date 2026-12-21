@@ -1,3 +1,7 @@
+## Purpose
+
+Give installed QA and skill mapping commands the same schema checks and diagnostics available in a source checkout.
+
 ## ADDED Requirements
 
 ### Requirement: Installed schema checking

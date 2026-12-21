@@ -1,3 +1,7 @@
+## Purpose
+
+Resolve roles and aliases against installed skills while keeping model assignments and restrictions intact across clients.
+
 ## ADDED Requirements
 
 ### Requirement: Portable role discovery

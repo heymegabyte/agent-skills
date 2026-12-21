@@ -1,3 +1,7 @@
+## Purpose
+
+Preserve live configuration when provider state is uncertain and keep administrative credentials out of application runtimes and reports.
+
 ## ADDED Requirements
 
 ### Requirement: Preserve live values and isolate credentials

@@ -1,3 +1,7 @@
+## Purpose
+
+Report distinct triggers, estimated reading cost and observed skill use while distinguishing missing activity data from measured inactivity.
+
 ## ADDED Requirements
 
 ### Requirement: Report measured skill health

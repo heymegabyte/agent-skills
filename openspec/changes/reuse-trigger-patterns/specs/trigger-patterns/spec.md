@@ -1,3 +1,7 @@
+## Purpose
+
+Reuse compiled trigger patterns across prompts while immediately honoring changes to the active catalog.
+
 ## ADDED Requirements
 
 ### Requirement: Reuse compiled expressions

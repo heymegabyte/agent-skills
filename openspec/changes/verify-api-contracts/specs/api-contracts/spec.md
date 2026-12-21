@@ -1,3 +1,7 @@
+## Purpose
+
+Keep generated clients, route definitions and database pagination consistent about API versions and the end of a collection.
+
 ## ADDED Requirements
 
 ### Requirement: Preserve a single versioned contract

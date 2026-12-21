@@ -1,3 +1,7 @@
+## Purpose
+
+Preserve API input structure and media types when translating tool arguments into HTTP paths, queries and bodies.
+
 ## ADDED Requirements
 
 ### Requirement: preserve HTTP input shape

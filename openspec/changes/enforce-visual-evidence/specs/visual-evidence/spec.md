@@ -1,3 +1,7 @@
+## Purpose
+
+Require fresh visual scores and valid local comparisons before accepting a screenshot or logo review.
+
 ## ADDED Requirements
 
 ### Requirement: Verified visual checks

@@ -1,3 +1,7 @@
+## Purpose
+
+Validate incoming research requests before loading host adapters and keep rejected input out of diagnostics.
+
 ## ADDED Requirements
 
 ### Requirement: Validate governed intake before adapter evaluation

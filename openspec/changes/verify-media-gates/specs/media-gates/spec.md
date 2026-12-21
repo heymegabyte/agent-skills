@@ -1,3 +1,7 @@
+## Purpose
+
+Account for usage rights, review evidence and retry costs before filling required media slots or approving publication.
+
 ## ADDED Requirements
 
 ### Requirement: Resolve media slots before publication

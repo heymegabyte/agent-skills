@@ -1,3 +1,7 @@
+## Purpose
+
+Prove that a scheduled Codex run can query the graph, inspect filtered output and recover the original evidence in one trace. Retain indexes while the outcome remains uncertain.
+
 ## ADDED Requirements
 
 ### Requirement: Coherent native evidence

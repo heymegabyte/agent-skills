@@ -1,3 +1,7 @@
+## Purpose
+
+Tie launch announcements to current observations of a single release and guide owners through verified sitemap submission.
+
 ## ADDED Requirements
 
 ### Requirement: Check current launch observations

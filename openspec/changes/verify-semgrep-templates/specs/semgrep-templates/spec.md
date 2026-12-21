@@ -1,3 +1,7 @@
+## Purpose
+
+Exercise shipped Semgrep rules against known matches and counterexamples so maintainers can distinguish a working rule from a skipped scan.
+
 ## ADDED Requirements
 
 ### Requirement: Executable Semgrep templates

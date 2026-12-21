@@ -1,3 +1,7 @@
+## Purpose
+
+Confirm that packed modules expose server implementations to Workers and keep browser-only consumers out of server paths.
+
 ## ADDED Requirements
 
 ### Requirement: Qualify conditional server exports in their actual consumer

@@ -1,3 +1,7 @@
+## Purpose
+
+Reproduce the archived fault transitions and detect changes in recovery behavior even when summary counts appear plausible.
+
 ## ADDED Requirements
 
 ### Requirement: Replay controlled durability evidence

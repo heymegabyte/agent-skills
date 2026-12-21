@@ -1,3 +1,7 @@
+## Purpose
+
+Isolate Codex evidence by Paperclip run and grant graph access only for a current, verified checkpoint and checkout under existing approval controls.
+
 ## ADDED Requirements
 
 ### Requirement: Run-scoped Codex evidence

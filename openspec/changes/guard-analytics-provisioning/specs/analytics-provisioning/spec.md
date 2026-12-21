@@ -1,3 +1,7 @@
+## Purpose
+
+Bind analytics provisioning to the intended project and publish local identifiers only after every configured provider confirms the selection.
+
 ## ADDED Requirements
 
 ### Requirement: Bind analytics to the selected project

@@ -1,3 +1,7 @@
+## Purpose
+
+Trace release notes and version recommendations to exact commits, reserving ambiguous history for manual review.
+
 ## ADDED Requirements
 
 ### Requirement: Trace each release decision

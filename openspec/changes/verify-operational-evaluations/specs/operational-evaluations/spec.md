@@ -1,3 +1,7 @@
+## Purpose
+
+Reproduce controlled operational evaluations from committed inputs and detect substituted scenarios or claims of independent execution.
+
 ## ADDED Requirements
 
 ### Requirement: Reproducible operational evidence

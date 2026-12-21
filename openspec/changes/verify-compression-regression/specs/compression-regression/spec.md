@@ -1,3 +1,7 @@
+## Purpose
+
+Detect rule growth at exact thresholds and distinguish genuine violations from unavailable baseline comparisons.
+
 ## ADDED Requirements
 
 ### Requirement: Accurate rule growth

@@ -1,3 +1,7 @@
+## Purpose
+
+Fill gaps in routing metadata without replacing authored values, guessing pack ownership or partially updating an invalid catalog.
+
 ## ADDED Requirements
 
 ### Requirement: Additive routing metadata

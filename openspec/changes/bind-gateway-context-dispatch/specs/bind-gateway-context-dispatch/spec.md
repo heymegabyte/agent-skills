@@ -1,3 +1,7 @@
+## Purpose
+
+Limit graph access to authenticated dispatches with a current lease and checkpoint, and record the worktree and task behind each call.
+
 ## ADDED Requirements
 
 ### Requirement: Authenticated task context binding

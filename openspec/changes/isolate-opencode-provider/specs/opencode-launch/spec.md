@@ -1,3 +1,7 @@
+## Purpose
+
+Limit OpenCode credentials to the chosen provider while preserving native authentication, graph plugins and caller settings.
+
 ## ADDED Requirements
 
 ### Requirement: Scope credentials to the selected route

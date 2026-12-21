@@ -1,3 +1,7 @@
+## Purpose
+
+Keep content readable and controls reachable across themes, narrow layouts and reduced motion settings.
+
 ## ADDED Requirements
 
 ### Requirement: Safe progressive enhancement

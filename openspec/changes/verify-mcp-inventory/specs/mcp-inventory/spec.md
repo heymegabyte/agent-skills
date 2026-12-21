@@ -1,3 +1,7 @@
+## Purpose
+
+Trace selected MCP requirements to implementation tasks and current live verification before claiming successful execution.
+
 ## ADDED Requirements
 
 ### Requirement: Traceable selected records

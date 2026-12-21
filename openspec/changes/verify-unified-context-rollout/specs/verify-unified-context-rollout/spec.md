@@ -1,3 +1,7 @@
+## Purpose
+
+Qualify the shared context workflow through a limited trial and paired evaluation before authorized rollout, with evidence and rollback instructions for each target.
+
 ## ADDED Requirements
 
 ### Requirement: Unified workflow rollout

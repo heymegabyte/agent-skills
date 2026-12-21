@@ -1,3 +1,7 @@
+## Purpose
+
+Confirm that a packaged workspace library resolves its dependencies in a separate consumer installation.
+
 ## ADDED Requirements
 
 ### Requirement: Verify packed workspace dependency resolution

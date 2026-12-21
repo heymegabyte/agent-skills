@@ -1,3 +1,7 @@
+## Purpose
+
+Catch malformed agent definitions and unresolved tool references before relying on a developer’s local configuration.
+
 ## ADDED Requirements
 
 ### Requirement: Offline validation of repository profiles

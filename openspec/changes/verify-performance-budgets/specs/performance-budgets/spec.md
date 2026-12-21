@@ -1,3 +1,7 @@
+## Purpose
+
+Evaluate field performance from comparable observations and enforce cumulative asset budgets for each route.
+
 ## ADDED Requirements
 
 ### Requirement: Separate field observations and route budgets

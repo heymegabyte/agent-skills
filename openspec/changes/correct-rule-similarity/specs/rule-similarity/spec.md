@@ -1,3 +1,7 @@
+## Purpose
+
+Compare local rule text consistently to identify overlap across packs and suggest new homes without recommending existing owners.
+
 ## ADDED Requirements
 
 ### Requirement: Audits use complete local rule data

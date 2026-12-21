@@ -1,3 +1,7 @@
+## Purpose
+
+Keep multilingual search relevant and exact skill names discoverable while exposing source read failures to installed clients.
+
 ## ADDED Requirements
 
 ### Requirement: Consistent search and rule text

@@ -1,5 +1,9 @@
 # Fleet secret estate
 
+## Purpose
+
+Preserve credential ownership and access boundaries during migration by verifying each destination and separating human, host and service credentials.
+
 ## ADDED Requirements
 
 ### Requirement: Evidence-gated migration

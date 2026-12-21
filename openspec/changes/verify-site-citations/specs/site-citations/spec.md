@@ -1,3 +1,7 @@
+## Purpose
+
+Trace each rendered citation to an unambiguous source on its own page and surface missing or misdirected references.
+
 ## ADDED Requirements
 
 ### Requirement: Page-local citation matching

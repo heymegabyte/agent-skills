@@ -1,3 +1,7 @@
+## Purpose
+
+Preserve HTTP failure semantics for browsers and API clients while providing useful recovery instructions and accurate offline behavior.
+
 ## ADDED Requirements
 
 ### Requirement: Preserve server failure semantics

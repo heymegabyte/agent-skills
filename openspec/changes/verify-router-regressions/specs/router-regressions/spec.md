@@ -1,3 +1,7 @@
+## Purpose
+
+Exercise offline routing against an isolated catalog so inherited settings, skipped tests and corrupt stored vectors cannot hide regressions.
+
 ## ADDED Requirements
 
 ### Requirement: Reproducible offline router regressions

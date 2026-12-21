@@ -1,5 +1,9 @@
 # Spec Delta: Hyper-Saturated Multi-Swarm Hydration
 
+## Purpose
+
+Expose missing product capabilities during prompt intake and engage relevant specialists to record disagreements and plan dependent work.
+
 ## ADDED Requirements
 
 ### Requirement: Automatic UserPromptSubmit Hyper-Saturation & Product Gap Audit

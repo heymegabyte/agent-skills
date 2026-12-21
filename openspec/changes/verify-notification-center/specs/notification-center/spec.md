@@ -1,3 +1,7 @@
+## Purpose
+
+Keep unread totals and delivery preferences accurate across pages, overlapping refreshes and alerts that arrive during a read operation.
+
 ## ADDED Requirements
 
 ### Requirement: Preserve accurate inbox state

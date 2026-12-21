@@ -1,3 +1,7 @@
+## Purpose
+
+Refresh local search results as metadata changes, reusing embeddings only for unchanged inputs and retaining the last complete index after failures.
+
 ## ADDED Requirements
 
 ### Requirement: Keep router search results current

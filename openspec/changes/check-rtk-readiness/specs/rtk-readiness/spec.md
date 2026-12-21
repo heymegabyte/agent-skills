@@ -1,3 +1,7 @@
+## Purpose
+
+Require complete, correctly typed test results before treating filtered Playwright and Jest reports as equivalent to their originals.
+
 ## ADDED Requirements
 
 ### Requirement: Reporter evidence

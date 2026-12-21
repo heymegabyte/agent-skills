@@ -1,3 +1,7 @@
+## Purpose
+
+Bound the size and duration of PostHog requests and responses, validate scope before dispatch and keep credentials out of failures.
+
 ## ADDED Requirements
 
 ### Requirement: Bound and validate PostHog calls

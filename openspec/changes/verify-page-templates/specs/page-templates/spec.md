@@ -1,3 +1,7 @@
+## Purpose
+
+Serve public pages only when the requested type and slug identify an approved, currently published record.
+
 ## ADDED Requirements
 
 ### Requirement: Match publication state to each page

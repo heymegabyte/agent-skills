@@ -1,3 +1,7 @@
+## Purpose
+
+Check that the local marketplace points to one valid root plugin and agrees with the metadata users receive.
+
 ## ADDED Requirements
 
 ### Requirement: Validate the local marketplace before release

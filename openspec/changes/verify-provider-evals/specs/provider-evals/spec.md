@@ -1,3 +1,7 @@
+## Purpose
+
+Exercise every registered provider case against simulated services to verify request construction, input limits and error handling.
+
 ## ADDED Requirements
 
 ### Requirement: Complete provider evaluation discovery

@@ -1,3 +1,7 @@
+## Purpose
+
+Tell users when work is pending or uncertain and require all values needed to render accurate product messages.
+
 ## ADDED Requirements
 
 ### Requirement: Explain the actual product outcome

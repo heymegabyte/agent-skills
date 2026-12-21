@@ -1,3 +1,7 @@
+## Purpose
+
+Reconcile historical scope totals with the underlying package inventories and flag ambiguous repository identities without rewriting the original claims.
+
 ## ADDED Requirements
 
 ### Requirement: Verify historical inventory calculations

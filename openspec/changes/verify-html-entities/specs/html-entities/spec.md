@@ -1,3 +1,7 @@
+## Purpose
+
+Catch character references that remain visible to readers or assistive technology after HTML decoding.
+
 ## ADDED Requirements
 
 ### Requirement: Distinguish encoded markup from literal text

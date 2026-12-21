@@ -1,3 +1,7 @@
+## Purpose
+
+Distinguish a reachable release from healthy dependencies and retain scheduled failure observations when the application cannot respond.
+
 ## ADDED Requirements
 
 ### Requirement: Detect false health reports

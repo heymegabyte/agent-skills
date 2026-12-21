@@ -1,3 +1,7 @@
+## Purpose
+
+Verify search hits against the checked-out revision and reject incomplete model output before using it for ranking or classification.
+
 ## ADDED Requirements
 
 ### Requirement: Bind search evidence to source bytes

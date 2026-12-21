@@ -1,3 +1,7 @@
+## Purpose
+
+Deliver prompt text intact through standard input while keeping it out of process arguments and failure diagnostics.
+
 ## ADDED Requirements
 
 ### Requirement: Protect native prompt intake

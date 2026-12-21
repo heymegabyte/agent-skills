@@ -1,5 +1,9 @@
 # Specification: Triad Convergence, Frontier OpenSpec & Langfuse Fail-Open
 
+## Purpose
+
+Connect iterative verification with accountable design decisions and reusable improvements across repositories while keeping tracing outages from blocking work.
+
 ## ADDED Requirements
 
 ### Requirement: Extracted Micro-Task Convergence Loops

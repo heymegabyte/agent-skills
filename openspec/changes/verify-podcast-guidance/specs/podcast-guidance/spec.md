@@ -1,3 +1,7 @@
+## Purpose
+
+Keep podcast production within approved costs and scope, and verify accessible media and distribution permissions before release.
+
 ## ADDED Requirements
 
 ### Requirement: Scope and reconcile media generation

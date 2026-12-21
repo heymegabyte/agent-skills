@@ -1,3 +1,7 @@
+## Purpose
+
+Check TypeScript utilities for documented exports and real test calls by inspecting syntax without executing the source.
+
 ## ADDED Requirements
 
 ### Requirement: Verify utility evidence

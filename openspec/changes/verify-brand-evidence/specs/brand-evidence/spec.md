@@ -1,3 +1,7 @@
+## Purpose
+
+Make brand and media decisions traceable to authorized assets, measurable quality and explicit uncertainty.
+
 ## ADDED Requirements
 
 ### Requirement: Evidence for brand and media decisions

@@ -1,3 +1,7 @@
+## Purpose
+
+Translate catalog requests into complete, testable coverage while including account journeys only when requested.
+
 ## ADDED Requirements
 
 ### Requirement: Catalog scope consistency

@@ -1,3 +1,7 @@
+## Purpose
+
+Distinguish broken evaluation fixtures from incorrect or unstable skill selections before accepting offline routing evidence.
+
 ## ADDED Requirements
 
 ### Requirement: Meaningful offline routing evidence

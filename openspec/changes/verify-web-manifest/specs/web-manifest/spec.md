@@ -1,3 +1,7 @@
+## Purpose
+
+Check the web manifest against its actual images and the served release so stale or inconsistent installation metadata is caught.
+
 ## ADDED Requirements
 
 ### Requirement: Verify the release manifest

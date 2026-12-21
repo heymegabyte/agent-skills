@@ -1,3 +1,7 @@
+## Purpose
+
+Verify every planned and retained route across locales using reviewed translation mappings, page inventories and redirect evidence.
+
 ## ADDED Requirements
 
 ### Requirement: Route identity and locale completeness

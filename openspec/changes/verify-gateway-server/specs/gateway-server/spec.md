@@ -1,3 +1,7 @@
+## Purpose
+
+Serve each gateway call from a consistent catalog with predictable errors and a clean protocol stream throughout startup and shutdown.
+
 ## ADDED Requirements
 
 ### Requirement: Consistent gateway tool contract

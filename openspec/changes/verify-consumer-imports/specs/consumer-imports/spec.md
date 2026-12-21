@@ -1,3 +1,7 @@
+## Purpose
+
+Measure package use from committed source in the intended repositories, retaining original symbol identities through aliases and re-exports.
+
 ## ADDED Requirements
 
 ### Requirement: Scope consumer evidence to committed source

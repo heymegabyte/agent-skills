@@ -1,3 +1,7 @@
+## Purpose
+
+Use a single public route inventory for HTTP and browser checks so missing pages, broken assets and script errors surface across the entire site.
+
 ## ADDED Requirements
 
 ### Requirement: Shared public page inventory

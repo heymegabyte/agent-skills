@@ -1,3 +1,7 @@
+## Purpose
+
+Separate caller registration from publication and protect disabled projects and unsynchronized checkouts during rollout.
+
 ## ADDED Requirements
 
 ### Requirement: Authorize publication independently

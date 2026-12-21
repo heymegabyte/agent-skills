@@ -1,3 +1,7 @@
+## Purpose
+
+Prove timeout cleanup by observing a running descendant and confirming that it releases its resource before the deadline.
+
 ## ADDED Requirements
 
 ### Requirement: Descendant cleanup evidence

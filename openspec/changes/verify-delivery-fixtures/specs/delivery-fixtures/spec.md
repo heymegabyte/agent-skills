@@ -1,3 +1,7 @@
+## Purpose
+
+Verify the exact evidence linking consumers, tasks and scenarios so a fixture fails for the intended reason.
+
 ## ADDED Requirements
 
 ### Requirement: Trace fixtures prove targeted outcomes

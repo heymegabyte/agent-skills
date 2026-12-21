@@ -1,3 +1,7 @@
+## Purpose
+
+Keep rules concise while preserving discovery, licensing duties and the checks needed to verify generated websites.
+
 ## ADDED Requirements
 
 ### Requirement: Budgeted rules preserve obligations

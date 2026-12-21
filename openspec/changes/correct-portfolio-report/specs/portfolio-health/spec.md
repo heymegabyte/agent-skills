@@ -1,3 +1,7 @@
+## Purpose
+
+Calculate workflow health from distinct runs, preferring GitHub results while retaining unmatched local observations.
+
 ## ADDED Requirements
 
 ### Requirement: Report authoritative workflow outcomes

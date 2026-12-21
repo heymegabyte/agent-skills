@@ -1,3 +1,7 @@
+## Purpose
+
+Let resumed workers verify the repository, worktree, policy and freshness of context evidence before retrieving complete results.
+
 ## ADDED Requirements
 
 ### Requirement: Portable context evidence

@@ -1,3 +1,7 @@
+## Purpose
+
+Keep historical scores separate from live maintenance and verify each authorized improvement before starting another round.
+
 ## ADDED Requirements
 
 ### Requirement: Distinguish evidence from history

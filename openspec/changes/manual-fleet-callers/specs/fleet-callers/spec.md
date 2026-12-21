@@ -1,3 +1,7 @@
+## Purpose
+
+Generate repeatable manual fleet workflows that preserve each repository’s inputs and call an immutable shared revision.
+
 ## ADDED Requirements
 
 ### Requirement: Manual fleet entry point

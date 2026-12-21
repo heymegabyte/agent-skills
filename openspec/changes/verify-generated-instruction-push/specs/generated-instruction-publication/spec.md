@@ -1,3 +1,7 @@
+## Purpose
+
+Publish generated instructions from the validated revision while protecting newer remote changes and distinguishing unchanged output from a successful push.
+
 ## ADDED Requirements
 
 ### Requirement: Report authoritative instruction synchronization outcomes

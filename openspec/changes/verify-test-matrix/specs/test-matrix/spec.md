@@ -1,3 +1,7 @@
+## Purpose
+
+Verify that repeated sandbox events produce exactly one fulfillment and that message delivery is confirmed independently of acceptance.
+
 ## ADDED Requirements
 
 ### Requirement: Verify actual fulfillment

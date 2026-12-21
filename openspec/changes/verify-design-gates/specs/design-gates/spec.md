@@ -1,3 +1,7 @@
+## Purpose
+
+Make navigation, feedback and overlays predictable across input methods while respecting reduced motion and restoring focus.
+
 ## ADDED Requirements
 
 ### Requirement: Observable component behavior

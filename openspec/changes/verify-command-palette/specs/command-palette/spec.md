@@ -1,3 +1,7 @@
+## Purpose
+
+Let keyboard users choose an active command, edit the search query and regain focus without accidental execution.
+
 ## ADDED Requirements
 
 ### Requirement: Verify keyboard command selection

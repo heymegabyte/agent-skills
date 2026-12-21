@@ -1,3 +1,7 @@
+## Purpose
+
+Check every authored skill once and separate source failures from advisory findings without counting generated copies or examples.
+
 ## ADDED Requirements
 
 ### Requirement: Source coverage

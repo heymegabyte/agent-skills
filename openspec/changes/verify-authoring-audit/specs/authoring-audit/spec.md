@@ -1,3 +1,7 @@
+## Purpose
+
+Help authors find dependency cycles, missing targets and evaluation gaps across the full skill and rule catalog.
+
 ## ADDED Requirements
 
 ### Requirement: Verify authoring dependency metadata

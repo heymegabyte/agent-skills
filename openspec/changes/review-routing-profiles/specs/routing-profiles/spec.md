@@ -1,3 +1,7 @@
+## Purpose
+
+Select only the catalog guidance needed for a deliverable and preserve ownership and authorization when a request moves into implementation.
+
 ## ADDED Requirements
 
 ### Requirement: Resolve catalog routes from the active source

@@ -1,3 +1,7 @@
+## Purpose
+
+Keep generated instruction mirrors aligned with the current technology choices and verified catalog totals.
+
 ## ADDED Requirements
 
 ### Requirement: Preserve the active stack and counts across mirror generation

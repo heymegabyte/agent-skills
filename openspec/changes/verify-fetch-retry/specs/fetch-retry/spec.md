@@ -1,3 +1,7 @@
+## Purpose
+
+Recover from transient request failures without replaying unsafe operations, overriding cancellation or allowing competing recovery probes.
+
 ## ADDED Requirements
 
 ### Requirement: Bounded repeatable requests

@@ -1,3 +1,7 @@
+## Purpose
+
+Detect recurring React, JSON and shell failures with tested Semgrep rules and direct code investigations to tools proven to work in the current checkout.
+
 ## ADDED Requirements
 
 ### Requirement: Canonical engine-validated Semgrep starter policy

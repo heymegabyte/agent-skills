@@ -1,3 +1,7 @@
+## Purpose
+
+Compare the intended page against approved viewport and full-page references at six widths without changing the baseline during verification.
+
 ## ADDED Requirements
 
 ### Requirement: Compare against an approved visual reference

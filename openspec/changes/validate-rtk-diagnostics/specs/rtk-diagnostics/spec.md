@@ -1,3 +1,7 @@
+## Purpose
+
+Help operators distinguish a genuinely absent RTK input from unreadable, ambiguous or unsafe diagnostic evidence.
+
 ## ADDED Requirements
 
 ### Requirement: Diagnostic claims require usable evidence

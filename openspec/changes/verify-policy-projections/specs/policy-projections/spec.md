@@ -1,3 +1,7 @@
+## Purpose
+
+Verify canonical policy and repository copies before repairing local instructions, preserving file permissions and unrelated content.
+
 ## ADDED Requirements
 
 ### Requirement: Canonical projection verification

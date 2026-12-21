@@ -1,3 +1,7 @@
+## Purpose
+
+Require a complete homepage-first verification record for each slice and distinguish browser observations from static checks.
+
 ## ADDED Requirements
 
 ### Requirement: Verify completed homepage-first slices

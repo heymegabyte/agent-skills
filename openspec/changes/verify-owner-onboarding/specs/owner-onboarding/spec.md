@@ -1,3 +1,7 @@
+## Purpose
+
+Protect private owner drafts from stale approvals and confirm the exact approved revision in production before reporting success.
+
 ## ADDED Requirements
 
 ### Requirement: Confirm owner edits

@@ -1,3 +1,7 @@
+## Purpose
+
+Require valid, correlated Serena tool responses and trustworthy reference evidence before preparing a rename patch.
+
 ## ADDED Requirements
 
 ### Requirement: Verify Serena tool evidence

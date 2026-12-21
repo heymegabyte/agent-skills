@@ -1,3 +1,7 @@
+## Purpose
+
+Preserve source facts through repeated memory maintenance and rank equivalent search terms consistently.
+
 ## ADDED Requirements
 
 ### Requirement: Preserve stored evidence

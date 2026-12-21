@@ -1,3 +1,7 @@
+## Purpose
+
+Route local requests through the same indexed skill gateway and expose only tools, entries and roles the installed catalog supports.
+
 ## ADDED Requirements
 
 ### Requirement: Local task routing

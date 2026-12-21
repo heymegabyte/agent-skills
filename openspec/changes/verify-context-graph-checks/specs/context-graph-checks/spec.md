@@ -1,3 +1,7 @@
+## Purpose
+
+Verify graph tool discovery and request correlation independently of index availability, including out-of-order replies.
+
 ## ADDED Requirements
 
 ### Requirement: Independent graph protocol evidence

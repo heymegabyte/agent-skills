@@ -1,3 +1,7 @@
+## Purpose
+
+Publish accessible technical diagrams with meaningful text equivalents and a repeatable path from Mermaid source to SVG.
+
 ## ADDED Requirements
 
 ### Requirement: Reproduce technical diagrams

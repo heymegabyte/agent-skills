@@ -1,3 +1,7 @@
+## Purpose
+
+Add lint tools to existing projects without losing custom settings, and expose any installation or hook failure.
+
 ## ADDED Requirements
 
 ### Requirement: Repeatable project setup

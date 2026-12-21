@@ -1,3 +1,7 @@
+## Purpose
+
+Help Worker operators limit collection of sensitive data and verify which authorized events reach each monitoring destination.
+
 ## ADDED Requirements
 
 ### Requirement: Separate telemetry readiness from capture

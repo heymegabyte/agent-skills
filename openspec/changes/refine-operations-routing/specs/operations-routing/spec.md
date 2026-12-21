@@ -1,3 +1,7 @@
+## Purpose
+
+Match explicit operations requests to their owning rules while preserving default priority, optional path scope and inactive history records.
+
 ## ADDED Requirements
 
 ### Requirement: Preserve operational scope

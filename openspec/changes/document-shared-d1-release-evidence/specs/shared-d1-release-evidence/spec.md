@@ -1,3 +1,7 @@
+## Purpose
+
+Separate package migrations from application migrations and verify the shared D1 schema before enabling stateful operations.
+
 ## ADDED Requirements
 
 ### Requirement: Shared D1 release evidence

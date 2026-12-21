@@ -1,3 +1,7 @@
+## Purpose
+
+Report measured RTK usage alongside missing observations and exclude inconsistent counts or invalid trace pairs.
+
 ## ADDED Requirements
 
 ### Requirement: Consistent RTK totals

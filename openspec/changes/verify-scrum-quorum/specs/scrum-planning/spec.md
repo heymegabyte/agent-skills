@@ -1,3 +1,7 @@
+## Purpose
+
+Plan only the work supported by the request and audit evidence. Identify proposed owners and order verification after all required implementation tasks.
+
 ## ADDED Requirements
 
 ### Requirement: Evidence-aware advisory graph

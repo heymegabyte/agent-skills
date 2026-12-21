@@ -1,3 +1,7 @@
+## Purpose
+
+Pair visual judgments from authorized subscription clients with browser measurements that substantiate functional and contrast claims.
+
 ## ADDED Requirements
 
 ### Requirement: Visual review authority

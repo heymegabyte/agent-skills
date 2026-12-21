@@ -1,3 +1,7 @@
+## Purpose
+
+Test denied sign-ins, account closure and isolated recovery without exposing private authentication details.
+
 ## ADDED Requirements
 
 ### Requirement: Verify private authentication and account recovery

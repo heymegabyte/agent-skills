@@ -1,3 +1,7 @@
+## Purpose
+
+Explain how the trusted host supplies exact check source and revision-specific dependency excerpts for independent review.
+
 ## ADDED Requirements
 
 ### Requirement: Document trusted-host review context in one appended section

@@ -1,3 +1,7 @@
+## Purpose
+
+Ensure every supported harness passes an unambiguous request to the intended host and receives a matching preparation receipt.
+
 ## ADDED Requirements
 
 ### Requirement: Trustworthy explicit hydration receipts

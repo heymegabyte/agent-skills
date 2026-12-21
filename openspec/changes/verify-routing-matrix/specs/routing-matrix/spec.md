@@ -1,3 +1,7 @@
+## Purpose
+
+Show which skills the shipped routing suite actually selects and reproduce those selections from an unpacked release.
+
 ## ADDED Requirements
 
 ### Requirement: Shared routing coverage

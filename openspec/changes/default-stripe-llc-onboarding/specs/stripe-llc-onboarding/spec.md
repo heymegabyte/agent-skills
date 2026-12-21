@@ -1,3 +1,7 @@
+## Purpose
+
+Keep each LLC’s Stripe account separate, reconcile uncertain submissions and use the owner’s country preference only when the evidence permits.
+
 ## ADDED Requirements
 
 ### Requirement: Default new account country and separate LLC onboarding

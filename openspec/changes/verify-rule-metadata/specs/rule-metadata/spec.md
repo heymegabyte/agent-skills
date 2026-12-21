@@ -1,3 +1,7 @@
+## Purpose
+
+Give maintainers a complete, parseable account of rule metadata and visible summaries using the router’s interpretation of YAML.
+
 ## ADDED Requirements
 
 ### Requirement: Report consistent metadata

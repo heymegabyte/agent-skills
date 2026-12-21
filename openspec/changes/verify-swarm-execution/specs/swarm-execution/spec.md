@@ -1,3 +1,7 @@
+## Purpose
+
+Prevent invalid assignments and cancelled work from reaching dispatch, fallback or integration.
+
 ## ADDED Requirements
 
 ### Requirement: Valid execution inputs

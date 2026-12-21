@@ -1,3 +1,7 @@
+## Purpose
+
+Return current, approved pages for the requested site in search rank order and confirm indexing before reporting success.
+
 ## ADDED Requirements
 
 ### Requirement: Search current public pages

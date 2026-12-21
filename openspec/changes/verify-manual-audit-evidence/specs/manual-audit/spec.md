@@ -1,3 +1,7 @@
+## Purpose
+
+Bind the manual audit to the checked-out revision and require complete evidence for all five checks, including dedicated scanners.
+
 ## ADDED Requirements
 
 ### Requirement: Complete manual evidence

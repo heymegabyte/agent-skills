@@ -1,3 +1,7 @@
+## Purpose
+
+Verify published platform support against tracked adapter files, declared variant types and accurate inventory totals.
+
 ## ADDED Requirements
 
 ### Requirement: Tracked platform inventory

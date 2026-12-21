@@ -1,3 +1,7 @@
+## Purpose
+
+Guide operators to the appropriate fleet skill while keeping discovery, authority to decide and proof of execution distinct.
+
 ## ADDED Requirements
 
 ### Requirement: Distinct fleet responsibilities

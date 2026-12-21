@@ -1,3 +1,7 @@
+## Purpose
+
+Give each published social preview a URL tied to its final image and preserve prior versions for rollback.
+
 ## ADDED Requirements
 
 ### Requirement: Version published social previews

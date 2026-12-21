@@ -1,3 +1,7 @@
+## Purpose
+
+Let the standalone CLI follow paginated gateway results and correlate streamed replies without replaying failed calls.
+
 ## ADDED Requirements
 
 ### Requirement: Independent command dispatch

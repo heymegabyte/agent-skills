@@ -1,3 +1,7 @@
+## Purpose
+
+Update only the managed policy passage while preserving surrounding text and refusing ambiguous source identities or invalid encoding.
+
 ## ADDED Requirements
 
 ### Requirement: Preserve source identity

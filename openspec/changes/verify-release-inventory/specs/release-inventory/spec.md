@@ -1,3 +1,7 @@
+## Purpose
+
+Keep active R2 releases safe by reviewing only retired assets whose complete listing matches the recorded inventory.
+
 ## ADDED Requirements
 
 ### Requirement: Protect active releases during R2 cleanup

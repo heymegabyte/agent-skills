@@ -1,3 +1,7 @@
+## Purpose
+
+Apply Cloudflare policies only to confirmed targets, retain existing rules and report incomplete updates accurately.
+
 ## ADDED Requirements
 
 ### Requirement: Verified Cloudflare operations

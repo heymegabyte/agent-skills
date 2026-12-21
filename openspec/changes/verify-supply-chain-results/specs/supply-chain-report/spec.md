@@ -1,3 +1,7 @@
+## Purpose
+
+Report supply chain coverage and scanner failures without running project helpers or disclosing sensitive findings.
+
 ## ADDED Requirements
 
 ### Requirement: Faithful supply chain report

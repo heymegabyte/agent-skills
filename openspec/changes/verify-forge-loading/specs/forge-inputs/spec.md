@@ -1,3 +1,7 @@
+## Purpose
+
+Reject damaged API documents before generating files and preserve the selected parser’s diagnostics without requiring YAML for JSON inputs.
+
 ## ADDED Requirements
 
 ### Requirement: Deterministic document loading

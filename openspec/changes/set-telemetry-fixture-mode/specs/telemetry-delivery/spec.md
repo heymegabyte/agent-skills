@@ -1,3 +1,7 @@
+## Purpose
+
+Make telemetry permission tests reliably detect unsafe log files even when the operator uses a restrictive file creation mask.
+
 ## ADDED Requirements
 
 ### Requirement: Reproducible fixture permissions

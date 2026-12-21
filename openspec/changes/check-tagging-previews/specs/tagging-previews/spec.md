@@ -1,3 +1,7 @@
+## Purpose
+
+Preview tagging headers using only valid trace and container identifiers supplied by the caller without implying delivery.
+
 ## ADDED Requirements
 
 ### Requirement: Explicit preview context

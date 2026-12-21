@@ -1,3 +1,7 @@
+## Purpose
+
+Distinguish measured provider activity from estimates and preserve the history of both effective dates and recording dates.
+
 ## ADDED Requirements
 
 ### Requirement: Evidence-aware local tools

@@ -1,3 +1,7 @@
+## Purpose
+
+Restore missing path constraints only when the source supplies them and preserve explicit local scope choices.
+
 ## ADDED Requirements
 
 ### Requirement: Preserve native path scope

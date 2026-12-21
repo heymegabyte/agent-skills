@@ -1,3 +1,7 @@
+## Purpose
+
+Keep retry identities stable and distinguish missing responses from damaged cache entries without extending their lifetime unexpectedly.
+
 ## ADDED Requirements
 
 ### Requirement: Repeatable request identity

@@ -1,3 +1,7 @@
+## Purpose
+
+Read and update literal TypeScript blog records without executing the module or losing metadata, legacy content or surrounding declarations.
+
 ## ADDED Requirements
 
 ### Requirement: Preserve literal post data

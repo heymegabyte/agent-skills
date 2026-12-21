@@ -1,3 +1,7 @@
+## Purpose
+
+Give reviewers current scanner reports and preserve execution failures even when findings are advisory.
+
 ## ADDED Requirements
 
 ### Requirement: Produce independently verifiable review evidence

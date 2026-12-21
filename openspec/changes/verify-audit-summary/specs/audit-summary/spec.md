@@ -1,3 +1,7 @@
+## Purpose
+
+Summarize severity and confidence across audit reports while isolating failed checks and inconsistent totals.
+
 ## ADDED Requirements
 
 ### Requirement: Faithful aggregation

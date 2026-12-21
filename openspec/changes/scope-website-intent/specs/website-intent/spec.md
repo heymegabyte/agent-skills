@@ -1,3 +1,7 @@
+## Purpose
+
+Distinguish website creation and rebuild requests from narrower tasks while respecting project evidence and reserving recovery guidance for genuine site work.
+
 ## ADDED Requirements
 
 ### Requirement: Distinguish build intent from supporting topics

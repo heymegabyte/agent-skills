@@ -1,3 +1,7 @@
+## Purpose
+
+Qualify local context tools under the host’s existing permissions while preserving diagnostics and preventing repeated execution.
+
 ## ADDED Requirements
 
 ### Requirement: Local tool provisioning and qualification

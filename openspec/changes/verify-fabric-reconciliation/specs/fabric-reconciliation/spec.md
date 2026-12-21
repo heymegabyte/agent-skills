@@ -1,3 +1,7 @@
+## Purpose
+
+Reconcile model routes and portal identities against complete inventories, preserving matching configurations and exposing unconfirmed changes.
+
 ## ADDED Requirements
 
 ### Requirement: Truthful reconciliation outcomes

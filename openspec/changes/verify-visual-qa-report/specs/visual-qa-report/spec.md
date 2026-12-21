@@ -1,3 +1,7 @@
+## Purpose
+
+Base visual acceptance on complete, independently reviewed captures and measured outcomes for every required route, state and width.
+
 ## ADDED Requirements
 
 ### Requirement: Evidence-based visual reports

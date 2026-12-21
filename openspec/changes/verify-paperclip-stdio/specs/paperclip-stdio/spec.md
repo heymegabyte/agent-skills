@@ -1,3 +1,7 @@
+## Purpose
+
+Validate tool requests before dispatch and confirm all three output files before crediting a successful transfer.
+
 ## ADDED Requirements
 
 ### Requirement: Validate every tool request

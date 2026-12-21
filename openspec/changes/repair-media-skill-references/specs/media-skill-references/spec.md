@@ -1,3 +1,7 @@
+## Purpose
+
+Help media agents locate the correct bundled or revision-specific resources and distinguish sampled frame checks from complete render reviews.
+
 ## ADDED Requirements
 
 ### Requirement: Resolve external media resources

@@ -1,3 +1,7 @@
+## Purpose
+
+Reconcile standards adoption across historical inventories and worksheets without confusing observed repositories, declared consumers and verified runtime coverage.
+
 ## ADDED Requirements
 
 ### Requirement: Offline ledger reconciliation

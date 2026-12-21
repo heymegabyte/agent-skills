@@ -1,3 +1,7 @@
+## Purpose
+
+Show exactly which repositories have valid theme bindings and distinguish local installation from verified external adoption.
+
 ## ADDED Requirements
 
 ### Requirement: Observed local manifest results

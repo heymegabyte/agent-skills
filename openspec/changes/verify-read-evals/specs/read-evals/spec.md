@@ -1,3 +1,7 @@
+## Purpose
+
+Confirm that each read-only provider handler sends the expected request once and preserves simulated service errors.
+
 ## ADDED Requirements
 
 ### Requirement: Read-only provider evaluations

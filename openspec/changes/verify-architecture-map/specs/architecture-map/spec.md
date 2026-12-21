@@ -1,3 +1,7 @@
+## Purpose
+
+Give maintainers a reproducible map of agents, packs and integrations drawn solely from the checkout.
+
 ## ADDED Requirements
 
 ### Requirement: Reproducible checkout map

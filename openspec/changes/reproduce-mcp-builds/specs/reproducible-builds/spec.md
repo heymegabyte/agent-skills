@@ -1,3 +1,7 @@
+## Purpose
+
+Rebuild the server suite from consistent dependency locks and compare isolated build output with tracked JavaScript.
+
 ## ADDED Requirements
 
 ### Requirement: Build against the locked graph

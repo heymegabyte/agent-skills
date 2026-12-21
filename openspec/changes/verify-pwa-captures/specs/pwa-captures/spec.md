@@ -1,3 +1,7 @@
+## Purpose
+
+Capture installation previews of the intended page at narrow and wide widths, rejecting redirects to unrelated content.
+
 ## ADDED Requirements
 
 ### Requirement: Capture real installation previews

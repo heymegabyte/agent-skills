@@ -1,3 +1,7 @@
+## Purpose
+
+Repair policy drift in authored skills and profiles while preserving generated copies, examples and unrelated checkout content.
+
 ## ADDED Requirements
 
 ### Requirement: Apply policy within a selected checkout

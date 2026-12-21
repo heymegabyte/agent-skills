@@ -1,3 +1,7 @@
+## Purpose
+
+Ensure planning and review decisions rely on identifiable providers and evidence from the relevant review cycle.
+
 ## ADDED Requirements
 
 ### Requirement: Validate provider identities before use

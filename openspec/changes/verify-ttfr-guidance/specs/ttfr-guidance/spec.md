@@ -1,3 +1,7 @@
+## Purpose
+
+Measure page paint at every supported width and preserve measurement errors separately from budget failures and field observations.
+
 ## ADDED Requirements
 
 ### Requirement: Reproducible paint measurements

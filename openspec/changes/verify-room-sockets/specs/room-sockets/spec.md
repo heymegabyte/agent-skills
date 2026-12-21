@@ -1,3 +1,7 @@
+## Purpose
+
+Keep room presence accurate across reconnects, hibernation and multiple connections from the same member.
+
 ## ADDED Requirements
 
 ### Requirement: Maintain room-scoped presence

@@ -1,3 +1,7 @@
+## Purpose
+
+Establish who may write to each repository by checking lease history and rejecting stale claims, heartbeats and releases.
+
 ## ADDED Requirements
 
 ### Requirement: Confirm writer history at every checkpoint

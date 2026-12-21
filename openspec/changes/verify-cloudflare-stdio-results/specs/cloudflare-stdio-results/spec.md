@@ -1,3 +1,7 @@
+## Purpose
+
+Let tool callers distinguish local Cloudflare previews from verified API outcomes and control the precise scope of cache invalidation.
+
 ## ADDED Requirements
 
 ### Requirement: Report confirmed Cloudflare results

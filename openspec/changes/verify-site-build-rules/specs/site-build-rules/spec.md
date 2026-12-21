@@ -1,3 +1,7 @@
+## Purpose
+
+Make site builds reproducible from approved inputs and executable examples, with explicit evidence for missing content, broken assets and release outcomes.
+
 ## ADDED Requirements
 
 ### Requirement: Executable acceptance examples

@@ -1,3 +1,7 @@
+## Purpose
+
+Apply the same pack declaration rules during routing and release validation while keeping command helpers out of prompts.
+
 ## ADDED Requirements
 
 ### Requirement: Read consistent pack declarations

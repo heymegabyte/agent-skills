@@ -1,3 +1,7 @@
+## Purpose
+
+Communicate API retirement timelines with interoperable headers while preserving existing links and older client behavior.
+
 ## ADDED Requirements
 
 ### Requirement: Lifecycle header interoperability

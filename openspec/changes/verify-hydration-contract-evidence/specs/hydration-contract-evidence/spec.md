@@ -1,3 +1,7 @@
+## Purpose
+
+Verify the origin, scope and content of research and planning evidence throughout prompt preparation.
+
 ## ADDED Requirements
 
 ### Requirement: Verify hydration evidence end to end

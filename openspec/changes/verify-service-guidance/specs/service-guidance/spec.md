@@ -1,3 +1,7 @@
+## Purpose
+
+Protect private locations and account credentials while explaining which service actions are available and which still need approval or access.
+
 ## ADDED Requirements
 
 ### Requirement: Provider guidance

@@ -1,3 +1,7 @@
+## Purpose
+
+Make offline coverage reports agree with local model selection while accounting for packaged profile aliases.
+
 ## ADDED Requirements
 
 ### Requirement: Consistent profile resolution

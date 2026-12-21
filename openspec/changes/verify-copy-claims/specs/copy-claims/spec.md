@@ -1,3 +1,7 @@
+## Purpose
+
+Flag unsupported quantitative claims where local evidence is required and catch prohibited promotional wording across rendered pages.
+
 ## ADDED Requirements
 
 ### Requirement: Surface-specific copy checks

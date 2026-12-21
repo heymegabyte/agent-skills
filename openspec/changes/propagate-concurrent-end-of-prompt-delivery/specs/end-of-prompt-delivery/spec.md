@@ -1,5 +1,9 @@
 # End-of-Prompt Delivery Specification
 
+## Purpose
+
+Coordinate parallel release preparation around a single verified tree and confirm delivery at the publication boundary each repository actually owns.
+
 ## ADDED Requirements
 
 ### Requirement: Concurrent finishing lanes preserve a serialized integrity boundary

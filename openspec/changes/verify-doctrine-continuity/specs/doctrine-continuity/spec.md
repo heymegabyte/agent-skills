@@ -1,3 +1,7 @@
+## Purpose
+
+Track which engineering principles remain supported by current evidence without rewriting historical milestones.
+
 ## ADDED Requirements
 
 ### Requirement: Doctrine continuity

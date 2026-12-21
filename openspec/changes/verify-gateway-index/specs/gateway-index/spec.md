@@ -1,3 +1,7 @@
+## Purpose
+
+Keep gateway discovery faithful to visible text and YAML metadata as files change, while preserving exact content for retrieval.
+
 ## ADDED Requirements
 
 ### Requirement: Source-accurate catalog metadata

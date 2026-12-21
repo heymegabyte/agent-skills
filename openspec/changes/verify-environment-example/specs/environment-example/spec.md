@@ -1,3 +1,7 @@
+## Purpose
+
+Help contributors identify the settings each mode requires without enabling services or confusing internal clients with product credentials.
+
 ## ADDED Requirements
 
 ### Requirement: Environment example consistency

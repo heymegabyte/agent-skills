@@ -1,3 +1,7 @@
+## Purpose
+
+Generate strict TypeScript clients that resolve OpenAPI references, avoid naming collisions and encode each URL parameter correctly.
+
 ## ADDED Requirements
 
 ### Requirement: Local OpenAPI client generation

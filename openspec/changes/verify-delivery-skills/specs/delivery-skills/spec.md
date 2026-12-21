@@ -1,3 +1,7 @@
+## Purpose
+
+Distinguish preflight, publication and production verification so teams can assess interaction quality and choose authorized recovery actions.
+
 ## ADDED Requirements
 
 ### Requirement: Verifiable release handoff

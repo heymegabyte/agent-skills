@@ -1,3 +1,7 @@
+## Purpose
+
+Require evidence for ordinary requirement closure and preserve reliable ledger state during concurrent writes and large coverage reports.
+
 ## ADDED Requirements
 
 ### Requirement: Proven closure

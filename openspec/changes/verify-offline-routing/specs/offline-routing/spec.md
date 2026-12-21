@@ -1,3 +1,7 @@
+## Purpose
+
+Limit offline navigation to approved pages and preserve genuine server errors so visitors can distinguish missing content from lost connectivity.
+
 ## ADDED Requirements
 
 ### Requirement: Limit offline behavior to approved pages

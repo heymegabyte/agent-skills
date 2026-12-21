@@ -1,3 +1,7 @@
+## Purpose
+
+Generate readable route identifiers that fit the length limit even after collision handling and ship the utility with the template.
+
 ## ADDED Requirements
 
 ### Requirement: Bounded slug generation

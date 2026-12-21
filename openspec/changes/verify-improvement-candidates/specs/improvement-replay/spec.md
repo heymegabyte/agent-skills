@@ -1,3 +1,7 @@
+## Purpose
+
+Reproduce improvement rankings from the full candidate history so omitted proposals and invalid dates cannot change promotion decisions.
+
 ## ADDED Requirements
 
 ### Requirement: Replay candidate selection

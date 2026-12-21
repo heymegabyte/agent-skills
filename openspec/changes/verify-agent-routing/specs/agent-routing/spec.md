@@ -1,3 +1,7 @@
+## Purpose
+
+Expose missing or conflicting tier assignments by comparing agent profiles and aliases with the routing policy.
+
 ## ADDED Requirements
 
 ### Requirement: Auditable three-tier comparison

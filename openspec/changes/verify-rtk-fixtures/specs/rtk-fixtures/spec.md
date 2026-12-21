@@ -1,3 +1,7 @@
+## Purpose
+
+Exercise RTK setup with disposable profiles and detect conflicting activations and ambiguous delivery receipts without relying on host settings.
+
 ## ADDED Requirements
 
 ### Requirement: Isolated setup discovery

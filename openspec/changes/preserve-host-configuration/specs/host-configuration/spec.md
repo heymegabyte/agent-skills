@@ -1,3 +1,7 @@
+## Purpose
+
+Preserve operator settings, plugin order and recovery backups across repeated host setup while configuring approved model routes for new profiles.
+
 ## ADDED Requirements
 
 ### Requirement: Preserve host state

@@ -1,3 +1,7 @@
+## Purpose
+
+Protect internal jobs and delegated provider actions by checking the intended application, identity and authority for each request.
+
 ## ADDED Requirements
 
 ### Requirement: Separate Access identities

@@ -1,3 +1,7 @@
+## Purpose
+
+Keep date parsing, local display and elapsed-time calculations predictable across invalid calendar inputs and time zone transitions.
+
 ## ADDED Requirements
 
 ### Requirement: Portable date utilities

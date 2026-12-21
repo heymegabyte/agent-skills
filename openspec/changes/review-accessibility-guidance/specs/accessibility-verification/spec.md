@@ -1,3 +1,7 @@
+## Purpose
+
+Separate WCAG conformance from project targets and applicable legal requirements, and record manual checks alongside automated accessibility results.
+
 ## ADDED Requirements
 
 ### Requirement: Accessibility verification evidence

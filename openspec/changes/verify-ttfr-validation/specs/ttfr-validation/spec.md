@@ -1,3 +1,7 @@
+## Purpose
+
+Compare paint timings only under verified, comparable conditions and retain distinct run histories for reliable regression checks.
+
 ## ADDED Requirements
 
 ### Requirement: Require measured paint evidence

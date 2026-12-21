@@ -1,3 +1,7 @@
+## Purpose
+
+Track long-running operations through durable job records and bounded polling so an observation timeout cannot trigger duplicate execution.
+
 ## ADDED Requirements
 
 ### Requirement: Recover long-running jobs

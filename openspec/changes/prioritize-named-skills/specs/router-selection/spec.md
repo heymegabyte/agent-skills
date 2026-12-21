@@ -1,3 +1,7 @@
+## Purpose
+
+Honor the order of named skills within budget and retain local ranking when authenticated embedding requests cannot succeed.
+
 ## ADDED Requirements
 
 ### Requirement: Explicit request order

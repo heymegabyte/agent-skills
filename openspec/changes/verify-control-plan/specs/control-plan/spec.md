@@ -1,3 +1,7 @@
+## Purpose
+
+Select an unambiguous deployment target and derive verification and cache purge scope from every supplied change.
+
 ## ADDED Requirements
 
 ### Requirement: Resolve a specific target

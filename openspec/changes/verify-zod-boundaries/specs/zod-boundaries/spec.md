@@ -1,3 +1,7 @@
+## Purpose
+
+Validate JSON bodies and repeated query parameters consistently across Node and Workers while retaining typed errors without leaking request data.
+
 ## ADDED Requirements
 
 ### Requirement: Validate complete request inputs

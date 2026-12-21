@@ -1,3 +1,7 @@
+## Purpose
+
+Find exact trigger phrases shared across catalog files and distinguish genuine collisions from repeated entries or incomplete scans.
+
 ## ADDED Requirements
 
 ### Requirement: Exact phrase collision detection

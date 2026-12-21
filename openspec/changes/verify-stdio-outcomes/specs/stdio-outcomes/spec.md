@@ -1,3 +1,7 @@
+## Purpose
+
+Preserve driver failures, flag observations and trace identities while distinguishing consent-aware telemetry previews from actual delivery.
+
 ## ADDED Requirements
 
 ### Requirement: Preserve actual results

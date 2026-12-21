@@ -1,3 +1,7 @@
+## Purpose
+
+Evaluate cost targets before rounding and preserve reproducible estimates when new workload inputs are invalid.
+
 ## ADDED Requirements
 
 ### Requirement: Precise goal evaluation

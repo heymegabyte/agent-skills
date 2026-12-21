@@ -1,3 +1,7 @@
+## Purpose
+
+Require fresh, structured reviews for all six screenshot widths before reporting a visual pass through the authorized subscription client.
+
 ## ADDED Requirements
 
 ### Requirement: Complete visual review

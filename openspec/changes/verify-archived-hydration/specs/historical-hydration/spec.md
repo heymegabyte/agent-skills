@@ -1,3 +1,7 @@
+## Purpose
+
+Trace historical prompt preparation through coordinator and worker records without treating controlled probes as live runs.
+
 ## ADDED Requirements
 
 ### Requirement: Historical evidence integrity

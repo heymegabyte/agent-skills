@@ -1,3 +1,7 @@
+## Purpose
+
+Prevent automated events from starting standalone or reusable workflows and limit repository access to reading.
+
 ## ADDED Requirements
 
 ### Requirement: Manual execution

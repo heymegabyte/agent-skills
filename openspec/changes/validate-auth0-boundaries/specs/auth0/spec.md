@@ -1,3 +1,7 @@
+## Purpose
+
+Confine Auth0 traffic to configured hosts and require fresh, actor-specific approval for delegated actions.
+
 ## ADDED Requirements
 
 ### Requirement: Isolate configured Auth0 destinations

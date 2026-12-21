@@ -1,3 +1,7 @@
+## Purpose
+
+Keep new flags disabled until rollout and ensure emergency stops override conflicting activation requests.
+
 ## ADDED Requirements
 
 ### Requirement: Packaged registry example

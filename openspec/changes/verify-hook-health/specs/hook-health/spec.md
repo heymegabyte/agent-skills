@@ -1,3 +1,7 @@
+## Purpose
+
+Report missing hook scripts and uncertain command references without running commands or revealing log contents.
+
 ## ADDED Requirements
 
 ### Requirement: Static command inspection

@@ -1,3 +1,7 @@
+## Purpose
+
+Give users control over optional motion and stop animation work when the overlay closes or reduced motion is preferred.
+
 ## ADDED Requirements
 
 ### Requirement: Bound the lifetime of the optional animation

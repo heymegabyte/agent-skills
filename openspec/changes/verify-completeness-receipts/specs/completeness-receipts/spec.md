@@ -1,3 +1,7 @@
+## Purpose
+
+Trace every archived assessment back to its requirement, task outcome and blocker while keeping disputed installation evidence visible.
+
 ## ADDED Requirements
 
 ### Requirement: Exact review coverage

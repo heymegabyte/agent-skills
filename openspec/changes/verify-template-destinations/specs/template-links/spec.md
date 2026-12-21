@@ -1,3 +1,7 @@
+## Purpose
+
+Ensure that links in a newly installed project resolve to the intended project documents and shared resources.
+
 ## ADDED Requirements
 
 ### Requirement: Resolvable template links

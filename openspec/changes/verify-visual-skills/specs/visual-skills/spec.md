@@ -1,3 +1,7 @@
+## Purpose
+
+Keep visual effects controllable and content usable while reusing approved assets and distinguishing accessibility obligations from design preferences.
+
 ## ADDED Requirements
 
 ### Requirement: Usable visual defaults

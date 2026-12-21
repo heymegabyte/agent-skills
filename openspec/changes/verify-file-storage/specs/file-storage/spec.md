@@ -1,3 +1,7 @@
+## Purpose
+
+Give each tenant a reliable upload receipt tied to verified private storage and prevent retries from replacing or reviving retired objects.
+
 ## ADDED Requirements
 
 ### Requirement: Confirm private storage before reporting upload success

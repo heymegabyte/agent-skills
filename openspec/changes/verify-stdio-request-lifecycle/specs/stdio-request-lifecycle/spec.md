@@ -1,3 +1,7 @@
+## Purpose
+
+Keep stdio sessions responsive to valid requests while isolating malformed notifications and cancelling only the work identified by the caller.
+
 ## ADDED Requirements
 
 ### Requirement: Correlated stdio request lifecycle

@@ -1,3 +1,7 @@
+## Purpose
+
+Match task effort to the strongest relevant signal without letting cosmetic wording obscure demanding work.
+
 ## ADDED Requirements
 
 ### Requirement: Strongest effort signal wins

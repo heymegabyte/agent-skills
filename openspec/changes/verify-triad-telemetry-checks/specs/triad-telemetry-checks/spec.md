@@ -1,3 +1,7 @@
+## Purpose
+
+Verify telemetry acknowledgments, prompt recovery, deadlines and architect registrations independently in isolated fixtures.
+
 ## ADDED Requirements
 
 ### Requirement: Verify triad contracts independently

@@ -1,3 +1,7 @@
+## Purpose
+
+Verify OAuth sign-in against the selected provider while keeping sensitive redirect parameters private and reporting incomplete provisioning.
+
 ## ADDED Requirements
 
 ### Requirement: Verify OAuth redirects against the selected provider

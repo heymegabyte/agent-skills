@@ -1,3 +1,7 @@
+## Purpose
+
+Verify OpenCode context tools in an authorized Paperclip run and reconcile uncertain dispatches against the original task and checkout.
+
 ## ADDED Requirements
 
 ### Requirement: Registered OpenCode context acceptance

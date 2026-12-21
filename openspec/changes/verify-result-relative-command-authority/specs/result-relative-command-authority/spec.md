@@ -1,3 +1,7 @@
+## Purpose
+
+Apply a user’s selection to the item they actually saw, then recheck its identity, revision and permissions before acting.
+
 ## ADDED Requirements
 
 ### Requirement: Reauthorize displayed result references

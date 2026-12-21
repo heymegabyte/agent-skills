@@ -1,3 +1,7 @@
+## Purpose
+
+Audit local MCP implementations, evaluation suites and handler checks without running server code or losing diagnostic output.
+
 ## ADDED Requirements
 
 ### Requirement: Repository inventory

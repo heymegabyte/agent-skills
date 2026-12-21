@@ -1,3 +1,7 @@
+## Purpose
+
+Help operators distinguish stalled jobs from missing, malformed or future heartbeat data without changing pipeline state.
+
 ## ADDED Requirements
 
 ### Requirement: Distinguish stalled jobs from unknown health

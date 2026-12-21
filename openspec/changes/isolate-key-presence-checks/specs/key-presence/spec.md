@@ -1,3 +1,7 @@
+## Purpose
+
+Check which keys are available to the selected project without evaluating local configuration or disclosing secret values.
+
 ## ADDED Requirements
 
 ### Requirement: Project isolated key checks

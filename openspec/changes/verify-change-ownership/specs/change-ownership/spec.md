@@ -1,3 +1,7 @@
+## Purpose
+
+Keep concurrent ownership transfers from overwriting an accepted handoff or leaving an unreadable record.
+
 ## ADDED Requirements
 
 ### Requirement: Serialize owner transitions

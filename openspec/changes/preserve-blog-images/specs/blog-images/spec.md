@@ -1,3 +1,7 @@
+## Purpose
+
+Verify blog hero images before publication, merge only identical files and restrict cleanup to unused assets owned by the importer.
+
 ## ADDED Requirements
 
 ### Requirement: Blog hero preservation

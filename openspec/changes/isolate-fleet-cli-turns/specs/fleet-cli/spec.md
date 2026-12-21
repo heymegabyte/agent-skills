@@ -1,3 +1,7 @@
+## Purpose
+
+Keep task text separate from execution authority and reject incomplete provider replies without repeating possible work.
+
 ## ADDED Requirements
 
 ### Requirement: Keep task text separate from launcher authority

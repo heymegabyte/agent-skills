@@ -1,3 +1,7 @@
+## Purpose
+
+Verify shared functionality through the installed library’s public exports and route missing capabilities back to the upstream package.
+
 ## ADDED Requirements
 
 ### Requirement: Consume the upstream library

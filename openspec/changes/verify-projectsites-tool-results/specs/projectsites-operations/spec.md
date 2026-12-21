@@ -1,3 +1,7 @@
+## Purpose
+
+Preserve resource identity and secrets during provisioning and give operators a safe recovery path when creation cannot be confirmed.
+
 ## ADDED Requirements
 
 ### Requirement: Preserve outcome and scope

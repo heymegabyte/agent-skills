@@ -1,3 +1,7 @@
+## Purpose
+
+Verify Claude plugin identity, version and component paths against the distributed catalog before packaging.
+
 ## ADDED Requirements
 
 ### Requirement: Packageable Claude plugin manifest

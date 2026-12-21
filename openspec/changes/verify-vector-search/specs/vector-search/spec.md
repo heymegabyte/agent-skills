@@ -1,3 +1,7 @@
+## Purpose
+
+Match vector scores to current passages in rank order and withhold answers that rely on unavailable sources.
+
 ## ADDED Requirements
 
 ### Requirement: Reconcile ranked passages

@@ -1,3 +1,7 @@
+## Purpose
+
+Verify MCP tool names, schemas and handlers from source and keep generated registries accurate without starting servers.
+
 ## ADDED Requirements
 
 ### Requirement: Verifiable static tool inventory

@@ -1,3 +1,7 @@
+## Purpose
+
+Require current, reviewable evidence for each decision before generating dependent work.
+
 ## ADDED Requirements
 
 ### Requirement: Reviewed decision evidence

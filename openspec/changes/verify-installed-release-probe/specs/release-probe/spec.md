@@ -1,3 +1,7 @@
+## Purpose
+
+Verify that a consumer can install and use the exact release archive in a controlled environment.
+
 ## ADDED Requirements
 
 ### Requirement: Verify installed consumer behavior

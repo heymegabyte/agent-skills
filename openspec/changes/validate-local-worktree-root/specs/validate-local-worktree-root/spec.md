@@ -1,3 +1,7 @@
+## Purpose
+
+Keep worktree creation and authorization bound to the same verified directory even if a configured link changes.
+
 ## ADDED Requirements
 
 ### Requirement: Validate the configured worktree root before side effects

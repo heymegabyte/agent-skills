@@ -1,3 +1,7 @@
+## Purpose
+
+Return bounded evidence from verified tool responses, clean up worker processes and attribute diagnostics to the correct workspace location.
+
 ## ADDED Requirements
 
 ### Requirement: Validate workflow evidence

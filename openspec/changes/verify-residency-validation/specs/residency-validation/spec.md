@@ -1,3 +1,7 @@
+## Purpose
+
+Compare local D1 and R2 residency declarations with project policy for each environment. Preview narrowly scoped repairs and keep deployment status separate.
+
 ## ADDED Requirements
 
 ### Requirement: Check complete local residency declarations

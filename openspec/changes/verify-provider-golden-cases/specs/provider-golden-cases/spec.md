@@ -1,3 +1,7 @@
+## Purpose
+
+Verify the five provider suites against complete offline fixtures and pinpoint any change in request or response behavior.
+
 ## ADDED Requirements
 
 ### Requirement: Offline provider evaluation

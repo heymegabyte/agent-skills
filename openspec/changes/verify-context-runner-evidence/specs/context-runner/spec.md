@@ -1,3 +1,7 @@
+## Purpose
+
+Require fresh, correlated observations from the selected runtime tools before crediting a successful context probe.
+
 ## ADDED Requirements
 
 ### Requirement: Require positive runtime evidence

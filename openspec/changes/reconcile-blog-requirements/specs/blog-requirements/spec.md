@@ -1,3 +1,7 @@
+## Purpose
+
+Preserve the full blog requirements catalog and distinguish verified implementation from plans whose supporting tests are unavailable.
+
 ## ADDED Requirements
 
 ### Requirement: Keep goals separate from verified delivery

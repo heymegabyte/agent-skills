@@ -1,3 +1,7 @@
+## Purpose
+
+Show the operator’s current checkout and Git state in Claude while retaining native file discovery.
+
 ## ADDED Requirements
 
 ### Requirement: Accurate workspace feedback

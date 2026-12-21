@@ -1,3 +1,7 @@
+## Purpose
+
+Connect each release requirement to a shipped check or explicit review and identify missing routes even when the total page count looks correct.
+
 ## ADDED Requirements
 
 ### Requirement: Runnable commands and explicit reviews

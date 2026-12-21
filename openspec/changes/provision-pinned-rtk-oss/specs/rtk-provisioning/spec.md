@@ -1,3 +1,7 @@
+## Purpose
+
+Verify the pinned RTK archive and executable before activation, support offline installation and preserve binaries managed by other installers.
+
 ## ADDED Requirements
 
 ### Requirement: Provision the pinned Apache-only RTK artifact

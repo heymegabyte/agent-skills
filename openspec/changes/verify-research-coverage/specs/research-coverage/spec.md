@@ -1,3 +1,7 @@
+## Purpose
+
+Require independent sources and a documented resolution for every reported conflict before sending research to reviewers.
+
 ## ADDED Requirements
 
 ### Requirement: Account for reported conflicts

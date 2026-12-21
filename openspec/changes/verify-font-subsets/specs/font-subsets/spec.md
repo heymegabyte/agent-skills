@@ -1,3 +1,7 @@
+## Purpose
+
+Ensure each published font covers the intended languages within its size budget and matches the asset requested by CSS and preload links.
+
 ## ADDED Requirements
 
 ### Requirement: Verify each published face

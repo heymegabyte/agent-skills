@@ -1,3 +1,7 @@
+## Purpose
+
+Guide React composition through verified shared exports while protecting tenant boundaries and resolving stale edits and editor cleanup.
+
 ## ADDED Requirements
 
 ### Requirement: React composition guidance

@@ -1,3 +1,7 @@
+## Purpose
+
+Verify migrated routes and content inputs against actual site behavior, including older paths and missing attribution.
+
 ## ADDED Requirements
 
 ### Requirement: Reproducible site checks

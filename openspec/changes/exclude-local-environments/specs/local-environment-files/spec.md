@@ -1,3 +1,7 @@
+## Purpose
+
+Keep local environment files out of source control and release archives while preserving safe configuration examples.
+
 ## ADDED Requirements
 
 ### Requirement: Private local configuration

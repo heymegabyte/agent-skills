@@ -1,3 +1,7 @@
+## Purpose
+
+Catch prompt leaks with portable tests and independently exercise the governed handoff through the real Bun wrapper.
+
 ## ADDED Requirements
 
 ### Requirement: Exercise prompt regression suites

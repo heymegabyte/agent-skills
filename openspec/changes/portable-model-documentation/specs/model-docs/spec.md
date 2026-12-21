@@ -1,3 +1,7 @@
+## Purpose
+
+Generate portable model documentation with valid references and ensure only explicit schema metadata marks a type as deprecated.
+
 ## ADDED Requirements
 
 ### Requirement: Render portable documentation

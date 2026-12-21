@@ -1,3 +1,7 @@
+## Purpose
+
+Resolve explicit pack names and active tool targets without incidental substring matches or command helpers entering prompts.
+
 ## ADDED Requirements
 
 ### Requirement: Route explicit pack names and active tools

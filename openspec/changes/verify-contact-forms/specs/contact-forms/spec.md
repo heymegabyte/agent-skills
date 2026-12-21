@@ -1,3 +1,7 @@
+## Purpose
+
+Protect contact submissions against duplicate delivery and challenge mismatches while preserving the sender’s draft until storage is confirmed.
+
 ## ADDED Requirements
 
 ### Requirement: Confirm durable contact receipt

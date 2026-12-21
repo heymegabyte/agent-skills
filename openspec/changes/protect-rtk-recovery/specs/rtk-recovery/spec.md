@@ -1,3 +1,7 @@
+## Purpose
+
+Recover exact command output from private, stable artifacts and retain the original result when filtering or evidence storage fails.
+
 ## ADDED Requirements
 
 ### Requirement: Recover private stable bytes

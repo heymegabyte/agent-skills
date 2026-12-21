@@ -1,3 +1,7 @@
+## Purpose
+
+Require visual captures and behavioral observations for release review, and check the current state before repeating an uncertain action.
+
 ## ADDED Requirements
 
 ### Requirement: Distinct evidence for appearance and behavior

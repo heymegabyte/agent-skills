@@ -1,3 +1,7 @@
+## Purpose
+
+Distinguish an installed provider CLI from a confirmed session or available model through bounded checks that keep credentials and command output private.
+
 ## ADDED Requirements
 
 ### Requirement: Bounded local status checks

@@ -1,3 +1,7 @@
+## Purpose
+
+Keep manual verification instructions reproducible by checking review safeguards, isolation and protection against accidental snapshot updates.
+
 ## ADDED Requirements
 
 ### Requirement: Verify current manual procedures
