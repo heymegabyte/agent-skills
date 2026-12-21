@@ -3,21 +3,20 @@
 
 import argparse
 import fcntl
-from hashlib import sha256
-from http.client import HTTPConnection, HTTPException
 import json
 import os
-from pathlib import Path, PurePosixPath
 import re
 import subprocess
 import tempfile
-
+from hashlib import sha256
+from http.client import HTTPConnection, HTTPException
+from pathlib import Path, PurePosixPath
 
 DOC_EXTENSIONS = {".md", ".mdx", ".rst", ".adoc"}
 EXCLUDED = {"build", "dist", "coverage", "node_modules", "secrets", "credentials", "vendor"}
 MAX_FILES = 100
 MAX_FILE_BYTES = 65536
-INDEX_SCHEMA = 2
+INDEX_SCHEMA = 3
 LITERAL = re.compile(
     r"(?<![A-Za-z0-9_-])(--[a-zA-Z][a-zA-Z0-9_-]{1,78}|"
     r"[A-Z][A-Z0-9]*_[A-Z0-9_]{2,78}|[A-Z]{2,10}[0-9]{2,10})(?![A-Za-z0-9_-])"
@@ -32,7 +31,8 @@ SECRET_MARKER = re.compile(
 def git(workspace, *args):
     return subprocess.check_output(
         ["git", "--literal-pathspecs", "-C", str(workspace), *args],
-        timeout=15, stderr=subprocess.DEVNULL,
+        timeout=15,
+        stderr=subprocess.DEVNULL,
     )
 
 
@@ -74,7 +74,10 @@ def call(port, method, path, body=None, content_type="application/json"):
         raw = response.read(1048577)
         if len(raw) > 1048576:
             raise ValueError("XERJ response exceeded its verification limit")
-        return response.status, json.loads(raw) if raw else {}
+        result = json.loads(raw) if raw else {}
+        if not isinstance(result, dict):
+            raise ValueError("XERJ returned a non-object response")
+        return response.status, result
     finally:
         connection.close()
 
@@ -82,9 +85,15 @@ def call(port, method, path, body=None, content_type="application/json"):
 def stage(port, index, records):
     status, _ = call(port, "GET", f"/{index}/_count")
     if status == 404:
-        mapping = {"mappings": {"properties": {
-            "text": {"type": "text"}, "path": {"type": "keyword"}, "literals": {"type": "keyword"},
-        }}}
+        mapping = {
+            "mappings": {
+                "properties": {
+                    "text": {"type": "text"},
+                    "path": {"type": "keyword"},
+                    "literals": {"type": "keyword"},
+                }
+            }
+        }
         status, _ = call(port, "PUT", f"/{index}", json.dumps(mapping))
         if status not in (200, 201):
             raise ValueError(f"XERJ index creation returned HTTP {status}")
@@ -93,16 +102,39 @@ def stage(port, index, records):
 
     if records:
         lines = []
+        expected = []
         for record in records:
             identifier = sha256(record["path"].encode()).hexdigest()
+            expected.append(identifier)
             lines.extend((json.dumps({"index": {"_id": identifier}}), json.dumps(record)))
         status, result = call(
-            port, "POST", f"/{index}/_bulk?refresh=true", "\n".join(lines) + "\n", "application/x-ndjson",
+            port,
+            "POST",
+            f"/{index}/_bulk?refresh=true",
+            "\n".join(lines) + "\n",
+            "application/x-ndjson",
         )
-        if status != 200 or result.get("errors") is not False or len(result.get("items", [])) != len(records):
+        items = result.get("items")
+        if (
+            status != 200
+            or result.get("errors") is not False
+            or not isinstance(items, list)
+            or len(items) != len(expected)
+        ):
             raise ValueError("XERJ did not acknowledge the complete document batch")
+        for identifier, item in zip(expected, items, strict=True):
+            action = item.get("index") if isinstance(item, dict) else None
+            if (
+                not isinstance(action, dict)
+                or action.get("_id") != identifier
+                or action.get("_index") != index
+                or type(action.get("status")) is not int
+                or action["status"] not in (200, 201)
+                or "error" in action
+            ):
+                raise ValueError("XERJ did not acknowledge the complete document batch")
     status, result = call(port, "GET", f"/{index}/_count")
-    if status != 200 or result.get("count") != len(records):
+    if status != 200 or type(result.get("count")) is not int or result["count"] != len(records):
         raise ValueError("XERJ generation count did not match the approved corpus")
 
 
@@ -128,24 +160,39 @@ def main():
     args = parser.parse_args()
     if not 1 <= args.port <= 65535 or not re.fullmatch(r"[a-z][a-z0-9-]{0,25}", args.prefix):
         parser.error("provide a valid loopback port and a lowercase corpus prefix of at most 26 characters")
-    if any(PurePosixPath(path).is_absolute() or not PurePosixPath(path).parts or
-           any(part.startswith(".") for part in PurePosixPath(path).parts) for path in args.path):
+    if any(
+        PurePosixPath(path).is_absolute()
+        or not PurePosixPath(path).parts
+        or any(part.startswith(".") for part in PurePosixPath(path).parts)
+        for path in args.path
+    ):
         parser.error("provide specific repository-relative paths")
     try:
         lock = args.receipt.with_name(args.receipt.name + ".lock")
         with os.fdopen(os.open(lock, os.O_CREAT | os.O_NOFOLLOW | os.O_WRONLY, 0o600), "w") as stream:
             fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
             revision, records = snapshot(args.workspace, args.path)
-            identity = json.dumps({
-                "schema": INDEX_SCHEMA, "revision": revision, "paths": sorted(set(args.path)),
-            }, sort_keys=True)
+            identity = json.dumps(
+                {
+                    "workspace": str(args.workspace.resolve()),
+                    "corpus": sha256(json.dumps(records, sort_keys=True).encode()).hexdigest(),
+                    "schema": INDEX_SCHEMA,
+                    "revision": revision,
+                    "paths": sorted(set(args.path)),
+                },
+                sort_keys=True,
+            )
             index = f"{args.prefix}-{sha256(identity.encode()).hexdigest()[:24]}"
             stage(args.port, index, records)
             if git(args.workspace, "rev-parse", "HEAD").decode().strip() != revision:
                 raise ValueError("source revision changed during refresh")
             report = {
-                "index": index, "revision": revision, "documents": len(records),
-                "workspace": str(args.workspace.resolve()), "paths": sorted(set(args.path)), "port": args.port,
+                "index": index,
+                "revision": revision,
+                "documents": len(records),
+                "workspace": str(args.workspace.resolve()),
+                "paths": sorted(set(args.path)),
+                "port": args.port,
             }
             publish(args.receipt, report)
         print(json.dumps(report))

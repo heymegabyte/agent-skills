@@ -1,131 +1,76 @@
 #!/usr/bin/env node
-// agent-mcp-map.mjs — maps every agent's mcp__ tool references to MCP server names.
-// Usage: node bin/agent-mcp-map.mjs [--json]
-
-import { readFileSync, readdirSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
+// Inventory declarations against user-level registrations only. No runtime permission or connectivity checks.
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { homedir } from 'node:os';
-import { fileURLToPath } from 'node:url';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const AGENTS_DIR = resolve(__dirname, '..', 'agents');
-const CLAUDE_JSON = resolve(homedir(), '.claude.json');
+function userServers() {
+  const mapping = value => value && typeof value === 'object' && !Array.isArray(value);
+  let config;
+  try {
+    config = JSON.parse(readFileSync(join(homedir(), '.claude.json'), 'utf8'));
+  } catch (error) {
+    if (error.code === 'ENOENT') return [];
+    throw error;
+  }
+  if (!mapping(config) || ('mcpServers' in config && !mapping(config.mcpServers))) throw new Error();
+  return Object.keys(config.mcpServers ?? {});
+}
 
-// --- helpers ---
-
-function parseFrontmatter(text) {
-  const match = text.match(/^---\n([\s\S]*?)\n---/);
-  if (!match) return {};
-  const lines = match[1].split('\n');
-  const fm = {};
-  let currentKey = null;
-  for (const line of lines) {
-    if (/^[a-zA-Z][a-zA-Z0-9_-]*:\s/.test(line)) {
-      const idx = line.indexOf(':');
-      currentKey = line.slice(0, idx).trim();
-      let val = line.slice(idx + 1).trim();
-      if (val.startsWith('"') && val.endsWith('"')) val = val.slice(1, -1);
-      if (val.startsWith("'") && val.endsWith("'")) val = val.slice(1, -1);
-      if (val.startsWith('[')) {
-        try { val = JSON.parse(val); } catch { /* keep as string */ }
+function inventory(profiles, names) {
+  const rows = [];
+  if (!profiles.length) throw new Error();
+  for (const [stem, profile] of profiles) {
+    if (!profile || profile.invalidServer || profile.invalidTools) throw new Error();
+    const refs = new Set();
+    for (const tool of profile.tools ?? []) {
+      if (tool === 'mcp__*') refs.add('*');
+      else {
+        const match = /^mcp__([a-zA-Z0-9_-]+?)__.+$/.exec(tool);
+        if (match) refs.add(match[1]);
+        else if (tool.startsWith('mcp__')) throw new Error();
       }
-      fm[currentKey] = val;
-    } else if (currentKey && /^\s+[-]/.test(line) && Array.isArray(fm[currentKey])) {
-      fm[currentKey].push(line.trim().replace(/^-\s*/, ''));
-    } else if (currentKey && typeof fm[currentKey] === 'string' && line.trim()) {
-      // continuations handled by just keeping first line
+    }
+    for (const name of [...profile.references, ...profile.inline]) refs.add(name);
+    for (const ref of refs) {
+      const inline = profile.inline.includes(ref);
+      const exact = inline || names.includes(ref);
+      const matched = exact ? [ref] : names.filter(name => name.startsWith(ref) || ref.startsWith(name));
+      const status = ref === '*' ? 'WILDCARD' : inline ? 'INLINE' : exact ? 'MATCH'
+        : matched.length > 1 ? 'AMBIGUOUS' : matched.length ? 'MISMATCH' : 'MISSING';
+      rows.push({
+        agent: profile.name || stem, file: stem + '.md', mcpRef: ref === '*' ? 'mcp__*' : 'mcp__' + ref + '__*',
+        resolvedServer: matched.join(', ') || '-', status,
+      });
     }
   }
-  return fm;
+  return rows;
 }
 
-function extractMcpRefs(toolsField) {
-  if (!toolsField) return [];
-  const toolsStr = Array.isArray(toolsField) ? toolsField.join(', ') : String(toolsField);
-  const refs = toolsStr.match(/mcp__([a-zA-Z0-9_-]+)__/g);
-  if (!refs) return [];
-  return [...new Set(refs.map(r => r.match(/mcp__([a-zA-Z0-9_-]+)__/)[1]))];
-}
-
-// --- main ---
-
-const claudeCfg = JSON.parse(readFileSync(CLAUDE_JSON, 'utf8'));
-const mcpServers = claudeCfg.mcpServers || {};
-const serverNames = Object.keys(mcpServers);
-
-const agentFiles = readdirSync(AGENTS_DIR)
-  .filter(f => f.endsWith('.md') && f !== 'BACKGROUND-OUTPUT.md')
-  .sort();
-
-const rows = [];
-
-for (const file of agentFiles) {
-  const content = readFileSync(resolve(AGENTS_DIR, file), 'utf8');
-  const fm = parseFrontmatter(content);
-  const agentName = fm.name || file.replace(/\.md$/, '');
-  const refs = extractMcpRefs(fm.tools);
-  // Also check mcpServers field
-  const mcpServerField = fm.mcpServers;
-  if (mcpServerField) {
-    const servers = Array.isArray(mcpServerField) ? mcpServerField : [mcpServerField];
-    for (const s of servers) {
-      const clean = s.replace(/^["']|["']$/g, '');
-      if (!refs.includes(clean)) refs.push(clean);
-    }
+function main(args) {
+  if (args.length > 1 || (args.length && args[0] !== '--json')) throw new Error();
+  const profiles = JSON.parse(execFileSync('python3', ['-B', 'lib/agent_metadata.py'], {
+    cwd: import.meta.dirname, encoding: 'utf8', timeout: 30000, maxBuffer: 8 * 1024 * 1024,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  }));
+  const rows = inventory(profiles, userServers());
+  if (args.length) process.stdout.write(JSON.stringify(rows, null, 2) + '\n');
+  else {
+    console.log('Agent declarations and user registrations (' + profiles.length + ' profiles, ' + rows.length + ' references)');
+    const safe = value => value.replace(/[\x00-\x1f\x7f-\x9f]/g, '?');
+    console.log('Agent\tMCP Ref\tResolved Server\tStatus');
+    for (const row of rows) console.log([row.agent, row.mcpRef, row.resolvedServer, row.status].map(safe).join('\t'));
+    console.log(['MATCH', 'INLINE', 'WILDCARD', 'MISMATCH', 'MISSING', 'AMBIGUOUS']
+      .map(status => rows.filter(row => row.status === status).length + ' ' + status).join('  '));
   }
+  if (rows.some(row => row.status === 'MISSING')) process.exitCode = 1;
+}
 
-  for (const ref of refs) {
-    // Look for the MCP server key in claude.json
-    const matched = serverNames.filter(n => n === ref || n.startsWith(ref) || ref.startsWith(n));
-    let resolved = null;
-    let status = 'MISSING';
-
-    if (matched.length === 1) {
-      resolved = matched[0];
-      status = resolved === ref ? 'MATCH' : 'MISMATCH';
-    } else if (matched.length > 1) {
-      resolved = matched.join(', ');
-      status = 'AMBIGUOUS';
-    }
-
-    rows.push({
-      agent: agentName,
-      file,
-      mcpRef: `mcp__${ref}__*`,
-      resolvedServer: resolved || '-',
-      status,
-    });
+if (import.meta.main) {
+  try { main(process.argv.slice(2)); }
+  catch {
+    console.error('Cannot map agents. Check profiles, Python 3 with PyYAML, user configuration and the optional --json flag.');
+    process.exitCode = 1;
   }
 }
-
-if (process.argv.includes('--json')) {
-  process.stdout.write(JSON.stringify(rows, null, 2));
-  process.exit(0);
-}
-
-// Table output
-console.log(`\n Agent ↔ MCP Server Map — ${rows.length} references from ${agentFiles.length} agents`);
-console.log('─'.repeat(90));
-console.log(' Agent'.padEnd(22), 'MCP Ref'.padEnd(28), 'Resolved Server'.padEnd(20), 'Status');
-console.log('─'.repeat(90));
-
-let match = 0, mismatch = 0, missing = 0, ambiguous = 0;
-for (const r of rows) {
-  let icon = '🟢';
-  if (r.status === 'MISMATCH') { icon = '🟡'; mismatch++; }
-  else if (r.status === 'MISSING') { icon = '🔴'; missing++; }
-  else if (r.status === 'AMBIGUOUS') { icon = '🔵'; ambiguous++; }
-  else match++;
-
-  console.log(
-    ` ${icon} ${r.agent.padEnd(20)}`,
-    r.mcpRef.padEnd(28),
-    r.resolvedServer.padEnd(20),
-    r.status
-  );
-}
-
-console.log('─'.repeat(90));
-console.log(` ${match} MATCH  ${mismatch} MISMATCH  ${missing} MISSING  ${ambiguous} AMBIGUOUS`);
-
-if (missing > 0) process.exit(1);

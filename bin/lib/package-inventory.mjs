@@ -258,20 +258,23 @@ export function verifyBundleLock(manifest, lock, unpacked, packed) {
 }
 
 export function harnessMembers(path, manifest) {
-  function paths(key, base = '.') {
+  const seen = new Set();
+  function paths(key, prefix = '') {
     const entries = manifest[key];
     const invalid = () => new Error('Invalid ' + key + ' in ' + path);
     if (!Array.isArray(entries) || !entries.length) throw invalid();
     return Array.from(entries, entry => {
       const file = key === 'skills' ? entry?.path : entry;
-      if (typeof file !== 'string' || !file.trim() || posix.isAbsolute(file)) throw invalid();
-      const member = posix.join(base, file);
-      if (member === '..' || member.startsWith('../')) throw invalid();
+      if (typeof file !== 'string' || !file.startsWith(prefix)) throw invalid();
+      const member = file.slice(prefix.length);
+      if (/[:\\\x00-\x1f]/.test(member) || seen.has(member) ||
+          member.split('/').some(part => !part || part !== part.trim() || part === '.' || part === '..')) throw invalid();
+      seen.add(member);
       return member;
     });
   }
   if (path === '.codex-plugin/plugin.json') return paths('files');
-  if (path === '.kimi-plugin/plugin.json') return paths('skills', posix.dirname(path));
+  if (path === '.kimi-plugin/plugin.json') return paths('skills', '../');
   if (path === '.opencode/config.json') return [...paths('instructions'), ...paths('skills')];
   throw new Error('Unknown harness manifest ' + path);
 }

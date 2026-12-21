@@ -19,7 +19,10 @@ const dirs = ['openclaw-integration', 'mcp-estate-control-plane', 'paperclip-ope
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'manifest fixture '));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const path = file => join(root, file);
+  const path = file => {
+    assert.match(file, /^(?!.*(?:^|\/)\.{1,2}(?:\/|$))[^:\\/]+(?:\/[^:\\/]+)*$/);
+    return join(root, file);
+  };
   const read = file => readFileSync(path(file), 'utf8');
   const write = (file, data) => {
     mkdirSync(dirname(path(file)), { recursive: true });
@@ -77,7 +80,7 @@ test('invalid release metadata and body lookalikes cannot become manifest fields
   const f = fixture(t);
   const data = JSON.parse(f.read(plugin));
   f.write(outputs[0], 'local');
-  for (const value of [{ version: 123 }, { version: '1.0' }, { skills: data.skills.slice(1) },
+  for (const value of [{ version: 123 }, { version: '1.0' }, { version: '1.2.3-01' }, { skills: data.skills.slice(1) },
     { skills: [...data.skills, data.skills[0]] }]) {
     f.write(plugin, JSON.stringify({ ...data, ...value }));
     assert.equal(f.run().status, 1);
@@ -96,10 +99,12 @@ test('invalid release metadata and body lookalikes cannot become manifest fields
 test('redirected final manifest prevents earlier replacements', t => {
   const f = fixture(t);
   f.write(outputs[0], 'local');
+  f.write(outputs[1], 'local inventory');
   mkdirSync(f.path('other'));
   symlinkSync(f.path('other'), f.path('.kimi-plugin'));
   assert.equal(f.run().status, 1);
   assert.equal(f.read(outputs[0]), 'local');
+  assert.equal(f.read(outputs[1]), 'local inventory');
   assert.throws(() => f.read('other/plugin.json'), { code: 'ENOENT' });
 });
 
@@ -133,7 +138,7 @@ test('missing, malformed and linked final policy targets leave earlier instructi
   }]) {
     setup();
     assert.equal(f.run('--publish-instructions', ...args).status, 1);
-    assert.equal(f.read(targets[0]), '# Local\n');
+    for (const target of targets.slice(0, -1)) assert.equal(f.read(target), '# Local\n');
   }
   assert.equal(f.read('other'), 'outside');
 });
@@ -149,16 +154,25 @@ test('verified Git root produces complete repeatable JSON receipts', t => {
   assert.equal(f.run('--publish-instructions', ...args, '--previous-canonical').status, 1);
   assert.equal(f.read(targets[0]), '# Local\n');
   const first = JSON.parse(f.ok(f.run('--publish-instructions', ...args)));
-  assert.equal(first.targets.length, 32);
-  assert.ok(first.targets.every(item => item.changed));
-  const before = statSync(f.path(targets[0]), { bigint: true }).mtimeNs;
+  const hex = createHash('sha256').update(canonical).digest('hex');
+  function expected(mode, changed) {
+    return { ok: true, mode, expectedRevision: args[3], policySourceRevision: hex.slice(0, 40),
+      targets: targets.map(target => ({ target, changed, policyId: 'sample', version: '1.0.0',
+        digest: 'sha256:' + hex, sourceRevision: hex.slice(0, 40) })) };
+  }
+  assert.deepEqual(first, expected('install', true));
+  const snapshot = () => targets.map(file => [f.read(file), statSync(f.path(file), { bigint: true }).mtimeNs]);
+  const before = snapshot();
+  for (const [body] of before) {
+    assert.match(body, /^# Local\n<!-- EMDASH:POLICY:BEGIN/);
+    assert.ok(body.includes('sha256:' + hex));
+    assert.ok(body.includes('Shared rule.'));
+  }
   for (const mode of ['--check-publish-instructions', '--publish-instructions']) {
     const receipt = JSON.parse(f.ok(f.run(mode, ...args)));
-    assert.equal(receipt.targets.length, 32);
-    assert.ok(receipt.targets.every(item => !item.changed));
+    assert.deepEqual(receipt, expected(mode.includes('check') ? 'check' : 'install', false));
+    assert.deepEqual(snapshot(), before);
   }
-  assert.equal(statSync(f.path(targets[0]), { bigint: true }).mtimeNs, before);
-  assert.match(f.read(targets[0]), /^# Local\n<!-- EMDASH:POLICY:BEGIN/);
   const nested = f.run('--publish-instructions', '--source-root', f.path('bin'), ...args.slice(2));
   assert.equal(nested.status, 1);
   assert.match(nested.stderr, /checkout root/);
@@ -190,10 +204,8 @@ for (const [kind, asset] of [
   }
   f.write(asset, kind === 'skill' ? content.replace('Use the sample.', '   ') : ' \t\n');
   reject();
-  if (kind !== 'skill') {
-    f.write(asset, Buffer.from([0xff]));
-    reject();
-  }
+  f.write(asset, Buffer.from([0xff]));
+  reject();
   f.write('other.md', content);
   rmSync(f.path(asset));
   symlinkSync(f.path('other.md'), f.path(asset));
@@ -206,6 +218,12 @@ test('package closure respects client-specific paths and rejects malformed compa
   assert.deepEqual(harnessMembers(outputs[0], { files: instructions, skills: './.agents/skills/' }), instructions);
   assert.deepEqual(harnessMembers(outputs[1], { instructions, skills }), [...instructions, skills[0].path]);
   assert.deepEqual(harnessMembers(outputs[2], { skills: [{ path: '../example/SKILL.md' }] }), [skills[0].path]);
+  for (const file of ['.', 'a/../b', 'a//b', 'C:/b', 'C:b', 'a\\b', 'a/', 'a\0b', ' b']) {
+    assert.throws(() => harnessMembers(outputs[0], { files: [file] }), /files/);
+    assert.throws(() => harnessMembers(outputs[2], { skills: [{ path: '../' + file }] }), /skills/);
+  }
+  assert.throws(() => harnessMembers(outputs[1], { instructions, skills: [...skills, ...skills] }), /skills/);
+  assert.throws(() => harnessMembers(outputs[2], { skills }), /skills/);
   for (const invalid of [undefined, null, '', [], [null], ['/outside'], ['../outside'], [{ path: '../../outside' }], [' '], [{}], [{ path: ' ' }]]) {
     assert.throws(() => harnessMembers(outputs[1], { instructions: invalid, skills }), /instructions/);
     assert.throws(() => harnessMembers(outputs[1], { instructions, skills: invalid }), /skills/);

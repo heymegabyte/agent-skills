@@ -30,3 +30,58 @@ def read_profile(path: Path) -> dict:
     if not isinstance(fields, dict):
         raise ValueError("expected a frontmatter mapping")
     return fields
+
+
+if __name__ == "__main__":
+    import json
+    import sys
+
+    # Project only metadata used by the validator and registration inventory.
+    directory = Path("../agents")
+    if directory.is_symlink() or not directory.is_dir():
+        sys.exit(1)
+    profiles = []
+    for path in sorted(directory.iterdir()):
+        if path.suffix != ".md" or path.name == "BACKGROUND-OUTPUT.md":
+            continue
+        try:
+            fields = read_profile(path)
+        except (ValueError, OSError):
+            profiles.append([path.stem, None])
+            continue
+        data = {}
+        for key in (
+            "name",
+            "description",
+            "model",
+            "context",
+            "effort",
+            "model_fallback",
+            "fallback_model",
+            "fallback_effort",
+            "effort_fallback",
+        ):
+            value = fields.get(key)
+            if isinstance(value, str):
+                data[key] = value.strip()
+        if "maxTurns" in fields:
+            turns = fields["maxTurns"]
+            data["maxTurns"] = turns if type(turns) in (int, str) else None
+        tools = fields.get("tools")
+        if isinstance(tools, str):
+            tools = tools.split(",")
+        if isinstance(tools, list) and tools and all(isinstance(t, str) and t.strip() for t in tools):
+            data["tools"] = [t.strip() for t in tools]
+        elif "tools" in fields:
+            data["invalidTools"] = True
+        servers = fields.get("mcpServers", [])
+        data["references"], data["inline"] = [], []
+        for entry in servers if isinstance(servers, list) else [servers]:
+            if isinstance(entry, str) and entry.strip():
+                data["references"].append(entry.strip())
+            elif isinstance(entry, dict) and len(entry) == 1 and isinstance(next(iter(entry.values())), dict):
+                data["inline"].extend(entry.keys())
+            else:
+                data["invalidServer"] = True
+        profiles.append([path.stem, data])
+    print(json.dumps(profiles))

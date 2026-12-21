@@ -1,3 +1,7 @@
+## Purpose
+
+Preserve host ownership and provider priority while verifying that the fallback broker reads protected values only from validated file descriptors.
+
 ## ADDED Requirements
 
 ### Requirement: Isolated shared fallback contract verification

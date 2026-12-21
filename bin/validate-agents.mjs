@@ -12,52 +12,6 @@ const modelEfforts = new Map([
   ['claude-opus-4-8', ['high', 'xhigh']],
 ]);
 
-// Project only consumed fields. Inline server settings never enter the diagnostics.
-const reader = String.raw`
-import json, sys
-from pathlib import Path
-sys.path.insert(0, str(Path("lib").resolve()))
-from agent_metadata import read_profile
-
-directory = Path("../agents")
-if directory.is_symlink() or not directory.is_dir():
-    sys.exit(1)
-profiles = []
-for path in sorted(directory.iterdir()):
-    if path.suffix != ".md" or path.name == "BACKGROUND-OUTPUT.md":
-        continue
-    try:
-        fields = read_profile(path)
-    except (ValueError, OSError):
-        profiles.append([path.stem, None])
-        continue
-    data = {}
-    for key in ("name", "description", "model", "context", "effort", "model_fallback",
-                "fallback_model", "fallback_effort", "effort_fallback"):
-        value = fields.get(key)
-        if isinstance(value, str):
-            data[key] = value.strip()
-    if "maxTurns" in fields:
-        turns = fields["maxTurns"]
-        data["maxTurns"] = turns if type(turns) in (int, str) else None
-    tools = fields.get("tools")
-    if isinstance(tools, str):
-        tools = tools.split(",")
-    if isinstance(tools, list) and tools and all(isinstance(t, str) and t.strip() for t in tools):
-        data["tools"] = [t.strip() for t in tools]
-    servers = fields.get("mcpServers", [])
-    data["references"], data["inline"] = [], []
-    for entry in servers if isinstance(servers, list) else [servers]:
-        if isinstance(entry, str) and entry.strip():
-            data["references"].append(entry.strip())
-        elif isinstance(entry, dict) and len(entry) == 1 and isinstance(next(iter(entry.values())), dict):
-            data["inline"].extend(entry.keys())
-        else:
-            data["invalidServer"] = True
-    profiles.append([path.stem, data])
-print(json.dumps(profiles))
-`;
-
 const violations = [];
 function error(agent, field, message) {
   violations.push({ severity: 'ERROR', agent, field, message });
@@ -67,7 +21,7 @@ function warn(agent, field, message) {
 }
 
 function readProfiles() {
-  const result = spawnSync('python3', ['-B', '-c', reader], {
+  const result = spawnSync('python3', ['-B', 'lib/agent_metadata.py'], {
     cwd: import.meta.dirname,
     encoding: 'utf8',
     timeout: 30000,

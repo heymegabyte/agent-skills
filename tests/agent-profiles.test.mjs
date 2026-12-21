@@ -25,7 +25,7 @@ function fixture(t, files, config) {
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   mkdirSync(join(dir, 'bin/lib'), { recursive: true });
   mkdirSync(join(dir, 'agents'));
-  for (const path of ['validate-agents.mjs', 'lib/agent_metadata.py', 'lib/skill_metadata.py']) {
+  for (const path of ['validate-agents.mjs', 'agent-mcp-map.mjs', 'lib/agent_metadata.py', 'lib/skill_metadata.py']) {
     copyFileSync(join(import.meta.dirname, '../bin', path), join(dir, 'bin', path));
   }
   for (const [file, body] of Object.entries(files)) writeFileSync(join(dir, 'agents', file), body);
@@ -133,4 +133,34 @@ test('resource broker declares its local limits and checks current eligibility',
   assert.equal(fixture(t, { 'resource-broker.md': body }).run().total, 0);
   assert.match(body, /verify current eligibility/i);
   assert.doesNotMatch(body, /2026-11-04/);
+});
+
+function mapAgents(t, fields, config, ...args) {
+  const { dir } = fixture(t, { 'probe.md': '\uFEFF' + profile(fields).replaceAll('\n', '\r\n') }, config);
+  return spawnSync(process.execPath, [join(dir, 'bin/agent-mcp-map.mjs'), ...args], {
+    cwd: dir, env: { PATH: process.env.PATH, HOME: dir, PYTHONUSERBASE: userBase }, encoding: 'utf8', timeout: 15000,
+  });
+}
+
+test('server inventory reads block lists and separates local definitions from exact registrations', t => {
+  const result = mapAgents(t, 'tools:\n  - mcp__git__fetch__notes\n  - mcp__*\nmcpServers:\n  - git\n  - local:\n      command: private-marker',
+    '{"mcpServers":{"git":{},"gitlab":{}}}', '--json');
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stdout + result.stderr, /private-marker/);
+  assert.deepEqual(JSON.parse(result.stdout).map(row => [row.mcpRef, row.status]), [
+    ['mcp__git__*', 'MATCH'], ['mcp__*', 'WILDCARD'], ['mcp__local__*', 'INLINE'],
+  ]);
+});
+
+test('missing references fail in both output modes and malformed input stays private', t => {
+  for (const args of [[], ['--json']]) {
+    const result = mapAgents(t, 'tools: mcp__missing__*', '{}', ...args);
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /MISSING/);
+  }
+  for (const config of ['{"mcpServers":[]}', '{"private-marker":oops}']) {
+    const result = mapAgents(t, 'tools: Read', config, '--json');
+    assert.equal(result.status, 1);
+    assert.doesNotMatch(result.stderr + result.stdout, /private-marker/);
+  }
 });

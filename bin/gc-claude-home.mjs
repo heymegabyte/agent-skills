@@ -1,100 +1,95 @@
 #!/usr/bin/env node
-/**
- * gc-claude-home.mjs — garbage-collect bloat in ~/.claude.
- *
- * Targets the unbounded-growth dirs found during the 2026-06-19 audit:
- *   - file-history/  (was 263M / 11k files) — keep last RETAIN_DAYS, cap at MAX_MB
- *   - backups/ + _agentskills-backups/ — keep last KEEP_BACKUPS newest each
- * Reports cache/ + paste-cache/ sizes (informational; they self-evict).
- *
- * Dry-run by default (lists what WOULD be freed). Pass --apply to delete.
- * Never touches: settings.json, CLAUDE.md, hooks/, plugins/, projects/, sessions/.
- *
- * @example
- * node bin/gc-claude-home.mjs            // dry-run report
- * node bin/gc-claude-home.mjs --apply    // actually delete
+/** Local retention override for ~/.claude. Run without arguments to preview.
+ * --apply permanently prunes whole history sessions older than 30 days or
+ * beyond 100 MiB, and keeps the newest 20 entries in each backup directory.
+ * Stop concurrent writers before applying. Pruned snapshots cannot be rewound.
  */
-import { readdirSync, statSync, rmSync, existsSync } from 'node:fs';
+import { lstatSync, readdirSync, rmdirSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 
-const RETAIN_DAYS = 30;
-const MAX_MB = 100;
-const KEEP_BACKUPS = 20;
-const APPLY = process.argv.includes('--apply');
-const CLAUDE = join(homedir(), '.claude');
-const now = Date.now();
+const root = join(homedir(), '.claude');
+const limit = 100 * 1048576;
+const format = bytes => (bytes / 1048576).toFixed(1) + ' MiB';
 
-/** @returns {number} bytes freed (or that would be freed). */
-function gcFileHistory() {
-  const dir = join(CLAUDE, 'file-history');
-  if (!existsSync(dir)) return 0;
-  const entries = walk(dir).sort((a, b) => b.mtime - a.mtime);
-  const cutoff = now - RETAIN_DAYS * 86_400_000;
+function directory(path) {
+  const stat = lstatSync(path, { throwIfNoEntry: false });
+  if (stat && !stat.isDirectory()) throw new Error('Refusing redirected or invalid directory: ' + path);
+  return stat;
+}
+
+function inspect(path) {
+  const stat = lstatSync(path);
+  if (stat.isFile()) return { path, stat, bytes: stat.size, newest: stat.mtimeMs };
+  if (!stat.isDirectory()) return null;
+  const children = readdirSync(path).map(name => inspect(join(path, name)));
+  // A partial tree must never become a deletion candidate.
+  if (children.includes(null)) return null;
+  let newest = children.length ? -Infinity : stat.mtimeMs;
+  let bytes = 0;
+  for (const child of children) {
+    newest = Math.max(newest, child.newest);
+    bytes += child.bytes;
+  }
+  return { path, stat, children, bytes, newest };
+}
+
+function plan(name, cutoff) {
+  const path = join(root, name);
+  const stat = directory(path);
+  if (!stat) return null;
+  const history = name === 'file-history';
+  const reportOnly = name === 'cache' || name === 'paste-cache';
+  const entries = readdirSync(path).map(file => inspect(join(path, file))).filter(Boolean);
+  const time = item => history ? item.newest : item.stat.mtimeMs;
+  entries.sort((a, b) => time(b) - time(a) || a.path.localeCompare(b.path));
   let kept = 0;
-  let freed = 0;
-  let removed = 0;
-  for (const e of entries) {
-    const overAge = e.mtime < cutoff;
-    const overCap = kept > MAX_MB * 1_048_576;
-    if (overAge || overCap) {
-      freed += e.size;
-      removed++;
-      if (APPLY) rmSync(e.path, { force: true });
-    } else {
-      kept += e.size;
-    }
+  const remove = [];
+  for (const [index, item] of entries.entries()) {
+    const expired = history ? item.newest < cutoff || kept + item.bytes > limit : index >= 20;
+    if (!reportOnly && expired) remove.push(item);
+    else kept += item.bytes;
   }
-  console.log(`file-history: ${removed} files ${APPLY ? 'removed' : 'removable'}, ${mb(freed)} freed, ${mb(kept)} kept`);
-  return freed;
+  return { path, name, stat, kept, remove, reportOnly };
 }
 
-/** @returns {number} bytes freed. */
-function gcBackups(name) {
-  const dir = join(CLAUDE, name);
-  if (!existsSync(dir)) return 0;
-  const items = readdirSync(dir).map(f => ({ path: join(dir, f), ...safeStat(join(dir, f)) }))
-    .filter(x => x.mtime).sort((a, b) => b.mtime - a.mtime);
-  let freed = 0;
-  let removed = 0;
-  for (const x of items.slice(KEEP_BACKUPS)) {
-    freed += x.size;
-    removed++;
-    if (APPLY) rmSync(x.path, { recursive: true, force: true });
+function unchanged({ path, stat }) {
+  const current = lstatSync(path);
+  if (current.dev !== stat.dev || current.ino !== stat.ino || current.mode !== stat.mode ||
+      (stat.isFile() && current.ctimeMs !== stat.ctimeMs)) throw new Error('Cleanup target changed: ' + path);
+}
+
+function prune(item, parents) {
+  parents.forEach(unchanged);
+  unchanged(item);
+  if (!item.children) return unlinkSync(item.path);
+  for (const child of item.children) prune(child, [...parents, item]);
+  unchanged(item);
+  rmdirSync(item.path);
+}
+
+function main(args) {
+  if (args.length > 1 || (args.length && args[0] !== '--apply')) throw new Error('Usage: gc-claude-home.mjs [--apply]');
+  const apply = args.length === 1;
+  const stat = directory(root);
+  if (!stat) return;
+  const cutoff = Date.now() - 30 * 86400000;
+  const plans = ['file-history', 'backups', '_agentskills-backups', 'cache', 'paste-cache']
+    .map(name => plan(name, cutoff)).filter(Boolean);
+  console.log(apply ? 'APPLYING local retention' : 'DRY-RUN (use --apply to prune)');
+  let total = 0;
+  for (const group of plans) {
+    const { name, kept, remove, reportOnly } = group;
+    if (apply) for (const item of remove) prune(item, [{ path: root, stat }, group]);
+    const bytes = remove.reduce((sum, item) => sum + item.bytes, 0);
+    total += bytes;
+    console.log(name + ': ' + format(kept) + (reportOnly ? ' (informational)' :
+      ' kept, ' + remove.length + ' entries ' + (apply ? 'removed' : 'removable') + ', ' + format(bytes)));
   }
-  console.log(`${name}: ${removed} old ${APPLY ? 'removed' : 'removable'} (keep ${KEEP_BACKUPS} newest), ${mb(freed)} freed`);
-  return freed;
+  console.log('TOTAL logical size ' + (apply ? 'removed' : 'removable') + ': ' + format(total));
 }
 
-function reportSize(name) {
-  const dir = join(CLAUDE, name);
-  if (!existsSync(dir)) return;
-  const total = walk(dir).reduce((s, e) => s + e.size, 0);
-  console.log(`${name}: ${mb(total)} (informational — self-evicting)`);
+if (import.meta.main) {
+  try { main(process.argv.slice(2)); }
+  catch (error) { console.error(error.message); process.exitCode = 1; }
 }
-
-function walk(dir) {
-  const out = [];
-  for (const f of readdirSync(dir, { withFileTypes: true })) {
-    const p = join(dir, f.name);
-    if (f.isDirectory()) out.push(...walk(p));
-    else { const s = safeStat(p); if (s.mtime) out.push({ path: p, ...s }); }
-  }
-  return out;
-}
-
-function safeStat(p) {
-  try { const s = statSync(p); return { size: s.size, mtime: s.mtimeMs }; }
-  catch { return { size: 0, mtime: 0 }; }
-}
-
-const mb = (b) => `${(b / 1_048_576).toFixed(1)}MB`;
-
-console.log(APPLY ? '=== GC ~/.claude (APPLYING) ===' : '=== GC ~/.claude (DRY-RUN — pass --apply to delete) ===');
-let total = 0;
-total += gcFileHistory();
-total += gcBackups('backups');
-total += gcBackups('_agentskills-backups');
-reportSize('cache');
-reportSize('paste-cache');
-console.log(`TOTAL ${APPLY ? 'freed' : 'freeable'}: ${mb(total)}`);
