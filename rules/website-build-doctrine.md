@@ -6,7 +6,6 @@ triggers:
   - "build website"
   - "make a website"
   - "build site"
-  - "rebuild"
   - "make site"
 paths:
   - "org:website_build"

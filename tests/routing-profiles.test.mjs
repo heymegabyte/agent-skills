@@ -47,12 +47,63 @@ test('agent library lists every canonical name and maps aliases to actual target
   }
 });
 
+const expectedHints = {
+  Nonprofit: ['*-foundation', '*-mission', '*-charity', 'donate-*', 'give-*'],
+  'API Service': ['*-api', 'api.*', '*-service'],
+  'Developer Tool': ['*-cli', '*-tool', '*-lib', '*-plugin', '*-sdk'],
+  'SaaS Application': ['*-app', '*-dashboard', '*-portal', '*-hub'],
+  'Internal Tool': ['*-ops', '*-admin', '*-internal', '*-backoffice'],
+  'Micro-SaaS': ['*-micro', '*-nano'],
+  'Marketing Site': ['*-landing', '*-marketing'],
+};
+
+function checkProfiles(text) {
+  const title = 'Domain → Profile';
+  const headings = [...text.matchAll(/^## (.+)$/gm)].map(m => m[1].trim());
+  assert.equal(new Set(headings).size, headings.length, 'duplicate profile heading');
+  const domain = section(text, title);
+  const tables = domain.split(/\n[ \t]*\n/).filter(block => /^\| *Pattern *\| *Profile *\| *$/m.test(block.trim()));
+  assert.equal(tables.length, 1, 'expected one domain table');
+  const [table] = tables;
+  const [, divider, ...rows] = table.trim().split('\n');
+  assert.match(divider, /^\| *:?-+:? *\| *:?-+:? *\|$/);
+  const mappings = new Map();
+  for (const row of rows) {
+    const cells = row.split('|').map(cell => cell.trim());
+    assert.equal(cells.length, 4, row);
+    const [before, patterns, profile, after] = cells;
+    assert.equal(before + after, '', row);
+    const hints = [...patterns.matchAll(/`([^`]+)`/g)].map(m => m[1]);
+    assert.ok(hints.length, row);
+    for (const hint of hints) {
+      assert.ok(!mappings.has(hint), 'duplicate hint ' + hint);
+      mappings.set(hint, profile);
+    }
+  }
+  assert.deepEqual(new Set(mappings.values()), new Set(headings.filter(name => name !== title)));
+  for (const [profile, hints] of Object.entries(expectedHints)) {
+    for (const hint of hints) assert.equal(mappings.get(hint), profile, hint);
+  }
+}
+
+test('reject missing, ambiguous and misdirected profile hints', () => {
+  const api = profiles.match(/^\| .* \| API Service \|$/m)[0];
+  const app = profiles.match(/^\| .* \| SaaS Application \|$/m)[0];
+  for (const [name, changed] of [
+    ['duplicate table', profiles.replace(api, api + '\n\n| Pattern | Profile |\n|---|---|\n' + api)],
+    ['broken table', profiles.replace(api, api + ' extra')],
+    ['missing row', profiles.replace(api + '\n', '')],
+    ['duplicate hint', profiles.replace('*-app', '*-app`, `*-api')],
+    ['swapped destinations', profiles.replace(api, api.replace('API Service', 'SaaS Application'))
+      .replace(app, app.replace('SaaS Application', 'API Service'))],
+    ['duplicate profile', profiles + '\n## API Service\n'],
+    ['misspelled hint', profiles.replace('*-foundation', '*-fondation')],
+  ]) assert.throws(() => checkProfiles(changed), assert.AssertionError, name);
+  checkProfiles(profiles.replace(api, 'PLACEHOLDER').replace(app, api).replace('PLACEHOLDER', app));
+});
+
 test('project patterns resolve to headings and route applicable workflows', () => {
-  const rows = [...section(profiles, 'Domain → Profile').matchAll(/^\| ([^|]+) \| ([^|]+) \|$/gm)];
-  const mappings = rows.filter(([, pattern]) => pattern.includes('`'));
-  assert.ok(mappings.length >= 6);
-  for (const [, , profile] of mappings) section(profiles, profile);
-  assert.equal(mappings.find(([, pattern]) => pattern.includes('*-sdk'))?.[2], 'Developer Tool');
+  checkProfiles(profiles);
   assert.match(section(profiles, 'Nonprofit'), /06\/stripe-first-donations/);
   assert.match(section(profiles, 'Micro-SaaS'), /07\/accessibility-gate/);
   assert.match(section(router, 'File Hints'), /vite\.config\.ts/);

@@ -1,59 +1,81 @@
-// Trigger test for the §2/§3 code-context provider routing doctrine
-// (adopt-engineering-standards-kit task 2.6). Asserts the canonical structural-tools
-// rule routes each provider by task AND carries the "load heavy cross-file providers
-// ONLY for cross-file work" hint, so system prompts stay short. Real content-contract
-// test — passes now, blocks regression of the routing doctrine.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { prose } from '../bin/lib/skill-advisories.mjs';
 
-const rule = readFileSync(
-  fileURLToPath(new URL('../rules/structural-code-tools-mastery.md', import.meta.url)),
-  'utf8',
-);
+const rule = readFileSync(new URL('../rules/structural-code-tools-mastery.md', import.meta.url), 'utf8');
 
-test('routing section exists and is prompt-length conscious', () => {
-  assert.match(rule, /## Task → provider routing/, 'missing the task→provider routing section');
-  assert.match(rule, /short-prompt discipline/i, 'routing section must state the short-prompt intent');
+// Validate the documented provider choices. No installed tools or live sessions are required.
+function checkRouting(markdown) {
+  const text = markdown.replace(/<!--[\s\S]*?(?:-->|$)/g, '');
+  const lines = prose(text.split(/\r?\n/));
+  const heading = /^ {0,3}##\s+Task → provider routing\b/;
+  const headings = lines.filter(line => heading.test(line));
+  assert.equal(headings.length, 1, 'expected one active routing section');
+  assert.match(headings[0], /short-prompt discipline/i);
+  const rest = lines.slice(lines.indexOf(headings[0]) + 1);
+  const end = rest.findIndex(line => /^ {0,3}#{1,2}(?:\s|$)/.test(line));
+  const section = end < 0 ? rest : rest.slice(0, end);
+
+  // Task labels may carry a qualifier. Only the first provider after the arrow is primary.
+  const bullets = section.map(line => /^ {0,3}[-*+]\s+\*\*([^*]+)\*\*[^→]*→\s*(.*)$/.exec(line)).filter(Boolean);
+  function route(label, provider) {
+    const matches = bullets.filter(([, task]) => task.split(/\s+\+\s+/)[0] === label);
+    assert.equal(matches.length, 1, label + ' needs one active route');
+    const target = matches[0][2].replace(/\*\*|`/g, '');
+    assert.match(target, provider, label + ' primary provider');
+    return target;
+  }
+
+  route('Plain text', /^rg\b/);
+  route('Text inside documents', /^rga\b/);
+  const structure = route('Code structure', /^ast-grep\b/);
+  assert.match(structure, /\bnpx -p @ast-grep\/cli ast-grep\b/);
+  route('Symbol references', /^Serena\b/i);
+  const paths = route('Call paths', /^codegraph\b/i);
+  assert.match(paths, /\brecorded gap\b/i);
+  assert.match(paths, /\bfall back to ast-grep\b.*\bSerena\b/i);
+  const audit = route('Broad sanitized audit', /^scoped Repomix\b/i);
+  assert.match(audit, /protect secrets/i);
+
+  const hints = section.filter(line => /^\*\*Cross-file-only hint:/i.test(line));
+  assert.equal(hints.length, 1);
+  assert.match(hints[0], /CodeGraph\/Serena.*only when.*spans files.*single-file edit needs neither/i);
+}
+
+test('the canonical code-context rule names the primary tools and local fallbacks', () => {
+  checkRouting(rule);
 });
 
-// Scope to the routing section only (the toolbelt section above also mentions
-// "code structure" etc., which would collide with a whole-file line search).
-const section = (rule.match(/## Task → provider routing[\s\S]*?(?=\n## )/) ?? [''])[0];
-
-test('every code-context provider is routed to its task', () => {
-  // Key each bullet by its unique TASK label (left of the arrow); assert the right
-  // provider is named on that line. Order-independent, punctuation-robust.
-  const bullet = (taskLabel) =>
-    section.split('\n').find((l) => new RegExp(taskLabel, 'i').test(l)) ?? '';
-  const routes = (taskLabel, providerRe, label) =>
-    assert.match(bullet(taskLabel), providerRe, `${label} (bullet: ${JSON.stringify(bullet(taskLabel))})`);
-
-  routes('Plain text', /\brg\b/, 'rg not routed for plain text');
-  routes('Text inside documents', /\brga\b/i, 'rga not routed for in-document text');
-  routes('Code structure', /ast-grep/i, 'ast-grep not routed for code structure');
-  routes('Symbol references', /Serena/i, 'Serena not routed for references/edits');
-  routes('Call paths', /codegraph/i, 'codegraph not routed for call-paths/impact');
-  routes('Broad sanitized audit', /Repomix/i, 'Repomix not routed for broad audits');
+test('a final routing section works with reordered bullets and CRLF', () => {
+  const section = rule.slice(rule.indexOf('## Task → provider routing')).split(/\n(?=## )/)[0];
+  const bullet = /^- \*\*.*→.*$/gm;
+  const bullets = section.match(bullet).reverse();
+  const reordered = section.replace(bullet, () => bullets.shift());
+  checkRouting(reordered.trimEnd().replace(/\r?\n/g, '\r\n'));
 });
 
-test('on-demand ast-grep fallback (no global install) is documented', () => {
-  assert.match(
-    rule,
-    /npx -p @ast-grep\/cli ast-grep/,
-    'ast-grep must be invokable on demand (npx -p form), not require a global install',
-  );
+test('comments, examples, duplicate routes and incidental mentions cannot satisfy the contract', () => {
+  const row = rule.match(/^- \*\*Plain text\*\*.*$/m)[0];
+  for (const replacement of [
+    '<!-- ' + row + ' -->',
+    '~~~md\n' + row + '\n~~~',
+    row + '\n' + row,
+    row.replace('→', '→ wrong instead of'),
+  ]) {
+    assert.throws(() => checkRouting(rule.replace(row, replacement)), /Plain text/);
+  }
 });
 
-test('absent codegraph is a recorded gap with a fallback, never a blind install', () => {
-  assert.match(rule, /codegraph[\s\S]*?(gap|supply-chain|fall back|fallback)/i,
-    'codegraph must be framed as a recorded gap with a fallback');
-});
-
-test('cross-file-only hint keeps heavy providers out of single-file prompts', () => {
-  // The distinctive goal requirement: name CodeGraph/Serena ONLY for cross-file work.
-  assert.match(rule, /cross-file-only hint/i, 'missing the explicit cross-file-only hint');
-  assert.match(rule, /single-file[^\n]*(needs neither|neither)/i,
-    'the hint must say a single-file edit needs neither heavy provider');
+test('moving fallback or prompt guidance outside its route breaks validation', () => {
+  for (const text of [
+    'npx -p @ast-grep/cli ast-grep',
+    'recorded gap',
+    'fall back to `ast-grep`',
+    'protect secrets',
+    'single-file edit needs neither',
+  ]) {
+    const changed = rule.replace(text, 'omitted') + '\n## Elsewhere\n' + text;
+    assert.throws(() => checkRouting(changed), assert.AssertionError, text);
+  }
 });

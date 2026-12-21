@@ -10,7 +10,6 @@ stage: stable
 triggers:
   - "make a website"
   - "build a site"
-  - "rebuild"
   - "make site for"
   - "build site for"
 paths:
