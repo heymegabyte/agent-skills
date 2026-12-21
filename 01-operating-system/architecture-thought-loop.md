@@ -1,233 +1,213 @@
 ---
 name: "Architecture Thought Loop"
-description: "30-point recursive thinking checklist that runs at every architecture decision. Pre-mortem, inversion, constraint-first, state machines, error-first, cost modeling, MECE decomposition, parallel path exploration. Fractalated — each point can spawn sub-analysis."
-version: "2.0.0"
-updated: "2026-04-23"
+description: "Review architecture decisions with 30 checks for user needs, constraints, state transitions, delivery risk and verification. Record evidence and revisit assumptions when facts change."
+version: "2.1.0"
+updated: "2026-12-21"
 ---
 
-# Architecture Thought Loop (***EVERY ARCHITECTURE DECISION***)
+# Architecture Thought Loop
 
-## Phase 0: Before Thinking About Solutions
+Use these checks for a material design decision. For a narrow repair, follow the focused plan from [the operating skill](SKILL.md).
+Record why a check is irrelevant when its omission could affect acceptance. Preserve the user's requested outcome throughout.
 
-### 1. Pre-Mortem
+## Phase 0 — Establish constraints
 
-- Imagine launch failed; write 5 reasons why and address each in the design.
-- "We launched and nobody signed up because `___`" / "broke because `___`" / "ran out of money because `___`"
+### 1. Pre-mortem
+
+- Imagine a failed launch. Consider adoption, reliability, trust, delivery and cost.
+- For each credible failure, identify the earliest observable warning, its owner and the action that prevents harm.
 
 ### 2. Inversion
 
-- Ask "what would guarantee failure?" — then avoid those things.
-- If "no auth" guarantees failure, auth is mandatory.
+- State a condition that would make success impossible. Turn it into a negative test.
+- For example, try reading another tenant's record with a valid account. Require denial without exposing the record.
 
-### 3. Boundary Definition
+### 3. Scope and authority
 
-- Define IN scope and OUT scope explicitly before anything else; write it down.
-- Features not on the IN list do not exist this session.
+- Write down the requested outcome, required behavior, protected data, exclusions and actions already authorized.
+- Track unresolved choices separately. A new idea cannot cancel a requirement or authorize external effects.
 
-### 4. Constraint Inventory
+### 4. Constraint inventory
 
-List ALL constraints before designing:
+Record the plan, region, compatibility date, observed use and source date. Recheck these examples against the target account.
 
-- **CF Workers** — 10ms CPU, 128MB memory, 25MB bundle
-- **D1** — 5M reads + 100K writes/day free (hard-fail past limit since 2026-09, resets 00:00 UTC); 500MB/DB free, 10GB/DB paid (HARD cap); no JOINs >3 tables efficiently
-- **KV** — 100K reads/day free, eventual consistency
-- **R2** — 10GB free, S3-compatible
-- **Budget** — $0/mo target (free tier only initially)
-- **Time** — one session to deploy
-- **Users** — zero on day one; design for first 100, not first million
+- [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) separate CPU time, memory, Worker upload size and individual static asset size.
+- Compare the uncompressed Worker upload with the Worker limit. The 25 MiB individual static asset limit applies to a different artifact.
+- [D1 limits](https://developers.cloudflare.com/d1/platform/limits/) distinguish per-database capacity from account storage. Measure scans using [query plans](https://developers.cloudflare.com/d1/best-practices/use-indexes/).
+- [KV reads](https://developers.cloudflare.com/kv/concepts/how-kv-works/) can return stale values. Define tolerable staleness and use a consistent authority for revocation and balances.
+- Check required [R2 operations](https://developers.cloudflare.com/r2/api/s3/api/) individually. Record the storage class, expected object size and retention.
+- Confirm the budget, launch window, existing traffic and likely peak. Label estimates and identify who can revise them.
 
-### 5. Competitive Snapshot
+### 5. Competitive snapshot
 
-- Firecrawl the top 3 competitors before building anything.
-- Extract pricing, features, design patterns, tech stack (via Wappalyzer). Beat them on one axis, match on the rest.
+- When the decision concerns the market, use the [project research rubric](../rules/competitor-research.md). Include the user's current workaround.
+- Compare the same task, plan and audience. Record dated URLs, observed friction, unavailable evidence and the benefit the design will test.
 
-## Phase 1: Decomposition
+## Phase 1 — Describe the work
 
-### 6. User Story Decomposition
+### 6. User stories
 
-- Every feature: "As a [user type], I want [action] so that [benefit]."
-- Vague benefit ("so that things are better") = feature isn't needed.
+- Identify the actor, task and observable benefit. Include access requirements and recovery from a rejected action.
+- Give each story a testable result. Clarify vague benefits against the request before changing scope.
 
-### 7. MECE Decomposition
+### 7. Decomposition
 
-- **Mutually Exclusive, Collectively Exhaustive** — covers all user needs with no overlap.
-- Two features doing the same thing → merge. User need with no feature → add one.
+- Map each requirement to one accountable change, its dependencies and an acceptance check. Inspect the map for gaps and duplicate writers.
+- Shared behavior belongs with its canonical owner. Reuse it across distinct stories without losing their separate tests.
 
-### 8. User Journey Mapping
+### 8. User journeys
 
-Walk the complete journey before coding any screen:
+- Trace entry, first useful outcome, return visit and exit. Include sign-in, payment, referral or cancellation when the product requires them.
+- For every step, record the precondition, action, visible result and next valid action. Include interruption and resumption.
 
-1. Visit landing → 2. Read value prop → 3. Click CTA → 4. Sign up → 5. Onboard → 6. First value moment → 7. Return trigger → 8. Upgrade → 9. Refer
+### 9. Data flow
 
-Every step must exist. Every transition must be designed. Dead ends = churn.
+- Follow each field through collection, validation, storage, transformation, display, export and deletion where applicable.
+- Mark trust boundaries, tenant keys, access checks, retention and redaction. Include caches, queues, logs and backups.
 
-### 9. Data Flow Tracing
+### 10. State machines
 
-For every entity, trace: enter → store → transform → display → export → delete
+Map events, guards, side effects and recovery paths. Separate account access, subscription and invoice state.
+These selected [Stripe invoice transitions](https://docs.stripe.com/invoicing/integration/workflow-transitions) include a failed payment that leaves the invoice open.
 
-- Example: User → Clerk webhook → D1 `users` table → API `/me` → UI profile → CSV export → account deletion
-- Any unclear step = architecture hole.
+| From | Event | To |
+| --- | --- | --- |
+| `draft` | Finalize | `open` |
+| `open` | Payment fails | `open` |
+| `open` | Payment succeeds | `paid` |
+| `open` | Void | `void` |
+| `open` | Mark uncollectible | `uncollectible` |
+| `uncollectible` | Payment succeeds | `paid` |
+| `uncollectible` | Void | `void` |
 
-### 10. State Machine Modeling
+Test duplicate and late events against current provider state. Handle [subscription states](https://docs.stripe.com/billing/subscriptions/overview) separately before changing access.
 
-Every entity has states. Map them:
+## Phase 2 — Choose contracts and failure behavior
 
-```
-User: anonymous → signed_up → onboarded → active → churned → deleted
-Subscription: trial → active → past_due → canceled → expired
-Invoice: draft → open → paid → void → uncollectible
-```
+### 11. API contract
 
-Missing transition = code crash on that edge case.
+- Describe inputs, outputs, permissions, stable error codes and versioning. Validate untrusted input with [Zod](https://zod.dev/basics).
+- Keep storage-only fields such as tenant boundaries, reconciliation keys and audit metadata private. Test response serialization.
 
-## Phase 2: Design Decisions
+### 12. Error handling
 
-### 11. API-First
+- Preserve safe form input on validation failure. After session expiry, reauthenticate and recheck authorization before resuming.
+- Bound [retryable operations](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2) by deadline and attempt count. Honor Retry-After where applicable and use backoff with jitter.
+- For an uncertain payment, reconcile the original operation. For supported retries use the same [idempotency key](https://docs.stripe.com/api/idempotent_requests) and parameters.
 
-- Define the API contract (Zod schemas + routes) BEFORE any UI or database code.
-- API is truth; UI is a view; database is storage. No API field needed = no DB column needed.
+### 13. Alternative designs
 
-### 12. Error-First Design
+- Compare viable approaches including the existing system. Use the same criteria for correctness, operability, cost and delivery risk.
+- Record the strongest counterargument, the deciding evidence and what new observation would change the decision.
 
-Design error states BEFORE the happy path:
+### 14. Reversibility
 
-- API down → retry + fallback UI
-- Auth expires mid-session → redirect to login
-- Invalid data → inline validation
-- Payment fails → grace period + retry
-- Database full → alert + degrade gracefully
+- Identify changes that affect stored data, public contracts, customer access or vendor commitments. Estimate recovery time and data loss.
+- Define a rollback trigger and rehearse recovery before an irreversible migration. Document a forward repair when rollback cannot restore state.
 
-### 13. Parallel Path Exploration
+### 15. Dependencies
 
-- Design 3 approaches for every major decision; argue each; pick the winner.
-- Document the decision AND the rejected alternatives with reasoning.
+- Check existing shared libraries first. Evaluate maintenance, licensing, supply-chain risk and measured bundle impact for any new dependency.
+- Test [Workers API support](https://developers.cloudflare.com/workers/runtime-apis/nodejs/) with the actual compatibility date and flags. Exercise the runtime path behind each import.
 
-### 14. Reversibility Check (Bezos One-Way/Two-Way Door)
+## Phase 3 — Verify product quality
 
-- **Two-way door (reversible)** — pick in 5 seconds (column name, UI color, copy text).
-- **One-way door (irreversible)** — spend 5 minutes (schema, auth provider, payment processor, domain).
+### 16. Simplicity
 
-### 15. Dependency Audit
+- Remove duplicate implementation and unnecessary handoffs. Run the original acceptance checks after each simplification.
+- Preserve requested features, accessibility, recovery, privacy and operational controls.
 
-For every new package:
+### 17. Performance budget
 
-- Can I do this without it? Bundle cost? Maintained? CF Workers compatible (no Node.js APIs)?
-- **Rule** — >10KB bundle addition + buildable in <1h = build it instead.
+- For fleet web work use React 19, Vite and `@theme.tools/ui` under [shared conventions](../CONVENTIONS.md).
+- Measure transferred JavaScript, images, fonts, main-thread work and third-party costs per route. Separate initial load from deferred work.
+- Set thresholds from the project budget. Compare lab results under repeatable conditions and check [field metrics](https://web.dev/articles/vitals) when available.
 
-## Phase 3: Quality Thinking
+### 18. Threat model
 
-### 16. Simplicity Audit
+- Use [STRIDE](https://owasp.org/www-community/Threat_Modeling) at each trust boundary. Consider impersonation, tampering, disputed actions, disclosure, resource exhaustion and privilege escalation.
+- Pair each credible threat with a control, negative test and detection signal. Redact private data from evidence.
 
-- Remove 30% of features after designing. If core value survives, removed features were premature.
-- Ship the simpler version; add features when users ask.
+### 19. Accessibility
 
-### 17. Performance Budget Allocation
+- Design semantic structure, accessible names, keyboard order, visible focus and announced errors before styling.
+- Walk the task with a keyboard and screen reader. Combine manual review with automated checks against [WCAG 2.2](https://www.w3.org/TR/WCAG22/).
 
-200KB JS budget — divide BEFORE building:
+### 20. Responsive layout
 
-- Framework (Angular) — ~100KB
-- UI library (PrimeNG) — ~50KB
-- Your code — ~30KB
-- Third-party (Clerk, Stripe, PostHog) — ~20KB
+- Start with constrained space, long labels, zoom and real content. Preserve the required action as space changes.
+- Test [reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) at 320 CSS pixels for vertically scrolling content. Document any essential two-dimensional regions.
 
-Feature busting the budget → lazy load, server-side, or remove.
+## Phase 4 — Design information
 
-### 18. Security Threat Model (STRIDE)
+### 21. Content first
 
-For EVERY feature touching user data or money:
+- Draft the actual headline, primary action, empty state, success message and recovery text. Validate claims against the implemented behavior.
 
-- **S**poofing / **T**ampering / **R**epudiation / **I**nformation disclosure / **D**enial of service / **E**levation of privilege
+### 22. Search intent
 
-### 19. Accessibility-First Design
+- For public pages, compare user language with [helpful content guidance](https://developers.google.com/search/docs/fundamentals/creating-helpful-content). Make titles descriptive and distinct.
+- Choose [image alternatives](https://www.w3.org/WAI/tutorials/images/decision-tree/) by purpose. Use `alt=""` for purely decorative images. Avoid inserting keywords by default.
 
-- Design for screen readers FIRST, then add visual polish.
-- Coherent screen-reader experience forces correct information hierarchy.
+### 23. Copy hierarchy
 
-### 20. Mobile-First Wireframe
+- Give the page a clear purpose and group related information under [descriptive headings](https://www.w3.org/WAI/tutorials/page-structure/headings/).
+- Name actions by outcome. Tell users about charges or irreversible effects before confirmation.
 
-- Sketch 375px layout before desktop. If a feature doesn't fit on mobile, question whether it belongs.
+## Phase 5 — Plan operations
 
-## Phase 4: Content & SEO Thinking
+### 24. Cost model
 
-### 21. Content-First Design
+- Illustrative forecast for one D1 route. Replace the sample scan count with a measured value.
+  - 20,000 requests per day × 150 rows read per request = 3,000,000 rows read per day.
+  - Compare with the [D1 Free allowance](https://developers.cloudflare.com/d1/platform/pricing/) of 5 million rows read per day. That leaves 2 million before other account activity.
+  - Add writes, index maintenance, retries, peak-day variation and storage separately. Validate estimates with actual usage.
+- Model [Worker requests and CPU](https://developers.cloudflare.com/workers/platform/pricing/), [KV operations](https://developers.cloudflare.com/kv/platform/limits/) and [R2 storage and requests](https://developers.cloudflare.com/r2/pricing/) in their respective billing windows.
+- Record the first exhausted limit, expected behavior, alert threshold and authorized response.
 
-- Write the ACTUAL headline, description, and CTA before designing the layout.
-- Generic layouts with "Your headline here" produce generic products.
+### 25. Failure modes
 
-### 22. SEO Keyword Research
+| Failure | Immediate behavior | Recovery proof |
+| --- | --- | --- |
+| Identity service unavailable | Deny operations requiring unverifiable privileges | Revalidate access and test a revoked account |
+| Payment result unknown | Show pending and prevent a second charge | Reconcile the original provider object and deduplicate [webhook events](https://docs.stripe.com/webhooks) |
+| Database unavailable | Stop writes and label any permitted stale public reads | Verify committed state before replay |
+| Upload interrupted | Keep the operation pending | Verify object identity and integrity before marking complete |
 
-- Research the primary keyphrase BEFORE writing any copy (Google Autocomplete, Ahrefs free, Context7).
-- Keyphrase determines: page title, H1, meta description, URL slug, alt text.
+### 26. Migration path
 
-### 23. Copy Hierarchy
+- Use measured query plans, capacity, consistency, recovery and portability needs to justify migration. Check indexes and query shape before moving storage.
+- Rehearse backfill, validation, cutover and rollback on isolated data. Confirm [D1 recovery coverage](https://developers.cloudflare.com/d1/reference/time-travel/) on the actual plan.
 
-- **H1** — primary value prop (one per page) / **H2** — supporting benefits / **H3** — feature details / **CTA** — clear action verb.
-- Can't write H1 in 8 words = don't understand the product.
+### 27. Integration map
 
-## Phase 5: Infrastructure Thinking
+- List each external dependency with owner, data sent, authorization, rate limit, timeout, cost, retry policy and failure signal.
+- Trace a real request through these boundaries. Confirm correlation IDs work without logging credentials or personal payloads.
 
-### 24. Cost Modeling
+## Phase 6 — Challenge the decision
 
-Estimate monthly CF consumption before building:
+### 28. Five whys
 
-- Workers: N requests × 10ms CPU / D1: N rows × N queries/day / KV: N reads/day / R2: N GB + N ops
+- Trace an assumption to its evidence. Stop at a verifiable cause or record the unknown and a test that could resolve it.
 
-Use cost-estimator agent. Exceeds free tier at 1000 users → redesign.
+### 29. Second-order effects
 
-### 25. Failure Mode Analysis
+- Ask what changes for support, abuse prevention, billing, accessibility and future migrations. Assign follow-up checks to affected owners.
 
-| Service | What if down? | Fallback | Recovery |
-|---------|--------------|----------|----------|
-| Clerk | Auth fails | Cached session + retry | Auto-reconnect |
-| Stripe | Payment fails | Queue + retry via Inngest | Webhook reconciliation |
-| D1 | DB unavailable | KV cache fallback | Auto-retry |
-| R2 | Storage unavailable | Serve cached version | Retry upload |
+### 30. Removal test
 
-### 26. Migration Path
+- Ask what would break if a component disappeared. Remove it only when acceptance, recovery and operational obligations still hold.
+- Record proposed scope changes separately. Keep required outcomes in the delivery plan.
 
-Design for today, document the escape hatch:
+## Decision record
 
-- **D1 → Neon** — when >3 table JOINs or >500MB
-- **KV → Upstash Redis** — when need atomic ops or pub/sub
-- **Clerk → self-hosted Authentik** — when ≫50K MRU (Clerk free covers 50K retained since 2026-02) or SSO-cost pressure
-- **Stripe → LemonSqueezy** — when need MoR for international tax
+- Capture the decision, owner, scope, source dates, assumptions, rejected alternatives and reason for selection.
+- Include the affected contracts, verification cases, rollback trigger, expected costs, open risks and next review condition.
+- Reopen a decision when evidence changes. Bring unresolved acceptance gaps back to the [orchestrator](autonomous-orchestrator.md).
 
-### 27. Integration Point Mapping
+### Example — interrupted payment
 
-- List every external system; each is a failure point, a rate limit, and a cost.
-- Example: Clerk → Stripe → D1 → R2 → Resend → PostHog → Sentry → CF Workers
-
-## Phase 6: Meta-Thinking
-
-### 28. Five Whys
-
-- Ask "why" five times on every architecture decision until the choice is grounded in facts.
-
-### 29. Second-Order Effects
-
-- For every feature ask: what does it enable? what does it break?
-- Second-order effects larger than the feature itself → defer it.
-
-### 30. The "Delete It" Test
-
-- After designing everything, ask "What if I deleted this feature entirely?"
-- Product still works + users still get value → delete it. Every unbuilt feature = zero maintenance.
-
-## Execution Pattern
-
-For every architecture decision:
-
-1. Phase 0 (pre-mortem, inversion, constraints) — 2 min
-2. Phase 1 (decompose, MECE, journey, data flow) — 5 min
-3. Phase 2 (API-first, error-first, 3 paths) — 5 min
-4. Phase 3 (simplify, budget, STRIDE, a11y, mobile) — 3 min
-5. Phase 4 (content-first, SEO, copy hierarchy) — 2 min
-6. Phase 5 (cost, failures, migration, integrations) — 3 min
-7. Phase 6 (five whys, second-order, delete test) — 2 min
-
-**Total** — ~22 min of thinking saves 22 hours of rework
-
-## Fractal Property
-
-- Each of the 30 points can spawn sub-analysis, each terminating at a clear decision.
-- Pre-mortem → competitive research. Cost model → CF pricing analysis. STRIDE → security-reviewer agent.
+- **Decision.** Keep the order pending when a create request times out. Store the operation identifier before sending and restrict access to its owner.
+- **Reason.** A timeout leaves the provider outcome unknown. Reconcile the existing object and reuse the original key within the provider's supported window.
+- **Verification.** In a [payment sandbox](https://docs.stripe.com/testing), simulate a lost response and a duplicate webhook. Confirm one charge, one fulfillment and a recoverable status page.
+- **Recovery.** If reconciliation cannot establish the outcome, stop automated retries, preserve redacted evidence and route the order to its authorized reviewer.
