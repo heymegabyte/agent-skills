@@ -22,11 +22,12 @@ The offline router discovers rules, root skills and portable skill directories. 
 - [Portable audits](portable-audit-discipline.md) describes read-only defaults and reproducible reports.
 - [MCP outcomes](mcp-error-semantics.md) separates tool failures from protocol errors.
 - [Template utilities](template-utility-conventions.md) covers local validation of shared helpers.
-- In a full source checkout, consult `litellm-gateway.md` for gateway operations and `requirement-ledger.md` for the project ledger. Check current CLI behavior before using historical examples.
+- [Requirement ledger](requirement-ledger.md) describes project records and the checks needed to verify linked evidence.
+- Gateway operations in `litellm-gateway.md` remain available only from the full source checkout.
 
 ## Check local pointers
 
-Run `node bin/check-reference-pointers.mjs --ci` from the source checkout. Use `--root DIR` to check another catalog with the same script.
+Run `node bin/check-reference-pointers.mjs --ci` from the source checkout. Use `--root DIR` to check another catalog. Add `--local-only` for installed packages to exclude remote repository URLs.
 
 - The checker scans Markdown under rules and canonical skills, including submodules and portable resources. It counts a public directory alias once.
 - Use simple Markdown filenames and percent-encode spaces in link destinations. The check verifies the document. Check headings and external URLs separately.

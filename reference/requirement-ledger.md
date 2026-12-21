@@ -1,93 +1,69 @@
-# Requirement Ledger — reference
+# Requirement ledger
 
-The **Requirement Ledger** is the foundation of the Knowledge + Requirement Graph: a
-per-project, append-friendly record of what the project must do, with forward edges to the
-artifacts that prove each requirement (tests, golden-paths, routes, decisions). The CLI
-`bin/req.mjs` is generic and lives in agent-skills; the **data is per-project**.
+Use the ledger to connect requirements to acceptance criteria, tests, journeys and decisions. A link records what to check. Run the linked check separately before claiming success.
 
-## Where the data lives
+## Run the packaged CLI
 
-`.pcc/ledger/requirements.jsonl` in whatever project `req` is run against — created on the
-first `req add`. JSONL (one JSON object per line), **not** SQLite: the ledger is small, so the
-tool reads-all / mutates / rewrites. JSONL stays diff-friendly, append-friendly, and zero-dep
-(Node built-ins only) — don't reach for a database when a flat file does the job.
-
-## Record schema (one line each)
-
-```json
-{
-  "id": "R-001",
-  "title": "Users can sign in",
-  "description": "",
-  "priority": "must | should | could | wont",
-  "status": "open | in-progress | blocked | closed",
-  "acceptance": ["card is charged", "receipt emailed"],
-  "tests": ["e2e/checkout.spec.ts"],
-  "routes": ["/checkout"],
-  "golden_paths": ["gp-checkout"],
-  "decisions": ["ADR-0007"],
-  "evidence": ["prod screenshot url", "log line"],
-  "provenance": { "intent": "…", "source": "user prompt 2026-10-05" },
-  "created": "2026-10-05T00:00:00.000Z",
-  "updated": "2026-10-05T00:00:00.000Z"
-}
-```
-
-- **IDs** are stable + monotonic: `R-001`, `R-002`, … Never reused, even after a requirement
-  closes. `show`/`update`/`close` accept loose forms (`r-1`, `R1`) and normalize.
-- **`acceptance[]`** — human-readable pass criteria (strings).
-- **`tests[]` · `golden_paths[]` · `routes[]` · `decisions[]`** — the forward edges of the
-  coverage graph. A requirement is *covered* when it has ≥1 test OR ≥1 golden-path.
-- **`provenance`** — where the requirement came from (intent + source), for traceability.
-
-## CLI surface
+Run commands from the target project root. With the npm package installed locally, use Node.js 24 and the script path below. The package does not register a global `req` command.
 
 ```bash
-req add --title "…" --priority must [--description "…"] [--acceptance "…" …] [--source "…"] [--intent "…"]
-req list [--status …] [--priority …] [--json]
-req show R-NNN [--json]
-req update R-NNN [--status …] [--title …] [--description …] \
-                 [--link-test <path>] [--link-golden-path <id>] [--link-route <str>] \
-                 [--link-decision <id>] [--add-acceptance "…"] [--add-evidence "…"]
-req close R-NNN [--force]
-req coverage [--json]
+ledger="node_modules/@heymegabyte/agent-skills/bin/req.mjs"
+node "$ledger" help
 ```
 
-- Repeated flags accumulate (`--acceptance "a" --acceptance "b"` → two criteria). Link edges
-  de-duplicate.
-- Output is styled on a TTY and plain in pipes/CI (`NO_COLOR` honored). No `gum` dependency.
+For a source checkout or another installation layout, set `ledger` to the absolute path of its `bin/req.mjs`. Keep the same working directory.
 
-## The closure gate (`req coverage`)
+## Storage and integrity
 
-`req coverage` is the gate a CI job or convergence loop runs. It prints counts + the id lists
-for requirements with **no test**, **no golden-path**, **no acceptance criteria**, and
-`must`-priority items still `open`. It exits:
+- The working directory determines the ledger at `.pcc/ledger/requirements.jsonl`. Running from a subdirectory selects a different ledger.
+- A missing ledger reads as empty. The first successful `add` creates it. Each UTF-8 line contains one JSON object.
+- A writer creates `requirements.jsonl.lock` exclusively, writes and syncs the complete replacement there, then renames it into place. Reads see the last committed file.
+- If a lock exists, check for a running writer. Preserve both files for inspection before recovering an interrupted write. Never delete another writer's lock.
+- Use ordinary directories and a regular ledger file. Invalid UTF-8, malformed JSON, duplicate IDs or invalid link arrays stop processing. Repair the source data before retrying.
 
-- `0` — every `must` requirement is covered (has a test OR a golden-path).
-- `2` — ≥1 `must` requirement has **neither** a test **nor** a golden-path. This is the hard
-  fail a loop gates on: a critical requirement nothing proves.
+## Records and commands
 
-`req close` enforces the same spirit per-record: it **refuses** to close a requirement with
-zero acceptance criteria, or with zero tests **and** zero golden-paths, unless `--force`.
+- `add` requires `--title`. Priority defaults to `should`. Allowed values are `must`, `should`, `could` and `wont`. New records start `open`.
+- Use `--description`, `--intent` and `--source` to capture context and provenance. Repeat `--acceptance` for separate criteria. The CLI records creation and update timestamps.
+- IDs increment from the highest stored ID. Closing a record retains its ID. `show`, `update` and `close` accept `R-001`, `r-1` or `R1` for the same record.
+- `list` accepts `--status` and `--priority` together. Use `show ID --json` for a complete record. Both `list` and `coverage` also support `--json`.
+- `update ID` accepts `--title`, `--description`, `--priority` and `--status`. Status values are `open`, `in-progress`, `blocked` and `closed`.
+- Link tests, journey IDs, routes and decisions with `--link-test`, `--link-golden-path`, `--link-route` and `--link-decision`. Add criteria or evidence with `--add-acceptance` and `--add-evidence`.
+- These list options can repeat on update. Existing values are skipped. An update containing only duplicate links fails with exit 1.
 
-## How the coverage graph binds (the next increment plugs in here)
+## Interpret coverage and closure
 
-Each requirement owns its forward edges, so binding an artifact to a requirement is one
-command — no central index to keep in step:
+- `coverage --json` counts every non-closed record in `open`, including blocked and in-progress work. The `must_open` list includes only literal `open` records with priority `must`.
+- `no_test`, `no_golden_path` and `no_acceptance` identify gaps among active records. `counts` gives each list's size.
+- Exit 2 means `must_uncovered` contains at least one active must with neither a test nor a golden path. Routes, decisions and evidence strings alone cannot satisfy this check.
+- Exit 0 means the link gate passed. An empty ledger can pass. Check `total` and the expected IDs. The CLI never opens the linked test or verifies its result.
+- Exit 1 signals a command, data or storage error, including refused closure. Inspect stderr before consuming any JSON.
+- `close ID` and `update ID --status closed` require at least one criterion and either kind of coverage link, regardless of priority. An update may add the required links and criteria in the same command.
+- `close ID --force` bypasses these checks. A forced closure drops out of active coverage. Record the exception separately because the saved status alone cannot distinguish it.
 
-- A **test** binds with `req update R-NNN --link-test <path>`.
-- A **golden-path** binds with `req update R-NNN --link-golden-path <id>` — this is the seam a
-  Golden-Path Grower writes to: when it generates a long journey for a requirement, it records
-  the path id on that requirement, and `req coverage` immediately counts the requirement as
-  covered. The golden-path's own record (its steps/surfaces) lives in its own store; the ledger
-  holds only the binding id, keeping the two layers decoupled.
-- A **route** binds with `--link-route <str>`; a **decision/ADR** with `--link-decision <id>`.
+## Example in a disposable project
 
-## Example session
+Start with an empty ledger and an existing local test at `tests/search.test.mjs`. Use the actual ID returned by `add` if it differs from `R-001`.
 
 ```bash
-req add --title "Checkout works" --priority must --acceptance "card charged"   # → R-001
-req update R-001 --link-test e2e/checkout.spec.ts --link-golden-path gp-checkout --status in-progress
-req coverage                                                                    # GATE PASS
-req close R-001                                                                  # acceptance + proof present
+node "$ledger" add --title "Search finds an exact match" --priority must \
+  --acceptance "The matching title appears first" --source "Search brief"
+node "$ledger" update R-001 --status in-progress --link-test tests/search.test.mjs
+node "$ledger" show R-001 --json
+node "$ledger" coverage --json
+```
+
+Confirm the expected record and criteria. Run the test against the intended revision, inspect its assertions and results, then close only if the outcome is verified.
+
+```bash
+mkdir -p reports
+node --test --test-reporter=tap tests/search.test.mjs > reports/search.tap
+```
+
+After verification, retain the test report with the revision and record its location as evidence before closing.
+
+```bash
+node "$ledger" update R-001 --add-evidence "reports/search.tap"
+node "$ledger" close R-001
+node "$ledger" list --status closed --priority must --json
 ```

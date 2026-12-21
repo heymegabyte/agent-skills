@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /** Verify that canonical skills and pack members are both present and publishable. */
+import { requiredReferences } from './check-reference-pointers.mjs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { existsSync, readFileSync, readdirSync, mkdtempSync, rmSync } from 'node:fs';
@@ -213,7 +214,9 @@ const packFiles = JSON.parse(execFileSync(process.execPath, [join(ROOT, packChec
 for (const file of packFiles) required.add(file);
 
 const jsrManifest = JSON.parse(readFileSync(join(ROOT, 'jsr.json'), 'utf8'));
-verifyJsrCatalog(jsrManifest, npm, codexFiles);
+const localGuides = requiredReferences(ROOT);
+for (const guide of localGuides) required.add(guide);
+verifyJsrCatalog(jsrManifest, npm, [...codexFiles, ...localGuides]);
 required.add('jsr.json');
 for (const file of Object.values(jsrManifest.exports)) required.add(posix.normalize(file));
 
@@ -249,6 +252,10 @@ try {
   const bundled = verifyBundleLock(npm, lock, unpacked, packed);
   console.log(`Verified ${bundled} bundled dependencies against package-lock.json`);
   checkInstalledHydration(destination, archivePath, packed);
+  const installed = join(destination, 'npm consumer', 'node_modules', ...npm.name.split('/'));
+  execFileSync(process.execPath, [join(installed, 'bin/check-reference-pointers.mjs'), '--local-only', '--ci'], {
+    cwd: destination, stdio: 'inherit', timeout: 30000,
+  });
   execFileSync(process.execPath, [join(unpacked, 'bin/sync-llms.mjs'), '--check'], { cwd: unpacked });
   const project = join(destination, 'fresh-project');
   execFileSync(process.execPath, [join(unpacked, 'bin/sync-run-the-loop.mjs'), '--init', project, '--apply'],

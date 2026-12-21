@@ -1,3 +1,4 @@
+import { requiredReferences } from './check-reference-pointers.mjs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { lstatSync, readFileSync, readlinkSync } from 'node:fs';
 import { join, posix, relative } from 'node:path';
@@ -54,7 +55,7 @@ if (import.meta.main) {
   const root = fileURLToPath(new URL('../', import.meta.url));
   const read = (file) => JSON.parse(readFileSync(join(root, file), 'utf8'));
   const manifest = read('jsr.json');
-  const docs = read('.codex-plugin/plugin.json').files;
+  const docs = [...read('.codex-plugin/plugin.json').files, ...requiredReferences(root)];
   const npm = read('package.json');
   verifyJsrCatalog(manifest, npm, docs);
   const tracked = execFileSync('git', ['ls-files', '-z'], {

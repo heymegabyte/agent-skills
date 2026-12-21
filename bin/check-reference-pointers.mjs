@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Validate local reference documents mentioned by rules and skill resources.
- * node bin/check-reference-pointers.mjs [--root DIR] [--ci]
+ * node bin/check-reference-pointers.mjs [--root DIR] [--ci] [--local-only]
+ * --local-only skips remote URLs, including links to the source repository.
  * Broken pointers are advisory unless --ci is set. Incomplete scans exit 2.
  */
 import { lstatSync, readFileSync, readdirSync, readlinkSync } from 'node:fs';
@@ -61,11 +62,11 @@ function inventory(root) {
 const pointer = /(?:https?:)?\/\/[^\s`<>"')]+|(?<![\w./-])(?:~\/\.agentskills\/|(?:\.{1,2}\/)*)reference\/[^\s`<>"'()?#]+?\.md(?![\w/-]|\.\w)/gi;
 const own = 'https://github.com/heymegabyte/agent-skills/blob/main/';
 
-function* references(source, text) {
+function* references(source, text, localOnly) {
   for (const [token] of text.matchAll(pointer)) {
     let path = token;
     if (/^(?:https?:)?\/\//i.test(path)) {
-      if (!path.startsWith(own + 'reference/')) continue;
+      if (localOnly || !path.startsWith(own + 'reference/')) continue;
       path = path.slice(own.length).split(/[?#]/, 1)[0].replace(/[.,;:]+$/, '');
       if (!path.endsWith('.md')) continue;
     }
@@ -85,7 +86,7 @@ function* references(source, text) {
   }
 }
 
-function audit(root) {
+function inspect(root, localOnly) {
   const { sources, targets } = inventory(root);
   const broken = [];
   const pointed = new Set();
@@ -93,12 +94,26 @@ function audit(root) {
   const decoder = new TextDecoder('utf-8', { fatal: true });
   for (const source of sources) {
     const text = decoder.decode(readFileSync(join(root, source)));
-    for (const { token, file } of references(source, text)) {
+    for (const { token, file } of references(source, text, localOnly)) {
       total++;
       if (file) pointed.add(file);
       if (!targets.has(file)) broken.push({ source, token });
     }
   }
+  return { broken, pointed, targets, total };
+}
+
+export function requiredReferences(root) {
+  const { broken, pointed } = inspect(root, true);
+  if (broken.length) {
+    const { source, token } = broken[0];
+    throw Error('Missing local reference in ' + source + ': ' + token);
+  }
+  return [...pointed].sort();
+}
+
+function audit(root, localOnly) {
+  const { broken, pointed, targets, total } = inspect(root, localOnly);
   const files = [...targets].filter(file => posix.basename(file) !== 'README.md').sort();
   const orphans = files.filter(file => !pointed.has(file));
   console.log('=== reference/ pointer integrity ===');
@@ -108,11 +123,13 @@ function audit(root) {
   return broken.length;
 }
 
-try {
-  const { values } = parseArgs({ options: { root: { type: 'string' }, ci: { type: 'boolean' } } });
-  if (values.root !== undefined && !values.root.trim()) throw Error('Expected a catalog directory');
-  if (audit(resolve(values.root ?? dirname(import.meta.dirname))) && values.ci) process.exitCode = 1;
-} catch (error) {
-  console.error('Reference check failed:', error.message);
-  process.exitCode = 2;
+if (import.meta.main) {
+  try {
+    const { values } = parseArgs({ options: { root: { type: 'string' }, ci: { type: 'boolean' }, 'local-only': { type: 'boolean' } } });
+    if (values.root !== undefined && !values.root.trim()) throw Error('Expected a catalog directory');
+    if (audit(resolve(values.root ?? dirname(import.meta.dirname)), values['local-only']) && values.ci) process.exitCode = 1;
+  } catch (error) {
+    console.error('Reference check failed:', error.message);
+    process.exitCode = 2;
+  }
 }
