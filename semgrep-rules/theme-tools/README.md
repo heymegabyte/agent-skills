@@ -1,32 +1,37 @@
-# Theme.Tools Semgrep starter checks (canonical location)
+# Theme.Tools Semgrep checks
 
-The canonical home for estate Semgrep policy, seeded from `theme-agent-kit` (PLAYBOOK §6). Seven WARNING-level checks across six fixture files, each paired with `ruleid:`/`ok:` fixtures and engine-validated (`bash verify.sh` → all pass, Semgrep 1.165.0). No automatic fixes.
+Seven local warnings cover six fixture files. They have no automatic fixes. Treat each finding as a review prompt.
 
-## The checks
+## Check boundaries
 
-The first three are the goal's "start with" classes; `theme-json-render-unvalidated-cast`, `theme-transient-prefix-name`, `theme-react-inline-style-drop` + `theme-tools-stale-tarball-pin` are §6-closeout additions (2026-12-20) anchored on real patterns/boundaries/findings in theme.tools and its consumers.
+- **theme-react-unstable-key** flags direct `Math.random()` or `crypto.randomUUID()` expressions in a JSX key. [Stable keys](https://react.dev/learn/rendering-lists#rules-of-keys) preserve item identity.
+- **theme-react-inline-style-drop** asks for a hydration check on attribute-free `<style>{css}</style>`. The legacy ID does not imply React discarded the stylesheet. [React documents](https://react.dev/reference/react-dom/components/style) when ordering and deduplication apply.
+- **theme-render-unchecked-input** flags direct `renderSpec(JSON.parse(...))` calls. Adapt this illustrative name to the actual render adapter.
+- **theme-json-render-unvalidated-cast** flags a direct parse asserted as `JsonRenderNode` or assigned to a variable annotated with that type. [Type assertions](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#type-assertions) do no runtime checking. Decode as unknown, validate against the allowed catalog and render only a valid tree. Neither rule follows aliases or proves validation.
+- **theme-transient-prefix-name** looks for build ordinals in class, function, interface, type and initialized variable names. It recognizes names like `Wave4Routes`, `runSprint9` and `BATCH_12`. Enum detection uses a line-start expression and can match declarations in multiline examples. Confirm intent against the [naming policy](../../rules/naming-no-transient-prefixes.md).
+- **theme-bash-masked-check** flags direct npm, pnpm, Yarn and Bun lint, test or typecheck commands followed by `|| true` or `|| :`. Preserve required failures. Review dynamic script names and pipelines separately.
+- **theme-tools-stale-tarball-pin** flags local `.tar`, `.tar.gz` and `.tgz` references under both package scopes in flat dependency, development, optional and peer maps. Check published versions before migration. The rule cannot establish freshness, decode escaped keys or inspect nested overrides.
 
-- **`theme-react-unstable-key`** (`unstable-key.yaml`) — a React `key={Math.random()}` remounts the item every reconciliation. Use a stable identifier. Scope: direct TSX tags; compare with installed React lint rules before promoting to blocking.
-- **`theme-render-unchecked-input`** (`render-boundary.yaml`) — raw `renderSpec(JSON.parse(...))` feeds unvalidated JSON into a render adapter. Decode as `unknown` and validate against the current component/action catalog first. `renderSpec` is illustrative — **rename/scope the pattern to each project's real json-render boundary** before scanning app code.
-- **`theme-json-render-unvalidated-cast`** (`render-boundary.yaml`, sibling rule) — the real-boundary variant: casting a raw `JSON.parse(...)` straight to the actual `@theme.tools/agent-ui` `JsonRenderNode` type (`JSON.parse(x) as JsonRenderNode` or `const n: JsonRenderNode = JSON.parse(x)`) skips `validateJsonRenderComponentTree(root, catalog, maxDepth)` — the guard that rejects unknown components, executable props (`onX`/`dangerouslySetInnerHTML`), and `javascript:`/`vbscript:`/`data:text/html` URI schemes. Decode as `unknown`, validate, render only when `.valid`. Regex-anchored so the safe `decoded as JsonRenderNode` passed INTO the validator is exempt (the prior AST-FP lesson). **Baseline delta (2026-12-20):** `category: security`, WARNING; report-only scan of the real `@theme.tools/agent-ui` source = 72 files, **0 findings** (clean — the real adapter uses the validator; 0 FP), 2/2 fixtures pass.
-- **`theme-bash-masked-check`** (`masked-check.yaml`) — a required check whose non-zero exit is swallowed by `|| true` (or the `|| :` no-op) reports success even when it failed. Propagate the failure or collect the exit status and fail at the end. **Baseline delta (2026-12-20, independent-review finding):** widened from `npm run`-only to cover **bare `npm test`**, **args before `||`** (`pnpm test --silent || true`), **`yarn`/`bun`**, and the **`|| :`** no-op — the common masked forms the prior pattern missed; `category: correctness`, `confidence: MEDIUM`. `|| exit 1` / `|| return 1` correctly do NOT match (they propagate). Report-only scan of the repo's real `bin/` + `hooks/` scripts = **0 findings (0 FP)**; +4 ruleid / +2 ok fixtures, 6/6 harness green.
-- **`theme-transient-prefix-name`** (`transient-prefix.yaml`) — a durable `class`/`interface`/`function`/`const`/`type` identifier encoding a build `wave|sprint|phase|batch` + ordinal (e.g. `Wave4PartnerReadiness`, found live in `@theme.tools/ui`). Name it for what it IS (a domain noun). Validated: 3 true-positives on the real file, 0 false-positives on a clean 76-file package. See `rules/naming-no-transient-prefixes.md`.
-- **`theme-react-inline-style-drop`** (`react-inline-style-drop.yaml`) — a string-child `<style>{css}</style>`: React 19 treats it as a hoistable resource and DROPS it on the client, shipping the section UNSTYLED with zero console errors (caught only by a screenshot, never build/console/axe). Move the CSS to a linked stylesheet (e.g. `index.css`) or add a `precedence` prop so React 19 hoists it. Uses `pattern-regex` (`<style>\s*\{`), NOT the AST form — the AST `<style>{$CSS}</style>` also matched the *correct* `<style precedence="default">{css}</style>` fix (semgrep ignores extra attrs), a false positive on the remedy; the regex anchors `>` right after `style` so the precedence form is exempt. Validated: 1 true-positive live (`packages/ui/src/field-service/components/AiChat.tsx:66`), 0 FP after the regex fix. No standard ESLint rule catches this. See `rules/god-tier-engineering.md`.
-- **`theme-tools-stale-tarball-pin`** (`stale-tarball-pin.yaml`) — a consumer `package.json` `@theme[.-]tools/*` dependency pinned to a frozen `file:*.tgz` local tarball instead of the LATEST published registry range. **This is the determinism-ratchet gate for the cycle-13 version-drift finding** (the scan measured 45/57 `@theme.tools` packages drifting, `@theme-tools/ui` on 16 ranges mostly `file:vendor/*.tgz` 1.0.74–1.0.96) — it converts that one-time measurement into an automatic check so the `[[theme-tools-first-storage]]` "consume LATEST, not a `file:` vendor path" rule can't silently recur. `languages: generic` (matches comment-less package.json via `pattern-regex`); `category: correctness`, `confidence: HIGH`. Scoped tightly to `.tgz` tarballs — a `file:` WORKSPACE link (`file:../../packages/blog`), `^`/`~`, `workspace:*`, or a non-theme.tools `file:` tarball are all exempt (precision, near-zero FP). Validated: **4 true-positives on a real consumer (`apply.help/package.json`: shared-utils 1.0.18 / themes 1.0.8 / ui 1.0.74 / …), 0 FP on agent-skills' own package.json**; 1/1 fixtures pass. Operator/CI usage: `semgrep --config stale-tarball-pin.yaml <consumer>/package.json` down the authoritative §2.4 re-pin work-list — **estate baseline 2026-12-20: 591 stale `file:*.tgz` pins across 76 repos, 45 distinct `@theme.tools`/`@theme-tools` packages drifting** (raw: `openspec/changes/adopt-engineering-standards-kit/evidence/stale-tarball-pin-worklist-2026-12-20.tsv`; note the top ~8 `oneprompt-*` entries are linked worktree clones of ONE canonical consumer, so the real re-pin unit is per-canonical-repo). See `rules/theme-tools-first-storage.md`.
+## Verify locally
 
-## Run
+Run from the repository root with Bash, awk and Semgrep. The reference engine for these fixtures is 1.165.0.
 
 ```bash
-bash semgrep-rules/theme-tools/verify.sh          # validate rules vs fixtures (5/5)
-# report-only baseline on real targets (fixtures excluded):
-semgrep scan --metrics=off --config semgrep-rules/theme-tools /path/to/app/src /path/to/ci-scripts
+bash semgrep-rules/theme-tools/verify.sh
 ```
 
-## Closeout ritual (PLAYBOOK §6 — end of every run)
+The runner checks each config against one fixture. Exit 127 indicates a missing CLI. Other nonzero results require investigation. Inspect parse errors and skipped targets before interpreting an empty report.
 
-1. Find a real regression / repeated manual correction; search existing checks (prefer an existing ESLint/Stylelint/ShellCheck/tsc rule when it already handles it).
-2. New check → minimal failing `ruleid:` + nearby valid `ok:` (incl. an exemption boundary) in a `.yaml` + fixture here.
-3. Start as WARNING; promote to blocking only after independent review + a report-only baseline on representative apps; require dry-run diffs before any autofix.
-4. When semantics need runtime behavior / type resolution / product intent, add a regression test instead and record why no rule was added. Never add a low-value rule to fill a quota. Never score an individual.
+For an advisory scan, specify the consumer checkout as the target so the kit's own examples stay outside it.
 
-Fixtures live in `fixtures/` and are excluded from real scans. See `rules/lint-doctrine.md` and the `adopt-engineering-standards-kit` OpenSpec change. Upstream syntax: https://semgrep.dev/docs/writing-rules/rule-syntax
+```bash
+semgrep scan --metrics=off --config semgrep-rules/theme-tools /path/to/consumer
+```
+
+## Maintain the checks
+
+1. Reproduce a recurring mistake and check existing compiler, ESLint, Stylelint or ShellCheck coverage.
+2. Add a YAML file with plain `- id: name` entries and one matching `fixtures/name.ext` file using the YAML basename.
+3. For each ID, put a [ruleid and an ok annotation](https://semgrep.dev/docs/writing-rules/testing-rules) immediately above the relevant examples. Include nearby valid syntax.
+4. Require independent review and a representative baseline before blocking builds. Inspect proposed fixes as diffs first. Never score individuals.
+5. Use runtime tests for behavior that depends on types, rendering or product intent. See the [lint doctrine](../../rules/lint-doctrine.md).

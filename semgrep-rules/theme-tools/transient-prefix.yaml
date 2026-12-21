@@ -9,4 +9,19 @@ rules:
       category: maintainability
       references:
         - https://github.com/heymegabyte/agent-skills/blob/main/rules/naming-no-transient-prefixes.md
-    pattern-regex: '\b(?:class|interface|enum|function|const|let|var|type)\s+[A-Za-z_$]*(?:[Ww]ave|[Ss]print|[Pp]hase|[Bb]atch)[0-9]'
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: const $NAME = ...
+              - pattern: let $NAME = ...
+              - pattern: var $NAME = ...
+              - pattern: function $NAME(...) { ... }
+              - pattern: class $NAME { ... }
+              - pattern: interface $NAME {}
+              - pattern: type $NAME = $T
+          - metavariable-regex:
+              metavariable: $NAME
+              regex: "^(?:[_$]*|.*[_$]|.*(?=[A-Z]))(?i:wave|sprint|phase|batch)_?[0-9]"
+          - focus-metavariable: $NAME
+      # The TS parser does not support an enum member ellipsis in this engine.
+      - pattern-regex: '^[ \t]*(?:export\s+)?(?:declare\s+)?(?:const\s+)?enum\s+(?:[_$]*|[\w$]*[_$]|[\w$]*(?=[A-Z]))(?i:wave|sprint|phase|batch)_?[0-9]'

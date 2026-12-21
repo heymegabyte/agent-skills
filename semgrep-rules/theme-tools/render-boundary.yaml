@@ -11,30 +11,20 @@ rules:
         - https://json-render.dev/docs
         - https://www.typescriptlang.org/docs/handbook/2/everyday-types.html
     pattern: renderSpec(JSON.parse(...), ...)
-  # Real-boundary variant, anchored on the actual @theme.tools/agent-ui json-render
-  # type `JsonRenderNode` (not the illustrative `renderSpec` above). Catches the
-  # concrete estate anti-pattern the goal names: untrusted JSON cast straight to the
-  # render tree, skipping validateJsonRenderComponentTree(root, catalog, maxDepth).
   - id: theme-json-render-unvalidated-cast
     languages: [typescript]
     severity: WARNING
     message: >-
-      Casting a raw JSON.parse(...) straight to the @theme.tools/agent-ui
-      `JsonRenderNode` tree skips the mandated decode-as-unknown +
-      validateJsonRenderComponentTree(root, catalog, maxDepth) guard, so an
-      agent-generated tree reaches the renderer unvalidated — the validator is
-      what rejects unknown components, executable props (onX /
-      dangerouslySetInnerHTML), and javascript:/vbscript:/data:text/html URI
-      schemes. Decode as unknown, validate against the allowlisted catalog, and
-      render only when the result is `.valid`.
+      A TypeScript assertion or annotation cannot validate JSON at runtime.
+      Decode as unknown, check the tree against the component catalog, and
+      require a valid result before rendering.
     metadata:
       category: security
       references:
         - https://json-render.dev/docs
-        - https://github.com/heymegabyte/theme.tools/blob/main/packages/agent-ui/src/agui-jsonpatch-and-mcp-stateless.ts
-    # Regex, not AST (prior AST FP lesson): anchor the dangerous cast precisely so the
-    # safe `decoded as JsonRenderNode` passed INTO the validator is naturally exempt.
-    patterns:
-      - pattern-either:
-          - pattern-regex: 'JSON\.parse\([^)]*\)\s+as\s+JsonRenderNode\b'
-          - pattern-regex: ':\s*JsonRenderNode\b\s*=\s*JSON\.parse\('
+        - https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#type-assertions
+    pattern-either:
+      - pattern: JSON.parse(...) as JsonRenderNode
+      - pattern: "const $NODE: JsonRenderNode = JSON.parse(...)"
+      - pattern: "let $NODE: JsonRenderNode = JSON.parse(...)"
+      - pattern: "var $NODE: JsonRenderNode = JSON.parse(...)"

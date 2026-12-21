@@ -3,7 +3,7 @@ rules:
     languages: [typescript]
     severity: WARNING
     message: >-
-      A fresh random key remounts this item during reconciliation.
+      Generating a key on each render can reset item state.
       Use an identifier that stays stable for the life of the item.
     metadata:
       category: correctness
@@ -12,3 +12,5 @@ rules:
     pattern-either:
       - pattern: <$ITEM ... key={Math.random()} ... />
       - pattern: <$ITEM ... key={Math.random()} ...>...</$ITEM>
+      - pattern: <$ITEM ... key={crypto.randomUUID()} ... />
+      - pattern: <$ITEM ... key={crypto.randomUUID()} ...>...</$ITEM>

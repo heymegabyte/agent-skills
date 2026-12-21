@@ -3,16 +3,24 @@ rules:
     languages: [bash]
     severity: WARNING
     message: >-
-      This fallback reports success even when the required check failed.
-      Propagate the failure or collect the exit status and fail at the end.
+      This fallback can hide a failed check. If the check is required,
+      propagate the failure or collect the exit status and fail at the end.
     metadata:
       category: correctness
       confidence: MEDIUM
-    # Catches a required check whose non-zero exit is swallowed by `|| true`
-    # (or the `|| :` no-op). Covers npm/pnpm/yarn/bun, bare OR `run`, and any
-    # args between the script and `||` (so `npm test || true` and
-    # `pnpm test --silent || true` — the common forms the npm-run-only pattern
-    # missed — now match). The `^[ \t]*` line-start anchor is load-bearing: it
-    # keeps a quoted literal like `printf '... pnpm lint || true'` from flagging.
-    # `|| exit 1` / `|| return 1` correctly do NOT match (they propagate).
-    pattern-regex: '(?m)^[ \t]*(?:npm|pnpm|yarn|bun)[ \t]+(?:run[ \t]+)?(?:lint|test|typecheck)\b[^\r\n|]*\|\|[ \t]*(?:true|:)[ \t]*;?[ \t]*(?:#[^\r\n]*)?\r?$'
+      references:
+        - https://man7.org/linux/man-pages/man1/bash.1.html
+        - https://semgrep.dev/docs/writing-rules/pattern-syntax
+    # Match direct OR lists. A fallback on an independent command is unrelated.
+    patterns:
+      - pattern-either:
+          - pattern: "$MANAGER $CHECK ... || true"
+          - pattern: "$MANAGER $CHECK ... || :"
+          - pattern: "$MANAGER run $CHECK ... || true"
+          - pattern: "$MANAGER run $CHECK ... || :"
+      - metavariable-regex:
+          metavariable: $MANAGER
+          regex: "^(?:npm|pnpm|yarn|bun)$"
+      - metavariable-regex:
+          metavariable: $CHECK
+          regex: "^(?:lint|test|typecheck)$"

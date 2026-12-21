@@ -38,3 +38,20 @@ export function renderTree(raw: string, catalog: readonly unknown[]) {
   const result = validateJsonRenderComponentTree(safe as JsonRenderNode, catalog)
   return [unsafe, unsafeAnnotated, result]
 }
+
+declare function readPayload(): string
+// ruleid: theme-json-render-unvalidated-cast
+const nested = JSON.parse(readPayload()) as JsonRenderNode
+// ruleid: theme-json-render-unvalidated-cast
+const annotated: JsonRenderNode = JSON.parse(readPayload())
+// ok: theme-json-render-unvalidated-cast
+const documentation = 'JSON.parse(raw) as JsonRenderNode'
+// ok: theme-json-render-unvalidated-cast
+const exampleText = 'const node: JsonRenderNode = JSON.parse(raw)'
+// ok: theme-json-render-unvalidated-cast
+const structural = JSON.parse(readPayload()) as unknown
+// ruleid: theme-json-render-unvalidated-cast
+let mutable: JsonRenderNode = JSON.parse(readPayload())
+// ok: theme-json-render-unvalidated-cast
+const validatedNode: JsonRenderNode = validateNode(JSON.parse(readPayload()))
+declare function validateNode(value: unknown): JsonRenderNode

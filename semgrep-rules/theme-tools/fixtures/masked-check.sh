@@ -15,6 +15,15 @@ bad_examples() {
   yarn lint || true # yarn is covered too.
   # ruleid: theme-bash-masked-check
   npm test || : # the `:` no-op swallows failure just like `true`.
+  # ruleid: theme-bash-masked-check
+  bun run test --watch || true
+  # ruleid: theme-bash-masked-check
+  pnpm run lint \
+    || true
+  # ruleid: theme-bash-masked-check
+  CI=1 npm test || true
+  # ruleid: theme-bash-masked-check
+  yarn run typecheck --pattern 'a|b' || :
 }
 accepted_examples() {
   # ok: theme-bash-masked-check
@@ -26,5 +35,15 @@ accepted_examples() {
   # ok: theme-bash-masked-check
   npm test || exit 1 # propagates the failure — not masked.
   # ok: theme-bash-masked-check
-  pnpm test && echo 'passed' # `&&` is not a mask.
+  pnpm test && printf 'passed' # `&&` is not a mask.
+  # ok: theme-bash-masked-check
+  npm test # avoid || true
+  # ok: theme-bash-masked-check
+  npm run lint || return 1 # avoid || true
+  # ok: theme-bash-masked-check
+  yarn test --pattern "alpha || true"
+  # ok: theme-bash-masked-check
+  pnpm run test-data || true
+  # ok: theme-bash-masked-check
+  bun run test || return 2
 }

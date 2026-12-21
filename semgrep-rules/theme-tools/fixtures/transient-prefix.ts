@@ -31,3 +31,39 @@ const apiV2Client = {};
 
 // ok: theme-transient-prefix-name
 interface ThreeDSecureConfig {}
+
+// ruleid: theme-transient-prefix-name
+const WAVE_12_ROUTES = {};
+
+// ruleid: theme-transient-prefix-name
+type Batch42Result = string;
+
+// ruleid: theme-transient-prefix-name
+enum Phase3Step { Ready }
+
+// ruleid: theme-transient-prefix-name
+export async function runSprint9Migration() {}
+
+// ok: theme-transient-prefix-name
+const exampleSource = "class Wave4Example {}";
+
+// ok: theme-transient-prefix-name
+const microwave2GHz = true;
+
+// ok: theme-transient-prefix-name
+const waveform3D = true;
+
+// ruleid: theme-transient-prefix-name
+interface Phase8Config { enabled: boolean }
+
+// ruleid: theme-transient-prefix-name
+let wave22State: number = 0;
+
+// ruleid: theme-transient-prefix-name
+var batch2State = 1;
+
+// ruleid: theme-transient-prefix-name
+enum Wave7Mode { First = 1, Second = 2 }
+
+// ok: theme-transient-prefix-name
+const code = 'enum Wave3Mode { A, B }';

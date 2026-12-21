@@ -3,18 +3,15 @@ rules:
     languages: [typescript]
     severity: WARNING
     message: >-
-      React 19 treats a string-child <style> as a hoistable resource and DROPS
-      it on the client — the section ships UNSTYLED with zero console errors,
-      caught only by a screenshot (never build/console/axe). Move this CSS to a
-      linked stylesheet (e.g. index.css), or add a `precedence` prop so React 19
-      hoists it instead of discarding it.
+      Check that this inline stylesheet is present and applies after hydration.
+      For React stylesheet deduplication and ordering, supply a unique href
+      and precedence. For static CSS, consider a linked stylesheet.
     metadata:
       category: correctness
       references:
-        - https://github.com/heymegabyte/agent-skills/blob/main/rules/god-tier-engineering.md
-    # Regex (not AST): semgrep's <style>{$CSS}</style> AST pattern also matches
-    # the CORRECT <style precedence="default">{css}</style> fix form (it ignores
-    # extra attributes) — a false positive on the documented remedy. The regex
-    # anchors `>` immediately after `style`, so the attr-less string-child form
-    # is flagged while `<style precedence=...>` is naturally exempt.
-    pattern-regex: '<style>\s*\{'
+        - https://react.dev/reference/react-dom/components/style
+        - https://react.dev/reference/react-dom/components/link
+    patterns:
+      - pattern: <style>{$CSS}</style>
+      - pattern-not: <style ... $ATTR=$VALUE ...>{$CSS}</style>
+      - pattern-not: <style ... {...$ATTRS} ...>{$CSS}</style>
