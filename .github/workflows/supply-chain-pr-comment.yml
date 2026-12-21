@@ -15,6 +15,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
@@ -35,7 +36,13 @@ jobs:
         id: second
         continue-on-error: true
         with:
-          extra_args: --only-verified
+          extra_args: --no-verification --fail-on-scan-errors
+
+      - name: Prepare workflow parser
+        run: |
+          python3 -m venv "$RUNNER_TEMP/workflow-env"
+          "$RUNNER_TEMP/workflow-env/bin/python" -m pip install 'PyYAML==6.0.3'
+          printf '%s\n' "$RUNNER_TEMP/workflow-env/bin" >> "$GITHUB_PATH"
 
       - name: Verify independent report
         shell: bash

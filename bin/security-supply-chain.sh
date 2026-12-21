@@ -1,200 +1,169 @@
 #!/usr/bin/env bash
-# security-supply-chain.sh — unified supply-chain audit.
-# Per rules/ai-agent-security.md § Supply chain.
-#
-# Usage:
-#   bash ~/.agentskills/bin/security-supply-chain.sh [project-dir] [--json]
-#
-# Checks (each step exits non-zero on failure; script tallies and exits 1 if any fail):
-#   1. GitHub Actions SHA-pinning  (scripts/sha-pin-actions.mjs --check)
-#   2. package.json git+https deps (mainstream-only mandate)
-#   3 + 4. Gitleaks + Trufflehog in parallel
-#   5. Pack integrity (only when run inside agentskills repo)
-#
-# --json: emit `{checks:[{name,status,details}],summary:{pass,fail,skip,exit}}` to stdout
-# Human report still goes to stderr in both modes.
-
+# Run from the trusted skills checkout. Never invoke helper scripts in a target.
+# Usage: security-supply-chain.sh [--json] [--strict] [project-dir]
 set -uo pipefail
-
+unset CDPATH
+SKILLS_ROOT=$(cd -P -- "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P) || exit 1
+# shellcheck source=bin/lib/emit-json.sh
+source "$SKILLS_ROOT/bin/lib/emit-json.sh" || exit 1
 JSON=0
-ARGS=()
+STRICT=0
+PROJECT=""
+usage() {
+  printf '%s\n' 'Usage: security-supply-chain.sh [--json] [--strict] [project-dir]' >&2
+  exit 2
+}
 for arg in "$@"; do
   case "$arg" in
     --json) JSON=1 ;;
-    *) ARGS+=("$arg") ;;
+    --strict) STRICT=1 ;;
+    -*) usage ;;
+    *)
+      [[ -z "$PROJECT" && -n "$arg" ]] || usage
+      PROJECT="$arg"
+      ;;
   esac
 done
-
-PROJECT="${ARGS[0]:-$PWD}"
-[ -d "$PROJECT" ] || {
-  echo "ERROR: $PROJECT not a directory" >&2
-  exit 1
-}
-cd "$PROJECT" || exit 1
-
-SKILLS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd -P -- "${PROJECT:-$PWD}" || exit 1
+PROJECT=$(pwd -P) || exit 1
 PASS=0
 FAIL=0
 SKIP=0
-CHECK_NAMES=()
-CHECK_STATUSES=()
-CHECK_DETAILS=()
-
-emdashLog() { printf "  %s %s\n" "$1" "$2" >&2; }
-emdashSection() { printf "\n▸ %s\n" "$1" >&2; }
+MISSING=0
+CHECKS=()
 recordCheck() {
-  CHECK_NAMES+=("$1")
-  CHECK_STATUSES+=("$2")
-  CHECK_DETAILS+=("$3")
+  case "$2" in
+    pass) PASS=$((PASS + 1)) ;;
+    fail) FAIL=$((FAIL + 1)) ;;
+    skip) SKIP=$((SKIP + 1)) ;;
+  esac
+  printf '%s [%s] %s\n' "$1" "$2" "$3" >&2
+  CHECKS+=("{\"name\":\"$1\",\"status\":\"$2\",\"details\":\"$3\"}")
 }
 
-# --- 1. GitHub Actions SHA-pinning -----------------------------------------
-emdashSection "1. GitHub Actions SHA-pinning"
-WF_FILES=()
-for ext in yml yaml; do
-  for f in .github/workflows/*."$ext"; do
-    [ -f "$f" ] && WF_FILES+=("$f")
-  done
-done
-if [ "${#WF_FILES[@]}" -gt 0 ]; then
-  if node "$SKILLS_ROOT/scripts/sha-pin-actions.mjs" --check "${WF_FILES[@]}" 2>&1 | tail -3 >&2; then
-    emdashLog "✓" "all action refs SHA-pinned"
-    PASS=$((PASS + 1))
-    recordCheck "sha-pin" "pass" "all action refs SHA-pinned"
-  else
-    emdashLog "✗" "unpinned tag refs — run: npm run sha-pin"
-    FAIL=$((FAIL + 1))
-    recordCheck "sha-pin" "fail" "unpinned tag refs"
-  fi
+shopt -s nullglob dotglob
+WORKFLOWS=(.github/workflows/*.yml .github/workflows/*.yaml)
+if [[ -L .github || -L .github/workflows ]]; then
+  recordCheck sha-pin fail "linked workflow directory"
+elif [[ ${#WORKFLOWS[@]} -eq 0 ]]; then
+  recordCheck sha-pin skip "no workflows"
+elif node "$SKILLS_ROOT/scripts/sha-pin-actions.mjs" --check "${WORKFLOWS[@]}" >/dev/null 2>&1; then
+  recordCheck sha-pin pass "remote action references pinned"
 else
-  emdashLog "·" "no workflows — skipped"
-  SKIP=$((SKIP + 1))
-  recordCheck "sha-pin" "skip" "no workflows"
+  recordCheck sha-pin fail "mutable reference or workflow check error"
 fi
 
-# --- 2. package.json git+https deps ----------------------------------------
-emdashSection "2. package.json git+https deps"
-if [ -f package.json ]; then
-  HITS=$(grep -nE '"git\+https://' package.json package-lock.json 2>/dev/null || true)
-  if [ -n "$HITS" ]; then
-    emdashLog "✗" "git+https deps found — see rules/lint-doctrine.md § Package philosophy"
-    echo "$HITS" | sed 's/^/    /' >&2
-    FAIL=$((FAIL + 1))
-    recordCheck "no-git-deps" "fail" "git+https deps found"
-  else
-    emdashLog "✓" "no git+https deps"
-    PASS=$((PASS + 1))
-    recordCheck "no-git-deps" "pass" "no git+https deps"
-  fi
+checkDependencies() {
+  node --input-type=module <<'JS'
+import { readFileSync, lstatSync } from 'node:fs';
+function object(value) {
+  if (!value || Array.isArray(value) || typeof value !== 'object') throw Error();
+  return value;
+}
+function spec(value) {
+  if (typeof value !== 'string') throw Error();
+  if (/^(?:git(?:\+[^:]+)?:|git@|github:|gitlab:|bitbucket:|gist:|[\w.-]+\/[\w.-]+(?:#.*)?$|https?:\/\/[^\s]+\.git(?:#.*)?$)/i.test(value.trim())) process.exit(3);
+}
+function dependencies(row) {
+  for (const key of ['dependencies','devDependencies','optionalDependencies','peerDependencies','requires']) {
+    if (Object.hasOwn(row,key)) for (const value of Object.values(object(row[key]))) spec(value);
+  }
+}
+function lock(rows) {
+  for (const row of Object.values(object(rows))) {
+    object(row);
+    for (const key of ['version','resolved','from']) if (Object.hasOwn(row,key)) spec(row[key]);
+    if (row.requires) dependencies({requires:row.requires});
+    if (Object.hasOwn(row,'dependencies')) lock(row.dependencies);
+  }
+}
+function overrides(rows) {
+  for (const value of Object.values(object(rows))) typeof value==='string'?spec(value):overrides(value);
+}
+for (const file of ['package.json','package-lock.json','npm-shrinkwrap.json']) {
+  const info=lstatSync(file,{throwIfNoEntry:false});
+  if (!info) continue;
+  if (!info.isFile()) throw Error();
+  const data=object(JSON.parse(readFileSync(file,'utf8')));
+  if (file==='package.json') {
+    dependencies(data);
+    if (Object.hasOwn(data,'overrides')) overrides(data.overrides);
+  } else {
+    for (const row of Object.values(object(data.packages??{}))) {
+      dependencies(object(row));
+      if (Object.hasOwn(row,'resolved')) spec(row.resolved);
+    }
+    if (Object.hasOwn(data,'dependencies')) lock(data.dependencies);
+  }
+}
+JS
+}
+if [[ ! -e package.json && ! -L package.json && ! -e package-lock.json && ! -L package-lock.json && ! -e npm-shrinkwrap.json && ! -L npm-shrinkwrap.json ]]; then
+  recordCheck no-git-deps skip "no npm metadata"
 else
-  emdashLog "·" "no package.json — skipped"
-  SKIP=$((SKIP + 1))
-  recordCheck "no-git-deps" "skip" "no package.json"
+  checkDependencies >/dev/null 2>&1
+  case $? in
+    0) recordCheck no-git-deps pass "no Git sources in npm metadata" ;;
+    3) recordCheck no-git-deps fail "Git dependency found" ;;
+    *) recordCheck no-git-deps fail "npm metadata check error" ;;
+  esac
 fi
 
-# --- 3 + 4 parallel: secret scanners ---------------------------------------
-emdashSection "3 + 4. Secret scanners (gitleaks + trufflehog) in parallel"
-GL_LOG=$(mktemp)
-TH_LOG=$(mktemp)
 GL_PID=""
 TH_PID=""
 if command -v gitleaks >/dev/null 2>&1; then
-  gitleaks detect --redact --verbose --no-banner >"$GL_LOG" 2>&1 &
+  gitleaks git --redact --no-banner --exit-code 183 . >/dev/null 2>&1 &
   GL_PID=$!
 fi
 if command -v trufflehog >/dev/null 2>&1; then
-  trufflehog git file://. --only-verified --fail --no-update >"$TH_LOG" 2>&1 &
+  trufflehog git file://. --no-verification --fail --fail-on-scan-errors --no-update >/dev/null 2>&1 &
   TH_PID=$!
 fi
-GL_EXIT=0
-TH_EXIT=0
-[ -n "$GL_PID" ] && {
-  wait "$GL_PID"
-  GL_EXIT=$?
-} || GL_EXIT=-1
-[ -n "$TH_PID" ] && {
-  wait "$TH_PID"
-  TH_EXIT=$?
-} || TH_EXIT=-1
-
-if [ -n "$GL_PID" ]; then
-  if [ "$GL_EXIT" -eq 0 ]; then
-    emdashLog "✓" "gitleaks: no committed secrets"
-    PASS=$((PASS + 1))
-    recordCheck "gitleaks" "pass" "no committed secrets"
-  else
-    emdashLog "✗" "gitleaks: secrets detected — rotate immediately"
-    tail -10 "$GL_LOG" | sed 's/^/    /' >&2
-    FAIL=$((FAIL + 1))
-    recordCheck "gitleaks" "fail" "secrets detected"
+scannerResult() {
+  local status=skip
+  if [[ -z "$2" ]]; then
+    MISSING=1
+    if [[ "$STRICT" == 1 ]]; then status=fail; fi
+    recordCheck "$1" "$status" "not installed"
+    return
   fi
+  wait "$2"
+  case $? in
+    0) recordCheck "$1" pass "no reported findings" ;;
+    183) recordCheck "$1" fail "potential secret finding" ;;
+    *) recordCheck "$1" fail "scanner error" ;;
+  esac
+}
+scannerResult gitleaks "$GL_PID"
+scannerResult trufflehog "$TH_PID"
+
+if [[ "$PROJECT" != "$SKILLS_ROOT" ]]; then
+  recordCheck validate-packs skip "outside trusted skills checkout"
+elif node "$SKILLS_ROOT/scripts/validate-packs.mjs" >/dev/null 2>&1; then
+  recordCheck validate-packs pass "pack integrity clean"
 else
-  emdashLog "·" "gitleaks not installed (brew install gitleaks) — skipped"
-  SKIP=$((SKIP + 1))
-  recordCheck "gitleaks" "skip" "not installed"
+  recordCheck validate-packs fail "pack validation failed"
 fi
 
-if [ -n "$TH_PID" ]; then
-  if [ "$TH_EXIT" -eq 0 ]; then
-    emdashLog "✓" "trufflehog: no verified live secrets"
-    PASS=$((PASS + 1))
-    recordCheck "trufflehog" "pass" "no verified live secrets"
-  else
-    emdashLog "✗" "trufflehog: live secret detected — rotate immediately"
-    tail -10 "$TH_LOG" | sed 's/^/    /' >&2
-    FAIL=$((FAIL + 1))
-    recordCheck "trufflehog" "fail" "verified live secret"
-  fi
-else
-  emdashLog "·" "trufflehog not installed (brew install trufflehog) — skipped"
-  SKIP=$((SKIP + 1))
-  recordCheck "trufflehog" "skip" "not installed"
-fi
-rm -f "$GL_LOG" "$TH_LOG"
-
-# --- 5. Pack integrity (only when in agentskills repo) ---------------------
-emdashSection "5. Pack integrity (agentskills-only)"
-if [ -f "$PROJECT/scripts/validate-packs.mjs" ] && [ -d "$PROJECT/_packs" ]; then
-  if node "$PROJECT/scripts/validate-packs.mjs" 2>&1 | tail -2 >&2; then
-    emdashLog "✓" "pack cross-link integrity clean"
-    PASS=$((PASS + 1))
-    recordCheck "validate-packs" "pass" "clean"
-  else
-    emdashLog "✗" "pack drift detected"
-    FAIL=$((FAIL + 1))
-    recordCheck "validate-packs" "fail" "drift detected"
-  fi
-else
-  emdashLog "·" "not an agentskills repo — skipped"
-  SKIP=$((SKIP + 1))
-  recordCheck "validate-packs" "skip" "not agentskills"
-fi
-
-# --- Summary ---------------------------------------------------------------
-emdashSection "Summary"
-emdashLog "i" "pass=$PASS fail=$FAIL skip=$SKIP"
 EXIT=0
-if [ "$FAIL" -gt 0 ]; then
-  emdashLog "✗" "supply-chain audit FAILED — see remediation in commands/security-supply-chain.md"
+if ((FAIL)); then
   EXIT=1
+  printf 'Supply-chain audit failed\n' >&2
+elif ((MISSING)); then
+  printf 'Supply-chain audit incomplete (missing scanner)\n' >&2
 else
-  emdashLog "✓" "supply-chain audit CLEAN"
+  printf 'Supply-chain checks passed\n' >&2
 fi
-
-if [ "$JSON" = "1" ]; then
-  # shellcheck source=lib/emit-json.sh
-  . "$SKILLS_ROOT/bin/lib/emit-json.sh"
-  TS=$(emit_iso_ts)
+printf 'pass=%d fail=%d skip=%d\n' "$PASS" "$FAIL" "$SKIP" >&2
+if ((JSON)); then
+  TS=$(emit_iso_ts) || exit 1
   GIT_SHA=$(emit_git_sha "$PROJECT")
   printf '{"meta":{"skills_root":"%s","project":"%s","timestamp":"%s","generated_at":"%s","git_sha":"%s"},"checks":[' \
-    "$(json_escape "$SKILLS_ROOT")" "$(json_escape "$PROJECT")" "$TS" "$TS" "$GIT_SHA"
-  for i in "${!CHECK_NAMES[@]}"; do
-    [ "$i" -gt 0 ] && printf ','
-    printf '{"name":"%s","status":"%s","details":"%s"}' \
-      "${CHECK_NAMES[$i]}" "${CHECK_STATUSES[$i]}" "${CHECK_DETAILS[$i]}"
-  done
-  printf '],"summary":{"pass":%d,"fail":%d,"skip":%d,"exit":%d}}\n' \
-    "$PASS" "$FAIL" "$SKIP" "$EXIT"
+    "$(json_escape "$SKILLS_ROOT")" "$(json_escape "$PROJECT")" "$TS" "$TS" "$(json_escape "$GIT_SHA")"
+  (
+    IFS=,
+    printf '%s' "${CHECKS[*]}"
+  )
+  printf '],"summary":{"pass":%d,"fail":%d,"skip":%d,"exit":%d}}\n' "$PASS" "$FAIL" "$SKIP" "$EXIT"
 fi
-
 exit "$EXIT"
