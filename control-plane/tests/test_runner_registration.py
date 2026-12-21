@@ -147,12 +147,11 @@ class RunnerTests(unittest.TestCase):
         with patch.object(subprocess, "run", side_effect=AssertionError("setup ran on import")):
             setup = load(self.home, "finish-setup.py")
         setup.command = Mock()
-        setup.configure_runners("revision", False)
+        setup.configure_runners(False)
         setup.command.assert_not_called()
-        setup.configure_runners("revision", True)
-        self.assertEqual(setup.command.call_count, 2)
+        setup.configure_runners(True)
+        self.assertEqual(setup.command.call_count, 1)
         self.assertEqual(setup.command.call_args_list[0].args[0][-1], "--apply")
-        self.assertEqual(setup.command.call_args_list[1].args[0][-2:], ["revision", "--push"])
 
     def test_malformed_enabled_flag_fails_before_repository_changes(self):
         data = config()

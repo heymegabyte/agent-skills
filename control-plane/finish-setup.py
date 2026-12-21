@@ -9,11 +9,10 @@ import subprocess
 from fleet import AI, HOME, ROOT, command, gh, manifest
 
 
-def configure_runners(revision, enabled):
+def configure_runners(enabled):
     if not enabled:
         return
     command(["python3", str(ROOT / "control-plane/register-runners.py"), "--apply"], timeout=600)
-    command(["python3", str(ROOT / "control-plane/update-callers.py"), revision, "--push"], timeout=600)
 
 
 def main():
@@ -21,7 +20,7 @@ def main():
     parser.add_argument(
         "--register-runners",
         action="store_true",
-        help="Apply runner group access, register workers and push manual workflow callers",
+        help="Apply runner group access, register workers without publishing project workflows",
     )
     args = parser.parse_args()
     if command(["git", "branch", "--show-current"], ROOT) != "main" or command(["git", "status", "--porcelain"], ROOT):
@@ -41,7 +40,7 @@ def main():
                 "https",
                 "--web",
                 "--scopes",
-                "repo,workflow,admin:org" if args.register_runners else "repo",
+                "repo,admin:org" if args.register_runners else "repo",
             ],
             check=True,
         )
@@ -118,13 +117,12 @@ def main():
             raise RuntimeError("Finish setup requires a main checkout")
         command(["git", "push", "-u", "origin", "main"], directory, timeout=180)
     command(["gh", "repo", "edit", "heymegabyte/agent-skills", "--default-branch", "main"])
-    revision = command(["git", "rev-parse", "HEAD"], ROOT)
     command(["python3", str(ROOT / "control-plane/configure-host.py")])
     command(["systemctl", "--user", "daemon-reload"])
     command(["systemctl", "--user", "enable", "--now", "agent-fleet-ui.service"])
     command(["systemctl", "--user", "enable", "--now", "agent-skills-sync.timer"])
     command(["systemctl", "--user", "restart", "openclaw-gateway.service"])
-    configure_runners(revision, args.register_runners)
+    configure_runners(args.register_runners)
     command(["python3", str(ROOT / "control-plane/fleet.py"), "index"])
     print("Host setup finished.")
     if configuration.get("unresolvedProjects"):
