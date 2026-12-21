@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { createHash, randomUUID } from 'node:crypto';
 import { closeSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -387,9 +388,93 @@ function writerLeaseReceipt(input: Omit<IntegrationWriterLeaseReceipt, 'receiptI
   return { ...input, receiptId: digest(input) };
 }
 
-function checkpointLeaseMutation(state: RunState, action: string, recordedAt: string): RunState {
-  const next = { ...state, stateDigest: digest(statePayload(state)) };
-  return checkpoint(next, action, recordedAt, []);
+type WriterSnapshot = Pick<RunState, 'integrationWriterLeases' | 'integrationWriterLeaseReceipts'>;
+interface WriterEvent {
+  kind: 'claim' | 'heartbeat' | 'release';
+  repository: string;
+  actor: string;
+  now: string;
+  ttlMs?: number;
+  leaseId?: string;
+}
+
+function writerExpiry(now: number, ttlMs: number | undefined): string {
+  if (!ttlMs || !Number.isSafeInteger(ttlMs) || ttlMs <= 0) throw new Error('lease ttl must be a positive integer');
+  const end = new Date(now + ttlMs);
+  if (!Number.isFinite(end.getTime()) || !isRecordedInstant(end.toISOString())) throw new Error('invalid lease expiry');
+  return end.toISOString();
+}
+
+// Only this transition computes lease changes. Replay never calls save or creates checkpoints.
+function writerStep(snapshot: WriterSnapshot, event: WriterEvent) {
+  const { repository, actor, now, kind } = event;
+  if (!repository || !actor || actor !== actor.trim() || repository !== repository.trim()) {
+    throw new Error('lease repository and claimant are required without surrounding whitespace');
+  }
+  const time = leaseTimestamp(now, 'lease event time');
+  const leases = snapshot.integrationWriterLeases;
+  const receipts = snapshot.integrationWriterLeaseReceipts;
+  const latest = receipts.findLast(item => item.repository === repository);
+  if (latest && time < Date.parse(latest.recordedAt)) throw new Error('lease operation predates prior event');
+  const prior = leases.findLast(item => item.repository === repository);
+  const active = prior?.status === 'active' ? prior : undefined;
+  const expired = active && time >= Date.parse(active.expiresAt);
+  const receiptFor = (type: WriterLeaseReceiptKind, lease: IntegrationWriterLease) =>
+    writerLeaseReceipt({ kind: type, repository, claimantRunId: actor, holderRunId: lease.holderRunId,
+      leaseId: lease.leaseId, generation: lease.generation, recordedAt: now });
+  const replace = (updated: IntegrationWriterLease) => leases.map(item => item === active ? updated : item);
+  const change = (next: IntegrationWriterLease[], additions: IntegrationWriterLeaseReceipt[]) => ({
+    integrationWriterLeases: next, integrationWriterLeaseReceipts: [...receipts, ...additions],
+  });
+
+  if (kind === 'claim') {
+    const expiresAt = writerExpiry(time, event.ttlMs);
+    if (active && !expired) {
+      if (active.holderRunId === actor) {
+        const receipt = receipts.findLast(item => item.leaseId === active.leaseId &&
+          (item.kind === 'claim' || item.kind === 'heartbeat'));
+        if (!receipt) throw new Error('missing integration writer lease receipt');
+        return { snapshot, lease: active, receipt, disposition: 'existing-holder' as const };
+      }
+      const receipt = receiptFor('collision', active);
+      return { snapshot: change(leases, [receipt]), lease: active, receipt, disposition: 'collision-waiting' as const };
+    }
+    const generation = (prior?.generation ?? 0) + 1;
+    const lease: IntegrationWriterLease = {
+      leaseId: writerLeaseId(repository, actor, generation, now), repository, holderRunId: actor, generation,
+      acquiredAt: now, heartbeatAt: now, expiresAt, status: 'active',
+    };
+    const receipt = receiptFor('claim', lease);
+    const history = active ? replace({ ...active, status: 'recovered' }) : leases;
+    const additions = active ? [receiptFor('recovery', active), receipt] : [receipt];
+    return { snapshot: change([...history, lease], additions), lease, receipt,
+      disposition: active ? 'recovered-expired' as const : 'granted' as const };
+  }
+
+  if (!active || active.holderRunId !== actor) throw new Error('integration writer lease is not held by claimant');
+  const reusedHolder = leases.some(item => item !== active && item.repository === repository && item.holderRunId === actor);
+  if ((reusedHolder || event.leaseId !== undefined) && event.leaseId !== active.leaseId) {
+    throw new Error('current integration writer lease ID required');
+  }
+  if (kind === 'heartbeat' && expired) throw new Error('integration writer lease has expired');
+  const lease: IntegrationWriterLease = kind === 'heartbeat'
+    ? { ...active, heartbeatAt: now, expiresAt: writerExpiry(time, event.ttlMs) }
+    : { ...active, status: 'released' };
+  const receipt = receiptFor(kind, active);
+  return { snapshot: change(replace(lease), [receipt]), lease, receipt, disposition: kind };
+}
+
+function writerAction(receipt: IntegrationWriterLeaseReceipt): string {
+  return `writer-${receipt.kind}:${receipt.repository}:${receipt.claimantRunId}`;
+}
+
+function applyWriterEvent(state: RunState, event: WriterEvent, expectedStateDigest: string) {
+  verifyRunState(state);
+  if (expectedStateDigest !== state.stateDigest) throw new Error('stale state transition');
+  const { snapshot, receipt, lease, disposition } = writerStep(state, event);
+  const next = snapshot === state ? state :
+    checkpoint({ ...state, ...snapshot }, writerAction(receipt), event.now, []);
+  return { state: next, receipt, lease, disposition };
 }
 
 export interface WriterLeaseMutationResult {
@@ -405,77 +490,26 @@ export function claimRepositoryIntegrationWriterLease(
   input: { repository: string; claimantRunId: string; now: string; ttlMs: number },
   expectedStateDigest = state.stateDigest,
 ): WriterLeaseMutationResult {
-  verifyRunState(state);
-  if (expectedStateDigest !== state.stateDigest) throw new Error('stale state transition');
-  if (!input.repository.trim() || !input.claimantRunId.trim()) throw new Error('repository and claimant are required');
-  const nowMs = leaseTimestamp(input.now, 'lease claim time');
-  if (!Number.isInteger(input.ttlMs) || input.ttlMs <= 0) throw new Error('lease ttl must be a positive integer');
-  const active = state.integrationWriterLeases.find((lease) => lease.repository === input.repository && lease.status === 'active');
-  if (active && Date.parse(active.expiresAt) > nowMs) {
-    const kind: WriterLeaseReceiptKind = active.holderRunId === input.claimantRunId ? 'heartbeat' : 'collision';
-    const receipt = writerLeaseReceipt({ kind, repository: input.repository, claimantRunId: input.claimantRunId, holderRunId: active.holderRunId, leaseId: active.leaseId, generation: active.generation, recordedAt: input.now });
-    if (kind === 'collision') {
-      const collisionState = { ...state, integrationWriterLeaseReceipts: [...state.integrationWriterLeaseReceipts, receipt] };
-      return { state: checkpointLeaseMutation(collisionState, `writer-collision:${input.repository}:${input.claimantRunId}`, input.now), granted: false, disposition: 'collision-waiting', lease: active, receipt };
-    }
-    return { state, granted: true, disposition: 'existing-holder', lease: active, receipt };
-  }
-
-  const generation = (state.integrationWriterLeases.filter((lease) => lease.repository === input.repository).at(-1)?.generation ?? 0) + 1;
-  let leases = state.integrationWriterLeases;
-  let receipts = state.integrationWriterLeaseReceipts;
-  let disposition: WriterLeaseMutationResult['disposition'] = 'granted';
-  if (active) {
-    const recovered = { ...active, status: 'recovered' as const };
-    leases = leases.map((lease) => lease.leaseId === active.leaseId ? recovered : lease);
-    const recovery = writerLeaseReceipt({ kind: 'recovery', repository: input.repository, claimantRunId: input.claimantRunId, holderRunId: active.holderRunId, leaseId: active.leaseId, generation: active.generation, recordedAt: input.now });
-    receipts = [...receipts, recovery];
-    disposition = 'recovered-expired';
-  }
-  const expiresAt = new Date(nowMs + input.ttlMs).toISOString();
-  const lease: IntegrationWriterLease = {
-    leaseId: writerLeaseId(input.repository, input.claimantRunId, generation, input.now), repository: input.repository,
-    holderRunId: input.claimantRunId, generation, acquiredAt: input.now, heartbeatAt: input.now, expiresAt, status: 'active',
-  };
-  const receipt = writerLeaseReceipt({ kind: 'claim', repository: input.repository, claimantRunId: input.claimantRunId, holderRunId: input.claimantRunId, leaseId: lease.leaseId, generation, recordedAt: input.now });
-  const claimed = { ...state, integrationWriterLeases: [...leases, lease], integrationWriterLeaseReceipts: [...receipts, receipt] };
-  return { state: checkpointLeaseMutation(claimed, `writer-claim:${input.repository}:${input.claimantRunId}`, input.now), granted: true, disposition, lease, receipt };
+  const { state: next, receipt, lease, disposition } = applyWriterEvent(state,
+    { ...input, actor: input.claimantRunId, kind: 'claim' }, expectedStateDigest);
+  if (disposition === 'heartbeat' || disposition === 'release') throw new Error('unexpected lease claim result');
+  return { state: next, granted: disposition !== 'collision-waiting', disposition, lease, receipt };
 }
 
 export function heartbeatRepositoryIntegrationWriterLease(
   state: RunState,
-  input: { repository: string; holderRunId: string; now: string; ttlMs: number },
+  input: { repository: string; holderRunId: string; leaseId?: string; now: string; ttlMs: number },
   expectedStateDigest = state.stateDigest,
 ): RunState {
-  verifyRunState(state);
-  if (expectedStateDigest !== state.stateDigest) throw new Error('stale state transition');
-  const nowMs = leaseTimestamp(input.now, 'lease heartbeat time');
-  if (!Number.isInteger(input.ttlMs) || input.ttlMs <= 0) throw new Error('lease ttl must be a positive integer');
-  const active = state.integrationWriterLeases.find((lease) => lease.repository === input.repository && lease.status === 'active');
-  if (!active || active.holderRunId !== input.holderRunId) throw new Error('integration writer lease is not held by claimant');
-  if (nowMs < Date.parse(active.heartbeatAt)) throw new Error('lease heartbeat predates prior heartbeat');
-  if (Date.parse(active.expiresAt) <= nowMs) throw new Error('integration writer lease has expired');
-  const renewed = { ...active, heartbeatAt: input.now, expiresAt: new Date(nowMs + input.ttlMs).toISOString() };
-  const receipt = writerLeaseReceipt({ kind: 'heartbeat', repository: input.repository, claimantRunId: input.holderRunId, holderRunId: input.holderRunId, leaseId: active.leaseId, generation: active.generation, recordedAt: input.now });
-  const next = { ...state, integrationWriterLeases: state.integrationWriterLeases.map((lease) => lease.leaseId === active.leaseId ? renewed : lease), integrationWriterLeaseReceipts: [...state.integrationWriterLeaseReceipts, receipt] };
-  return checkpointLeaseMutation(next, `writer-heartbeat:${input.repository}:${input.holderRunId}`, input.now);
+  return applyWriterEvent(state, { ...input, actor: input.holderRunId, kind: 'heartbeat' }, expectedStateDigest).state;
 }
 
 export function releaseRepositoryIntegrationWriterLease(
   state: RunState,
-  input: { repository: string; holderRunId: string; now: string },
+  input: { repository: string; holderRunId: string; leaseId?: string; now: string },
   expectedStateDigest = state.stateDigest,
 ): RunState {
-  verifyRunState(state);
-  if (expectedStateDigest !== state.stateDigest) throw new Error('stale state transition');
-  const nowMs = leaseTimestamp(input.now, 'lease release time');
-  const active = state.integrationWriterLeases.find((lease) => lease.repository === input.repository && lease.status === 'active');
-  if (!active || active.holderRunId !== input.holderRunId) throw new Error('integration writer lease is not held by claimant');
-  if (nowMs < Date.parse(active.heartbeatAt)) throw new Error('lease release predates prior heartbeat');
-  const released = { ...active, status: 'released' as const };
-  const receipt = writerLeaseReceipt({ kind: 'release', repository: input.repository, claimantRunId: input.holderRunId, holderRunId: input.holderRunId, leaseId: active.leaseId, generation: active.generation, recordedAt: input.now });
-  const next = { ...state, integrationWriterLeases: state.integrationWriterLeases.map((lease) => lease.leaseId === active.leaseId ? released : lease), integrationWriterLeaseReceipts: [...state.integrationWriterLeaseReceipts, receipt] };
-  return checkpointLeaseMutation(next, `writer-release:${input.repository}:${input.holderRunId}`, input.now);
+  return applyWriterEvent(state, { ...input, actor: input.holderRunId, kind: 'release' }, expectedStateDigest).state;
 }
 
 export function claimIntegrationWriterLease(input: { repository: string; claimants: string[]; now: string }): { granted: number; waiting: number; collisionReceipt: IntegrationWriterLeaseReceipt | null } {
@@ -534,14 +568,14 @@ export function claimRepositoryIntegrationWriterLeaseAtPath(path: string, input:
   });
 }
 
-export function heartbeatRepositoryIntegrationWriterLeaseAtPath(path: string, input: { repository: string; holderRunId: string; now: string; ttlMs: number }): RunState {
+export function heartbeatRepositoryIntegrationWriterLeaseAtPath(path: string, input: { repository: string; holderRunId: string; leaseId?: string; now: string; ttlMs: number }): RunState {
   return withRunStateLock(path, (state) => {
     const next = heartbeatRepositoryIntegrationWriterLease(state, input);
     return { state: next, result: next };
   });
 }
 
-export function releaseRepositoryIntegrationWriterLeaseAtPath(path: string, input: { repository: string; holderRunId: string; now: string }): RunState {
+export function releaseRepositoryIntegrationWriterLeaseAtPath(path: string, input: { repository: string; holderRunId: string; leaseId?: string; now: string }): RunState {
   return withRunStateLock(path, (state) => {
     const next = releaseRepositoryIntegrationWriterLease(state, input);
     return { state: next, result: next };
@@ -729,6 +763,9 @@ export function resumeRunFromCheckpoint(state: RunState, input: {
   const checkpointId = state.checkpoints.at(-1)?.checkpointId;
   if (!checkpointId || checkpointId !== input.expectedCheckpointId) throw new Error('resume checkpoint digest mismatch');
   const nowMs = leaseTimestamp(input.now, 'resume time');
+  if (state.integrationWriterLeaseReceipts.some(item => Date.parse(item.recordedAt) > nowMs)) {
+    throw new Error('resume predates an integration writer lease event');
+  }
   const contexts = new Map<string, ContextCheckpoint>();
   for (const item of state.checkpoints) {
     if (item.context) contexts.set(item.context.taskId, item.context);
@@ -887,29 +924,30 @@ function verifyDispatchExecutions(state: RunState, tasks: ReadonlyMap<string, Du
 }
 
 function verifyWriterLeases(state: RunState): void {
-  const activeByRepository = new Set<string>();
-  const leases = new Map<string, IntegrationWriterLease>();
-  for (const lease of state.integrationWriterLeases) {
-    if (!lease.repository.trim() || !lease.holderRunId.trim() || !Number.isInteger(lease.generation) || lease.generation < 1) throw new Error('invalid integration writer lease');
-    const acquired = leaseTimestamp(lease.acquiredAt, 'lease acquiredAt');
-    const heartbeat = leaseTimestamp(lease.heartbeatAt, 'lease heartbeatAt');
-    const expires = leaseTimestamp(lease.expiresAt, 'lease expiresAt');
-    if (heartbeat < acquired || expires <= heartbeat) throw new Error('invalid lease time order');
-    if (lease.leaseId !== writerLeaseId(lease.repository, lease.holderRunId, lease.generation, lease.acquiredAt) || leases.has(lease.leaseId)) throw new Error('invalid or duplicate integration writer lease identity');
-    leases.set(lease.leaseId, lease);
-    if (lease.status === 'active') {
-      if (activeByRepository.has(lease.repository)) throw new Error('multiple active integration writers for repository');
-      activeByRepository.add(lease.repository);
+  let prior: WriterSnapshot = { integrationWriterLeases: [], integrationWriterLeaseReceipts: [] };
+  const matches = (snapshot: WriterSnapshot) =>
+    isDeepStrictEqual(snapshot.integrationWriterLeases, prior.integrationWriterLeases)
+    && isDeepStrictEqual(snapshot.integrationWriterLeaseReceipts, prior.integrationWriterLeaseReceipts);
+  for (const step of state.checkpoints) {
+    if (step.action.startsWith('writer-')) {
+      const receipt = step.integrationWriterLeaseReceipts.at(-1);
+      if (!receipt || step.action !== writerAction(receipt) || receipt.kind === 'recovery' ||
+          !['claim', 'collision', 'heartbeat', 'release'].includes(receipt.kind)) {
+        throw new Error('invalid integration writer lease receipt action');
+      }
+      const { repository, claimantRunId: actor } = receipt;
+      const now = step.recordedAt;
+      // Version one stores the expiry on the checkpoint lease, not in the receipt.
+      const expiry = step.integrationWriterLeases.findLast(item => item.repository === repository)?.expiresAt;
+      const ttlMs = expiry === undefined ? undefined : leaseTimestamp(expiry, 'lease expiry') - leaseTimestamp(now, 'lease event time');
+      const result = writerStep(prior, { repository, actor, now, ttlMs, leaseId: receipt.leaseId,
+        kind: receipt.kind === 'collision' ? 'claim' : receipt.kind });
+      if (result.snapshot === prior) throw new Error('unexpected duplicate writer lease receipt');
+      prior = result.snapshot;
     }
+    if (!matches(step)) throw new Error('invalid integration writer lease receipt history');
   }
-  for (const receipt of state.integrationWriterLeaseReceipts) {
-    const { receiptId, ...payload } = receipt;
-    const lease = leases.get(receipt.leaseId);
-    if (receiptId !== digest(payload) || !lease || receipt.repository !== lease.repository ||
-        receipt.holderRunId !== lease.holderRunId || receipt.generation !== lease.generation) {
-      throw new Error('invalid integration writer lease receipt');
-    }
-  }
+  if (!matches(state)) throw new Error('integration writer lease history requires checkpoints');
 }
 
 export function transitionRun(state: RunState, toPhase: RunPhase, input: unknown, recordedAt = new Date().toISOString(), expectedStateDigest = state.stateDigest): RunState {
