@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /** Explicit Prompt Hydration entry wrapper for harnesses without native prompt interception. */
 import { execFileSync, spawn } from 'node:child_process';
-import { readFileSync, realpathSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { parseArgs } from 'node:util';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { evaluateMaintenanceAdmission } from './maintenance-recursion.mjs';
+import { registerPluginModules } from './lib/plugin-typescript.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const supported = new Set(['claude', 'codex', 'gemini', 'opencode', 'paperclip', 'openclaw', 'coordinator', 'worker']);
@@ -72,48 +73,84 @@ if (!admission.admitted && admission.reason === 'equivalent-trigger-covered') {
   })}\n`);
   process.exit(0);
 }
+if (!admission.admitted && admission.reason === 'invalid-maintenance') {
+  process.stderr.write('Prompt Hydration wrapper rejected invalid maintenance metadata.\n');
+  process.exit(1);
+}
 if (!admission.admitted && admission.reason === 'recursion-depth-exceeded') {
   process.stderr.write('Prompt Hydration wrapper rejected excessive maintenance recursion depth.\n');
   process.exit(1);
 }
 
+// Match the hydrator's nearest checkout marker, including invocation from a subdirectory.
+function expectedCheckout(start) {
+  let current = resolve(start);
+  while (dirname(current) !== current) {
+    if (existsSync(join(current, '.git')) || existsSync(join(current, 'AGENTS.md'))) return current;
+    current = dirname(current);
+  }
+  return resolve(start);
+}
+
+async function validHydration(result, schema) {
+  // Installed TypeScript dependencies need the package's loader. Source checkouts
+  // can use Node's native type stripping without an experimental loader warning.
+  const hooks = import.meta.url.includes('/node_modules/')
+    ? registerPluginModules(import.meta.url, ['validate-schema-instance.ts']) : undefined;
+  try {
+    const { validateSchemaInstance } = await import('./validate-schema-instance.ts');
+    if (validateSchemaInstance(schema, result).length) return false;
+  } finally {
+    hooks?.deregister();
+  }
+  if (result.originalRequest !== prompt || result.checkout !== expectedCheckout(cwd) ||
+      (result.executionMode === 'focused-swarm') !== (result.focusedPlan !== null)) return false;
+  const dimensions = schema.properties.coverageMatrix.items.properties.dimension.enum;
+  const matrix = result.coverageMatrix;
+  if (matrix.length !== dimensions.length || new Set(matrix.map(row => row.dimension)).size !== dimensions.length ||
+      matrix.some(row => !row.basis.trim() || row.gaps.some(gap => !gap.trim()) ||
+        (row.applicability === 'applicable') !== (row.gaps.length > 0))) return false;
+  const ids = new Set(result.evidence.map(item => item.id));
+  const outcome = result.intendedOutcome;
+  const provenance = result.evidence.map(({ id, provenance, status }) => ({ evidenceId: id, provenance, status }));
+  if (!ids.size || ids.size !== result.evidence.length || !isDeepStrictEqual(provenance, outcome.evidenceProvenance)) return false;
+  const decisions = [...matrix, ...outcome.usersAndRoles, ...outcome.journeys, ...outcome.acceptanceCriteria,
+    ...outcome.applicabilityDecisions, ...result.assumptionLedger, ...result.domainInventory.mcpCatalog.requirements,
+    ...Object.values(result.focusedPlan ?? {}), ...(result.correction ? [result.correction] : [])];
+  return decisions.every(row => Array.isArray(row.evidenceIds) && row.evidenceIds.length &&
+    row.evidenceIds.every(id => ids.has(id)));
+}
+
+let failure = 'Hydration process failed';
 try {
   const output = execFileSync(process.execPath, [
     join(root, 'bin', 'emdash-hydrate-prompt.mjs'),
     '--prompt-stdin', '--checkout', cwd, '--format', 'json',
   ], {
     input: prompt,
-    encoding: 'utf8',
+    stdio: 'pipe',
     timeout: 15_000,
     maxBuffer: 4_000_000,
     env: { ...process.env, NODE_NO_WARNINGS: '1', PROMPT_HYDRATION_ACTIVE: '1' },
   });
-  const hydrated = JSON.parse(output);
+  failure = 'Invalid hydration result';
+  const hydrated = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(output));
   const schema = JSON.parse(readFileSync(join(root, 'schemas', 'hydrated-prompt.schema.json'), 'utf8'));
-  const fields = schema.properties;
-  const dimensions = fields.coverageMatrix.items.properties.dimension.enum;
-  if (!record(hydrated) || hydrated.schemaVersion !== fields.schemaVersion.const ||
-    hydrated.stage !== fields.stage.const || hydrated.stageOrder !== fields.stageOrder.const ||
-    hydrated.originalRequest !== prompt || typeof hydrated.hydrationId !== 'string' ||
-    !new RegExp(fields.hydrationId.pattern).test(hydrated.hydrationId) ||
-    !fields.route.enum.includes(hydrated.route) ||
-    !Array.isArray(hydrated.coverageMatrix) || hydrated.coverageMatrix.length !== dimensions.length ||
-    !dimensions.every(key => hydrated.coverageMatrix.some(row => row?.dimension === key)) ||
-    (hydrated.focusedPlan !== null && (!record(hydrated.focusedPlan) ||
-      !schema.$defs.focusedPlan.required.every(key => record(hydrated.focusedPlan[key]))))) {
-    throw new Error('Invalid hydration result');
-  }
+  if (!await validHydration(hydrated, schema)) throw new Error(failure);
+  failure = 'Governed handoff failed';
   if (pipelineAdapters && pipelineInput) {
     let serialized, request;
     try {
       serialized = new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(pipelineInput));
       request = JSON.parse(serialized);
     } catch {
-      throw new Error('Expected readable UTF-8 pipeline JSON');
+      failure = 'Expected readable UTF-8 pipeline JSON';
+      throw new Error(failure);
     }
     if (!record(request) || request.prompt !== prompt || typeof request.checkout !== 'string'
       || realpathSync(request.checkout) !== realpathSync(cwd)) {
-      throw new Error('Governed pipeline input must match the hydrated prompt and checkout');
+      failure = 'Governed pipeline input must match the hydrated prompt and checkout';
+      throw new Error(failure);
     }
     const child = spawn('bun', [
       join(root, 'bin', 'evidence-gated-orchestrator.ts'),
@@ -136,8 +173,7 @@ try {
       maintenance: admission.triggerId ? { ...admission, coveredIdentities: [...new Set([...admission.covered, admission.identity])] } : null,
     })}\n`);
   }
-} catch (error) {
-  const reason = error instanceof Error ? error.message.slice(0, 300) : 'unknown failure';
-  process.stderr.write(`Prompt Hydration wrapper failed closed: ${reason}\n`);
-  process.exit(1);
+} catch {
+  process.stderr.write(`Prompt Hydration wrapper failed closed: ${failure}\n`);
+  process.exitCode = 1;
 }

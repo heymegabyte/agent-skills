@@ -141,8 +141,8 @@ test('an incomplete or unrelated child result cannot produce a receipt or host h
   const directory = mkdtempSync(join(tmpdir(), 'hydrator stub '));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const bin = join(directory, 'bin');
-  mkdirSync(bin);
-  for (const name of ['prompt-hydration-entry.mjs', 'maintenance-recursion.mjs'])
+  mkdirSync(join(bin, 'lib'), { recursive: true });
+  for (const name of ['prompt-hydration-entry.mjs', 'maintenance-recursion.mjs', 'validate-schema-instance.ts', 'lib/plugin-typescript.mjs'])
     copyFileSync(join(root, 'bin', name), join(bin, name));
   const schema = 'schemas/hydrated-prompt.schema.json';
   mkdirSync(join(directory, 'schemas'));
@@ -164,5 +164,76 @@ test('an incomplete or unrelated child result cannot produce a receipt or host h
       assert.equal(run.stdout, '');
       assert.match(run.stderr, /invalid hydration result/i);
     }
+  }
+});
+
+test('both adapters reject invalid maintenance and keep suppressed trigger text out of hook context', () => {
+  const run = (native: boolean, maintenance: unknown) => spawnSync(process.execPath,
+    native ? [join(root, 'bin/prompt-hydration-hook.mjs')] : [join(root, manifest.governedHandoff.entrypoint), '--harness', 'codex'],
+    { input: JSON.stringify({ cwd: root, prompt: 'Fix fixture', maintenance }), encoding: 'utf8', timeout: 15000 });
+  const covered = { triggerId: 'private-marker', coveredTriggerIds: ['private-marker'] };
+  for (const native of [true, false]) {
+    for (const fields of [{ depth: -1 }, { depth: 0, recursionDepth: 6 }, { depth: '5' }, { coveredIdentities: 3 }]) {
+      const result = run(native, { ...covered, ...fields });
+      assert.equal(result.status, 1, JSON.stringify(fields));
+      assert.equal(result.stdout, '');
+      assert.doesNotMatch(result.stderr, /private-marker|at file:/);
+    }
+  }
+  const suppressed = run(true, covered);
+  assert.equal(suppressed.status, 0);
+  assert.doesNotMatch(suppressed.stdout, /private-marker/);
+});
+
+test('wrapper binds complete evidence to the checkout and isolates child failures', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'wrapper proof '));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const bin = join(directory, 'bin');
+  mkdirSync(join(bin, 'lib'), { recursive: true });
+  mkdirSync(join(directory, 'schemas'));
+  for (const name of ['prompt-hydration-entry.mjs', 'maintenance-recursion.mjs', 'validate-schema-instance.ts', 'lib/plugin-typescript.mjs'])
+    copyFileSync(join(root, 'bin', name), join(bin, name));
+  copyFileSync(join(root, 'schemas/hydrated-prompt.schema.json'), join(directory, 'schemas/hydrated-prompt.schema.json'));
+  const prompt = 'Fix private-marker label';
+  const input = JSON.stringify({ prompt, cwd: directory });
+  const source = spawnSync(process.execPath, [join(root, 'bin/emdash-hydrate-prompt.mjs'), '--prompt-stdin',
+    '--checkout', directory, '--format', 'json'], { input: prompt, encoding: 'utf8', timeout: 15000 });
+  assert.equal(source.status, 0, source.stderr);
+  const valid = JSON.parse(source.stdout);
+  const child = join(bin, 'emdash-hydrate-prompt.mjs');
+  const invoke = (...flags: string[]) => spawnSync(process.execPath,
+    [join(bin, 'prompt-hydration-entry.mjs'), '--harness', 'worker', ...flags],
+    { cwd: directory, input, encoding: 'utf8', timeout: 10000 });
+  const reply = (value: unknown) => writeFileSync(child, 'console.log(' + JSON.stringify(JSON.stringify(value)) + ');');
+  reply(valid);
+  const accepted = invoke();
+  assert.equal(accepted.status, 0, accepted.stderr);
+  assert.equal(JSON.parse(accepted.stdout).hydrationId, valid.hydrationId);
+  const matrix = valid.coverageMatrix;
+  for (const fields of [
+    { checkout: root }, { stage: 'Other' }, { originalRequest: 'different' }, { evidence: [] }, { evidence: [...valid.evidence, valid.evidence[0]] },
+    { focusedPlan: null }, { coverageMatrix: matrix.map(({ dimension }: { dimension: string }) => ({ dimension })) },
+    { coverageMatrix: [{ ...matrix[0], evidenceIds: ['missing'] }, ...matrix.slice(1)] },
+    { coverageMatrix: matrix.map(() => matrix[0]) },
+    { coverageMatrix: [{ ...matrix[0], applicability: 'applicable', gaps: [] }, ...matrix.slice(1)] },
+    { focusedPlan: { ...valid.focusedPlan, context: { ...valid.focusedPlan.context, evidenceIds: ['missing'] } } },
+    { coverageMatrix: [{ ...matrix[0], basis: ' ' }, ...matrix.slice(1)] },
+    { intendedOutcome: { ...valid.intendedOutcome, evidenceProvenance: [] } },
+  ]) {
+    reply({ ...valid, ...fields });
+    for (const args of [[], ['--pipeline-input', 'absent', '--pipeline-adapters', 'absent']]) {
+      const result = invoke(...args);
+      assert.equal(result.status, 1, Object.keys(fields).join());
+      assert.equal(result.stdout, '');
+      assert.match(result.stderr, /invalid hydration result/i);
+      assert.doesNotMatch(result.stderr, /private-marker/);
+    }
+  }
+  for (const code of ["console.error('private-marker'); process.exit(1)", "console.log('private-marker invalid')"]) {
+    writeFileSync(child, code);
+    const result = invoke();
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.doesNotMatch(result.stderr, /private-marker/);
   }
 });

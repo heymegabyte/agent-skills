@@ -162,9 +162,14 @@ test('consequential ambiguity remains explicit, correction-scoped, and blocks th
 });
 
 test('current primary-source and scoped RepoMix receipts enter hydration as versioned evidence, never instructions', async (t) => {
+  const root = checkout(t);
+  mkdirSync(join(root, 'tests'));
+  writeFileSync(join(root, 'src/catalog.ts'), 'export const catalog = [];\n');
+  writeFileSync(join(root, 'tests/catalog.test.ts'), "import { catalog } from '../src/catalog.ts';\n");
+  assert.deepEqual(researchFixture.current[1].relevantPaths, ['src/catalog.ts', 'tests/catalog.test.ts']);
   const result = await hydratePrompt({
     prompt: `${fixture.scenarios.materialProduct.prompt} using the current protocol version and provider integration`,
-    checkout: checkout(t),
+    checkout: root,
     now: '2026-11-25T00:00:00.000Z',
     researchReceipts: researchFixture.current,
   });
@@ -306,4 +311,28 @@ test('narrow fixes stay narrow but still plan impact, regression, and improvemen
     for (const id of row.evidenceIds) assert.ok(result.evidence.some(item => item.id === id));
   }
   for (const section of scenario.requiredReviewSections) assert.ok(section in (result.focusedPlan ?? {}), `missing narrow-fix review section: ${section}`);
+});
+
+test('controlled catalog scenarios agree on the complete capability inventory', () => {
+  const catalog = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'fixtures', 'mcp-catalog', 'one-sentence.json'), 'utf8'));
+  const product = fixture.scenarios.materialProduct;
+  assert.equal(product.prompt, catalog.prompt);
+  assert.deepEqual([...product.requiredCatalogCapabilities, 'accounts-integrations', 'operational-qualities'], catalog.requiredCapabilities);
+  const schema = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'schemas', 'hydrated-prompt.schema.json'), 'utf8'));
+  assert.deepEqual(product.requiredCoverageDimensions, schema.properties.coverageMatrix.items.properties.dimension.enum);
+  assert.deepEqual([...fixture.scenarios.narrowFix.requiredReviewSections].sort(), [...schema.$defs.focusedPlan.required].sort());
+});
+
+test('catalog contributor variants include accounts and preserve independent evidence arrays', async (t) => {
+  const root = checkout(t);
+  for (const scope of ['submissions', 'administrators', 'moderators', 'integrations', 'accounts']) {
+    const result = await hydratePrompt({ prompt: 'Build an MCP catalog with ' + scope, checkout: root });
+    const catalog = result.domainInventory.mcpCatalog;
+    assert.equal(catalog.accountsAndIntegrations.applicability, 'applicable', scope);
+    assert.deepEqual(catalog.capabilities, [...fixture.scenarios.materialProduct.requiredCatalogCapabilities, 'accounts-integrations', 'operational-qualities']);
+    checkEvidence(result);
+    catalog.requirements[0].evidenceIds.push('later-edit');
+    assert.equal(catalog.requirements[1].evidenceIds.includes('later-edit'), false);
+    assert.equal(result.coverageMatrix.some(row => row.evidenceIds.includes('later-edit')), false);
+  }
 });

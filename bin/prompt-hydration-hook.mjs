@@ -44,10 +44,14 @@ if (!admission.admitted && admission.reason === 'equivalent-trigger-covered') {
   process.stdout.write(`${JSON.stringify({
     hookSpecificOutput: {
       hookEventName: 'UserPromptSubmit',
-      additionalContext: `Prompt Hydration suppressed an equivalent recursive maintenance invocation for trigger ${admission.triggerId} at evidence revision ${admission.evidenceRevision}. Claude is the native-hook surface; no engineering execution was performed.`,
+      additionalContext: `Prompt Hydration suppressed an equivalent recursive maintenance invocation. Claude is the native-hook surface; no engineering execution was performed.`,
     },
   })}\n`);
   process.exit(0);
+}
+if (!admission.admitted && admission.reason === 'invalid-maintenance') {
+  process.stderr.write('Prompt hydration rejected invalid maintenance metadata.\n');
+  process.exit(1);
 }
 if (!admission.admitted && admission.reason === 'recursion-depth-exceeded') {
   process.stderr.write('Prompt hydration rejected excessive maintenance recursion depth.\n');

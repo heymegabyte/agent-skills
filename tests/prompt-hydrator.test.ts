@@ -2,10 +2,10 @@ import { createHash } from 'node:crypto';
 import { planMultiSwarmExecution } from '../bin/multi-swarm-orchestrator.ts';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import test from 'node:test';
+import test, { type TestContext } from 'node:test';
 
 import {
   buildGreenfieldCascade,
@@ -16,8 +16,9 @@ import {
 } from '../bin/prompt-hydrator.ts';
 import { conveneScrumQuorum } from '../bin/scrum-deliberation-quorum.ts';
 
-function fixtureCheckout(): string {
+function fixtureCheckout(t: TestContext): string {
   const root = mkdtempSync(join(tmpdir(), 'prompt-hydrator-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, 'openspec', 'changes', 'active-change'), { recursive: true });
   mkdirSync(join(root, 'src'), { recursive: true });
   writeFileSync(join(root, 'AGENTS.md'), '# Fixture instructions\nHydrate before execution.\n');
@@ -29,8 +30,8 @@ function fixtureCheckout(): string {
   return root;
 }
 
-test('hydrates live context before execution and preserves evidence safely', async () => {
-  const checkout = fixtureCheckout();
+test('hydrates live context before execution and preserves evidence safely', async (t) => {
+  const checkout = fixtureCheckout(t);
   const prompt = 'clone Notion with token ghp_abcdefghijklmnopqrstuvwxyz123456';
   const first = await hydratePrompt({ prompt, checkout, now: '2026-11-15T00:00:00.000Z' });
   const second = await hydratePrompt({ prompt, checkout, now: '2026-11-15T00:00:00.000Z' });
@@ -60,8 +61,8 @@ test('hydrates live context before execution and preserves evidence safely', asy
   assert.match(first.improvementConvergence.authorityBoundary, /never create authority/i);
 });
 
-test('clone Notion recursively expands into traceable research and OpenSpec', async () => {
-  const checkout = fixtureCheckout();
+test('clone Notion recursively expands into traceable research and OpenSpec', async (t) => {
+  const checkout = fixtureCheckout(t);
   const prompt = 'You are explicitly assigned the architect. Clone Notion';
   const now = '2026-11-15T00:00:00.000Z';
   const hash = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -104,7 +105,9 @@ test('clone Notion recursively expands into traceable research and OpenSpec', as
   assert.ok(hydrated.researchFindings.some((finding) => finding.provenance === 'https://www.notion.com/help/account-settings' && finding.status === 'unverified'));
   assert.ok(hydrated.researchFindings.some((finding) => /invitation-revocation/.test(finding.provenance) && finding.status === 'unverified'));
 
-  const output = join(mkdtempSync(join(tmpdir(), 'notion-openspec-')), 'clone-notion');
+  const outputRoot = mkdtempSync(join(tmpdir(), 'notion-openspec-'));
+  t.after(() => rmSync(outputRoot, { recursive: true, force: true }));
+  const output = join(outputRoot, 'clone-notion');
   writeOpenSpecFixture(cascade, output);
   assert.match(readFileSync(join(output, 'proposal.md'), 'utf8'), /Architect Role:\*\* assigned \(verified by hydration evidence\)/);
   assert.match(readFileSync(join(output, 'design.md'), 'utf8'), /Requirement-to-test trace/);
@@ -112,10 +115,10 @@ test('clone Notion recursively expands into traceable research and OpenSpec', as
   assert.match(readFileSync(join(output, 'tasks.md'), 'utf8'), /browser/i);
 });
 
-test('narrow bug fixes do not trigger greenfield fan-out', async () => {
+test('narrow bug fixes do not trigger greenfield fan-out', async (t) => {
   const hydrated = await hydratePrompt({
     prompt: 'Fix the mega menu title changing on hover',
-    checkout: fixtureCheckout(),
+    checkout: fixtureCheckout(t),
     now: '2026-11-15T00:00:00.000Z',
   });
   assert.equal(hydrated.route, 'focused-change');
@@ -128,27 +131,27 @@ test('narrow bug fixes do not trigger greenfield fan-out', async () => {
   assert.equal(hydrated.decisionReadiness.requirements.find((item) => item.domain === 'market-and-users')?.status, 'not-applicable');
 });
 
-test('research classifier distinguishes unstable and high-stakes decisions', async () => {
+test('research classifier distinguishes unstable and high-stakes decisions', async (t) => {
   const unstable = await hydratePrompt({
     prompt: 'Compare the current pricing and quotas for search providers',
-    checkout: fixtureCheckout(),
+    checkout: fixtureCheckout(t),
   });
   assert.equal(unstable.researchDecision.mode, 'refresh');
   assert.equal(unstable.researchDecision.freshnessRequired, true);
 
   const security = await hydratePrompt({
     prompt: 'Fix authentication tenant isolation architecture',
-    checkout: fixtureCheckout(),
+    checkout: fixtureCheckout(t),
   });
   assert.equal(security.researchDecision.mode, 'required');
   assert.equal(security.researchDecision.risk, 'high');
   assert.ok(security.researchDecision.maximumSources >= 24);
 });
 
-test('material decisions are gated on loaded evidence rather than provider availability or filenames', async () => {
+test('material decisions are gated on loaded evidence rather than provider availability or filenames', async (t) => {
   const hydrated = await hydratePrompt({
     prompt: 'Implement a new customer billing workflow',
-    checkout: fixtureCheckout(),
+    checkout: fixtureCheckout(t),
     now: '2026-11-22T00:00:00.000Z',
   });
 
@@ -162,10 +165,10 @@ test('material decisions are gated on loaded evidence rather than provider avail
   assert.equal(hydrated.decisionReadiness.architectureReady, false);
 });
 
-test('Claude UserPromptSubmit adapter hydrates before execution', () => {
+test('Claude UserPromptSubmit adapter hydrates before execution', (t) => {
   const result = spawnSync(process.execPath, ['bin/prompt-hydration-hook.mjs'], {
     cwd: join(import.meta.dirname, '..'),
-    input: JSON.stringify({ prompt: 'clone Notion', cwd: fixtureCheckout() }),
+    input: JSON.stringify({ prompt: 'clone Notion', cwd: fixtureCheckout(t) }),
     encoding: 'utf8',
     timeout: 15_000,
   });
@@ -182,10 +185,10 @@ test('Claude UserPromptSubmit adapter hydrates before execution', () => {
   assert.match(output.hookSpecificOutput.additionalContext, /Bounded fixed-point improvement loop/);
 });
 
-test('product gap audit, SCRUM deliberation quorum, and 15-strategy multi-swarm plan work end-to-end', async () => {
+test('product gap audit, SCRUM deliberation quorum, and 15-strategy multi-swarm plan work end-to-end', async (t) => {
   const hydrated = await hydratePrompt({
     prompt: 'Add AI workflow builder with extensible plugin catalog and settings',
-    checkout: fixtureCheckout(),
+    checkout: fixtureCheckout(t),
     now: '2026-11-21T00:00:00.000Z',
   });
   assert.equal(hydrated.executionMode, 'hyper-saturated-swarm');
@@ -220,10 +223,10 @@ test('product gap audit, SCRUM deliberation quorum, and 15-strategy multi-swarm 
 
 });
 
-test('fail-closed hydration refuses OpenSpec and false deployment claims', async () => {
+test('fail-closed hydration refuses OpenSpec and false deployment claims', async (t) => {
   const hydrated = await hydratePrompt({
     prompt: 'Build a SaaS like Notion',
-    checkout: fixtureCheckout(),
+    checkout: fixtureCheckout(t),
     now: '2026-11-22T00:00:00.000Z',
   });
 

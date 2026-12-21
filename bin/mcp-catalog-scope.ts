@@ -28,9 +28,9 @@ const behaviors: Record<McpCatalogCapability, string> = {
 export function compileMcpCatalogScope(prompt: string, evidenceIds: string[]): McpCatalogScope {
   const applicable = /\bmcp\b[\s\S]*\bcatalog\b|\bcatalog\b[\s\S]*\bmcp\b/i.test(prompt);
   if (!applicable) return { applicability: 'not-applicable', capabilities: [], accountsAndIntegrations: { applicability: 'inapplicable', basis: 'The request does not ask for an MCP catalog.' }, operationalQualities: [], requirements: [], records: [] };
-  const accountsApplicable = /\b(submission|submit|moderation|moderator|admin|account|sign[- ]?in|integration)\b/i.test(prompt);
+  const accountsApplicable = /\b(submissions?|submit|moderation|moderators?|admins?|administrators?|administration|accounts?|sign[- ]?in|integrations?)\b/i.test(prompt);
   const capabilities: McpCatalogCapability[] = [...MCP_CATALOG_CORE_CAPABILITIES, ...(accountsApplicable ? ['accounts-integrations' as const] : []), 'operational-qualities'];
-  const requirements = capabilities.map((capability): McpCatalogScopeRequirement => ({ capability, requirementId: id('REQ-MCP', capability), taskId: id('TASK-MCP', capability), observableBehavior: behaviors[capability], acceptanceCriteria: [`The ${capability} behavior is observable through a controlled product scenario.`, `Failure, empty, loading, permission, and recovery states applicable to ${capability} are verified.`], evidenceIds }));
+  const requirements = capabilities.map((capability): McpCatalogScopeRequirement => ({ capability, requirementId: id('REQ-MCP', capability), taskId: id('TASK-MCP', capability), observableBehavior: behaviors[capability], acceptanceCriteria: [`The ${capability} behavior is observable through a controlled product scenario.`, `Failure, empty, loading, permission, and recovery states applicable to ${capability} are verified.`], evidenceIds: [...evidenceIds] }));
   return {
     applicability: 'applicable', capabilities,
     accountsAndIntegrations: { applicability: accountsApplicable ? 'applicable' : 'inapplicable', basis: accountsApplicable ? 'Submissions, moderation, or administration require authenticated least-privilege roles and integrations.' : 'The request does not include contributor, moderator, administrator, or connected-account behavior.' },
