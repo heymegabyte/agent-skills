@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-06-29
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "agent-resilience-discipline"
 priority: 2
@@ -17,57 +17,28 @@ triggers:
 
 # Agent Connection-Drop Resilience
 
-Every `Write` call is **atomic and durable** — once it returns success, the file survives any subsequent drop. Structure every multi-file brief so the highest-priority file is written **first**, before research, optional reads, or analysis.
+On 2026-06-18, Task #32 lost its connection after sixteen research calls without saving the three requested files. Save useful intermediate evidence as work proceeds.
 
-## Reference incident: 2026-06-18 Task #32
+## Before editing
 
-- Three-file brief. Agent spent **16 tool_uses** on research before writing. Drop on call 16. **0 files written.**
-- Retry: **2 tool calls** — `Write` file 1, `Write` file 2. Both survived.
+- Record the repository, starting revision, task scope, owner and existing changes. Inspect `git status --short`, staged and unstaged diffs and relevant untracked files.
+- Read the governing instructions and affected code. Reproduce the problem with a failing test when changing behavior.
+- Save source locations, findings and the next action in the task record. Omit secrets and sensitive payloads.
 
-## Pattern A: Write in Priority Order
+## During execution
 
-**Priority assignment:**
+- Complete a coherent, high-priority slice first. Keep coupled edits together and label incomplete work explicitly.
+- Read back the changed files and run the relevant checks. Record exact commands, results and any unresolved dependencies.
+- Before an external mutation, record its intended effect and a safe correlation identifier. Retain the resulting receipt. A lost response leaves the outcome unknown.
 
-- **Must-have** — blocks all other work (schema, contract, config) — write first
-- **High-value** — primary deliverable (implementation, skill, rule) — write second
-- **Supporting** — supplementary artifacts (test, doc, cross-link update) — write last
+## Recovery playbook
 
-Every multi-file agent brief MUST include a **"## File write order (resilience mandate)"** block: one Write per file in priority order, the first file BEFORE any optional reads/analysis, each write atomic (survives a drop), retry agents write only the remaining files, and NEVER batch writes at the end. See `reference/agent-resilience-discipline.md` § Pattern A for the paste-in template.
+1. Confirm the worktree and revision. Compare current files, index and untracked paths with the initial inventory and last verified checkpoint.
+2. Preserve concurrent changes. Inspect partial writes and rerun targeted checks before completing missing edits. Never reset the whole tree to recover one file.
+3. Query the destination for the recorded operation. If it succeeded, verify the result. If absent, confirm retry safety and authorization before replay.
+4. If uncertain, reconcile with the service owner before repeating the mutation. Continue independent checks and record the unresolved state.
+5. Rerun integrated checks and update the task record with the verified revision, remaining risks and next action.
 
-- **Bad brief:** "Research the codebase, read 5 files, analyze patterns, then write config.ts, schema.ts, and handler.ts."
-- **Good brief:** "Write config.ts first via Write tool. Then write schema.ts. Then write handler.ts. Read source files only as needed between writes."
+A successful write response alone cannot prove survival after a crash, publication or delivery. See [Git status](https://git-scm.com/docs/git-status), [Git diff](https://git-scm.com/docs/git-diff) and [filesystem semantics](https://nodejs.org/api/fs.html).
 
-## Pattern B: Pre-Written Skeleton (single file, <300 lines)
-
-- Embed **complete file content** in the prompt as a code block.
-- Agent's only task: call `Write` with the provided path and content.
-- **10× faster**, **100% reliable** — eliminates the research phase.
-- Use when: single file, <300 lines, content fully known by orchestrator, no codebase dependencies.
-- Use Pattern A when: multi-file or content depends on existing codebase state.
-
-Tasks #32 and #51 (2026-06-18): Pattern B retries succeeded in **1–2 tool calls** vs. original 4–16 pre-write calls that all dropped.
-
-See `reference/agent-resilience-discipline.md` § Pattern B for the skeleton brief template (embed the full file content; the agent's only task is one `Write` call).
-
-## Anti-Patterns (Build Fail)
-
-- **`MultiEdit` all files in one call** — all-or-nothing; drop = 0 files written
-- **Research loop → batch write at end** — drop during research = 0 files written
-- **`Write` all in final `Assistant` message** — stream cut before flush = 0 files
-- **"Plan first, implement second"** — planning is not durable; writing is
-- **Waiting for test output before writing source file** — source must exist before tests run
-
-## Recovery Playbook
-
-1. `ls <target-directory>` — any completed `Write` calls are visible
-2. Re-brief retry agent: "Files already written: [list]. Write only the remaining: [list]."
-3. Include original brief's write-order mandate so retry agent maintains priority ordering
-4. Do not re-write files that already exist unless content verification fails
-
-## Cross-Links
-
-- `[[monitor-orchestration]]` — write order governs each agent brief monitor dispatches
-- `[[parallel-subagent-economy]]` — each sub-agent writes primary deliverable first; each sub-agent's first `Write` must be its primary deliverable; fleet-wide write batching in a final sync step = fleet-wide single point of failure
-- `[[error-recovery]]` — structure work for incremental recovery, not full restart
-- `[[autonomous-engineering]]` — resilience is part of the autonomy contract
-- `rules/principles-incident-log.md` — Principle #19
+Use `reference/agent-resilience-discipline.md` for assignment and recovery briefs.

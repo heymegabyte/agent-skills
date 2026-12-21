@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-06-29
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "router-drift-auto-reconciliation"
 priority: 2
@@ -14,63 +14,21 @@ triggers:
 
 # Router Drift Auto-Reconciliation
 
-`_router.md` is the live map the agent uses to resolve which skill handles a task. Orphan skills (on disk, absent from router) are invisible — they accumulate silently with no error, just degraded coverage.
-
-Router reconciliation MUST be continuous, not periodic. Every skill submodule write triggers an immediate registration check. Manual `/audit-router --fix` is a fallback, not the baseline.
+Check routing whenever a skill moves, its triggers change or a submodule is added. Distinguish discovery by a client from selection by the shared router.
 
 ## Reference incident (2026-06-18)
 
-`/audit-router --fix` found **51 orphan skills, 0 stale entries** after ~1 month of active development. PostToolUse hook `router-reconcile-on-skill-write.py` was wired the same turn.
+The audit recorded 51 missing registrations and zero stale entries. It reported a local post-write hook. The repository does not ship that helper. Check the active client's configuration before relying on automation.
 
-## The hook
+## Reconcile changes
 
-- **File:** `~/.claude/hooks/router-reconcile-on-skill-write.py`
-- **Event:** `PostToolUse`
-- **Matcher:** `Write|Edit|MultiEdit`
-- **Trigger condition:** modified path matches `~/.claude/plugins/heymegabyte-agent-skills/[0-9]+-*/**.md` (excludes `SKILL.md`)
+1. Compare the changed skill and its frontmatter with the relevant router entries, submodule declarations and pack membership.
+2. Check the intended prompt and a nearby prompt belonging to another skill. Add or adjust a routing fixture for the observed mismatch.
+3. Correct the owning metadata. Regenerate affected mirrors with the repository generator after reviewing existing edits. Inspect the diff for unrelated changes.
+4. Follow `reference/router-drift-auto-reconciliation.md` in the checkout. Record any remaining gaps separately from passing checks.
 
-**Logic:**
+## Automation boundaries
 
-1. Parse modified file path from stdin JSON (`tool_input.file_path`)
-2. Extract `category_dir` and `slug`
-3. Search `_router.md` for `` `slug` `` — if found, no-op
-4. If not found: append `,`slug`` to the category's slug list in Category Map
-5. If no category line exists: insert new Category Map entry
-6. Write updated `_router.md`
-
-**stderr output:**
-
-- `router-reconcile: registered orphan {slug} in {category_dir}`
-- `router-reconcile: no action needed ({slug})`
-- `router-reconcile: skipping SKILL.md in {category_dir}`
-
-**Override:** `CLAUDE_ROUTER_RECONCILE_DISABLE=1` suppresses hook for batch operations (mass imports, router rebuilds). Never leave set globally.
-
-## What the hook does NOT do
-
-- Does not remove stale entries — use `/audit-router --fix` (needs full filesystem glob)
-- Does not update Task Routing rules — only Category Map slug lists
-- Does not fire on `rules/*.md` or `SKILL.md`
-
-Run `/audit-router --fix` for stale pruning or task routing updates (monthly cadence sufficient).
-
-## Wiring in settings.json
-
-See `reference/router-drift-auto-reconciliation.md` § Wiring for the exact `PostToolUse` block — matcher `Write|Edit|MultiEdit`, runs the reconcile hook alongside `enforce-tdd-e2e.py`, each `type: command` with `timeout: 5` and a `|| true` guard.
-
-## Anti-patterns
-
-- Relying on periodic manual audits — 51-orphan backlog is the result
-- Running `/audit-router --fix` after every single skill write — hook replaces that
-- Setting `CLAUDE_ROUTER_RECONCILE_DISABLE=1` globally
-
-## Verification
-
-See `reference/router-drift-auto-reconciliation.md` § Verification for the recipe: confirm the hook file exists, `jq` the `PostToolUse` block in settings.json, write a throwaway skill `.md` → grep `_router.md` for its slug → remove it.
-
-## See also
-
-- ``audit-router`` — full sweep; handles stale pruning + task routing updates the hook cannot
-- `[[bash-matcher-guardrails]]` — `PostToolUse` event name, `Write|Edit|MultiEdit` matcher syntax
-- `[[drift-detection]]` — router orphans as a class of doc drift; this hook is the auto-fix
-- `rules/principles-incident-log.md` §18 — 2026-06-18 51-orphan incident log
+- A post-write hook may schedule checks. Batch related edits, avoid recursive writes and surface failed checks with their exit status.
+- Run the checks after changes from outside the client too. Confirm discovery in each target client before claiming installation.
+- See [[bash-matcher-guardrails]] for tool selection and [[agent-resilience-discipline]] for interrupted edits.

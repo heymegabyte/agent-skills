@@ -1,35 +1,26 @@
-# Router Drift Auto-Reconciliation — settings.json wiring + verification
+# Router drift verification
 
-Sourced on demand by `rules/router-drift-auto-reconciliation.md`. The exact PostToolUse hook wiring and the verification recipe.
+Use this procedure with `rules/router-drift-auto-reconciliation.md` in a trusted repository checkout with the project's dependencies installed.
 
-## Wiring in settings.json
+## Run independent checks
 
-```json
-"PostToolUse": [
-  {
-    "matcher": "Write|Edit|MultiEdit",
-    "hooks": [
-      {
-        "type": "command",
-        "command": "python3 $HOME/.claude/hooks/enforce-tdd-e2e.py 2>&1 || true",
-        "timeout": 5
-      },
-      {
-        "type": "command",
-        "command": "python3 $HOME/.claude/hooks/router-reconcile-on-skill-write.py 2>/dev/null || true",
-        "timeout": 5
-      }
-    ]
-  }
-]
+Run each command from the repository root and record its exit status. Inspect failures before changing any generated file.
+
+```sh
+npm run check:routing-metadata
+npm run validate:packs
+node bin/gen-codex-skills.mjs --check
 ```
 
-## Verification
+- Routing checks exercise frontmatter, selected routing cases and phrasing. Inspect the changed entry in `_router.md` and confirm the target exists.
+- Pack validation checks catalog packaging. Verify the skill belongs in the intended distribution.
+- The generator compares the Codex mirror with its source. A clean comparison alone cannot prove that a running client discovered the skill.
 
-```bash
-ls -la ~/.claude/hooks/router-reconcile-on-skill-write.py
-jq '.hooks.PostToolUse' ~/.claude/settings.json
-echo "test" > ~/.claude/plugins/heymegabyte-agent-skills/05-architecture-and-stack/_test-reconcile.md
-grep '_test-reconcile' ~/.claude/plugins/heymegabyte-agent-skills/_router.md
-rm ~/.claude/plugins/heymegabyte-agent-skills/05-architecture-and-stack/_test-reconcile.md
-```
+## Verify a repair
+
+1. In a disposable checkout, add a regression case for the failing prompt and a control for a neighboring skill. Confirm the intended failure.
+2. Fix the source mapping. If the mirror changed, run `node bin/gen-codex-skills.mjs` only after preserving local edits. Review tracked and untracked changes.
+3. Repeat all three checks. Confirm that the intended prompt selects the corrected skill and the control still selects its original target.
+4. Record the revision, command results and client discovery evidence separately. Mark untested clients explicitly.
+
+The historical post-write helper and slash command are outside this checkout. These checks need no changes to live client settings.
