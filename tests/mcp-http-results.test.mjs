@@ -23,7 +23,7 @@ for (const [provider, count] of Object.entries(counts)) {
     const bindings = inspectServer(fileURLToPath(root)).tools;
     const schemas = new Map(bindings.map(({ name, schema }) => [name, schema]));
     let response;
-    const server = recordingServer(readFileSync(new URL('mcp-server/src/index.ts', root), 'utf8'), {}, () => response);
+    const server = recordingServer(readFileSync(new URL('mcp-server/src/index.ts', root), 'utf8'), {}, () => response, { TWILIO_ACCESS_TOKEN: 'fixture' });
     const { tools } = await server.list({});
     assert.equal(tools.length, count);
     assert.equal(new Set(tools.map(tool => tool.name)).size, count);

@@ -41,7 +41,7 @@ try {
   };
   const original = process.env.API_KEY;
   const env = { MCP_SECRET: 'fixture', API_KEY: 'first' };
-  const call = (name, bindings, headers = {}) => worker.fetch(new Request('https://app.invalid/mcp', {
+  const call = (name, bindings, headers = {}, target = worker) => target.fetch(new Request('https://app.invalid/mcp', {
     method: 'POST',
     headers: { Accept: 'application/json, text/event-stream', 'Content-Type': 'application/json',
       Authorization: 'Bearer fixture', ...headers },
@@ -66,6 +66,31 @@ try {
     assert.deepEqual(JSON.parse(result.content[0].text), {});
   }
   assert.deepEqual(calls.sort(), [['DELETE', 'Bearer second'], ['GET', 'Bearer first']]);
+  writeFileSync(join(dir, 'twilio.json'), JSON.stringify({
+    openapi: '3.1.1', info: { title: 'Messaging', version: '1' },
+    servers: [{ url: 'https://messaging.twilio.com' }],
+    paths: { '/v1/Services': { get: op('listServices') } },
+  }));
+  execFileSync(process.execPath, [join(root, 'bin/forge-skill-from-openapi.mjs'), 'twilio.json', 'messaging',
+    '--target=mcp-server', '--transport=http', '--harden'], options);
+  execFileSync(process.execPath, ['node_modules/typescript/bin/tsc', '-p', 'messaging/mcp-server'], options);
+  const { default: messaging } = await import(pathToFileURL(join(dir, 'messaging/mcp-server/dist/index.js')));
+  const upstream = [];
+  globalThis.fetch = async (url, init) => {
+    assert.equal(url, 'https://messaging.twilio.com/v1/Services');
+    assert.equal(init.redirect, 'error');
+    upstream.push(init.headers.Authorization);
+    return Response.json({});
+  };
+  const sid = 'SK' + 'c'.repeat(32);
+  const partial = { ...env, TWILIO_API_KEY_SID: sid };
+  assert.equal((await call('listServices', partial, {}, messaging)).status, 503);
+  assert.equal(upstream.length, 0);
+  await Promise.all([
+    call('listServices', { ...partial, TWILIO_API_KEY_SECRET: 'synthetic' }, {}, messaging),
+    call('listServices', { ...env, TWILIO_ACCESS_TOKEN: 'oauth' }, {}, messaging),
+  ]);
+  assert.deepEqual(upstream.sort(), ['Basic ' + btoa(sid + ':synthetic'), 'Bearer oauth']);
   assert.ok(process.env.API_KEY === original, 'The Worker changed process credentials');
   console.log('Worker dispatch, authorization, request isolation and rate limit checks passed');
 } finally {

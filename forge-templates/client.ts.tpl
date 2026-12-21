@@ -41,9 +41,9 @@ function multipart(input: unknown): FormData {
   return data;
 }
 
-export class {{className}} {
+{{credentialHelper}}export class {{className}} {
   constructor(
-    private readonly apiToken: string,
+    private readonly apiToken: {{credentialType}},
     private readonly baseUrl: string{{defaultBase}},
   ) {
     if (!baseUrl || !/^https?:\/\//i.test(baseUrl)) throw new TypeError('An absolute API base URL is required');
@@ -51,7 +51,7 @@ export class {{className}} {
   }
 
   private async request<Result>(method: string, url: string, input?: unknown, encoding: Encoding = 'json', binary = false): Promise<Result> {
-    const headers = new Headers({ Authorization: 'Bearer ' + this.apiToken, Accept: binary ? '*/*' : 'application/json, text/plain, */*' });{{versionHeader}}
+    const headers = new Headers({ Authorization: {{authorization}}, Accept: binary ? '*/*' : 'application/json, text/plain, */*' });{{versionHeader}}
     let body: BodyInit | undefined;
     if (input !== undefined && method !== 'HEAD' && method !== 'GET') {
       if (encoding === 'multipart') body = multipart(input);
@@ -61,7 +61,7 @@ export class {{className}} {
         body = JSON.stringify(input);
       }
     }
-    const response = await fetch(url, { method, headers, body });
+    const response = await fetch(url, { method, headers, body{{redirect}} });
     if (!response.ok) {
       await response.body?.cancel().catch(() => {});
       throw new Error(method + ' failed with HTTP ' + response.status);

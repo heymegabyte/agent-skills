@@ -16,7 +16,7 @@ api-version: 1.0.0
 
 - Use the [operation index](references/operations.md) to look up 58 methods by name, HTTP verb or path. The standalone command pages were retired.
 - Read [client.ts](client.ts) for signatures and [types.ts](types.ts) for the snapshot models. These files are scaffolding for integration work.
-- These Messaging operations send form fields. The generic authorization header is a placeholder. Use the official SDK for live Twilio requests.
+- Messaging writes send form fields. Use an [API key SID and secret](https://www.twilio.com/docs/usage/requests-to-twilio) over HTTP Basic.
 - Check the [official documentation](https://www.twilio.com/docs/messaging/api/service-resource) for current service requirements before connecting a live application.
 
 ## Usage
@@ -24,8 +24,14 @@ api-version: 1.0.0
 ```ts
 import { TwilioClient } from './twilio/client.js';
 
-const client = new TwilioClient(process.env.TWILIO_API_TOKEN!);
+const client = new TwilioClient({
+  keySid: process.env.TWILIO_API_KEY_SID!,
+  keySecret: process.env.TWILIO_API_KEY_SECRET!,
+});
 ```
+
+- A string argument is for an [OAuth access token](https://www.twilio.com/docs/iam/oauth-apps/overview). Never pass an API key secret alone.
+- Load credentials from your secret manager. Rotate both API key values together and keep them out of source, examples and logs.
 
 ## Maintenance
 

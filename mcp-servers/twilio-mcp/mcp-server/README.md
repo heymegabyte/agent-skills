@@ -18,6 +18,12 @@ Check `isError` before consuming JSON. HTTP failures expose `HTTP_ERROR` and a n
 Invalid arguments return `VALIDATION_ERROR`. Transport failures return `FETCH_ERROR`. The 30-second deadline covers body reads.
 The JSON limit is 1,048,576 bytes. Malformed bodies return `INVALID_JSON` and oversized bodies return `SIZE_LIMIT_EXCEEDED`.
 
+## Twilio authentication
+
+Supply `TWILIO_API_KEY_SID` and `TWILIO_API_KEY_SECRET` together via the parent process for [HTTP Basic](https://www.twilio.com/docs/usage/requests-to-twilio).
+For [OAuth](https://www.twilio.com/docs/iam/oauth-apps/overview), omit both key variables and supply `TWILIO_ACCESS_TOKEN`. Legacy `API_KEY` accepts a bearer access token only.
+A partial pair fails before fetch. Keep secrets out of registration files and replace both values together when rotating keys.
+
 ## Tools (58)
 
 - `ListAlphaSender` — List alpha sender

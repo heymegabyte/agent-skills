@@ -8,6 +8,26 @@ import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprot
 import { z } from 'zod';
 import { mcpFetch, mcpValidationError, mcpCaughtError } from './mcp-error-response.js';
 
+function twilioAuthorization(credentials: string | { keySid?: string; keySecret?: string; accessToken?: string }): string {
+  const { keySid, keySecret, accessToken } = typeof credentials === 'string' ? { accessToken: credentials } : credentials;
+  if (keySid !== undefined || keySecret !== undefined) {
+    if (!keySid || !/^SK[0-9a-fA-F]{32}$/.test(keySid) || !keySecret || !/^[!-~]+$/.test(keySecret)) {
+      throw new TypeError('Twilio requires a complete API key SID and secret.');
+    }
+    return 'Basic ' + btoa(keySid + ':' + keySecret);
+  }
+  if (!accessToken || !/^[!-~]+$/.test(accessToken)) throw new TypeError('Twilio requires an OAuth access token or API key pair.');
+  return 'Bearer ' + accessToken;
+}
+
+function twilioHeader(): string {
+  return twilioAuthorization({
+    keySid: process.env.TWILIO_API_KEY_SID,
+    keySecret: process.env.TWILIO_API_KEY_SECRET,
+    accessToken: process.env.TWILIO_ACCESS_TOKEN ?? process.env.API_KEY,
+  });
+}
+
 function requestFields(input: object, indexed = false): URLSearchParams {
   const fields = new URLSearchParams();
   function add(key: string, value: unknown): void {
@@ -2363,10 +2383,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -2385,10 +2406,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
           body: requestFields(bodyPayload),
         }));
@@ -2407,10 +2429,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -2428,10 +2451,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -2448,10 +2472,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{BrandRegistrationSid}', encodeURIComponent(String(input.BrandRegistrationSid)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -2468,10 +2493,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -2488,10 +2514,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -2512,10 +2539,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -2533,10 +2561,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
           body: requestFields(bodyPayload),
         }));
@@ -2557,10 +2586,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -2579,10 +2609,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
           body: requestFields(bodyPayload),
         }));
@@ -2601,10 +2632,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{BrandVettingSid}', encodeURIComponent(String(input.BrandVettingSid)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -2626,10 +2658,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -2648,10 +2681,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
           body: requestFields(bodyPayload),
         }));
@@ -2670,10 +2704,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -2691,10 +2726,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -2713,10 +2749,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -2739,10 +2776,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -2761,10 +2799,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
           body: requestFields(bodyPayload),
         }));
@@ -2783,10 +2822,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -2804,10 +2844,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -2824,10 +2865,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -2846,10 +2888,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
           body: requestFields(bodyPayload),
         }));
@@ -2867,10 +2910,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -2887,10 +2931,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -2909,10 +2954,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
           body: requestFields(bodyPayload),
         }));
@@ -2930,10 +2976,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -2950,10 +2997,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -2971,10 +3019,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
           body: requestFields(bodyPayload),
         }));
@@ -2993,10 +3042,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -3014,10 +3064,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -3034,10 +3085,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -3059,10 +3111,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -3081,10 +3134,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
           body: requestFields(bodyPayload),
         }));
@@ -3103,10 +3157,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -3124,10 +3179,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -3144,10 +3200,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -3168,10 +3225,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -3189,10 +3247,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
           body: requestFields(bodyPayload),
         }));
@@ -3210,10 +3269,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -3232,10 +3292,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
           body: requestFields(bodyPayload),
         }));
@@ -3253,10 +3314,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -3278,10 +3340,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -3300,10 +3363,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
           body: requestFields(bodyPayload),
         }));
@@ -3322,10 +3386,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -3343,10 +3408,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -3363,10 +3429,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -3385,10 +3452,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
           body: requestFields(bodyPayload),
         }));
@@ -3406,10 +3474,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -3435,10 +3504,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -3456,10 +3526,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
           body: requestFields(bodyPayload),
         }));
@@ -3482,10 +3553,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -3504,10 +3576,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
           body: requestFields(bodyPayload),
         }));
@@ -3526,10 +3599,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -3549,10 +3623,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
           body: requestFields(bodyPayload),
         }));
@@ -3571,10 +3646,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -3594,10 +3670,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {
@@ -3613,10 +3690,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://messaging.twilio.com/v1/Services/Usecases";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
+            'Authorization': twilioHeader(),
           },
         }));
       } catch (err) {

@@ -3,20 +3,11 @@
 Hardened Twilio Messaging MCP server — forged from the Twilio Messaging v1 OpenAPI spec
 (`twilio_messaging_v1.json`) with `--harden`. All 58 tools retained (no pruning applied).
 
-**This version supersedes `mcp-servers/twilio-mcp/` (unhardened).**
-Once you validate this server works with your auth/secrets, register THIS one in your
-`.claude.json` and archive the unhardened `twilio-mcp/` directory.
+Use one Twilio server at a time. Both variants enforce response limits and deadlines. This variant also checks the serialized input budget and uses strict input schemas.
 
-## Why hardened?
+## Handler checks and optional integrations
 
-The unhardened `twilio-mcp/` has:
-- No input size limit — any-size args accepted, including crafted giant payloads
-- No response size limit — multi-MB responses forwarded in full to Claude context
-- No per-request timeout — slow Twilio calls hang indefinitely
-- Plain `z.object()` schemas — unknown keys silently passed through
-- No audit trail — no visibility into what tools were called, when, by whom
-
-The table distinguishes handler checks from optional integrations. Audit logging requires an explicit binding, migration and handler wrapper.
+Audit logging requires a database binding, migration and explicit handler wrapper.
 
 | Surface | Implementation |
 |---|---|
@@ -126,63 +117,36 @@ The table distinguishes handler checks from optional integrations. Audit logging
 
 ```bash
 cd mcp-servers/twilio-hardened-mcp/mcp-server
-npm install
+npm install --ignore-scripts
 npm run build
-# Then register in .claude.json (see below)
 ```
 
-## .claude.json registration
+Configure a stdio launch with `node` and the absolute path to the built entry. Use the parent process or a secret manager to supply credentials.
 
 ```json
 {
   "mcpServers": {
     "twilio-hardened-mcp": {
       "command": "node",
-      "args": ["dist/index.js"],
-      "env": {
-        "API_KEY": "<your-twilio-auth-token>"
-      }
+      "args": ["/absolute/path/to/mcp-servers/twilio-hardened-mcp/mcp-server/dist/index.js"]
     }
   }
 }
 ```
 
-Replace `<your-twilio-auth-token>` with your Twilio Auth Token. The server passes it as
-`Authorization: Bearer $API_KEY` on every request.
+## Authentication
 
-## Auth note
+- Prefer [restricted keys](https://www.twilio.com/docs/iam/api-keys/restricted-api-keys) with the permissions your tools need.
+- Pass `TWILIO_API_KEY_SID` and `TWILIO_API_KEY_SECRET` together for [HTTP Basic](https://www.twilio.com/docs/usage/requests-to-twilio).
+- For [OAuth](https://www.twilio.com/docs/iam/oauth-apps/overview), omit both key variables and pass a current `TWILIO_ACCESS_TOKEN`.
+- Legacy `API_KEY` accepts a bearer access token only. Never set it to an API key SID, API key secret or account Auth Token.
+- A complete pair takes priority. An invalid or partial pair stops dispatch even if an OAuth token is available.
+- Rotate the pair together and restart the stdio child. Keep the old key until you verify the replacement, then revoke it.
 
-Twilio uses HTTP Basic Auth (`AccountSid:AuthToken`) in its official client, but this
-server passes `API_KEY` as a Bearer token — suitable for Twilio API Keys (created at
-console.twilio.com/user/api-keys). For production, use your secrets manager rather than
-a plain env var.
+## Maintenance
 
-Base URL: `https://messaging.twilio.com/v1`
+- Run `npm run check:mcp-catalog` from the repository root to check both variants offline. Synthetic responses do not establish live account permissions.
+- Compare a fresh build against the [Messaging specification](https://github.com/twilio/twilio-oai/blob/main/spec/json/twilio_messaging_v1.json) before replacing the snapshot.
+- Retain the legacy package for compatibility. Replace its client registration when switching to the hardened package and check discovery before a read-only smoke test.
 
-## Re-generate
-
-```bash
-node ~/.claude/plugins/heymegabyte-agent-skills/bin/forge-skill-from-openapi.mjs \
-  https://raw.githubusercontent.com/twilio/twilio-oai/main/spec/json/twilio_messaging_v1.json \
-  mcp-servers/twilio-hardened-mcp \
-  --name twilio-hardened-mcp \
-  --target mcp-server \
-  --transport stdio \
-  --harden
-```
-
-## Migrating from twilio-mcp/
-
-1. Build and test this server: `npm install && npm run build`
-2. Verify with MCP inspector: `npx @modelcontextprotocol/inspector node dist/index.js`
-3. Update `.claude.json` to point at this server (change `twilio-mcp` → `twilio-hardened-mcp` in args path)
-4. Confirm tools list in Claude Code with `/mcp` command
-5. Archive `mcp-servers/twilio-mcp/` once satisfied: `mv mcp-servers/twilio-mcp mcp-servers/twilio-mcp-archived`
-
-The unhardened `mcp-servers/twilio-mcp/` is kept side-by-side for rollback reference only.
-Do not register both simultaneously — duplicate tool names will cause conflicts.
-
-## Generated
-
-2026-06-18 by forge-skill-from-openapi --harden.
-Spec: Twilio - Messaging v1.0.0 (33 paths → 58 operations, no pruning).
+The original 2026-06-18 snapshot includes 33 paths and 58 operations. The checked-in sources include subsequent local fixes.

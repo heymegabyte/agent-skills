@@ -11,6 +11,12 @@ In this directory run `npm install --ignore-scripts` and `npm run build`.
 Configure the client for stdio with `node` and the absolute path to `dist/index.js` as its argument.
 Review the provider configuration in [the entry point](src/index.ts) before connecting.
 
+## Twilio authentication
+
+Supply `TWILIO_API_KEY_SID` and `TWILIO_API_KEY_SECRET` together via the parent process for [HTTP Basic](https://www.twilio.com/docs/usage/requests-to-twilio).
+For [OAuth](https://www.twilio.com/docs/iam/oauth-apps/overview), omit both key variables and supply `TWILIO_ACCESS_TOKEN`. Legacy `API_KEY` accepts a bearer access token only.
+A partial pair fails before fetch. Keep secrets out of registration files and replace both values together when rotating keys.
+
 ## Tools (58)
 
 - `ListAlphaSender` — List alpha sender

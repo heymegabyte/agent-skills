@@ -41,9 +41,21 @@ function multipart(input: unknown): FormData {
   return data;
 }
 
+function twilioAuthorization(credentials: string | { keySid?: string; keySecret?: string; accessToken?: string }): string {
+  const { keySid, keySecret, accessToken } = typeof credentials === 'string' ? { accessToken: credentials } : credentials;
+  if (keySid !== undefined || keySecret !== undefined) {
+    if (!keySid || !/^SK[0-9a-fA-F]{32}$/.test(keySid) || !keySecret || !/^[!-~]+$/.test(keySecret)) {
+      throw new TypeError('Twilio requires a complete API key SID and secret.');
+    }
+    return 'Basic ' + btoa(keySid + ':' + keySecret);
+  }
+  if (!accessToken || !/^[!-~]+$/.test(accessToken)) throw new TypeError('Twilio requires an OAuth access token or API key pair.');
+  return 'Bearer ' + accessToken;
+}
+
 export class TwilioClient {
   constructor(
-    private readonly apiToken: string,
+    private readonly apiToken: string | { keySid: string; keySecret: string },
     private readonly baseUrl: string = "https://messaging.twilio.com",
   ) {
     if (!baseUrl || !/^https?:\/\//i.test(baseUrl)) throw new TypeError('An absolute API base URL is required');
@@ -51,7 +63,7 @@ export class TwilioClient {
   }
 
   private async request<Result>(method: string, url: string, input?: unknown, encoding: Encoding = 'json', binary = false): Promise<Result> {
-    const headers = new Headers({ Authorization: 'Bearer ' + this.apiToken, Accept: binary ? '*/*' : 'application/json, text/plain, */*' });
+    const headers = new Headers({ Authorization: twilioAuthorization(this.apiToken), Accept: binary ? '*/*' : 'application/json, text/plain, */*' });
     let body: BodyInit | undefined;
     if (input !== undefined && method !== 'HEAD' && method !== 'GET') {
       if (encoding === 'multipart') body = multipart(input);
@@ -61,7 +73,7 @@ export class TwilioClient {
         body = JSON.stringify(input);
       }
     }
-    const response = await fetch(url, { method, headers, body });
+    const response = await fetch(url, { method, headers, body, redirect: 'error' });
     if (!response.ok) {
       await response.body?.cancel().catch(() => {});
       throw new Error(method + ' failed with HTTP ' + response.status);

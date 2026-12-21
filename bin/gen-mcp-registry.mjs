@@ -28,6 +28,12 @@ function guide(report, locked) {
       'Invalid arguments return `VALIDATION_ERROR`. Transport failures return `FETCH_ERROR`. The 30-second deadline covers body reads.',
       'The JSON limit is 1,048,576 bytes. Malformed bodies return `INVALID_JSON` and oversized bodies return `SIZE_LIMIT_EXCEEDED`.', '');
   }
+  if (server.startsWith('twilio-')) {
+    lines.push('## Twilio authentication', '',
+      'Supply `TWILIO_API_KEY_SID` and `TWILIO_API_KEY_SECRET` together via the parent process for [HTTP Basic](https://www.twilio.com/docs/usage/requests-to-twilio).',
+      'For [OAuth](https://www.twilio.com/docs/iam/oauth-apps/overview), omit both key variables and supply `TWILIO_ACCESS_TOKEN`. Legacy `API_KEY` accepts a bearer access token only.',
+      'A partial pair fails before fetch. Keep secrets out of registration files and replace both values together when rotating keys.', '');
+  }
   if (server.startsWith('posthog-')) {
     lines.push('Set `POSTHOG_HOST` to your [instance origin](https://posthog.com/docs/api). The default is `https://us.posthog.com`.',
       server.includes('-hardened-') ? 'Configure `POSTHOG_PROJECT_ID` and `POSTHOG_ENVIRONMENT_ID` for your instance.' :

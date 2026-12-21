@@ -36,7 +36,8 @@ for (const { name: server, toolCount } of registry.servers) {
     assert.ok(JSON.parse(read(dir + '/mcp-server/tsconfig.json')).compilerOptions.types.includes('node'));
     const source = read(dir + '/mcp-server/src/index.ts');
     let reply = () => Response.json({ ok: true });
-    const runtime = recordingServer(source, {}, () => reply());
+    const pair = { TWILIO_API_KEY_SID: 'SK' + 'a'.repeat(32), TWILIO_API_KEY_SECRET: 'private-marker' };
+    const runtime = recordingServer(source, {}, () => reply(), provider === 'twilio' ? pair : {});
     const bounded = server !== 'posthog-hardened-mcp';
     if (bounded) {
       assert.equal(read(dir + '/mcp-server/src/mcp-error-response.ts'), read(root + '../template/utils/mcp-error-response.ts'));
@@ -88,6 +89,11 @@ for (const { name: server, toolCount } of registry.servers) {
           reply = () => Response.json({ ok: true });
         }
         const req = await runtime.send(name, args);
+        if (provider === 'twilio') {
+          const encoded = Buffer.from(pair.TWILIO_API_KEY_SID + ':' + pair.TWILIO_API_KEY_SECRET).toString('base64');
+          assert.equal(req.headers.get('authorization'), 'Basic ' + encoded);
+          assert.equal(req.redirect, 'error');
+        }
         const url = new URL(req.url);
         const pathArgs = { project_id: 'project', environment_id: 'environment', ...args };
         const route = routes.find(([, method, path]) => method === req.method &&
@@ -190,3 +196,27 @@ test('freshly forged handlers preserve root values, queries, forms and uploads',
   assert.match(hardened, /requestParts\(bodyPayload/);
   assert.match(read(join(tmp, 'mcp-server/src/mcp-error-response.ts')), /export function mcpOk/);
 });
+
+for (const name of ['twilio-mcp', 'twilio-hardened-mcp']) {
+  test(name + ' selects a complete pair or OAuth and rejects partial configuration', async () => {
+    const source = read(root + name + '/mcp-server/src/index.ts');
+    assert.ok(source.includes(read(root + '../forge-templates/mcp-twilio-auth.ts.tpl')));
+    const client = env => recordingServer(source, {}, undefined, env);
+    const sid = 'SK' + '1'.repeat(32);
+    for (const env of [{}, { TWILIO_API_KEY_SID: sid, API_KEY: 'fallback' },
+      { TWILIO_API_KEY_SECRET: 'private-marker', TWILIO_ACCESS_TOKEN: 'fallback' },
+      { TWILIO_API_KEY_SID: 'bad', TWILIO_API_KEY_SECRET: 'private-marker' }]) {
+      const server = client(env);
+      const result = await server.call({ params: { name: 'ListService', arguments: {} } });
+      assert.equal(result.isError, true);
+      assert.equal(server.requests.length, 0);
+      assert.doesNotMatch(JSON.stringify(result), /private-marker|fallback/);
+    }
+    for (const field of ['TWILIO_ACCESS_TOKEN', 'API_KEY']) {
+      const req = await client({ [field]: 'oauth-fixture' }).send('ListService', {});
+      assert.equal(req.headers.get('authorization'), 'Bearer oauth-fixture');
+    }
+    const req = await client({ API_KEY: 'fallback', TWILIO_API_KEY_SID: sid, TWILIO_API_KEY_SECRET: 'synthetic' }).send('ListService', {});
+    assert.equal(req.headers.get('authorization'), 'Basic ' + btoa(sid + ':synthetic'));
+  });
+}

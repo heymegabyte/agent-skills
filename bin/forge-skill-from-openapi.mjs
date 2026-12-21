@@ -374,6 +374,10 @@ function extractParams(operation, pathItem, spec, path) {
 
 // ── generate curl example ─────────────────────────────────────────────────────
 
+function twilioMessaging(baseUrl) {
+  return /^https:\/\/messaging\.twilio\.com(?:\/|$)/i.test(baseUrl);
+}
+
 function buildCurlExample(method, path, params, bodySchema, baseUrl, variables) {
   const queryParams = params.filter((p) => p.in === 'query');
 
@@ -391,6 +395,7 @@ function buildCurlExample(method, path, params, bodySchema, baseUrl, variables) 
   const lines = [
     `curl -X ${method.toUpperCase()} \\`,
     `  "${url}" \\`,
+    twilioMessaging(baseUrl) ? `  --user "$TWILIO_API_KEY_SID:$TWILIO_API_KEY_SECRET" \\` :
     `  -H "Authorization: Bearer $API_TOKEN" \\`,
     `  -H "Content-Type: application/json"`,
   ];
@@ -412,7 +417,7 @@ function buildCommandMd(method, path, operation, params, bodySchema, responseSch
 
   const pathParams = params.filter((p) => p.in === 'path');
   const queryParams = params.filter((p) => p.in === 'query').slice(0, 6);
-  const allocate = allocator(['API_TOKEN']);
+  const allocate = allocator(['API_TOKEN', 'TWILIO_API_KEY_SID', 'TWILIO_API_KEY_SECRET']);
   const variables = new Map(pathParams.map(p => [p.name, allocate(p.name.toUpperCase().replace(/[^A-Z0-9_]/g, '_'))]));
 
   const argumentHint = [
@@ -461,7 +466,7 @@ ${paramTable}
 
 \`\`\`bash
 # Set env vars first:
-# export API_TOKEN=<your-token>
+${twilioMessaging(baseUrl) ? '# Load TWILIO_API_KEY_SID and TWILIO_API_KEY_SECRET from your secret manager.' : '# export API_TOKEN=<your-token>'}
 ${pathParams.map((p) => `# export ${variables.get(p.name)}='<encoded ${p.name}>'`).join('\n')}
 
 ${curlExample}
@@ -475,7 +480,7 @@ ${respSchemaStr}
 ## Error Handling
 
 - \`400\` — Bad request / validation error. Check param types and required fields.
-- \`401\` — Auth failed. Verify \`$API_TOKEN\` is set correctly.
+- \`401\` — Auth failed. Check the configured credentials.
 - \`403\` — Forbidden. Check OAuth scopes or API key permissions.
 - \`404\` — Resource not found. Verify path params.
 - \`429\` — Rate limited. Implement exponential backoff.
@@ -647,7 +652,12 @@ function renderMethod({ name, path, method, pathNames, query, required, body, bo
 
 function buildClientTs(methods, apiName, baseUrl, spec) {
   const template = readFileSync(new URL('../forge-templates/client.ts.tpl', import.meta.url), 'utf8');
+  const twilio = twilioMessaging(baseUrl);
   return tpl(template, {
+    credentialHelper: twilio ? readFileSync(new URL('../forge-templates/mcp-twilio-auth.ts.tpl', import.meta.url), 'utf8') + '\n' : '',
+    credentialType: twilio ? 'string | { keySid: string; keySecret: string }' : 'string',
+    authorization: twilio ? 'twilioAuthorization(this.apiToken)' : "'Bearer ' + this.apiToken",
+    redirect: twilio ? ", redirect: 'error'" : '',
     api: slugify(apiName),
     className: identifier(titlify(apiName).replace(/\s+/g, '')) + 'Client',
     versionHeader: versionHeader(spec),
@@ -698,13 +708,12 @@ ${commandList || '_No commands generated — spec had no paths._'}
 \`\`\`ts
 import { ${identifier(titlify(apiName).replace(/\s+/g, ''))}Client } from './${skillName}/client.js';
 
-const client = new ${identifier(titlify(apiName).replace(/\s+/g, ''))}Client(process.env.${apiName.toUpperCase().replace(/-/g, '_')}_API_TOKEN!${/^https?:\/\//i.test(baseUrl) ? '' : ", process.env.API_BASE_URL!"});
+const client = new ${identifier(titlify(apiName).replace(/\s+/g, ''))}Client(${twilioMessaging(baseUrl) ? '{ keySid: process.env.TWILIO_API_KEY_SID!, keySecret: process.env.TWILIO_API_KEY_SECRET! }' : `process.env.${apiName.toUpperCase().replace(/-/g, '_')}_API_TOKEN!`}${/^https?:\/\//i.test(baseUrl) ? '' : ", process.env.API_BASE_URL!"});
 \`\`\`
 
 ## Auth pattern
 
-Set \`API_TOKEN\` (or the env var specific to this API) before running any command.
-All generated curl examples use \`-H "Authorization: Bearer $API_TOKEN"\`.
+${twilioMessaging(baseUrl) ? 'Use a Twilio API key SID and secret with HTTP Basic. A string argument is an OAuth access token.' : 'Set `API_TOKEN` before running commands. The examples use `Authorization: Bearer $API_TOKEN`.'}
 
 ## Maintenance
 
@@ -794,8 +803,16 @@ function buildToolDef({ input, method, path, op }) {
   };
 }
 
-function mcpHelpers(ops) {
-  const helpers = [];
+function twilioBinding(env) {
+  return `twilioAuthorization({
+    keySid: ${env}.TWILIO_API_KEY_SID,
+    keySecret: ${env}.TWILIO_API_KEY_SECRET,
+    accessToken: ${env}.TWILIO_ACCESS_TOKEN ?? ${env}.API_KEY,
+  })`;
+}
+
+function mcpHelpers(ops, baseUrl) {
+  const helpers = twilioMessaging(baseUrl) ? ['twilio-auth'] : [];
   if (ops.some(o => o.params.some(p => p.in === 'query') || o.input.media === 'application/x-www-form-urlencoded' || o.input.indexed)) {
     helpers.push('fields');
   }
@@ -870,13 +887,18 @@ function buildHandlerStr(op, baseUrl, harden = false, bindings = 'process.env') 
     `      const input = _parsed.data;`;
 
   // Both transports use the same bounded JSON decoder, including during body reads.
+  const twilio = twilioMessaging(baseUrl);
+  const authorization = twilio
+    ? (bindings === 'env' ? 'upstreamAuthorization' : 'twilioHeader()')
+    : `'Bearer ' + (${bindings}.API_KEY ?? '')`;
   const fetchCall =
     `        return await mcpFetch(() => fetch(url, {\n` +
     `          method: ${JSON.stringify(method.toUpperCase())},\n` +
     `          signal: AbortSignal.timeout(30_000),\n` +
+    (twilio ? "          redirect: 'error',\n" : '') +
     `          headers: {\n` +
     header +
-    `            'Authorization': 'Bearer ' + (${bindings}.API_KEY ?? ''),\n` +
+    `            'Authorization': ${authorization},\n` +
     `          },\n` +
     `          ${hasBody ? `body: ${serialize},` : ''}\n` +
     `        }));\n`;
@@ -913,7 +935,11 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 ${responseImport}
-${mcpHelpers(ops)}
+${mcpHelpers(ops, baseUrl)}
+${twilioMessaging(baseUrl) ? `function twilioHeader(): string {
+  return ${twilioBinding('process.env')};
+}
+` : ''}
 
 // ── Zod input schemas (one per operation) ────────────────────────────────────
 
@@ -977,13 +1003,13 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 ${responseImport}
-${mcpHelpers(ops)}
+${mcpHelpers(ops, baseUrl)}
 
 // ── CF Worker env type ────────────────────────────────────────────────────────
 
 interface Env {
   API_KEY?: string;
-  MCP_SECRET?: string;
+${twilioMessaging(baseUrl) ? '  TWILIO_API_KEY_SID?: string;\n  TWILIO_API_KEY_SECRET?: string;\n  TWILIO_ACCESS_TOKEN?: string;\n' : ''}  MCP_SECRET?: string;
   ALLOW_DESTRUCTIVE?: string;
   DESTRUCTIVE_ALLOWLIST?: string;
 }
@@ -994,7 +1020,7 @@ ${zodSchemas}
 
 // ── MCP server factory (stateless — one per request) ─────────────────────────
 
-function createMcpServer(env: Env): Server {
+function createMcpServer(env: Env${twilioMessaging(baseUrl) ? ', upstreamAuthorization: string' : ''}): Server {
   const server = new Server(
     { name: ${JSON.stringify(name)}, version: '1.0.0' },
     { capabilities: { tools: {} } },
@@ -1037,7 +1063,7 @@ export default {
       return Response.json({ error: 'Forbidden' }, { status: 403 });
     }
     const secret = env.MCP_SECRET;
-    if (!secret?.trim() || !env.API_KEY?.trim()) {
+    if (!secret?.trim()${twilioMessaging(baseUrl) ? '' : ' || !env.API_KEY?.trim()'}) {
       return Response.json({ error: 'Service unavailable' }, { status: 503 });
     }
     if (request.headers.get('Authorization') !== 'Bearer ' + secret) {
@@ -1045,7 +1071,13 @@ export default {
         status: 401, headers: { 'WWW-Authenticate': 'Bearer' },
       });
     }
-    const server = createMcpServer(env);
+${twilioMessaging(baseUrl) ? `    let upstreamAuthorization: string;
+    try {
+      upstreamAuthorization = ${twilioBinding('env').replaceAll('\n', '\n    ')};
+    } catch {
+      return Response.json({ error: 'Service unavailable' }, { status: 503 });
+    }
+` : ''}    const server = createMcpServer(env${twilioMessaging(baseUrl) ? ', upstreamAuthorization' : ''});
     const transport = new WebStandardStreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
       enableJsonResponse: true,
@@ -1090,7 +1122,7 @@ function renderMcpTsconfig(transport) {
 }
 
 /** Render wrangler.toml (HTTP transport only) */
-function renderWranglerToml(name, harden = false) {
+function renderWranglerToml(name, harden, baseUrl) {
   const hardenBindings = harden
     ? '# Configure MCP_RATE_LIMITER and AUDIT_DB only after integrating their handlers.\n'
     : '';
@@ -1103,12 +1135,13 @@ compatibility_flags = ["nodejs_compat"]
 [vars]
 # MCP_SECRET = "set-via-wrangler-secret"
 # wrangler secret put MCP_SECRET
-# wrangler secret put API_KEY
+${twilioMessaging(baseUrl) ? '# wrangler secret put TWILIO_API_KEY_SID\n# wrangler secret put TWILIO_API_KEY_SECRET' : '# wrangler secret put API_KEY'}
 ${hardenBindings}`;
 }
 
 /** Render mcp-server/README.md */
-function renderMcpReadme(name, transport, ops, harden) {
+function renderMcpReadme(name, transport, ops, harden, baseUrl) {
+  const twilio = twilioMessaging(baseUrl);
   const toolList = ops
     .map((op) => {
       const opId = op.op.operationId ?? `${op.method}-${slugify(op.path)}`;
@@ -1119,7 +1152,7 @@ function renderMcpReadme(name, transport, ops, harden) {
 
   const claudeJson =
     transport === 'stdio'
-      ? JSON.stringify({ mcpServers: { [name]: { command: 'node', args: ['dist/index.js'], env: { API_KEY: '<your-api-key>' } } } }, null, 2)
+      ? JSON.stringify({ mcpServers: { [name]: { command: 'node', args: ['dist/index.js'], ...(twilio ? {} : { env: { API_KEY: '<your-api-key>' } }) } } }, null, 2)
       : JSON.stringify({ mcpServers: { [name]: { url: `https://${name}.workers.dev/mcp`, headers: { Authorization: 'Bearer <MCP_SECRET>' } } } }, null, 2);
 
   const setupSteps =
@@ -1131,7 +1164,7 @@ npm run build
 \`\`\``
       : `\`\`\`bash
 npm install
-wrangler secret put API_KEY
+${twilio ? 'wrangler secret put TWILIO_API_KEY_SID\nwrangler secret put TWILIO_API_KEY_SECRET' : 'wrangler secret put API_KEY'}
 wrangler secret put MCP_SECRET
 wrangler deploy
 \`\`\``;
@@ -1157,8 +1190,8 @@ ${claudeJson}
 
 ## Auth
 
-Set \`API_KEY\` (env var for stdio, \`wrangler secret\` for http) to your upstream API token.
-${transport === 'http' ? 'The `/mcp` endpoint requires both secrets and a matching bearer token. Browser requests must use the same origin.\n' : ''}
+${twilio ? 'Use `TWILIO_API_KEY_SID` and `TWILIO_API_KEY_SECRET` together for HTTP Basic. Without a pair, use `TWILIO_ACCESS_TOKEN` for OAuth. The legacy `API_KEY` accepts OAuth tokens only.' : 'Set `API_KEY` to the upstream API token.'}
+${transport === 'http' ? 'Set `MCP_SECRET` separately to authenticate requests to `/mcp`. Browser requests must use the same origin.\n' : ''}
 ${harden ? '## Destructive operations\n\nDELETE requests and destructive action names are denied by default. Set `DESTRUCTIVE_ALLOWLIST` to exact comma-separated tool names. Only `ALLOW_DESTRUCTIVE=true` enables all protected tools. Review custom operation names before deployment. This operator setting does not grant user authorization.\n\n## Audit integration\n\nThe generated helpers are inactive until you bind AUDIT_DB, apply migrations/0001_mcp_tool_calls.sql and wrap the validated handler with withAuditLog. Use a registered tool name and opaque actor ID. Never log response bodies. Storage is best effort. Verify actual rows with synthetic calls before relying on audit coverage.\n\n' : ''}## Re-generate
 
 Review a fresh output directory first. Add \`--overwrite\` to replace changed generated files. Older files outside this run are retained.
@@ -1294,13 +1327,13 @@ async function generateMcpServer(specSource, flags, outputDir, allOps, baseUrl, 
 
   // wrangler.toml (http only)
   if (transport === 'http') {
-    const wrangler = renderWranglerToml(name, harden);
+    const wrangler = renderWranglerToml(name, harden, baseUrl);
     files.set(join(mcpDir, 'wrangler.toml'), wrangler);
     console.log(`   mcp-server/wrangler.toml`);
   }
 
   // README.md
-  const readme = renderMcpReadme(name, transport, allOps, harden);
+  const readme = renderMcpReadme(name, transport, allOps, harden, baseUrl);
   files.set(join(mcpDir, 'README.md'), readme);
   console.log(`   mcp-server/README.md`);
 
@@ -1330,13 +1363,13 @@ async function generateMcpServer(specSource, flags, outputDir, allOps, baseUrl, 
   if (transport === 'stdio') {
     console.log(`\nNext steps:`);
     console.log(`  1. cd ${mcpDir} && npm install && npm run build`);
-    console.log(`  2. Set API_KEY env var for the upstream API`);
+    console.log(twilioMessaging(baseUrl) ? '  2. Supply TWILIO_API_KEY_SID and TWILIO_API_KEY_SECRET through the parent process' : '  2. Set API_KEY env var for the upstream API');
     console.log(`  3. Add .claude.json registration snippet from README.md`);
     console.log(`  4. Test: npx @modelcontextprotocol/inspector node dist/index.js`);
   } else {
     console.log(`\nNext steps:`);
     console.log(`  1. cd ${mcpDir} && npm install`);
-    console.log(`  2. wrangler secret put API_KEY && wrangler secret put MCP_SECRET`);
+    console.log('  2. Follow the README to provision upstream credentials and MCP_SECRET');
     console.log(`  3. wrangler deploy`);
     console.log(`  4. Add .claude.json registration snippet from README.md`);
   }

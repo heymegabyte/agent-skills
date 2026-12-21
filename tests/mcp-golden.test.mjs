@@ -181,7 +181,7 @@ for (const name of reviewed) {
     const cases = validateSuites(name, entry.evals, suites);
     let reply;
     const server = recordingServer(read('mcp-servers/' + name + '/mcp-server/src/index.ts'), {},
-      () => Response.json(reply.body, { status: reply.status }));
+      () => Response.json(reply.body, { status: reply.status }), { TWILIO_ACCESS_TOKEN: 'fixture' });
     const names = (await server.list({})).tools.map(tool => tool.name);
     assert.equal(new Set(names).size, names.length);
     assert.equal(names.length, entry.toolCount);

@@ -282,3 +282,20 @@ test('HTTP output uses the Web Standard SDK and request bindings only', t => {
   assert.match(source, /env\.API_KEY/);
   assert.doesNotMatch(files.text('mcp-server/wrangler.toml'), /^\[\[(?:d1_databases|durable_objects)/m);
 });
+
+test('select Twilio key pairs only on the verified Messaging origin', async t => {
+  const spec = url => ({ servers: [{ url }], paths: { '/v1/Services': { get: { ...read, operationId: 'ListService' } } } });
+  const base = 'https://messaging.twilio.com';
+  const source = run(t, spec(base), ['--target=mcp-server', '--harden']).text('mcp-server/src/index.ts');
+  const sid = 'SK' + 'a'.repeat(32);
+  const server = recordingServer(source, {}, undefined, { TWILIO_API_KEY_SID: sid, TWILIO_API_KEY_SECRET: 'demo' });
+  const request = await server.send('ListService', {});
+  assert.equal(request.headers.get('authorization'), 'Basic ' + btoa(sid + ':demo'));
+  for (const host of [base + '.invalid', 'https://example.invalid/messaging.twilio.com', 'http://messaging.twilio.com']) {
+    const other = run(t, spec(host), ['--target=mcp-server']).text('mcp-server/src/index.ts');
+    assert.doesNotMatch(other, /TWILIO_API_KEY/);
+  }
+  const files = run(t, spec(base));
+  assert.match(files.text('client.ts'), /twilioAuthorization/);
+  assert.match(files.text('SKILL.md'), /TWILIO_API_KEY_SID/);
+});
