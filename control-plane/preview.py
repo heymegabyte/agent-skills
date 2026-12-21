@@ -1,65 +1,97 @@
 #!/usr/bin/env python3
-"""Create a Cloudflare Worker VERSION PREVIEW for an agent's change (estate idea #4).
+"""Upload a Worker version without promoting it. Version URLs can use production resources.
 
-Reframed for the main-only fleet (agents fast-forward main — no PR branches): instead of per-branch
-preview envs, use Worker **version previews**. ``wrangler versions upload`` uploads a new version
-WITHOUT changing the active production deployment and — when ``preview_urls`` is enabled — mints a
-Version Preview URL (``<version-prefix>-<worker>.<subdomain>.workers.dev``) plus, with
-``--preview-alias``, a stable alias URL. This gives the fleet a prod-like URL to REVIEW an agent's
-change before ``wrangler versions deploy`` promotes it to production.
-
-This helper runs the upload, parses the version id + preview URLs from wrangler's output, and emits
-JSON for the run record so a reviewer (or the approval-inbox, idea #7) can open the preview. Fail-soft.
-Pairs with the no-op guard (#1) + cost rollup (#2): every change is previewable before it ships.
-Verified live on megabyte-os-mcp-server (fire-17): alias URL served the worker 200 while prod was
-untouched.
+The upload result (ok) and validated link availability (reviewReady) are separate.
+The helper does not request the public URL or verify runtime behavior.
 """
+
 import argparse
 import json
 import re
 import subprocess
 import sys
 
-VERSION_ID = re.compile(r'Worker Version ID:\s*(\S+)')
-PREVIEW_URL = re.compile(r'Version Preview URL:\s*(\S+)')
-ALIAS_URL = re.compile(r'Version Preview Alias URL:\s*(\S+)')
+LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
+VERSION_URL = re.compile(rf"https://(?P<worker>{LABEL})\.(?P<account>{LABEL})\.workers\.dev/?")
+ANSI_COLOR = re.compile(r"\x1b\[[0-9;]*m")
 
 
 def parse_stdout(text):
-    """Extract the version id + preview URLs from `wrangler versions upload` output (stdout/stderr)."""
-    def first(rx):
-        match = rx.search(text or '')
-        return match.group(1) if match else None
-    return {'versionId': first(VERSION_ID), 'previewUrl': first(PREVIEW_URL), 'aliasUrl': first(ALIAS_URL)}
+    """Collect unambiguous fields without consuming the following line."""
+    fields = {}
+    for line in ANSI_COLOR.sub("", text or "").splitlines():
+        key, _, value = line.strip().partition(":")
+        fields.setdefault(key, set()).add(value.strip())
 
+    def single(key):
+        values = fields.get(key, set())
+        if len(values) == 1:
+            value = next(iter(values))
+            if re.fullmatch(r"\S+", value):
+                return value
+        return None
 
-def upload_preview(worker_dir, alias=None, wrangler='wrangler'):
-    """Upload a preview version (no prod change) and return {versionId, previewUrl, aliasUrl, reviewUrl, ok}."""
-    cmd = ['npx', '--no-install', wrangler, 'versions', 'upload']
-    if alias:
-        cmd += ['--preview-alias', alias]
-    try:
-        result = subprocess.run(cmd, cwd=worker_dir, capture_output=True, text=True, timeout=300)
-    except Exception as error:
-        return {'worker_dir': str(worker_dir), 'ok': False, 'error': str(error)}
-    parsed = parse_stdout((result.stdout or '') + '\n' + (result.stderr or ''))
     return {
-        'worker_dir': str(worker_dir), 'exitCode': result.returncode, **parsed,
-        'reviewUrl': parsed['aliasUrl'] or parsed['previewUrl'],
-        'ok': result.returncode == 0 and bool(parsed['versionId']),
-        'stderrTail': (result.stderr or '').strip().splitlines()[-3:] if result.returncode else [],
+        "versionId": single("Worker Version ID"),
+        "previewUrl": single("Version Preview URL"),
+        "aliasUrl": single("Version Preview Alias URL"),
     }
 
 
+def upload_preview(worker_dir, alias=None, wrangler="wrangler"):
+    """Only offer URLs matching this successful upload and requested alias."""
+    report = {
+        "worker_dir": str(worker_dir),
+        "ok": False,
+        "reviewReady": False,
+        "versionId": None,
+        "previewUrl": None,
+        "aliasUrl": None,
+        "reviewUrl": None,
+        "stderrTail": [],
+    }
+    cmd = ["npx", "--no-install", wrangler, "versions", "upload"]
+    if alias is not None:
+        if not re.fullmatch(r"[a-z][a-z0-9-]{0,60}", alias):
+            return {**report, "error": "Invalid preview alias"}
+        cmd += ["--preview-alias", alias]
+    try:
+        result = subprocess.run(cmd, cwd=worker_dir, capture_output=True, text=True, timeout=300)
+    except (OSError, subprocess.SubprocessError, ValueError) as error:
+        return {**report, "error": type(error).__name__}
+    report["exitCode"] = result.returncode
+    if result.returncode:
+        return {**report, "error": "Wrangler upload failed"}
+    parsed = parse_stdout((result.stdout or "") + "\n" + (result.stderr or ""))
+    version = parsed["versionId"]
+    if not version or not re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", version):
+        return {**report, "error": "Missing or invalid Worker version ID"}
+    report.update(ok=True, versionId=version)
+    url = parsed["previewUrl"]
+    match = VERSION_URL.fullmatch(url or "")
+    prefix = version[:8] + "-"
+    if not match or not match["worker"].startswith(prefix):
+        return report
+    worker = match["worker"][len(prefix) :]
+    if not re.fullmatch(LABEL, worker):
+        return report
+    report.update(previewUrl=url, reviewUrl=url, reviewReady=True)
+    if alias:
+        expected = f"https://{alias}-{worker}.{match['account']}.workers.dev"
+        if len(alias + "-" + worker) <= 63 and parsed["aliasUrl"] in (expected, expected + "/"):
+            report.update(aliasUrl=parsed["aliasUrl"], reviewUrl=parsed["aliasUrl"])
+    return report
+
+
 def main():
-    parser = argparse.ArgumentParser(description='Worker version-preview URL for pre-promote review (idea #4).')
-    parser.add_argument('--dir', required=True, help='worker directory containing wrangler.jsonc')
-    parser.add_argument('--alias', help='stable preview alias (e.g. the run id or branch name)')
+    parser = argparse.ArgumentParser(description="Worker version-preview URL for pre-promote review (idea #4).")
+    parser.add_argument("--dir", required=True, help="worker directory containing wrangler.jsonc")
+    parser.add_argument("--alias", help="stable preview alias (e.g. the run id or branch name)")
     args = parser.parse_args()
     report = upload_preview(args.dir, args.alias)
     print(json.dumps(report, indent=2))
-    return 0 if report.get('ok') else 1
+    return 0 if report.get("ok") else 1
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     sys.exit(main())

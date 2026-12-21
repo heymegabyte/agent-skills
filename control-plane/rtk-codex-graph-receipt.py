@@ -119,7 +119,9 @@ def read_attempts(run, run_id, terminal_code, entries):
             raise ValueError("attempt inventory exceeds size bound")
         compute = delivery.replace("langfuse-delivery-", "compute-", 1)
         stamp = PRIVATE["COMPUTE"].fullmatch(compute)
-        if not stamp:
+        # cli.ts concatenates Date.now() and an unpadded random integer.
+        # An alternate spelling would map to the same padded start_ns.
+        if not stamp or stamp[1].startswith("0") or (len(stamp[2]) > 1 and stamp[2].startswith("0")):
             raise ValueError("invalid attempt identity")
         trace = PRIVATE["read_private"](delivery, run).get("traceId")
         row = PRIVATE["read_private"](compute, run)

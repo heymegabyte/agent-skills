@@ -60,6 +60,7 @@ jobs:
           mkdir -p "$FLEET_OUTPUT"
           date -u +%FT%TZ > "$FLEET_OUTPUT/started-at"
       - name: Fetch immutable shared implementation
+        id: shared_checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: heymegabyte/agent-skills
@@ -97,7 +98,7 @@ jobs:
             exit "$status"
           fi
       - name: Exercise pinned context tools in a disposable fixture
-        if: ${{ !cancelled() && inputs.readiness-only }}
+        if: ${{ !cancelled() && steps.shared_checkout.outcome == 'success' && inputs.readiness-only }}
         shell: bash
         run: |
           set -euo pipefail
@@ -129,25 +130,37 @@ jobs:
         if: ${{ always() && !inputs.readiness-only && !inputs.codex-context-canary }}
         shell: bash
         env:
+          SHARED_CHECKOUT: ${{ steps.shared_checkout.outcome }}
           JOB_RESULT: ${{ job.status }}
         run: |
           export PATH="$HOME/.local/bin:$HOME/ai/tools/bin:$HOME/.volta/bin:$PATH"
-          if test -f shared-fleet/control-plane/finalize.py; then
+          if [[ "${SHARED_CHECKOUT:-}" == success && -f shared-fleet/control-plane/finalize.py ]]; then
             python3 shared-fleet/control-plane/finalize.py
           else
             mkdir -p "$FLEET_OUTPUT"
             python3 - <<'PY'
-          import json, os, pathlib
+          import json, os, pathlib, tempfile
           output = pathlib.Path(os.environ['FLEET_OUTPUT'])
-          record = {'schema': 1, 'project': os.environ['FLEET_PROJECT'], 'status': os.environ['JOB_RESULT'], 'runId': os.environ['GITHUB_RUN_ID'], 'failures': ['Shared implementation checkout or preflight failed; no agent execution verified.']}
-          (output / 'run.json').write_text(json.dumps(record, indent=2))
+          if output.is_symlink():
+              raise ValueError("Expected a local report directory")
+          project = os.environ.get('GITHUB_REPOSITORY') or os.environ['FLEET_PROJECT']
+          record = {
+              'schema': 1, 'project': project, 'status': 'failure',
+              'runId': f"{project.replace('/', '--')}-{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}",
+              'failures': ['Shared implementation checkout or preflight failed. No agent execution verified.'],
+          }
           summary = '# 🔴 Fleet preflight failed\n\nNo agent execution was verified. Inspect the job logs and structured artifact.\n'
-          (output / 'summary.md').write_text(summary)
+          with tempfile.TemporaryDirectory(dir=output) as work:
+              for name, text in [('run.json', json.dumps(record, indent=2)), ('summary.md', summary)]:
+                  staged = pathlib.Path(work) / name
+                  staged.write_text(text, encoding='utf-8')
+                  staged.replace(output / name)
           with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as file: file.write(summary)
+          raise SystemExit(1)
           PY
           fi
       - name: Append per-project cost rollup to the run summary
-        if: ${{ always() && !inputs.readiness-only && !inputs.codex-context-canary }}
+        if: ${{ always() && steps.shared_checkout.outcome == 'success' && !inputs.readiness-only && !inputs.codex-context-canary }}
         shell: bash
         run: |
           export PATH="$HOME/.local/bin:$HOME/ai/tools/bin:$HOME/.volta/bin:$PATH"

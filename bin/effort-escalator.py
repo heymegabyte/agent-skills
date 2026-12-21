@@ -171,7 +171,8 @@ def _text_from_hook_payload(payload: dict) -> str:
 
 def _hook_text() -> str:
     try:
-        raw = sys.stdin.read()
+        # A stream BOM would make json.loads reject the object and score its metadata.
+        raw = sys.stdin.read().removeprefix("\ufeff")
     except (OSError, UnicodeError):
         return ""
     try:

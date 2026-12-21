@@ -5,6 +5,7 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
@@ -15,9 +16,9 @@ SCRIPT = ROOT / "bin/effort-escalator.py"
 def _load():
     spec = importlib.util.spec_from_file_location("effort_escalator", SCRIPT)
     loaded = importlib.util.module_from_spec(spec)
-    sys.modules["effort_escalator"] = loaded
     assert spec.loader is not None
-    spec.loader.exec_module(loaded)
+    with patch.dict(sys.modules, {spec.name: loaded}):
+        spec.loader.exec_module(loaded)
     return loaded
 
 
@@ -64,6 +65,7 @@ def test_classify_cli_json():
         [sys.executable, str(SCRIPT), "classify", "--json", "auth refactor"],
         capture_output=True,
         text=True,
+        timeout=10,
         check=True,
     )
     payload = json.loads(out.stdout)
@@ -77,6 +79,7 @@ def test_hook_reads_prompt_from_stdin():
         input=json.dumps({"prompt": "rename the constant"}),
         capture_output=True,
         text=True,
+        timeout=10,
         check=True,
     )
     assert out.stdout.strip() == "low"
@@ -88,11 +91,38 @@ def test_hook_reads_tool_input():
         input=json.dumps({"tool_input": {"command": "refactor the payment flow"}}),
         capture_output=True,
         text=True,
+        timeout=10,
         check=True,
     )
     assert out.stdout.strip() == "max"
 
 
 def test_levels_cli():
-    out = subprocess.run([sys.executable, str(SCRIPT), "levels"], capture_output=True, text=True, check=True)
+    out = subprocess.run(
+        [sys.executable, str(SCRIPT), "levels"], capture_output=True, text=True, timeout=10, check=True
+    )
     assert out.stdout.split() == list(mod.LEVELS)
+
+
+@pytest.mark.parametrize(
+    ("payload", "expected"),
+    [
+        ({"prompt": "rename a variable", "session_id": "payment"}, "rename a variable"),
+        ({"cwd": "/tmp/security"}, ""),
+        ({"tool_input": {"command": "write tests"}, "cwd": "/tmp/auth"}, "write tests"),
+        ({"prompt": "typo\ufeff"}, "typo\ufeff"),
+        (["security"], ""),
+        ("rename a comment", "rename a comment"),
+    ],
+)
+def test_hook_stream_marker_preserves_decision(payload, expected):
+    for prefix in ("", "\ufeff"):
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), "hook", "--json"],
+            input=prefix + json.dumps(payload),
+            capture_output=True,
+            encoding="utf-8",
+            check=True,
+            timeout=10,
+        )
+        assert json.loads(result.stdout) == mod.classify(expected).as_dict()
