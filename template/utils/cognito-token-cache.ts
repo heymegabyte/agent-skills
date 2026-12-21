@@ -35,7 +35,8 @@
  */
 
 import {
-  createOAuth2ClientCredentialsCache,
+  createProviderRegistry,
+  type OAuth2ClientCredentialsOptions,
   OAuth2AuthError,
 } from "./oauth2-client-credentials-cache.ts";
 
@@ -56,7 +57,7 @@ export type { OAuth2TokenCache } from "./oauth2-client-credentials-cache.ts";
  *     const token = await getCognitoToken(opts);
  *   } catch (err) {
  *     if (err instanceof CognitoAuthError) {
- *       console.error("Cognito M2M failure", err.status, err.body);
+ *       console.error("Cognito M2M failure", err.status);
  *     }
  *   }
  */
@@ -108,25 +109,17 @@ export interface CognitoTokenOptions {
 // Module-level singleton cache keyed per region+domain+clientId+scope
 // ---------------------------------------------------------------------------
 
-import type { OAuth2TokenCache } from "./oauth2-client-credentials-cache.ts";
+const registry = createProviderRegistry();
 
-const _cognitoCaches = new Map<string, OAuth2TokenCache>();
-
-function _getCognitoCache(opts: CognitoTokenOptions): OAuth2TokenCache {
+function credentials(opts: CognitoTokenOptions): OAuth2ClientCredentialsOptions {
   const domain = opts.userPoolDomain.replace(/\/+$/, "");
-  const key = `${opts.region}\x00${domain}\x00${opts.clientId}\x00${opts.scope}`;
-  let c = _cognitoCaches.get(key);
-  if (!c) {
-    c = createOAuth2ClientCredentialsCache({
-      tokenEndpoint: `https://${domain}.auth.${opts.region}.amazoncognito.com/oauth2/token`,
-      clientId: opts.clientId,
-      clientSecret: opts.clientSecret,
-      scope: opts.scope,
-      refreshBufferSec: DEFAULT_REFRESH_BUFFER_SECONDS,
-    });
-    _cognitoCaches.set(key, c);
-  }
-  return c;
+  return {
+    tokenEndpoint: `https://${domain}.auth.${opts.region}.amazoncognito.com/oauth2/token`,
+    clientId: opts.clientId,
+    clientSecret: opts.clientSecret,
+    scope: opts.scope,
+    refreshBufferSec: DEFAULT_REFRESH_BUFFER_SECONDS,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -157,7 +150,7 @@ function _getCognitoCache(opts: CognitoTokenOptions): OAuth2TokenCache {
 export async function getCognitoToken(
   opts: CognitoTokenOptions,
 ): Promise<string> {
-  return _getCognitoCache(opts).getToken();
+  return registry.getToken(credentials(opts));
 }
 
 // ---------------------------------------------------------------------------
@@ -180,13 +173,7 @@ export async function getCognitoToken(
  *   }
  */
 export function invalidateCognitoToken(opts?: CognitoTokenOptions): void {
-  if (!opts) {
-    for (const cache of _cognitoCaches.values()) {
-      cache.invalidate();
-    }
-    return;
-  }
-  _getCognitoCache(opts).invalidate();
+  registry.invalidate(opts ? credentials(opts) : undefined);
 }
 
 // ---------------------------------------------------------------------------
@@ -219,7 +206,7 @@ if (import.meta.vitest) {
   };
 
   beforeEach(() => {
-    _cognitoCaches.clear();
+    registry.invalidate();
     vi.restoreAllMocks();
   });
 
@@ -312,7 +299,7 @@ if (import.meta.vitest) {
     });
 
     it("invalidates all caches when called with no args", async () => {
-      const mockFetch = vi.fn().mockResolvedValue(mockSuccessResponse("tok"));
+      const mockFetch = vi.fn().mockImplementation(async () => mockSuccessResponse("tok"));
       vi.stubGlobal("fetch", mockFetch);
 
       await getCognitoToken({ ...OPTS, region: "us-east-1" });
@@ -332,14 +319,14 @@ if (import.meta.vitest) {
       await expect(getCognitoToken(OPTS)).rejects.toThrow(OAuth2AuthError);
     });
 
-    it("exposes the HTTP status and body on the error", async () => {
+    it("exposes the HTTP status without the response body on the error", async () => {
       vi.stubGlobal("fetch", vi.fn().mockResolvedValue(mockErrorResponse(400, "invalid_scope")));
       try {
         await getCognitoToken(OPTS);
       } catch (err) {
         expect(err).toBeInstanceOf(OAuth2AuthError);
         expect((err as OAuth2AuthError).status).toBe(400);
-        expect((err as OAuth2AuthError).body).toBe("invalid_scope");
+        expect((err as OAuth2AuthError).body).toBe("");
       }
     });
 

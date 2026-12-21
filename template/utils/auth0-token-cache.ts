@@ -31,7 +31,8 @@
  */
 
 import {
-  createOAuth2ClientCredentialsCache,
+  createProviderRegistry,
+  type OAuth2ClientCredentialsOptions,
   OAuth2AuthError,
 } from "./oauth2-client-credentials-cache.ts";
 
@@ -52,7 +53,7 @@ export type { OAuth2TokenCache } from "./oauth2-client-credentials-cache.ts";
  *     const token = await getAuth0Token(opts);
  *   } catch (err) {
  *     if (err instanceof Auth0AuthError) {
- *       console.error("Auth0 M2M failure", err.status, err.body);
+ *       console.error("Auth0 M2M failure", err.status);
  *     }
  *   }
  */
@@ -96,32 +97,17 @@ export interface Auth0TokenOptions {
 // Module-level singleton cache keyed per domain+clientId+audience
 // ---------------------------------------------------------------------------
 
-import type { OAuth2TokenCache } from "./oauth2-client-credentials-cache.ts";
+const registry = createProviderRegistry();
 
-const _auth0Caches = new Map<string, OAuth2TokenCache>();
-
-function _getAuth0Cache(opts: Auth0TokenOptions): OAuth2TokenCache {
+function credentials(opts: Auth0TokenOptions): OAuth2ClientCredentialsOptions {
   const domain = opts.domain.replace(/\/+$/, "");
-  const key = `${domain}\x00${opts.clientId}\x00${opts.audience}`;
-  let c = _auth0Caches.get(key);
-  if (!c) {
-    c = createOAuth2ClientCredentialsCache({
-      tokenEndpoint: `https://${domain}/oauth/token`,
-      clientId: opts.clientId,
-      clientSecret: opts.clientSecret,
-      // Auth0 M2M: pass audience as the scope value — the token endpoint
-      // accepts it in the `audience` param but URLSearchParams sends it as
-      // `scope` when the generic cache builds the body. Auth0 accepts both;
-      // `audience` is the canonical field so we pass it explicitly via scope
-      // override using the generic cache's scope param mapped to audience.
-      // Auth0 token endpoint accepts `audience` as a separate form field —
-      // we extend via a dedicated fetch so audience is sent correctly.
-      scope: opts.audience,
-      refreshBufferSec: DEFAULT_REFRESH_BUFFER_SECONDS,
-    });
-    _auth0Caches.set(key, c);
-  }
-  return c;
+  return {
+    tokenEndpoint: `https://${domain}/oauth/token`,
+    clientId: opts.clientId,
+    clientSecret: opts.clientSecret,
+    audience: opts.audience,
+    refreshBufferSec: DEFAULT_REFRESH_BUFFER_SECONDS,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -149,7 +135,7 @@ function _getAuth0Cache(opts: Auth0TokenOptions): OAuth2TokenCache {
  *   });
  */
 export async function getAuth0Token(opts: Auth0TokenOptions): Promise<string> {
-  return _getAuth0Cache(opts).getToken();
+  return registry.getToken(credentials(opts));
 }
 
 // ---------------------------------------------------------------------------
@@ -172,13 +158,7 @@ export async function getAuth0Token(opts: Auth0TokenOptions): Promise<string> {
  *   }
  */
 export function invalidateAuth0Token(opts?: Auth0TokenOptions): void {
-  if (!opts) {
-    for (const cache of _auth0Caches.values()) {
-      cache.invalidate();
-    }
-    return;
-  }
-  _getAuth0Cache(opts).invalidate();
+  registry.invalidate(opts ? credentials(opts) : undefined);
 }
 
 // ---------------------------------------------------------------------------
@@ -210,7 +190,7 @@ if (import.meta.vitest) {
   };
 
   beforeEach(() => {
-    _auth0Caches.clear();
+    registry.invalidate();
     vi.restoreAllMocks();
   });
 
@@ -292,7 +272,7 @@ if (import.meta.vitest) {
 
     it("invalidates all caches when called with no args", async () => {
       const mockFetch = vi.fn()
-        .mockResolvedValue(mockSuccessResponse("tok"));
+        .mockImplementation(async () => mockSuccessResponse("tok"));
       vi.stubGlobal("fetch", mockFetch);
 
       await getAuth0Token({ ...OPTS, audience: "https://api1.example.com" });
@@ -312,14 +292,14 @@ if (import.meta.vitest) {
       await expect(getAuth0Token(OPTS)).rejects.toThrow(OAuth2AuthError);
     });
 
-    it("exposes the HTTP status and body on the error", async () => {
+    it("exposes the HTTP status without the response body on the error", async () => {
       vi.stubGlobal("fetch", vi.fn().mockResolvedValue(mockErrorResponse(403, "access_denied")));
       try {
         await getAuth0Token(OPTS);
       } catch (err) {
         expect(err).toBeInstanceOf(OAuth2AuthError);
         expect((err as OAuth2AuthError).status).toBe(403);
-        expect((err as OAuth2AuthError).body).toBe("access_denied");
+        expect((err as OAuth2AuthError).body).toBe("");
       }
     });
 

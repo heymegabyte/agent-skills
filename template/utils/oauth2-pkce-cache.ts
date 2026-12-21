@@ -199,6 +199,9 @@ export function createAuth0PkceClient(opts: Auth0PkceClientOptions): Auth0PkceCl
     scope: defaultScope = "openid profile email",
   } = opts;
 
+  if (!/^[a-z0-9.-]+$/i.test(domain) || !clientId.trim()) {
+    throw new Oauth2PkceError("Invalid Auth0 client configuration");
+  }
   const issuerBase = `https://${domain}`;
   const authorizeEndpoint = `${issuerBase}/authorize`;
   const tokenEndpoint = `${issuerBase}/oauth/token`;
@@ -256,36 +259,31 @@ async function _postToken(
   try {
     response = await fetch(endpoint, {
       method: "POST",
+      redirect: "error",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams(body).toString(),
     });
-  } catch (err) {
-    throw new Oauth2PkceError(`Network error reaching ${endpoint}: ${String(err)}`);
+  } catch {
+    throw new Oauth2PkceError("Token endpoint request failed");
   }
-
-  const text = await response.text();
-  if (!response.ok) {
-    throw new Oauth2PkceError(
-      `Token endpoint returned ${response.status}: ${text.slice(0, 200)}`,
-      { status: response.status, body: text }
-    );
-  }
-
+  const status = response.status;
+  if (!response.ok) throw new Oauth2PkceError(`Token endpoint returned HTTP ${status}`, { status });
   let json: unknown;
   try {
-    json = JSON.parse(text);
+    json = await response.json();
   } catch {
-    throw new Oauth2PkceError(`Token endpoint returned non-JSON: ${text.slice(0, 200)}`);
+    throw new Oauth2PkceError("Invalid token endpoint JSON", { status });
   }
-
-  const tokenResp = json as Record<string, unknown>;
-  if (typeof tokenResp.access_token !== "string" || typeof tokenResp.token_type !== "string") {
-    throw new Oauth2PkceError(
-      `Token response missing required fields: ${JSON.stringify(Object.keys(tokenResp))}`
-    );
-  }
-
-  return tokenResp as unknown as PkceTokenResponse;
+  const invalid = () => new Oauth2PkceError("Invalid token response", { status });
+  if (!json || typeof json !== "object" || Array.isArray(json)) throw invalid();
+  const token = json as Partial<PkceTokenResponse>;
+  if (typeof token.access_token !== "string" || !token.access_token || /\s/.test(token.access_token) ||
+      typeof token.token_type !== "string" || token.token_type.toLowerCase() !== "bearer" ||
+      typeof token.expires_in !== "number" || !Number.isSafeInteger(token.expires_in) || token.expires_in <= 0 ||
+      (token.refresh_token !== undefined && (typeof token.refresh_token !== "string" || !token.refresh_token.trim())) ||
+      (token.id_token !== undefined && typeof token.id_token !== "string") ||
+      (token.scope !== undefined && typeof token.scope !== "string")) throw invalid();
+  return token as PkceTokenResponse;
 }
 
 /** Encode a Uint8Array to a URL-safe base64 string (no padding). */

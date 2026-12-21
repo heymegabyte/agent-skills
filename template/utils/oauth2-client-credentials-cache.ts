@@ -1,11 +1,9 @@
 /**
  * oauth2-client-credentials-cache.ts — Generic OAuth2 client_credentials token cache
  *
- * Implements the OAuth2 `client_credentials` grant for ANY provider (Bitwarden,
- * Auth0, Okta, AWS Cognito, Azure AD, etc.) with a module-level in-process cache
- * keyed by `tokenEndpoint + clientId`. Multiple instances against different
- * providers cache independently — no cross-provider token leakage.
- *
+ * Keep one handle per authorization context. The handle owns its cache.
+ * Provider wrappers reuse bounded registries and replace rotated credentials.
+ * Only tokens with an explicit positive lifetime are retained.
  * Workers-compatible: uses Web Crypto + fetch only — zero Node.js built-ins.
  * Per [[state-is-the-enemy]] carve-out: ephemeral per-isolate cache, not shared
  * mutable state. No D1/KV/DO — each Worker isolate fetches its own token.
@@ -36,6 +34,7 @@
  *     tokenEndpoint: "https://my-tenant.us.auth0.com/oauth/token",
  *     clientId: env.AUTH0_CLIENT_ID,
  *     clientSecret: env.AUTH0_CLIENT_SECRET,
+ *     audience: "https://api.example.com",
  *     scope: "read:users update:users",
  *   });
  *   const token = await auth0Cache.getToken();
@@ -78,6 +77,10 @@ export interface OAuth2ClientCredentialsOptions {
    * @example "https://graph.microsoft.com/.default"
    */
   scope?: string;
+  /** API identifier for providers such as Auth0. */
+  audience?: string;
+  /** Client authentication method registered with the provider. */
+  clientAuth?: "client_secret_post" | "client_secret_basic";
   /**
    * Seconds before expiry to proactively refresh the token.
    *
@@ -133,14 +136,14 @@ interface CachedToken {
  *     const token = await cache.getToken();
  *   } catch (err) {
  *     if (err instanceof OAuth2AuthError) {
- *       console.error("OAuth2 failure", err.status, err.body);
+ *       console.error("OAuth2 failure", err.status);
  *     }
  *   }
  */
 export class OAuth2AuthError extends Error {
   /** HTTP status code from the token endpoint, or 0 for network errors. */
   readonly status: number;
-  /** Raw response body text from the token endpoint, if available. */
+  /** Compatibility field. Token requests omit provider bodies from errors. */
   readonly body: string;
 
   constructor(message: string, status: number, body: string) {
@@ -152,106 +155,101 @@ export class OAuth2AuthError extends Error {
 }
 
 // ---------------------------------------------------------------------------
-// Module-level cache map
-// Key: `${tokenEndpoint}\x00${clientId}` — isolates per provider+client pair.
-// (per [[state-is-the-enemy]] carve-out: ephemeral per-isolate, not shared)
-// ---------------------------------------------------------------------------
-
-const _cache = new Map<string, CachedToken>();
-
-function _cacheKey(tokenEndpoint: string, clientId: string): string {
-  return `${tokenEndpoint}\x00${clientId}`;
+/**
+ * Keep up to 64 configurations for one provider in this isolate.
+ * @example
+ *   const registry = createProviderRegistry();
+ *   const token = await registry.getToken(options);
+ *   registry.invalidate(options);
+ */
+export function createProviderRegistry() {
+  const entries = new Map<string, { secret: string; cache: OAuth2TokenCache }>();
+  const keyFor = (opts: OAuth2ClientCredentialsOptions) => JSON.stringify([
+    opts.tokenEndpoint, opts.clientId, opts.scope, opts.audience, opts.clientAuth, opts.refreshBufferSec,
+  ]);
+  return {
+    getToken(opts: OAuth2ClientCredentialsOptions): Promise<string> {
+      const key = keyFor(opts);
+      let entry = entries.get(key);
+      if (!entry || entry.secret !== opts.clientSecret) {
+        const cache = createOAuth2ClientCredentialsCache(opts);
+        entry?.cache.invalidate();
+        if (!entry && entries.size >= 64) {
+          const oldest = entries.keys().next();
+          if (!oldest.done) {
+            entries.get(oldest.value)?.cache.invalidate();
+            entries.delete(oldest.value);
+          }
+        }
+        entry = { secret: opts.clientSecret, cache };
+      }
+      entries.delete(key);
+      entries.set(key, entry);
+      return entry.cache.getToken();
+    },
+    invalidate(opts?: OAuth2ClientCredentialsOptions): void {
+      if (!opts) {
+        for (const entry of entries.values()) entry.cache.invalidate();
+        entries.clear();
+        return;
+      }
+      const key = keyFor(opts);
+      const entry = entries.get(key);
+      if (entry && entry.secret === opts.clientSecret) {
+        entry.cache.invalidate();
+        entries.delete(key);
+      }
+    },
+  };
 }
 
-// ---------------------------------------------------------------------------
-// Internal: fetch a fresh token from the OAuth2 token endpoint
-// ---------------------------------------------------------------------------
-
-async function _fetchToken(
-  opts: Required<OAuth2ClientCredentialsOptions>,
-): Promise<CachedToken> {
-  const params: Record<string, string> = {
-    grant_type: "client_credentials",
-    client_id: opts.clientId,
-    client_secret: opts.clientSecret,
-  };
-
-  if (opts.scope) {
-    params["scope"] = opts.scope;
+async function _fetchToken(opts: Required<OAuth2ClientCredentialsOptions>): Promise<CachedToken> {
+  const body = new URLSearchParams({ grant_type: "client_credentials" });
+  const headers: Record<string, string> = { "Content-Type": "application/x-www-form-urlencoded" };
+  if (opts.clientAuth === "client_secret_basic") {
+    const encode = (value: string) => new URLSearchParams({ v: value }).toString().slice(2);
+    headers.Authorization = "Basic " + btoa(encode(opts.clientId) + ":" + encode(opts.clientSecret));
+  } else {
+    body.set("client_id", opts.clientId);
+    body.set("client_secret", opts.clientSecret);
   }
-
-  const body = new URLSearchParams(params);
-
+  if (opts.scope) body.set("scope", opts.scope);
+  if (opts.audience) body.set("audience", opts.audience);
+  const started = Date.now();
   let response: Response;
-
   try {
     response = await fetch(opts.tokenEndpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: body.toString(),
+      method: "POST", headers, body: body.toString(), redirect: "error",
     });
-  } catch (networkErr) {
-    throw new OAuth2AuthError(
-      `Network error fetching OAuth2 token from ${opts.tokenEndpoint}: ${String(networkErr)}`,
-      0,
-      "",
-    );
-  }
-
-  const responseText = await response.text();
-
-  if (!response.ok) {
-    throw new OAuth2AuthError(
-      `OAuth2 token endpoint returned HTTP ${response.status} at ${opts.tokenEndpoint}. ` +
-        `Check clientId / clientSecret and tokenEndpoint.`,
-      response.status,
-      responseText,
-    );
-  }
-
-  let json: Record<string, unknown>;
-
-  try {
-    json = JSON.parse(responseText) as Record<string, unknown>;
   } catch {
-    throw new OAuth2AuthError(
-      `OAuth2 token endpoint returned non-JSON response (HTTP ${response.status}).`,
-      response.status,
-      responseText,
-    );
+    throw new OAuth2AuthError("OAuth2 token request failed", 0, "");
   }
-
-  const accessToken = json["access_token"];
-  const expiresIn = json["expires_in"];
-
-  if (typeof accessToken !== "string" || !accessToken) {
-    throw new OAuth2AuthError(
-      `OAuth2 token response missing access_token field.`,
-      response.status,
-      responseText,
-    );
+  if (!response.ok) {
+    throw new OAuth2AuthError(`OAuth2 token endpoint returned HTTP ${response.status}`, response.status, "");
   }
-
-  const expiresInSeconds =
-    typeof expiresIn === "number" && expiresIn > 0 ? expiresIn : 3600;
-
-  return {
-    token: accessToken,
-    expiresAt:
-      Date.now() + (expiresInSeconds - opts.refreshBufferSec) * 1_000,
-  };
+  let json: unknown;
+  try {
+    json = await response.json();
+  } catch {
+    throw new OAuth2AuthError("OAuth2 token endpoint returned non-JSON response", response.status, "");
+  }
+  const invalid = () => new OAuth2AuthError("Invalid OAuth2 token response", response.status, "");
+  if (!json || typeof json !== "object" || Array.isArray(json)) throw invalid();
+  const { access_token: token, token_type: type, expires_in: seconds } = json as Record<string, unknown>;
+  if (typeof token !== "string" || !token || /\s/.test(token) ||
+      typeof type !== "string" || type.toLowerCase() !== "bearer") throw invalid();
+  if (seconds === undefined) return { token, expiresAt: 0 };
+  if (typeof seconds !== "number" || !Number.isSafeInteger(seconds) || seconds <= 0) throw invalid();
+  const expiry = started + seconds * 1000;
+  if (!Number.isSafeInteger(expiry) || expiry <= Date.now()) throw invalid();
+  return { token, expiresAt: expiry - opts.refreshBufferSec * 1000 };
 }
-
-// ---------------------------------------------------------------------------
-// createOAuth2ClientCredentialsCache
-// ---------------------------------------------------------------------------
 
 /**
  * Create a reusable OAuth2 `client_credentials` token cache for a given
  * provider. Returns a `{getToken(), invalidate()}` handle.
  *
- * Multiple calls with different `tokenEndpoint`+`clientId` combinations cache
- * independently — safe to instantiate at module scope per provider.
+ * Reuse the handle for repeated calls. Separate handles never share credentials or tokens.
  *
  * @example
  *   // Bitwarden
@@ -270,6 +268,7 @@ async function _fetchToken(
  *     tokenEndpoint: "https://my-tenant.us.auth0.com/oauth/token",
  *     clientId: env.AUTH0_CLIENT_ID,
  *     clientSecret: env.AUTH0_CLIENT_SECRET,
+ *     audience: "https://api.example.com",
  *     scope: "read:users",
  *   });
  *   const token = await auth0Cache.getToken();
@@ -278,31 +277,44 @@ export function createOAuth2ClientCredentialsCache(
   opts: OAuth2ClientCredentialsOptions,
 ): OAuth2TokenCache {
   const resolved: Required<OAuth2ClientCredentialsOptions> = {
-    tokenEndpoint: opts.tokenEndpoint.replace(/\/+$/, ""),
+    tokenEndpoint: opts.tokenEndpoint,
     clientId: opts.clientId,
     clientSecret: opts.clientSecret,
     scope: opts.scope ?? "",
+    audience: opts.audience ?? "",
+    clientAuth: opts.clientAuth ?? "client_secret_post",
     refreshBufferSec: opts.refreshBufferSec ?? DEFAULT_REFRESH_BUFFER_SECONDS,
   };
-
-  const key = _cacheKey(resolved.tokenEndpoint, resolved.clientId);
-
+  let endpoint: URL;
+  try { endpoint = new URL(resolved.tokenEndpoint); }
+  catch { throw new OAuth2AuthError("Invalid OAuth2 token endpoint", 0, ""); }
+  if (endpoint.protocol !== "https:" || endpoint.username || endpoint.password || endpoint.href.includes("#") ||
+      typeof resolved.clientId !== "string" || !resolved.clientId.trim() ||
+      typeof resolved.clientSecret !== "string" || !resolved.clientSecret.trim() ||
+      typeof resolved.scope !== "string" || typeof resolved.audience !== "string" ||
+      !["client_secret_basic", "client_secret_post"].includes(resolved.clientAuth) ||
+      !Number.isSafeInteger(resolved.refreshBufferSec) || resolved.refreshBufferSec < 0) {
+    throw new OAuth2AuthError("Invalid OAuth2 client configuration", 0, "");
+  }
+  endpoint.pathname = endpoint.pathname.replace(/\/+$/, "");
+  resolved.tokenEndpoint = endpoint.href;
+  let cached: CachedToken | undefined;
+  let generation = 0;
+  let sequence = 0;
   return {
     async getToken(): Promise<string> {
-      const now = Date.now();
-      const cached = _cache.get(key);
-
-      if (cached !== undefined && cached.expiresAt > now) {
-        return cached.token;
-      }
-
+      if (cached && cached.expiresAt > Date.now()) return cached.token;
+      cached = undefined;
+      const started = generation;
+      const request = ++sequence;
       const fresh = await _fetchToken(resolved);
-      _cache.set(key, fresh);
+      if (started !== generation) throw new OAuth2AuthError("OAuth2 request invalidated", 0, "");
+      if (request === sequence && fresh.expiresAt > Date.now()) cached = fresh;
       return fresh.token;
     },
-
     invalidate(): void {
-      _cache.delete(key);
+      generation++;
+      cached = undefined;
     },
   };
 }
@@ -350,9 +362,7 @@ if (import.meta.vitest) {
     scope: "read:users",
   };
 
-  // Reset module-level cache map before each test so tests are hermetic.
   beforeEach(() => {
-    _cache.clear();
     vi.restoreAllMocks();
   });
 
@@ -440,7 +450,7 @@ if (import.meta.vitest) {
 
     it("invalidating one provider does not affect the other", async () => {
       const mockFetch = vi.fn()
-        .mockResolvedValue(mockSuccessResponse("shared-token"));
+        .mockImplementation(async () => mockSuccessResponse("shared-token"));
       vi.stubGlobal("fetch", mockFetch);
 
       const bwCache = createOAuth2ClientCredentialsCache(BW_OPTS);
@@ -537,7 +547,7 @@ if (import.meta.vitest) {
       await expect(cache.getToken()).rejects.toThrow(OAuth2AuthError);
     });
 
-    it("exposes the HTTP status and body on the error", async () => {
+    it("retains the HTTP status without disclosing the body", async () => {
       vi.stubGlobal(
         "fetch",
         vi.fn().mockResolvedValue(mockErrorResponse(403, "forbidden")),
@@ -548,7 +558,7 @@ if (import.meta.vitest) {
       } catch (err) {
         expect(err).toBeInstanceOf(OAuth2AuthError);
         expect((err as OAuth2AuthError).status).toBe(403);
-        expect((err as OAuth2AuthError).body).toBe("forbidden");
+        expect((err as OAuth2AuthError).body).toBe("");
       }
     });
 
@@ -595,24 +605,13 @@ if (import.meta.vitest) {
       expect(token).toBe("valid-token");
     });
 
-    it("falls back to 3600s TTL when expires_in is missing or zero", async () => {
-      vi.stubGlobal(
-        "fetch",
-        vi.fn().mockResolvedValue(
-          new Response(
-            JSON.stringify({ access_token: "tok", token_type: "Bearer" }),
-            { status: 200 },
-          ),
-        ),
-      );
+    it("does not retain a token with no declared expiry", async () => {
+      const fetchToken = vi.fn(async () => Response.json({ access_token: "tok", token_type: "Bearer" }));
+      vi.stubGlobal("fetch", fetchToken);
       const cache = createOAuth2ClientCredentialsCache(BW_OPTS);
-      const token = await cache.getToken();
-      expect(token).toBe("tok");
-      // Cache entry should exist — a second call must NOT fetch again
-      const mockFetch2 = vi.fn();
-      vi.stubGlobal("fetch", mockFetch2);
-      await cache.getToken();
-      expect(mockFetch2).not.toHaveBeenCalled();
+      expect(await cache.getToken()).toBe("tok");
+      expect(await cache.getToken()).toBe("tok");
+      expect(fetchToken).toHaveBeenCalledTimes(2);
     });
   });
 }

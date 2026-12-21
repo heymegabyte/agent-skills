@@ -21,7 +21,8 @@
  */
 
 import {
-  createOAuth2ClientCredentialsCache,
+  createProviderRegistry,
+  type OAuth2ClientCredentialsOptions,
   OAuth2AuthError,
 } from "./oauth2-client-credentials-cache.ts";
 
@@ -91,24 +92,17 @@ export interface BitwardenTokenOptions {
 // We maintain a Map<cacheKey, OAuth2TokenCache> so that different combinations
 // of clientId + identityUrl cache independently, matching pre-refactor behavior
 // where one module-level `cachedToken` variable served the default identity URL.
-import type { OAuth2TokenCache } from "./oauth2-client-credentials-cache.ts";
+const registry = createProviderRegistry();
 
-const _bwCaches = new Map<string, OAuth2TokenCache>();
-
-function _getBwCache(opts: Required<BitwardenTokenOptions>): OAuth2TokenCache {
-  const key = `${opts.identityUrl}\x00${opts.clientId}`;
-  let c = _bwCaches.get(key);
-  if (!c) {
-    c = createOAuth2ClientCredentialsCache({
-      tokenEndpoint: `${opts.identityUrl}/connect/token`,
-      clientId: opts.clientId,
-      clientSecret: opts.clientSecret,
-      scope: DEFAULT_SCOPE,
-      refreshBufferSec: DEFAULT_REFRESH_BUFFER_SECONDS,
-    });
-    _bwCaches.set(key, c);
-  }
-  return c;
+function credentials(opts: BitwardenTokenOptions): OAuth2ClientCredentialsOptions {
+  const identityUrl = (opts.identityUrl ?? DEFAULT_IDENTITY_URL).replace(/\/+$/, "");
+  return {
+    tokenEndpoint: `${identityUrl}/connect/token`,
+    clientId: opts.clientId,
+    clientSecret: opts.clientSecret,
+    scope: DEFAULT_SCOPE,
+    refreshBufferSec: DEFAULT_REFRESH_BUFFER_SECONDS,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -144,12 +138,7 @@ function _getBwCache(opts: Required<BitwardenTokenOptions>): OAuth2TokenCache {
 export async function getBitwardenToken(
   opts: BitwardenTokenOptions,
 ): Promise<string> {
-  const resolved: Required<BitwardenTokenOptions> = {
-    clientId: opts.clientId,
-    clientSecret: opts.clientSecret,
-    identityUrl: (opts.identityUrl ?? DEFAULT_IDENTITY_URL).replace(/\/+$/, ""),
-  };
-  return _getBwCache(resolved).getToken();
+  return registry.getToken(credentials(opts));
 }
 
 // ---------------------------------------------------------------------------
@@ -177,20 +166,7 @@ export async function getBitwardenToken(
  *   }
  */
 export function invalidateBitwardenToken(opts?: BitwardenTokenOptions): void {
-  if (!opts) {
-    // Invalidate ALL cached Bitwarden tokens (backwards-compat: prior API had
-    // a single module-level token with no opts argument).
-    for (const cache of _bwCaches.values()) {
-      cache.invalidate();
-    }
-    return;
-  }
-  const resolved: Required<BitwardenTokenOptions> = {
-    clientId: opts.clientId,
-    clientSecret: opts.clientSecret,
-    identityUrl: (opts.identityUrl ?? DEFAULT_IDENTITY_URL).replace(/\/+$/, ""),
-  };
-  _getBwCache(resolved).invalidate();
+  registry.invalidate(opts ? credentials(opts) : undefined);
 }
 
 // ---------------------------------------------------------------------------
@@ -225,7 +201,7 @@ if (import.meta.vitest) {
 
   // Reset both the BW cache map and the underlying generic cache before each test.
   beforeEach(() => {
-    _bwCaches.clear();
+    registry.invalidate();
     vi.restoreAllMocks();
   });
 
@@ -332,7 +308,7 @@ if (import.meta.vitest) {
       } catch (err) {
         expect(err).toBeInstanceOf(OAuth2AuthError);
         expect((err as OAuth2AuthError).status).toBe(403);
-        expect((err as OAuth2AuthError).body).toBe("forbidden");
+        expect((err as OAuth2AuthError).body).toBe("");
       }
     });
 
