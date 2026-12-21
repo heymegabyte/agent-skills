@@ -36,54 +36,18 @@ Find the smallest relevant set of skills in the [router](_router.md). For a new 
 
 | Building... | Skills Load | Install |
 |---|---|---|
-| **SaaS product** | 01-OS → 02-Brief → 05-Arch → 06-Build → 07-QA → 08-Deploy + all agents | [Claude Code plugin](#install) |
+| **SaaS product** | 01-OS → 02-Brief → 05-Arch → 06-Build → 07-QA → 08-Deploy | [Claude Code plugin](#install) |
 | **API / backend** | 01-OS → 05-Arch → 06-Build → 08-Deploy → 13-Observability | `npm i @heymegabyte/agent-skills` |
 | **Marketing site** | 01-OS → 09-Brand → 10-Design → 11-Motion → 12-Media | `npm i @heymegabyte/agent-skills` |
-| **Features on existing project** | 01-OS → 06-Build → 07-QA (skill router auto-selects from context) | [Claude Code plugin](#install) |
+| **Features on existing project** | 01-OS → 05-Arch → 06-Build → 07-QA → 24-Functional | [Claude Code plugin](#install) |
 | **Just rules for your AI tool** | No skills — use a platform variant file directly | See [37 variants](#cross-platform-support-37-variants) below |
 
 ## How It Works
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                        YOUR PROMPT                              │
-│              "Build a SaaS for dog walkers"                     │
-└───────────────────────────┬─────────────────────────────────────┘
-                            │
-                            ▼
-┌─────────────────────────────────────────────────────────────────┐
-│                     SKILL ROUTER                                │
-│  Matches prompt → loads smallest useful subset of skills        │
-│  01-OS always loaded │ then 02-Brief → 05-Arch → 06-Build      │
-└───────────────────────────┬─────────────────────────────────────┘
-                            │
-              ┌─────────────┼─────────────┐
-              ▼             ▼             ▼
-        ┌──────────┐  ┌──────────┐  ┌──────────┐
-        │ ARCHITECT│  │ PARALLEL │  │ PARALLEL │
-        │  (Opus)  │  │  BUILD   │  │  VERIFY  │
-        │          │  │ 3-5 agents│  │ 3 agents │
-        │ repo-map │  │ frontend │  │ deploy   │
-        │ task graph│  │ backend  │  │ seo      │
-        │ seams    │  │ content  │  │ visual   │
-        └──────────┘  │ media    │  │ a11y     │
-                      │ tests    │  └──────────┘
-                      └──────────┘
-                            │
-                            ▼
-┌─────────────────────────────────────────────────────────────────┐
-│                      HARD GATES                                 │
-│  Playwright 6bp ✓ │ Vision ≥9/10 ✓ │ Lighthouse A11y ≥95 ✓     │
-│  axe-core 0 ✓ │ SEO GREEN ✓ │ 0 errors ✓ │ Flesch ≥60 ✓       │
-└───────────────────────────┬─────────────────────────────────────┘
-                            │
-                            ▼
-                    ┌──────────────┐
-                    │   DEPLOYED   │
-                    │ CF Workers   │
-                    │   + purged   │
-                    └──────────────┘
-```
+1. Read the active client instructions and [router](_router.md). Confirm the intended task and permitted actions.
+2. Choose a skill route and the relevant references. For substantial work, assign each independent change to one owner.
+3. Reproduce the failure or define the user outcome. Implement the change and verify it against the agreed checks.
+4. For an authorized deployment, check the running version and the actual user journey. Record any remaining gaps.
 
 ## Install
 
@@ -123,6 +87,10 @@ checkout or from the unpacked npm archive's `package/` directory. The
 `Location` for each workspace skill should point to that directory's
 `.agents/skills/<name>/SKILL.md`. This command lists skills without a model
 request. See [Gemini CLI skill discovery](https://geminicli.com/docs/cli/using-agent-skills/).
+
+Antigravity CLI uses `agy`. Run `agy --help` to inspect the installed commands. When sign-in is needed, use [`agy login`](https://antigravity.google/docs/cli/reference/). A Gemini CLI skill listing cannot confirm Antigravity authentication.
+
+Check what the active client loads using the [instruction discovery guide](CONVENTIONS.md#project-instruction-discovery). Matching text in `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` does not guarantee identical context. Each client applies its own discovery and precedence rules.
 
 See the [portability reference](reference/multi-harness-portability.md) for native discovery paths, duplicate names and project context. From a source checkout run `npm run check:catalog` to verify the release entries and archive.
 
@@ -198,55 +166,27 @@ The table counts top-level reference documents alongside each category’s SKILL
 
 ## Agents
 
-```
-         AGENT ROUTING BY MODEL TIER
+The [offline index](llms.txt) lists 49 canonical profiles. The repository also has six symbolic links for older names. Use the canonical files for installed packages. Model and tool availability depend on the active client.
 
-  ┌─────────────────────────────────────┐
-  │            OPUS (heavy)             │
-  │  Architecture │ Security │ Vision   │
-  │  Completeness │ Meta-orchestration  │
-  ├─────────────────────────────────────┤
-  │           SONNET (standard)         │
-  │  Build │ Test │ Deploy │ Debug      │
-  │  Migrate │ Profile │ Simplify      │
-  │  Dependencies │ Incidents │ CU-op  │
-  ├─────────────────────────────────────┤
-  │            HAIKU (fast)             │
-  │  Content │ SEO │ A11y │ Changelog  │
-  │  Cost estimation                    │
-  └─────────────────────────────────────┘
-```
-
-| Agent | Model | Effort | Purpose |
-|-------|:-----:|:------:|---------|
-| **architect** | Opus | max | Repo-map generation, task graphs, architectural seams |
-| **completeness-checker** | Opus | max | Zero Recommendations Gate — nothing ships incomplete |
-| **meta-orchestrator** | Opus | max | Cross-agent coordination and task graph execution |
-| **security-reviewer** | Opus | max | OWASP Top 10:2025, secrets exposure, CSP audit |
-| **visual-qa** | Opus | max | Screenshot all 6 breakpoints, AI vision layout detection |
-| **code-simplifier** | Sonnet | high | Reduce complexity while preserving all functionality |
-| **computer-use-operator** | Sonnet | high | Native macOS app automation via Computer Use MCP |
-| **dependency-auditor** | Sonnet | high | Package security, license compliance, update strategy |
-| **deploy-verifier** | Sonnet | high | Post-deploy smoke tests at 6 breakpoints |
-| **incident-responder** | Sonnet | high | Sentry-triggered triage, root cause, auto-fix PRs |
-| **migration-agent** | Sonnet | high | Framework/DB/API migration with rollback safety |
-| **performance-profiler** | Sonnet | high | Core Web Vitals analysis, bundle audit, runtime profiling |
-| **test-writer** | Sonnet | high | TDD-first Playwright E2E + Vitest units, stable selectors |
-| **accessibility-auditor** | Haiku | low | axe-core WCAG 2.2 AA audits and remediation guidance |
-| **changelog-generator** | Haiku | low | Conventional commit parsing, user-outcome release notes |
-| **content-writer** | Haiku | low | Marketing copy, microcopy, alt text, SEO content |
-| **cost-estimator** | Haiku | low | Cloudflare Workers cost forecasting and free-tier warnings |
-| **seo-auditor** | Haiku | low | Title, meta, H1, JSON-LD, OG tags, sitemap validation |
-| **notebooklm-orchestrator** | Sonnet | high | Podcast (ElevenLabs) + infographic + explainer video pipeline per site |
+| Task | Profile | Evidence |
+| --- | --- | --- |
+| Plan a change | [Architect](agents/architect.md) | Dependencies, ownership and acceptance criteria |
+| Coordinate work | [Swarm dispatcher](agents/swarm-dispatcher.md) | Independent changes with one owner each |
+| Check authorization | [Security reviewer](agents/security-reviewer.md) | Findings and negative tests |
+| Verify user flows | [QA verification](agents/qa-verification.md) | Reproducible user journeys |
+| Inspect accessibility | [Accessibility auditor](agents/accessibility-auditor.md) | Keyboard checks and accessibility findings |
+| Inspect visual states | [Visual QA](agents/visual-qa.md) | Screenshots and state coverage |
+| Plan media | [Media orchestrator](agents/media-orchestrator.md) | Approved assets and output requirements |
+| Verify a release | [Deploy verifier](agents/deploy-verifier.md) | Release identity and live smoke checks |
 
 ## Hard Gates
 
-Every deploy must clear all gates. No exceptions. No overrides.
+Apply these project targets to website releases. Record the tested version, environment and evidence for each gate.
 
 | Gate | Threshold | Tool |
 |------|:---------:|------|
 | E2E Tests | 0 failures @ 6 breakpoints | Playwright v1.63+ |
-| Visual QA | ≥ 9/10 | AI vision (Claude Sonnet 4.6 default; current OpenAI multimodal fallback) |
+| Visual QA | ≥ 9/10 | Review rendered states with the configured visual QA provider |
 | Accessibility | ≥ 95 | Lighthouse |
 | Performance | ≥ 90 | Lighthouse |
 | SEO and best practices | ≥ 95 each | Lighthouse |
@@ -265,7 +205,7 @@ Every deploy must clear all gates. No exceptions. No overrides.
      │              │             │              │
      │         KV/Upstash    Zod valid.     Migrations
      │              │             │
-     ├── Clerk (auth)        Turnstile
+     ├── Better Auth         Turnstile
      ├── Stripe (pay)        Amazon SES (email)
      ├── PostHog (analytics) Sentry (errors)
      └── GA4/GTM (tracking)  Inngest (jobs)
@@ -377,146 +317,99 @@ The historical Nexus SDK consumer uses a project-local peer resolution setting t
 - The hook lists at most 15 matches. A direct website manifest trigger prioritizes the recovery set. The route report separates selected entries, the shortlist and entries dropped by the budget.
 - The local index lives in `~/.claude/data/skills.db`. Set `AGENT_SKILLS_STATE_ROOT` to isolate the data and project caches. Metadata sync drops stale vectors and uses lexical ranking offline. An explicit index rebuild refreshes vectors.
 
-The router loads the smallest useful subset per task — never the full 151 docs. See [`_router.md`](_router.md) for the complete routing table. This plugin ships 151 reference docs across 23 skill categories.
+The 23 skill categories contain 151 reference docs. Four named release skills include two more references. Start with [the router](_router.md) and follow its policy links for the task. The table gives the first skill paths for common requests. For example, `05/auth-and-session-management` means the Markdown guide inside category 05.
 
-| When you say... | Skills loaded |
-|-----------------|---------------|
-| "Build a new project" | 02 → 03 → 05 → 06 → 09 |
-| "Add a feature" | 05 → 06 → 07 |
-| "Fix CI" | 07 → 08 (especially `gh-fix-ci`) |
-| "Deploy this" | 08 (+ 09 if content changed) |
-| "Polish the frontend" | 09 → 10 → 11 → 12 |
-| "Set up billing" | 05/auth → 06/webhooks → 13/stripe |
-| "Add analytics" | 13 (+ 09/social if publishing) |
-| "Brainstorm ideas" | 03 → 14 |
+| Router task | Starting skills |
+| --- | --- |
+| New project | `02` → `05` → `06` → `09` → `21` |
+| Build feature | `05` → `06` → `07` → `24` |
+| Debug / CI failure | `07/spec-driven-development` → `08/pipeline-health-check` |
+| Deploy / launch | `08` → `26` |
+| Design / frontend polish | `09` → `10` → `11` → `12` → `22` |
+| Billing / auth | `05/auth-and-session-management` → `05/enterprise-multi-tenancy` → `06/webhook-system` → `13/stripe-billing` |
+| Growth / analytics | `13` |
+| Brainstorm / ideas | `14` → `02` |
 
 ## Ideal Prompts
 
-Copy-paste as-is — each routes through the skill graph to a deployed, gate-cleared product. Shorter prompt = more inference; a domain name alone is enough.
+Give the agent a goal, the actions it may take and an observable success condition. Start with the example closest to your task. Replace example domains with ones you control.
 
 ### Build a SaaS from a domain
 
-```
-Build acmebilling.dev — recurring subscription billing for indie SaaS founders. Stripe-native, Clerk auth, Inngest for retry workflows.
-```
+> Build a subscription billing dashboard for billing.example.com. Use Stripe test mode. Show that a trial account gains access after checkout and loses it after cancellation.
 
-- **Skills** — 01 → 02 → 03 → 05 → 06 → 07 → 08 → 13
-- **Agents** — architect (Opus) → 5 parallel build agents → deploy-verifier + seo-auditor + visual-qa
-- **Gate fires** — API Key Gate checks `STRIPE_*`, `CLERK_*`, `INNGEST_*`, `CLOUDFLARE_API_KEY` (global) before any scaffold
-- **Output** — live Worker on `acmebilling.dev` with checkout, dashboard, webhook handler, Sentry + PostHog + GA4 wired
+Use the SaaS application profile and billing route. Test duplicate webhook delivery. Configure [scoped deployment credentials](https://developers.cloudflare.com/fundamentals/api/get-started/create-token/) only for authorized environments. Keep runtime credentials in [Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/).
 
 ### Rebuild an existing site
 
-```
-Rebuild brianzalewski.com — pull current site from Wayback if dead, keep every page, modernize design, ship to CF Workers.
-```
+> Rebuild our site from the supplied export. Keep the approved branding and document the destination of each existing URL.
 
-- **Skills** — 01 → 02 → 09 (brand extraction) → 15 (full corpus + media+video extraction + grammar audit) → 07 → 08
-- **Agents** — architect → content-writer + visual-qa + seo-auditor
-- **Gate** — every original URL = 200 or 301; logo retention; theme match; favicon set via real-favicongenerator
+Use the website rebuild route in category 15. Check the original URL inventory, final destinations, media rights and redirects. Flag missing source material.
 
 ### Spin up a portfolio from one line
 
-```
-Make me a portfolio site at brian.dev — I'm a principal engineer, AI builder, Megabyte Labs founder.
-```
+> Build a portfolio from my project list and approved screenshots. Include work, writing and a contact form.
 
-- **Skills** — 01 → 02 (founder inference) → 09 → 10 → 11 → 12 → 14 (auto-suggests project tiles + impact stats) → 07 → 08
-- **Optional pairing** — if a flagship SaaS exists, portfolio links to it as primary work
-- **Output** — dark-first single-page with hero + work + writing + contact
+Use verified project outcomes. Leave out unsupported metrics and test contact submission without sending real mail.
 
 ### Local-business site (NAP + reviews + map)
 
-```
-Build paterson-dental.com — family dental practice in Paterson NJ, online booking, insurance verification, Spanish/English.
-```
+> Build an English and Spanish dental practice site using the supplied hours, address and booking provider. Verify that visitors can get directions and start booking in both languages.
 
-- **Skills** — 01 → 02 → 09 → 10 → 13 (local conversion patterns: phone_click, direction_click, booking_click)
-- **Gate** — `GOOGLE_MAPS_API_KEY` + `GOOGLE_PLACES_API_KEY` required
-- **Output** — full-width Maps embed, NAP schema.org `LocalBusiness`, OpenTable/Booksy embed, Twilio SMS booking
+Use the local SEO route. A [Maps URL](https://developers.google.com/maps/documentation/urls/get-started) can open directions without a key. For embedded APIs, restrict credentials to the required APIs and origins.
 
 ### Non-profit with donation flow
 
-```
-Build sjsk.org — community clothing distribution for SJSK in Newark, donor portal, impact counter, tax receipt PDFs.
-```
+> Demonstrate one-time and recurring donations in Stripe test mode. Show that retrying an event produces one receipt.
 
-- **Skills** — 01 → 02 → 09 → 13 (Stripe-first GiveDirectly UX)
-- **Gate** — `STRIPE_*` keys
-- **Output** — Donate CTA in nav, recurring + one-time, Amazon SES tax receipts, impact counters with IO+rAF roll-in
+Follow the donation and webhook guides. Confirm the organization's receipt language, then test delivery with a controlled recipient and a verified sender.
 
 ### Brainstorm before you build
 
-```
-What's the highest-ROI thing I can ship this week? Read PORTFOLIO.md, scan current projects, propose 3 ideas with confidence scores.
-```
+> Compare three ideas I could ship this week using the supplied portfolio. Cite evidence, assumptions and delivery risks. Stop after the recommendation.
 
-- **Skills** — 14 (idea engine) → bounded web research → self-critique filter
-- **Output** — 3 evidence-backed proposals with `apa_citation` per claim, viral coefficient + AI search visibility scoring, auto-implements `confidence ≥ 0.85` aligned ideas
+Use the ideas route. A recommendation or confidence score grants no additional permission to build or deploy.
 
 ### Add a feature to an existing project
 
-```
-Add a magic-link auth flow to acme.dev — passwordless email via Amazon SES, Clerk session, redirect to /dashboard.
-```
+> Add passwordless email sign-in to the existing app. Use its identity provider. Test success, expired links, repeated use and the redirect to the dashboard.
 
-- **Skills** — 05 (architecture decision) → 06 (build slice) → 07 (Playwright E2E homepage-first)
-- **Agents** — test-writer (failing test FIRST) → implementation → deploy-verifier
+Start with a failing test. Check the user journey from the homepage and reject untrusted redirect destinations.
 
 ### Debug a wedged pipeline
 
-```
-projectsites.dev workflow stuck on site_id 47 for 3 hours. Diagnose, fix, retrigger.
-```
+> Diagnose the stuck workflow using read-only logs. Identify the last completed step and show how to retry without duplicating its effects.
 
-- **Skills** — 08 (deploy/runtime) → 07
-- **Rule loaded** — `failed-pipeline-protocol.md` (5 canonical failure modes)
-- **Sequence** — detect via D1 query → diagnose root cause (CHECK constraint? timeout? OOM?) → fix → verify in isolation → mint session → retrigger via direct worker URL → background monitor
+Inspect recorded step outcomes, retry policy and idempotency before recommending a replay. Keep diagnosis separate from permission to rerun a job.
 
 ### Ship a content-driven blog at scale
 
-```
-Generate 50 programmatic SEO pages for acme.dev — integration|comparison|use-case|template|location templates, GEO-optimized, citations.
-```
+> Prepare integration, comparison and use-case pages from our product documentation. Show the distinct question and sources for each page.
 
-- **Skills** — 09 (pSEO 5 types + GEO + sourced facts via APA citations) → 06 → 07
-- **Output** — 50 unique routes, no templated copy, every quantitative claim cites APA 7th source, Schema.org `Article` with `citation:CreativeWork[]`
+Publish only useful, independently supported pages. Check canonical URLs, internal links and structured data against the visible content.
 
 ### One-line magic
 
-```
-ghost.megabyte.space
-```
+> portfolio.example.com
 
-- **Skills** — 01 (one-line prompt mode inference) → 02 → 05 → 09 → 10 → 11 → 12 → 07 → 08
-- Domain alone routes to a complete product
-- Gate fires
-- Brand extracted from existing infrastructure
-- Curated dark/neon aesthetic from `~/Snapchat/best/` 622-shot reference
-- Logo from Ideogram
-- Deployed to CF Workers
+Use the domain as a starting point. Check the project's existing brief, approved assets and deployment scope before choosing an implementation. A domain alone establishes neither ownership nor publication rights.
 
 ### Prompt patterns that work
 
-| Phrase | Effect |
-|--------|--------|
-| `boil the lake` | Force complete-not-shortcut mode for the next decision |
-| `parallel everything` | Decompose first, spawn 3-5 agents per phase |
-| `skip api key gate` | Bypass key check (rare — deploys will likely 500) |
-| `recommendations loop until zero` | Keep finding+fixing until no rec remains |
-| `chain MCPs` | Use meta-orchestrator across 19+ services |
-| `homepage-first` | Reset E2E flow to start at `/` and click through |
-| `boil X, flag Y` | Do X completely; surface Y as issue |
-| `make it shorter` | Reduce 40-60% (Brian's #1 most-used phrase, 670+ logged uses) |
-| `the whole thing` | Never truncate — full file output |
-| `Now ...` | Chain to previous task, don't reset context |
+| Request | Evidence to return |
+| --- | --- |
+| Review only | Findings with paths, impact and reproduction steps |
+| Implement and verify | Changed files, regression tests and remaining gaps |
+| Verify the homepage journey | Steps from the homepage, expected result and captured evidence |
+| Review recursively | Scope, unresolved findings and a checkpoint after each pass |
+| Prepare a release | Verified artifact, deployment requirements and rollback steps |
 
 ## Philosophy
 
-- **Distribution > Technology** — The best tool nobody knows about is the worst tool. Auto-create repos for new skills. Integrate into every ecosystem. Broadcast widely.
-- **Boil the Lake** — When completeness costs minutes more than a shortcut, do complete. Boil lakes, flag oceans.
-- **TDD Always** — Failing test first → implement → pass. Real user flows. Homepage first. Click through UI. Never `page.goto()` for internal navigation.
-- **One Person + AI = Twenty** — The barrier is gone. What remains is taste, judgment, and willingness to do the complete thing.
+- Start with the smallest set of instructions that covers the task. Check what the active client actually loads.
+- Reproduce failures before changing behavior. Verify the resulting user journey and the failure cases.
+- Keep authorization explicit for publication, external communication and operations involving real user data.
+- Report what was verified, what remains unresolved and where the next reviewer can find the evidence.
 
 ## Can You Make This Better?
 

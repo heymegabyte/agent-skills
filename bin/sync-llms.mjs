@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Rebuild only the derived guide. Run from any directory with --write.
-import { lstatSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, lstatSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { isUtf8 } from 'node:buffer';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,9 +24,11 @@ function sync(args) {
   const output = join(root, 'llms-full.txt');
   const existing = lstatSync(output, { throwIfNoEntry: false });
   if (existing && !existing.isFile()) throw new Error('Expected a regular file at llms-full.txt');
+  const index = source('llms.txt');
+  const separator = index.at(-1) === 10 ? '\n' : '\n\n';
   const expected = Buffer.concat([
-    source('llms.txt'),
-    Buffer.from('\n## Full Conventions\n\n'),
+    index,
+    Buffer.from(separator + '## Full Conventions\n\n'),
     source('CONVENTIONS.md'),
   ]);
   if (existing && readFileSync(output).equals(expected)) return 0;
@@ -37,6 +39,7 @@ function sync(args) {
   try {
     const temp = join(dir, 'llms-full.txt');
     writeFileSync(temp, expected, { flag: 'wx', mode: existing ? existing.mode & 0o777 : 0o666 });
+    if (existing) chmodSync(temp, existing.mode & 0o777);
     renameSync(temp, output);
   } finally {
     rmSync(dir, { recursive: true, force: true });

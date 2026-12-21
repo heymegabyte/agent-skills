@@ -68,3 +68,27 @@ test('conventions separate local targets and current account facts', () => {
   assert.match(source, /commitlint.config.cjs/);
   assert.match(source, /nonce.*response/);
 });
+
+test('guide preserves a blank separator even without a final index newline', (t) => {
+  const { source, index, output, run } = fixture(t);
+  writeFileSync(index, '- [Last entry](README.md)');
+  writeFileSync(source, '# Conventions\n');
+  assert.equal(run('--write').status, 0);
+  assert.equal(readFileSync(output, 'utf8'),
+    '- [Last entry](README.md)\n\n## Full Conventions\n\n# Conventions\n');
+  assert.equal(run('--check').status, 0);
+});
+
+test('replacing a shared guide preserves permissions under a restrictive umask',
+  { skip: process.platform === 'win32' }, async (t) => {
+    const { chmodSync, statSync } = await import('node:fs');
+    const { dir, source, output } = fixture(t);
+    writeFileSync(source, 'Conventions');
+    writeFileSync(output, 'Previous');
+    chmodSync(output, 0o664);
+    const result = spawnSync(process.execPath, ['--input-type=module', '-e',
+      "process.umask(0o077); process.argv = ['node', 'sync-llms', '--write']; await import('./bin/sync-llms.mjs');"],
+      { cwd: dir });
+    assert.equal(result.status, 0, result.stderr.toString());
+    assert.equal(statSync(output).mode & 0o777, 0o664);
+  });

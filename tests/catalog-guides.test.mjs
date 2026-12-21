@@ -82,3 +82,67 @@ test('the instruction guide links each client to its own discovery rules', () =>
     for (const marker of markers) assert.ok(entry?.includes(marker), host + ' ' + marker);
   }
 });
+
+test('offline summary distinguishes numbered references, named skills and aliases', () => {
+  const skills = discoverSkills(root);
+  const numbered = skills.filter(({ dir }) => /^\d\d-/.test(dir));
+  const named = skills.filter(({ dir }) => !/^\d\d-/.test(dir));
+  const references = group => new Set(group.flatMap(skill => skill.referencePaths)).size;
+  const profiles = readdirSync(join(root, 'agents'), { withFileTypes: true }).filter(e => e.name.endsWith('.md'));
+  const aliases = profiles.filter(e => e.isSymbolicLink());
+  const summary = guide.split('\n')[2];
+  for (const claim of [
+    numbered.length + ' skill categories', references(numbered) + ' reference docs in numbered categories',
+    named.length + ' named skills with ' + references(named) + ' additional references',
+    profiles.length + ' agents including ' + aliases.length + ' repository aliases',
+  ]) assert.ok(summary.includes(claim), claim);
+});
+
+test('README routes match the router and resolve to released skills', () => {
+  const readme = readFileSync(join(root, 'README.md'), 'utf8');
+  const router = readFileSync(join(root, '_router.md'), 'utf8');
+  const examples = readme.split('## Task Routing\n')[1].split('## Philosophy')[0];
+  const skills = discoverSkills(root);
+  const rows = examples.split('## Ideal Prompts')[0].split('\n').filter(line => line.startsWith('|')).slice(2);
+  assert.ok(rows.length >= 8, 'Expected at least eight documented routes');
+  const seen = new Set();
+  for (const row of rows) {
+    const cells = row.split('|').map(cell => cell.trim());
+    assert.equal(cells.length, 4, row);
+    const [, label, route] = cells;
+    assert.ok(!seen.has(label), label);
+    seen.add(label);
+    const canonical = router.split('\n').find(line => line.startsWith('- **' + label + '** → '));
+    assert.ok(canonical, label);
+    const expected = canonical.split(' → ')[1].match(/^`\d\d(?:\/[^`]+)?`(?:, `\d\d(?:\/[^`]+)?`)*/);
+    assert.equal(route, expected?.[0].replaceAll(', ', ' → '), label);
+    for (const item of route.split(' → ')) {
+      const [id, name] = item.slice(1, -1).split('/');
+      const skill = skills.find(s => s.dir.startsWith(id + '-'));
+      assert.ok(skill, item);
+      if (name) assert.ok(skill.referencePaths.includes(skill.dir + '/' + name + '.md'), item);
+    }
+  }
+  assert.doesNotMatch(examples, /CLOUDFLARE_API_KEY|skip api key gate|auto-implements/i);
+});
+
+test('the README links only to canonical profiles in the published index', () => {
+  const readme = readFileSync(join(root, 'README.md'), 'utf8');
+  const section = readme.split('## Agents\n')[1].split('## Hard Gates')[0];
+  const profiles = readdirSync(join(root, 'agents'), { withFileTypes: true })
+    .filter(file => file.isFile() && file.name.endsWith('.md'));
+  assert.ok(section.includes(profiles.length + ' canonical profiles'));
+  const links = [...section.matchAll(/\]\((agents\/[^)]+\.md)\)/g)];
+  assert.ok(links.length);
+  for (const [, path] of links) {
+    assert.ok(lstatSync(join(root, path)).isFile(), path);
+    assert.ok(guide.includes('](' + path + ')'), path);
+  }
+});
+
+test('installation distinguishes local discovery from Antigravity sign-in', () => {
+  const install = readFileSync(join(root, 'README.md'), 'utf8').split('## Install\n')[1].split('\n## ')[0];
+  assert.match(install, /gemini skills list/);
+  assert.match(install, /agy login/);
+  assert.match(install, /CONVENTIONS\.md#project-instruction-discovery/);
+});
