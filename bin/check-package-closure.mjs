@@ -13,6 +13,10 @@ import { platformMembers, verifyArchive, verifyJsrCatalog } from './lib/package-
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const required = new Set(['reference/e2e-visual-inspection.md', '15-site-generation/_visual-evidence.mjs', '15-site-generation/_offline-document.mjs', '15-site-generation/validate-brand-colors.mjs', '15-site-generation/validate-source-fidelity.mjs', 'CHANGELOG.md', 'bin/session-recap.sh', 'bin/lib/session_recap.py', 'bin/lib/emit-json.sh', 'scripts/visual-review.py', 'scripts/visual-tdd-loop.sh', 'scripts/gpt4o-vision-analyze.sh', 'bin/with-subscription-cli.sh', 'bin/lib/skill_metadata.py', 'bin/lib/skill_audit.py', 'scripts/validate-skills.sh', 'package.json', 'README.md', 'LICENSE', 'CLAUDE.md', 'platforms.json', 'control-plane/FLEET.md', 'control-plane/INSTRUCTION-POLICY.md']);
 for (const file of ['control-plane/rtk-telemetry-journal.mjs', 'schemas/hydrated-prompt.schema.json', 'reference/hydration-evidence.md', 'reference/fleet-sync.md', 'bin/lib/fleet_profiles.py', 'bin/sync-paperclip-fleet.mjs', 'reference/multi-harness-portability.md', 'config/theme-tools-skill-map.json', 'forge-templates/SKILL.md.tpl', 'forge-templates/command.md.tpl', 'forge-templates/types.ts.tpl', 'forge-templates/client.ts.tpl', 'forge-templates/mcp-fields.ts.tpl', 'forge-templates/mcp-multipart.ts.tpl', 'template/utils/mcp-error-response.ts', 'fixtures/forge-client-inventory.json', 'bin/forge-skill-from-openapi.mjs', 'bin/forge-skill-from-openapi.test.mjs', 'bin/verify-square-snapshot.mjs', 'bin/lib/forge-model-docs.mjs']) required.add(file);
+required.add('template/utils/auth0-domain.ts');
+required.add('template/utils/auth0-token-cache.ts');
+required.add('template/utils/oauth2-client-credentials-cache.ts');
+required.add('template/utils/oauth2-pkce-cache.ts');
 const probe = 'fixtures/theme-tools-release/controlled-registry/';
 for (const path of ['scenario.json', 'registry-metadata.json', 'probe/package.json', 'probe/index.mjs',
   'consumer/package.json', 'consumer/package-lock.json', 'consumer/verify.mjs', 'theme.tools-prompt-hydration-probe-1.0.1.tgz']) required.add(probe + path);

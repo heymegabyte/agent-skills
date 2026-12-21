@@ -242,3 +242,5 @@ export type {
   KVNamespaceLike,
   IdempotencyCheckResult,
 } from "./idempotency.ts";
+
+export { auth0Domain } from "./auth0-domain.ts";

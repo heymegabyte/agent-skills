@@ -3,7 +3,7 @@
  *
  * Thin Auth0-specific preset over the generic
  * {@link createOAuth2ClientCredentialsCache} utility. Auth0 Machine-to-Machine
- * (M2M) apps use the `audience` parameter (not `scope`) to specify the target
+ * (M2M) apps use the `audience` parameter to specify the target
  * API. This preset wires that convention automatically.
  *
  * Workers-compatible: uses Web Crypto + fetch only — zero Node.js built-ins.
@@ -16,7 +16,7 @@
  *   1. Call `getAuth0Token(opts)` before every Auth0-protected API request.
  *   2. The first call fetches a token and caches it.
  *   3. Subsequent calls return the cached token (near-zero latency).
- *   4. On 401 from downstream, call `invalidateAuth0Token(opts)` then retry.
+ *   4. On 401 from downstream, call `invalidateAuth0Token(opts)` then retry once if safe to replay.
  *
  * @example
  *   const token = await getAuth0Token({
@@ -30,6 +30,7 @@
  *   });
  */
 
+import { auth0Domain } from "./auth0-domain.ts";
 import {
   createProviderRegistry,
   type OAuth2ClientCredentialsOptions,
@@ -85,7 +86,7 @@ export interface Auth0TokenOptions {
   clientSecret: string;
   /**
    * API audience URI — the identifier of the Auth0 API this token targets.
-   * Auth0 M2M uses `audience` instead of `scope` to grant access.
+   * Permissions depend on the client grant for that API.
    *
    * @example "https://api.example.com"
    * @example "https://my-tenant.us.auth0.com/api/v2/"
@@ -100,7 +101,10 @@ export interface Auth0TokenOptions {
 const registry = createProviderRegistry();
 
 function credentials(opts: Auth0TokenOptions): OAuth2ClientCredentialsOptions {
-  const domain = opts.domain.replace(/\/+$/, "");
+  const domain = auth0Domain(typeof opts.domain === "string" ? opts.domain.replace(/\/+$/, "") : undefined);
+  if (!domain || typeof opts.audience !== "string" || !opts.audience || /\s/.test(opts.audience)) {
+    throw new OAuth2AuthError("Invalid Auth0 client configuration", 0, "");
+  }
   return {
     tokenEndpoint: `https://${domain}/oauth/token`,
     clientId: opts.clientId,

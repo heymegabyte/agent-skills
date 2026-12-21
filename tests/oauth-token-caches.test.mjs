@@ -1,3 +1,4 @@
+import { auth0Domain } from '../template/utils/auth0-domain.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createOAuth2ClientCredentialsCache, OAuth2AuthError } from '../template/utils/oauth2-client-credentials-cache.ts';
@@ -118,4 +119,65 @@ test('malformed configuration fails before fetch and network latency counts agai
     return response('expired', 1);
   });
   await assert.rejects(createOAuth2ClientCredentialsCache(opts).getToken(), OAuth2AuthError);
+});
+
+test('Auth0 presets reject malformed domains before transport', async t => {
+  const calls = transport(t);
+  for (const domain of [null, 12, '', 'tenant', 'https://tenant.example', 'user@tenant.example',
+    'tenant.example/path', 'tenant.example?private-marker', 'tenant.example:443', 'tenant.example.',
+    'bad..example', '-bad.example', 'bad-.example', 'a'.repeat(64) + '.example',
+    '127.0.0.1', '127.1', '0x7f.1', '0x7f.0x01', 'tenant.example\n']) {
+    const input = { ...opts, domain, audience: 'api', redirectUri: 'https://app.example/callback' };
+    await assert.rejects(getAuth0Token(input), OAuth2AuthError);
+    assert.throws(() => createAuth0PkceClient(input), Oauth2PkceError);
+  }
+  assert.equal(calls.length, 0);
+});
+
+test('Auth0 uses a canonical tenant and requires an explicit machine audience', async t => {
+  const calls = transport(t);
+  const input = { ...opts, domain: 'Login.Customer.Example', audience: 'orders' };
+  t.after(() => invalidateAuth0Token(input));
+  for (const audience of [null, undefined, ' ', 3, ' orders']) {
+    await assert.rejects(getAuth0Token({ ...input, audience }), OAuth2AuthError);
+  }
+  assert.equal(await getAuth0Token({ ...input, domain: input.domain + '/' }), 'token-1');
+  assert.equal(await getAuth0Token({ ...input, domain: input.domain.toLowerCase() }), 'token-1');
+  const client = createAuth0PkceClient({ ...input, redirectUri: 'https://app.example/callback' });
+  await client.refreshToken('fresh');
+  assert.deepEqual(calls.map(r => String(r.url)), Array(2).fill('https://login.customer.example/oauth/token'));
+  assert.equal(calls[0].form.get('audience'), 'orders');
+});
+
+test('PKCE rejects incomplete transactions before submitting credentials', async t => {
+  const calls = transport(t);
+  const input = { domain: 'tenant.example', clientId: 'fixture', redirectUri: 'https://app.example/cb' };
+  for (const redirectUri of ['', 'relative', 'https:relative', 'http://app.example', 'file:///app', 'data:text/html,example',
+    'https://app.example/cb#fragment', 'https://user@app.example/']) {
+    assert.throws(() => createAuth0PkceClient({ ...input, redirectUri }), Oauth2PkceError);
+  }
+  for (const redirectUri of ['http://127.0.0.1:1234/cb', 'com.example.app:/cb']) {
+    assert.doesNotThrow(() => createAuth0PkceClient({ ...input, redirectUri }));
+  }
+  const client = createAuth0PkceClient(input);
+  const { generatePkceVerifierAndChallenge } = await import('../template/utils/oauth2-pkce-cache.ts');
+  const { challenge, verifier } = await generatePkceVerifierAndChallenge();
+  assert.throws(() => client.getAuthorizeUrl({ challenge, state: ' ' }), Oauth2PkceError);
+  assert.throws(() => client.getAuthorizeUrl({ challenge: 'short', state: 'ok' }), Oauth2PkceError);
+  await assert.rejects(client.exchangeCodeForToken('', verifier), Oauth2PkceError);
+  await assert.rejects(client.exchangeCodeForToken('code', 'short'), Oauth2PkceError);
+  await assert.rejects(client.refreshToken(' '), Oauth2PkceError);
+  assert.equal(calls.length, 0);
+  const url = new URL(client.getAuthorizeUrl({ challenge, state: 'bound' }));
+  assert.equal(url.searchParams.get('state'), 'bound');
+  assert.equal(url.searchParams.get('code_challenge'), challenge);
+  await client.exchangeCodeForToken('code', verifier);
+  assert.equal(calls[0].form.get('code_verifier'), verifier);
+});
+
+test('Auth0 accepts DNS limits and rejects overlong tenant names', () => {
+  const name = ['a'.repeat(63), 'b'.repeat(63), 'c'.repeat(63), 'd'.repeat(61)].join('.');
+  assert.equal(auth0Domain(name), name);
+  assert.equal(auth0Domain(name + 'd'), undefined);
+  assert.equal(auth0Domain('Login.Customer.Example'), 'login.customer.example');
 });
