@@ -1,7 +1,7 @@
 ---
 name: "oauth-client-provisioning"
 description: Use when configuring Google or GitHub web sign-in, matching callbacks to the deployed origin or verifying a client rollout.
-last_reviewed: 2026-12-12
+last_reviewed: 2026-12-21
 superseded_by: null
 priority: 3
 pack: "platform"
@@ -42,6 +42,16 @@ The Google IAM OAuth client API in this workflow is for Workforce Identity
 Federation. Create standard Google web sign-in clients through Google Auth
 Platform. Use GitHub Settings to create classic GitHub OAuth Apps.
 
+## Post Vision LLC
+
+- Use dedicated Google and GitHub clients. Run `bin/provision-oauth.sh checklist --domain post.vision` to confirm the callback paths above.
+- The legacy helper's wire, set and verify commands do not support this property. Keep the public login flow disabled pending separate approval.
+- Store the credentials only in Megabyte Labs → post.vision → Production at the root path. Keep Development and Staging separate.
+- Use native sync `cloudflare-workers-post-vision-prod`, connection `post-vision-workers` and Worker `post-vision`. Keep automatic sync and deletion protection on.
+- Compare the most recent source change with the successful job and latest attempt. Check the serving Worker revision and encrypted binding names separately.
+- A status label, observation time or matching names alone cannot prove delivery. Report unavailable job evidence as unverified. Do not trigger a sync to test it.
+- Use the product's `check-cloudflare-readiness.mjs` for a read-only check of the serving version, hold, database and binding inventory.
+
 ## Provision through approved interfaces
 
 Use supported APIs or CLIs wherever the provider supports the operation.
@@ -55,8 +65,8 @@ screenshots, OCR output, prompts and evidence.
 
 Store secrets directly through the approved broker with the exact
 organization, project, environment and path. Pass credential values by a
-private transport or standard input. For Cloudflare Workers awaiting
-initial activation, use `install.doctor/scripts/stage-worker-oauth-secrets.mjs`.
+private transport or standard input. For initial activation of a Worker without an existing
+native sync, use `install.doctor/scripts/stage-worker-oauth-secrets.mjs`.
 Run its draft preflight with the exact account, Worker, serving version,
 D1 binding, origin and callback URLs. Provide the approved rollout
 reference before staging. Stream the exact OAuth bindings through the

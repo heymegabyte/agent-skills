@@ -2,6 +2,7 @@
 # provision-oauth.sh — Automate OAuth sign-in provisioning for Cloudflare Worker projects.
 #
 # For Workers with /api/auth/<provider> and /api/auth/<provider>/callback.
+# Post Vision supports checklist only. Its native sync owns delivery.
 # Confirm the app's route contract, operator, consent brand and credential scope first.
 # See rules/oauth-client-provisioning.md for staged activation and full login checks.
 # A redirect probe verifies only the first hop. Each secret put can deploy a version.
@@ -59,6 +60,47 @@ resolveDomain() {
     fi
   fi
   basename "$dir"
+}
+
+# These are independent stop signals, never proof that a different target is authorized.
+usesPostVisionSync() {
+  local dir="$1" host="$2" config found=0
+  case "$(printf '%s' "$host" | tr '[:upper:]' '[:lower:]')" in
+    post.vision | www.post.vision) return 0 ;;
+  esac
+  while [ -n "$dir" ] && [ "$dir" != / ]; do
+    case "$(printf '%s' "${dir##*/}" | tr '[:upper:]' '[:lower:]')" in
+      post.vision | www.post.vision | post-vision) return 0 ;;
+    esac
+    for config in "$dir"/wrangler.{jsonc,json,toml}; do
+      [ -e "$config" ] || [ -L "$config" ] || continue
+      found=1
+      [ -f "$config" ] || die "Cannot verify local Worker configuration"
+      if LC_ALL=C grep -Eiq '(^|[^[:alnum:]_.-])((www[.])?post[.]vision|post-vision)([^[:alnum:]_.-]|$)' "$config"; then
+        return 0
+      else
+        [ "$?" = 1 ] || die "Cannot verify local Worker configuration"
+      fi
+    done
+    # An independent Worker in a monorepo owns its own configuration.
+    [ "$found" = 0 ] || break
+    dir="${dir%/*}"
+  done
+  return 1
+}
+
+postVisionChecklist() {
+  cat >&2 <<'GUIDE'
+Post Vision LLC uses dedicated web sign-in clients. Confirm the registered callbacks.
+Google  https://post.vision/api/auth/callback/google
+GitHub  https://post.vision/api/auth/callback/github
+
+Use Megabyte Labs → post.vision → Production → / in Infisical.
+Confirm native sync cloudflare-workers-post-vision-prod through post-vision-workers
+to Worker post-vision. Check automatic sync and deletion protection.
+Verify the latest successful sync against source changes and the serving Worker.
+Keep login disabled pending separate approval and end-to-end verification.
+GUIDE
 }
 
 ensureCfAuth() {
@@ -265,12 +307,17 @@ main() {
   if [ "$cmd" != set ] && [[ "$seen" == *" --id "* || "$seen" == *" --secret"* || "$shared" = 1 ]]; then
     die "Credential options require set"
   fi
-  if [ "$stdinSecret" = 1 ]; then
-    [ -z "$secret" ] || die "Use one secret input"
-    IFS= read -rs secret || [ -n "$secret" ] || die "Missing secret on stdin"
-  fi
   [ -d "$dir" ] || die "project dir not found: $dir"
   dir="$(CDPATH="" cd -- "$dir" && pwd -P)"
+  case "$cmd" in
+    wire | set | verify | checklist)
+      if usesPostVisionSync "$dir" "$domain"; then
+        [ "$cmd" = checklist ] || die "Post Vision uses native sync. Run checklist and verify the held Worker separately."
+        postVisionChecklist
+        return
+      fi
+      ;;
+  esac
   domain="$(resolveDomain "$dir" "$domain")"
   case "$cmd" in
     wire | set | verify | checklist)
@@ -281,6 +328,10 @@ main() {
     wire) cmdWire "$dir" "$domain" ;;
     set)
       [ "$provider" = google ] || [ "$provider" = github ] || die "set <google|github>"
+      if [ "$stdinSecret" = 1 ]; then
+        [ -z "$secret" ] || die "Use one secret input"
+        IFS= read -rs secret || [ -n "$secret" ] || die "Missing secret on stdin"
+      fi
       cmdSet "$provider" "$dir" "$id" "$secret" "$shared" "$domain"
       ;;
     verify) cmdVerify "$domain" google github ;;
