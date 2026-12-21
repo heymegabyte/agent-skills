@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 
 const source = readFileSync(new URL('../.github/workflows/publish.yml', import.meta.url), 'utf8');
@@ -71,7 +73,7 @@ function check(workflow) {
     'prettier@',
     'shellcheck -x',
     'shfmt -i',
-    'actionlint .github',
+    'actionlint ',
   ]) {
     assert.ok(commands(workflow.jobs.lint).includes(required), required);
   }
@@ -108,5 +110,37 @@ test('reject mixed triggers, write access, publishing and missing validation', (
     const copy = structuredClone(workflow);
     mutate(copy);
     assert.throws(() => check(copy), assert.AssertionError);
+  }
+});
+
+test('manual pin, YAML and actionlint checks include both extensions and hidden workflows', (t) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'lint inputs '));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const dir = join(cwd, '.github/workflows');
+  mkdirSync(dir, { recursive: true });
+  const files = ['short.yml', 'long name.yaml', '.hidden.yml', '.hidden.yaml'];
+  for (const name of [...files, 'ignore.yml.bak']) writeFileSync(join(dir, name), '');
+  const { lint } = parse(source).jobs;
+  for (const command of [
+    'node scripts/sha-pin-actions.mjs --check',
+    'yamllint -d',
+    'actionlint "',
+  ]) {
+    const step = lint.steps.find((s) => s.run?.includes(command));
+    assert.ok(step, command);
+    assert.match(step.run, /shopt -s nullglob dotglob/);
+    assert.match(
+      step.run,
+      /workflows=\(\.github\/workflows\/\*\.yml \.github\/workflows\/\*\.yaml\)/,
+    );
+    const start = step.run.indexOf('shopt -s nullglob dotglob');
+    const invocation = step.run.slice(start);
+    const tool = command.split(' ')[0];
+    const script = tool + '() { printf "%s\\0" "$@"; }\n' + invocation;
+    const args = execFileSync('bash', ['-e', '-c', script], { cwd, encoding: 'utf8' }).split('\0');
+    assert.deepEqual(
+      args.filter((arg) => arg.startsWith('.github/workflows/')).sort(),
+      files.map((name) => '.github/workflows/' + name).sort(),
+    );
   }
 });

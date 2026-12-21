@@ -29,6 +29,7 @@ jobs:
         id: first
         continue-on-error: true # Aggregate outcomes after the report
         env:
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: trufflehog scan (action-only, SHA-pinned)
@@ -49,9 +50,23 @@ jobs:
         run: |
           set -euo pipefail
           report="$RUNNER_TEMP/audit.json"
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
           status=0
           bash bin/security-supply-chain.sh "$PWD" --json > "$report" || status=$?
-          jq -e '.summary | .exit == 0 and .fail == 0' "$report"
+          jq -se --arg sha "$(git rev-parse --short HEAD)" --arg root "$(pwd -P)" '
+            length == 1 and (.[0] |
+              .meta.git_sha == $sha and .meta.project == $root and .meta.skills_root == $root and
+              (.checks | type == "array") and
+              ([.checks[].name] | sort) == ["gitleaks","no-git-deps","sha-pin","trufflehog","validate-packs"] and
+              all(.checks[];
+                .status == "pass" or
+                (.status == "skip" and (.name == "gitleaks" or .name == "trufflehog"))
+              ) and
+              .summary.pass == ([.checks[] | select(.status == "pass")] | length) and
+              .summary.skip == ([.checks[] | select(.status == "skip")] | length) and
+              .summary.exit == 0 and .summary.fail == 0
+            )
+          ' "$report" >/dev/null
           exit "$status"
 
       - name: Require successful checks

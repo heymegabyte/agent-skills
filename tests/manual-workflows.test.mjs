@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import {
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+  mkdtempSync,
+  mkdirSync,
+  rmSync,
+  realpathSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 
 const dir = new URL('../.github/workflows/', import.meta.url);
@@ -76,7 +86,6 @@ test('report checks require evidence and reject reported failures', () => {
   for (const [name, key, job] of [
     ['doc-urls-check', 'fail', 'check'],
     ['pricing-check', 'stale', 'check'],
-    ['supply-chain-pr-comment', 'fail', 'audit'],
   ]) {
     assert.ok(accepts(name, job, { summary: { exit: 0, [key]: 0 } }));
     for (const summary of [{}, { exit: 1, [key]: 0 }, { exit: 0, [key]: 2 }])
@@ -97,4 +106,117 @@ test('version reports require four probes, threshold compliance and current snip
   probes[0].drift = '4';
   probes[3]['snippet-stale'] = '20';
   assert.equal(check(probes), false);
+});
+
+const auditSteps = files['supply-chain-pr-comment.yml'].jobs.audit.steps;
+
+test('manual supply chain requires both independent scanner outcomes', () => {
+  const [first, second] = ['first', 'second'].map((id) =>
+    auditSteps.find((step) => step.id === id),
+  );
+  assert.match(first.uses, /^gitleaks\/gitleaks-action@/);
+  assert.match(second.uses, /^trufflesecurity\/trufflehog@/);
+  assert.equal(first.env.GITLEAKS_LICENSE, '${{ secrets.GITLEAKS_LICENSE }}');
+  assert.equal(second.with.extra_args, '--no-verification --fail-on-scan-errors');
+  assert.equal(auditSteps[0].with['fetch-depth'], '0');
+  for (const step of [first, second]) {
+    assert.equal(step['continue-on-error'], 'true');
+    assert.equal(step.if, undefined);
+  }
+  const gate = auditSteps.at(-1);
+  assert.equal(
+    gate.if,
+    "always() && (steps.first.outcome != 'success' || steps.second.outcome != 'success')",
+  );
+  assert.equal(gate.run, 'exit 1');
+  assert.equal(gate['continue-on-error'], undefined);
+});
+
+test('real report step binds rows, status and revision to one checkout', (t) => {
+  const step = auditSteps.find((s) => s.name === 'Verify independent report');
+  assert.equal(step.shell, 'bash');
+  assert.equal(step.if, undefined);
+  assert.equal(step['continue-on-error'], undefined);
+  const cwd = realpathSync(mkdtempSync(join(tmpdir(), 'manual audit #')));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  mkdirSync(join(cwd, 'bin'));
+  writeFileSync(
+    join(cwd, 'bin/security-supply-chain.sh'),
+    'printf "%s" "$REPORT"\nexit "$RESULT"\n',
+  );
+  const git = (...args) =>
+    execFileSync('git', args, {
+      cwd,
+      encoding: 'utf8',
+      env: { PATH: process.env.PATH, HOME: cwd, GIT_CONFIG_NOSYSTEM: '1' },
+    }).trim();
+  git('init', '-q');
+  git(
+    '-c',
+    'user.name=Test',
+    '-c',
+    'user.email=test@example.invalid',
+    'commit',
+    '--allow-empty',
+    '-qm',
+    'fixture',
+  );
+  const revision = git('rev-parse', 'HEAD');
+  const run = (body, status = 0, sha = revision) =>
+    spawnSync('bash', ['-eo', 'pipefail', '-c', step.run], {
+      cwd,
+      encoding: 'utf8',
+      timeout: 5000,
+      env: {
+        PATH: process.env.PATH,
+        GITHUB_SHA: sha,
+        RUNNER_TEMP: cwd,
+        REPORT: body,
+        RESULT: String(status),
+      },
+    });
+  const report = {
+    meta: { git_sha: git('rev-parse', '--short', 'HEAD'), project: cwd, skills_root: cwd },
+    checks: ['sha-pin', 'no-git-deps', 'gitleaks', 'trufflehog', 'validate-packs'].map((name) => ({
+      name,
+      status: 'pass',
+      details: 'checked',
+    })),
+    summary: { pass: 5, skip: 0, fail: 0, exit: 0 },
+  };
+  const valid = JSON.stringify(report);
+  assert.equal(run(valid).status, 0);
+  const skipped = structuredClone(report);
+  skipped.checks[2].status = skipped.checks[3].status = 'skip';
+  skipped.summary.pass = 3;
+  skipped.summary.skip = 2;
+  assert.equal(run(JSON.stringify(skipped)).status, 0);
+  for (const body of [
+    '',
+    '{}',
+    '{',
+    valid + valid,
+    JSON.stringify({ summary: { exit: 0, fail: 0 } }),
+  ])
+    assert.equal(run(body).status > 0, true, body);
+  for (const change of [
+    (r) => (r.meta.git_sha = 'wrong'),
+    (r) => (r.meta.project = '/other'),
+    (r) => (r.meta.skills_root = '/other'),
+    (r) => r.checks.pop(),
+    (r) => (r.checks[1].name = 'sha-pin'),
+    (r) => (r.checks[2].status = 'fail'),
+    (r) => (r.checks[4].status = 'skip'),
+    (r) => (r.checks[3].status = 'unknown'),
+    (r) => (r.summary.pass = 4),
+    (r) => (r.summary.skip = 1),
+    (r) => (r.summary.fail = 1),
+    (r) => (r.summary.exit = 1),
+  ]) {
+    const changed = structuredClone(report);
+    change(changed);
+    assert.equal(run(JSON.stringify(changed)).status > 0, true, String(change));
+  }
+  assert.equal(run(valid, 7).status > 0, true);
+  assert.equal(run(valid, 0, '0'.repeat(40)).status > 0, true);
 });

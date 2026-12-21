@@ -98,17 +98,24 @@ jobs:
           printf '%s\n' "$RUNNER_TEMP/workflow-env/bin" >> "$GITHUB_PATH"
 
       - name: Validate GitHub Actions are SHA-pinned (supply chain)
-        run: node scripts/sha-pin-actions.mjs --check .github/workflows/*.yml
+        run: |
+          shopt -s nullglob dotglob
+          workflows=(.github/workflows/*.yml .github/workflows/*.yaml)
+          (( ${#workflows[@]} > 0 ))
+          node scripts/sha-pin-actions.mjs --check "${workflows[@]}"
 
       - name: Self-lint YAML (catches lefthook.yml meta-bug regressions, pass-41)
         run: |
           python3 -m venv "$RUNNER_TEMP/lint-env"
           source "$RUNNER_TEMP/lint-env/bin/activate"
           python3 -m pip install --quiet 'yamllint==1.37.1'
+          shopt -s nullglob dotglob
+          workflows=(.github/workflows/*.yml .github/workflows/*.yaml)
+          (( ${#workflows[@]} > 0 ))
           yamllint -d "{extends: relaxed, rules: {line-length: disable, document-start: disable, truthy: disable}}" \
             templates/lint-stack/lefthook.yml \
             lefthook.yml \
-            .github/workflows/*.yml
+            "${workflows[@]}"
 
       - name: Self-lint Markdown (whole-repo, pass-43/44/45)
         run: |
@@ -133,4 +140,7 @@ jobs:
           # Note: actionlint via Go install. Version-pinned for reproducibility.
           go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
           export PATH="$HOME/go/bin:$PATH"
-          actionlint .github/workflows/*.yml
+          shopt -s nullglob dotglob
+          workflows=(.github/workflows/*.yml .github/workflows/*.yaml)
+          (( ${#workflows[@]} > 0 ))
+          actionlint "${workflows[@]}"
