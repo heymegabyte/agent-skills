@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { join, matchesGlob, posix } from 'node:path';
@@ -171,4 +172,87 @@ export function releaseSources(root, patterns) {
     if (globs.some((pattern) => matchesGlob(path, pattern)) && included(path)) sources.add(path);
   }
   return sources;
+}
+
+// Model this repository's registry-only npm v3 layout. Resolve dependencies
+// from the closest node_modules ancestor, including scoped parents.
+function resolveLocked(packages, parent, name) {
+  if (!/^(?:@[\w.-]+\/)?[\w-][\w.-]*$/.test(name)) throw new Error('Invalid dependency name');
+  for (;;) {
+    const path = (parent ? parent + '/' : '') + 'node_modules/' + name;
+    if (Object.hasOwn(packages, path)) return path;
+    if (!parent) throw new Error('Missing locked dependency: ' + name);
+    parent = parent.slice(0, Math.max(0, parent.lastIndexOf('/node_modules/')));
+  }
+}
+
+function checkRoot(manifest, lock) {
+  if (lock?.lockfileVersion !== 3 || !lock.packages?.[''])
+    throw new Error('Expected npm lockfile version 3');
+  const root = lock.packages[''];
+  for (const field of [
+    'name',
+    'version',
+    'license',
+    'bin',
+    'bundleDependencies',
+    'dependencies',
+    'devDependencies',
+  ]) {
+    if (
+      !isDeepStrictEqual(manifest[field], root[field]) ||
+      (['name', 'version'].includes(field) && manifest[field] !== lock[field])
+    )
+      throw new Error('Lock root mismatch: ' + field);
+  }
+  for (const field of ['dependencies', 'devDependencies']) {
+    for (const [name, version] of Object.entries(root[field] ?? {})) {
+      const entry = lock.packages[resolveLocked(lock.packages, '', name)];
+      if (entry.version !== version || Boolean(entry.dev) !== (field === 'devDependencies'))
+        throw new Error('Lock direct dependency mismatch: ' + name);
+    }
+  }
+}
+
+export function verifyBundleLock(manifest, lock, unpacked, packed) {
+  checkRoot(manifest, lock);
+  const { packages } = lock;
+  const expected = new Map();
+  function visit(parent, name) {
+    const path = resolveLocked(packages, parent, name);
+    if (expected.has(path)) return;
+    const entry = packages[path];
+    if (entry.inBundle !== true || entry.dev || entry.link)
+      throw new Error('Invalid bundle metadata: ' + path);
+    expected.set(path, name);
+    for (const child of Object.keys(entry.dependencies ?? {})) visit(path, child);
+  }
+  for (const name of manifest.bundleDependencies) {
+    if (!Object.hasOwn(manifest.dependencies, name)) throw new Error('Unknown bundle dependency');
+    visit('', name);
+  }
+  for (const [path, entry] of Object.entries(packages)) {
+    if (entry.inBundle && !expected.has(path)) throw new Error('Unexpected bundle entry: ' + path);
+  }
+  for (const path of packed) {
+    if (!path.startsWith('node_modules/')) continue;
+    const offset = path.lastIndexOf('/node_modules/') + 1;
+    const name = path.slice(offset).match(/^node_modules\/(?:@[^/]+\/)?[^/]+(?=\/)/)?.[0];
+    if (!name || !expected.has(path.slice(0, offset) + name))
+      throw new Error('Unexpected packed dependency: ' + path);
+  }
+  const regular = regularFiles(unpacked);
+  for (const [path, name] of expected) {
+    const file = path + '/package.json';
+    if (!packed.has(file) || !regular(file)) throw new Error('Missing bundled manifest: ' + path);
+    const actual = JSON.parse(readFileSync(join(unpacked, file), 'utf8'));
+    if (actual.name !== name) throw new Error('Bundled name mismatch: ' + path);
+    const entry = packages[path];
+    for (const field of ['version', 'license', 'engines', 'dependencies']) {
+      const fallback = field === 'dependencies' ? {} : undefined;
+      if (!isDeepStrictEqual(actual[field] ?? fallback, entry[field] ?? fallback))
+        throw new Error('Bundled ' + field + ' mismatch: ' + path);
+    }
+  }
+  return expected.size;
 }
