@@ -160,8 +160,8 @@ When two or more independent throughput-safe slices exist, launch an **OpenCode 
 - `opencode-deepseek-doctor.sh [--live]` — local checks by default; optional paid live inference.
 - Launch Claude and Codex via `with-subscription-cli.sh`. It clears `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `OPENAI_API_KEY` and `CODEX_API_KEY` for the child.
 - The launcher also permits `agy --version` and `agy login --status` only. Check the effective account separately before relying on a billing method.
-- `check-required-keys.sh` — requires `DEEPSEEK_API_KEY` + CLI presence; `ANTHROPIC_API_KEY` /
-  `OPENAI_API_KEY` present in the dev ENV is a WARNING (can override subscription + bill).
+- `check-required-keys.sh` reports legacy profile key presence, including `DEEPSEEK_API_KEY`, and warns on the four inherited overrides above.
+  Use `provider-capability.sh` separately for CLI status. Key presence alone cannot establish authentication or billing.
 
 ## Product-runtime boundary (NOT governed by the internal ban)
 

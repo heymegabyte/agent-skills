@@ -5,120 +5,157 @@
 # Output: JSON {ok, mode, missing[], present[], hint}
 # Logs:   ~/.claude/debug/api-key-gate.log
 #
-# Provider policy SSOT: rules/agent-provider-policy.md
-#   Internal dev-agent orchestration uses SUBSCRIPTION CLIs (claude/codex) +
-#   DeepSeek-via-OpenCode — NOT OpenAI/Anthropic API keys. DeepSeek API is the
-#   allowed throughput tier (get-secret DEEPSEEK_API_KEY). ANTHROPIC_API_KEY /
-#   OPENAI_API_KEY are product-runtime Worker secrets only, never internal auth.
+# Node 24. Checks presence only. For CLI status use provider-capability.sh.
 set -uo pipefail
+MODE="${1-other}"
+if (($# > 1)); then
+  printf '%s\n' 'Expected at most one mode' >&2
+  exit 2
+fi
 
-MODE="${1:-other}"
-LOG="$HOME/.claude/debug/api-key-gate.log"
-mkdir -p "$(dirname "$LOG")"
-HOSTNAME_SHORT=$(hostname -s 2>/dev/null || echo unknown)
-CHEZMOI_DIR="$HOME/.local/share/chezmoi/home/.chezmoitemplates/secrets-${HOSTNAME_SHORT}"
-MASTER_ENV="$HOME/emdash-projects/worktrees/rare-chefs-film-8op/.env.local"
-
-# Required keys per mode (see rules/agent-provider-policy.md).
-# DEEPSEEK_API_KEY = allowed throughput tier for internal dev agents (DeepSeek-via-OpenCode).
-# ANTHROPIC_API_KEY / OPENAI_API_KEY are NOT required here — internal orchestration uses
-# subscription CLIs (claude/codex); those keys are product-runtime Worker secrets only
-# (see WARN_ONLY below + the env-presence caution).
 BASELINE=(CLOUDFLARE_API_KEY CLOUDFLARE_EMAIL CLOUDFLARE_ACCOUNT_ID DEEPSEEK_API_KEY GITHUB_TOKEN RESEND_API_KEY IDEOGRAM_API_KEY)
 OBSERVABILITY=(SENTRY_DSN SENTRY_AUTH_TOKEN POSTHOG_API_KEY POSTHOG_HOST GTM_CONTAINER_ID)
-# Product-runtime only, not internal-orchestration: presence in the dev SHELL env is a
-# WARNING (can override subscription auth + cause API billing), never a readiness signal.
-WARN_ONLY=(ANTHROPIC_API_KEY OPENAI_API_KEY)
+# Inherited billing overrides warn by name. They never satisfy a mode requirement.
+# See rules/agent-provider-policy.md for the subscription launcher.
+WARN_ONLY=(ANTHROPIC_API_KEY OPENAI_API_KEY ANTHROPIC_AUTH_TOKEN CODEX_API_KEY)
 
 case "$MODE" in
   saas) EXTRA=(CLERK_SECRET_KEY CLERK_PUBLISHABLE_KEY STRIPE_SECRET_KEY STRIPE_PUBLISHABLE_KEY STRIPE_WEBHOOK_SECRET INNGEST_EVENT_KEY INNGEST_SIGNING_KEY NEON_DATABASE_URL) ;;
   portfolio) EXTRA=(PEXELS_API_KEY PIXABAY_API_KEY) ;;
   local-business) EXTRA=(GOOGLE_MAPS_API_KEY GOOGLE_PLACES_API_KEY) ;;
   non-profit) EXTRA=(STRIPE_SECRET_KEY STRIPE_PUBLISHABLE_KEY STRIPE_WEBHOOK_SECRET) ;;
-  *) EXTRA=() ;;
+  other) EXTRA=() ;;
+  *)
+    printf '%s\n' 'Unknown key presence mode' >&2
+    exit 2
+    ;;
 esac
 
-REQUIRED=("${BASELINE[@]}" "${OBSERVABILITY[@]}" "${EXTRA[@]}")
+REQUIRED=("${BASELINE[@]}" "${OBSERVABILITY[@]}" ${EXTRA[@]+"${EXTRA[@]}"})
 
-# Load env files (silent failures OK)
-# shellcheck source=/dev/null
-[ -f "$MASTER_ENV" ] && {
-  set -a
-  source "$MASTER_ENV" 2>/dev/null
-  set +a
-}
-# shellcheck source=/dev/null
-[ -n "${CLAUDE_ENV_FILE:-}" ] && [ -f "$CLAUDE_ENV_FILE" ] && {
-  set -a
-  source "$CLAUDE_ENV_FILE" 2>/dev/null
-  set +a
-}
-[ -f "$PWD/.env.local" ] && {
-  set -a
-  source "$PWD/.env.local" 2>/dev/null
-  set +a
-}
-[ -f "$PWD/.dev.vars" ] && {
-  set -a
-  source "$PWD/.dev.vars" 2>/dev/null
-  set +a
-}
+exec node --input-type=module - "$MODE" "${REQUIRED[@]}" -- "${WARN_ONLY[@]}" <<'JS'
+import { spawnSync } from 'node:child_process';
+import { closeSync, constants, fchmodSync, fstatSync, lstatSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs';
+import { hostname } from 'node:os';
+import { isAbsolute, join } from 'node:path';
+import { parseEnv } from 'node:util';
 
-resolveKey() {
-  local key="$1"
-  if [ -n "${!key:-}" ]; then
-    echo "env"
-    return
-  fi
-  if [ -f "$CHEZMOI_DIR/$key" ]; then
-    echo "chezmoi"
-    return
-  fi
-  if command -v get-secret >/dev/null 2>&1 && get-secret "$key" >/dev/null 2>&1; then
-    echo "get-secret"
-    return
-  fi
-  echo ""
+const [mode, ...keys] = process.argv.slice(2);
+const divider = keys.indexOf('--');
+const required = keys.slice(0, divider);
+const warnings = keys.slice(divider + 1);
+const home = process.env.HOME;
+const usable = value => Boolean(value?.trim()) && !value.includes('\0');
+const store = home && isAbsolute(home)
+  ? join(home, '.local/share/chezmoi/home/.chezmoitemplates/secrets-' + hostname().split('.')[0])
+  : null;
+
+function readRegular(path) {
+  let fd;
+  try {
+    fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+    const stat = fstatSync(fd);
+    if (!stat.isFile() || stat.size > 1024 * 1024) return '';
+    return readFileSync(fd, 'utf8');
+  } catch {
+    return '';
+  } finally {
+    if (fd !== undefined) closeSync(fd);
+  }
 }
 
-MISSING=()
-PRESENT=()
-for key in "${REQUIRED[@]}"; do
-  src=$(resolveKey "$key")
-  if [ -n "$src" ]; then PRESENT+=("\"${key}:${src}\""); else MISSING+=("\"${key}\""); fi
-done
-
-# Env-presence caution (rules/agent-provider-policy.md). Warn — never gate — when a
-# product-runtime provider key is set in the dev SHELL env: it can override subscription
-# auth (claude/codex) and cause API billing for INTERNAL orchestration. Unset it for
-# internal dev agents; keep it ONLY as a product-runtime Worker secret. To stderr so the
-# stdout JSON stays clean.
-for key in "${WARN_ONLY[@]}"; do
-  if [ -n "${!key:-}" ]; then
-    echo "WARN: ${key} is set in the dev shell env — product-runtime only, not internal-orchestration auth. It can override subscription CLIs (claude/codex) and incur API billing; unset it for internal dev agents (see rules/agent-provider-policy.md)." >&2
-  fi
-done
-
-OK=true
-HINT="null"
-if [ ${#MISSING[@]} -gt 0 ]; then
-  OK=false
-  if [ -d "$CHEZMOI_DIR" ]; then HINT="\"chezmoi pull\""; else HINT="\"paste below\""; fi
-fi
-
-# Build JSON arrays manually (jq not guaranteed)
-joinArr() {
-  local IFS=,
-  echo "$*"
+// Accept literal assignments. Never source hook commands or expand shell syntax.
+function literals(path) {
+  const source = readRegular(path);
+  const data = new Set();
+  const lines = source.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const match = lines[i].match(/^\s*(?:export\s+)?([A-Za-z_]\w*)\s*=\s*(.*)$/);
+    if (!match) continue;
+    const [, key, raw] = match;
+    data.delete(key);
+    const quote = raw[0];
+    let value = raw;
+    if (quote === '"' || quote === "'" || quote === '\x60') {
+      const chunks = [raw];
+      let closed = false;
+      for (;;) {
+        const chunk = chunks[chunks.length - 1];
+        let j = chunks.length === 1 ? 1 : 0;
+        while (j < chunk.length && chunk[j] !== quote) {
+          j += chunk[j] === '\\' ? 2 : 1;
+        }
+        if (j < chunk.length) {
+          closed = /^\s*(?:#.*)?$/.test(chunk.slice(j + 1));
+          break;
+        }
+        if (i + 1 === lines.length) break;
+        chunks.push(lines[++i]);
+      }
+      value = chunks.join('\n');
+      if (!closed || quote === '\x60') continue;
+    } else if (/[;&|<>]/.test(raw.split('#')[0])) continue;
+    if (!required.includes(key)) continue;
+    const parsed = parseEnv(key + '=' + value)[key];
+    if (usable(parsed) && !/[\x60]|\$(?:[({]|[A-Za-z_])/.test(parsed)) data.add(key);
+  }
+  return data;
 }
-MISSING_JSON="[$(joinArr "${MISSING[@]}")]"
-PRESENT_JSON="[$(joinArr "${PRESENT[@]}")]"
 
-JSON="{\"ok\":${OK},\"mode\":\"${MODE}\",\"missing\":${MISSING_JSON},\"present\":${PRESENT_JSON},\"hint\":${HINT}}"
-echo "$JSON"
+for (const key of warnings) {
+  if (usable(process.env[key])) {
+    console.error('WARN: ' + key + ' is set in the development shell and may override subscription authentication.');
+  }
+}
+const sources = [process.env.CLAUDE_ENV_FILE, '.env.local', '.dev.vars'].filter(Boolean).map(literals);
+const childEnv = { ...process.env };
+for (const key of [...warnings, ...required]) delete childEnv[key];
 
-# Append audit log
-TS=$(date -u +%FT%TZ)
-echo "{\"ts\":\"${TS}\",\"mode\":\"${MODE}\",\"ok\":${OK},\"missing_count\":${#MISSING[@]}}" >>"$LOG"
+function origin(key) {
+  if (usable(process.env[key]) || sources.some(source => source.has(key))) return 'env';
+  if (store) {
+    const template = readRegular(join(store, key));
+    if (usable(template) && !template.includes('{{')) return 'chezmoi';
+  }
+  const result = spawnSync('get-secret', [key], {
+    env: childEnv, cwd: store ? home : '/', stdio: ['ignore', 'pipe', 'ignore'],
+    encoding: 'utf8', maxBuffer: 65536, timeout: 2500, killSignal: 'SIGKILL',
+  });
+  if (!result.error && result.status === 0 && usable(result.stdout)) return 'get-secret';
+  return null;
+}
 
-[ "$OK" = "true" ] && exit 0 || exit 1
+const present = [];
+const missing = [];
+for (const key of required) {
+  const source = origin(key);
+  if (source) present.push(key + ':' + source);
+  else missing.push(key);
+}
+const ok = missing.length === 0;
+const hint = ok ? null : 'Configure missing names through the approved secret store or ignored local settings.';
+console.log(JSON.stringify({ ok, mode, missing, present, hint }));
+process.exitCode = ok ? 0 : 1;
+
+function audit() {
+  if (!store) return;
+  let directory = home;
+  for (const part of ['.claude', 'debug']) {
+    directory = join(directory, part);
+    if (!lstatSync(directory, { throwIfNoEntry: false })) mkdirSync(directory, { mode: 0o700 });
+    if (!lstatSync(directory).isDirectory()) throw Error();
+  }
+  const fd = openSync(join(directory, 'api-key-gate.log'),
+    constants.O_APPEND | constants.O_WRONLY | constants.O_CREAT | constants.O_NOFOLLOW | constants.O_NONBLOCK, 0o600);
+  try {
+    const stat = fstatSync(fd);
+    if (!stat.isFile() || stat.nlink !== 1 || stat.uid !== process.getuid()) throw Error();
+    fchmodSync(fd, 0o600);
+    const entry = { ts: new Date().toISOString(), mode, ok, missing_count: missing.length };
+    writeFileSync(fd, JSON.stringify(entry) + '\n');
+  } finally {
+    closeSync(fd);
+  }
+}
+try { audit(); } catch { console.error('WARN: key presence audit log unavailable'); }
+JS
