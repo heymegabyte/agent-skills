@@ -1105,3 +1105,96 @@ test('a new Git commit resets the two-review requirement even with identical evi
   assert.notEqual(head, request.sourceRevision);
   assert.deepEqual(result.improvementWaves?.map(wave => wave.phase.sourceRevision), [request.sourceRevision, head, head]);
 });
+
+async function localWorkerFixture() {
+  const { checkout, paths, specialists } = fixture();
+  const git = (...args: string[]) => execFileSync('git', ['-C', checkout, ...args], { encoding: 'utf8' }).trim();
+  git('init', '-q');
+  git('add', '.');
+  git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', 'commit', '-qm', 'fixture');
+  const base = git('rev-parse', 'HEAD');
+  const configuredAdapters = configured(checkout, paths, []);
+  const { nodes: [node] } = await configuredAdapters.compileOpenSpec({} as never);
+  const root = mkdtempSync(join(suiteRoot, 'worker-root-'));
+  const observed: string[] = [];
+  const scheduler = (worktreeRoot: string) => createLocalPipelineAdapters(input(checkout, specialists), {
+    skillsRoot: checkout, worktreeRoot, codexExecutable: '/unused',
+    claudeSubscriptionLauncher: '/unused', reviewers: ['claude', 'codex'],
+    assignArchitect: configuredAdapters.assignArchitect,
+    async approveChanges() { throw new Error('Unexpected approval'); },
+    disclosure: { approvePath: () => false },
+    process: {
+      launchers: {}, allowedAcceptanceExecutables: [],
+      resolveSecretReference() { throw new Error('Unexpected secret lookup'); },
+      async sourceDigest(_node, directory) { observed.push(directory); return base; },
+    },
+  }).scheduler;
+  return { root, checkout, scheduler, base, node, observed };
+}
+
+test('local worker root rejects blank, absent and non-directory configuration', async () => {
+  const { root, checkout, scheduler } = await localWorkerFixture();
+  const file = join(checkout, 'AGENTS.md');
+  assert.throws(() => scheduler(''), /nonblank/);
+  assert.throws(() => scheduler('   '), /nonblank/);
+  assert.throws(() => scheduler(join(root, 'missing')), /does not exist/);
+  assert.throws(() => scheduler(file), /not a directory/);
+  assert.throws(() => scheduler(join(file, 'nested')), /not a directory/);
+});
+
+test('local worker root rejects a replacement directory before allocating a lease', async () => {
+  const { renameSync, readdirSync } = await import('node:fs');
+  const { root, scheduler, node, base } = await localWorkerFixture();
+  const adapter = scheduler(root);
+  renameSync(root, root + '-original');
+  mkdirSync(root);
+  await assert.rejects(adapter.createWorktree(node, base), /Worktree root changed/);
+  assert.deepEqual(readdirSync(root), []);
+});
+
+test('local worker root accepts aliases and rejects redirection before callbacks', async () => {
+  const { realpathSync, renameSync, symlinkSync, unlinkSync } = await import('node:fs');
+  const { root, scheduler, node, base, observed } = await localWorkerFixture();
+  const alias = root + '-alias';
+  symlinkSync(root, alias, 'dir');
+  const adapter = scheduler(alias);
+  unlinkSync(alias);
+  await assert.rejects(adapter.createWorktree(node), /frozen base/);
+  assert.equal((await adapter.createWorktree(node, base)).sourceDigest, base);
+  assert.equal(await adapter.sourceDigest(node), base);
+  const original = root + '-original';
+  renameSync(root, original);
+  symlinkSync(original, root, 'dir');
+  await assert.rejects(adapter.sourceDigest(node), /Worktree root changed/);
+  assert.equal(observed.length, 1);
+  unlinkSync(root);
+  renameSync(original, root);
+  assert.equal(await adapter.sourceDigest(node), base);
+  assert.equal(observed[0], observed[1]);
+  assert.ok(observed[0].startsWith(realpathSync(root) + '/'));
+});
+
+test('local worker root validation runs under the capacity lock and releases it on failure', async () => {
+  const { existsSync, readdirSync } = await import('node:fs');
+  const { root, checkout, base } = await localWorkerFixture();
+  const lock = join(checkout, '.git', 'agent-worktree-allocation.lock');
+  assert.throws(() => createDetachedDevelopmentWorktree(checkout, () => {
+    assert.equal(existsSync(lock), true);
+    throw new Error('Rejected at allocation');
+  }, base), { message: 'Rejected at allocation' });
+  assert.equal(existsSync(lock), false);
+  assert.deepEqual(readdirSync(root), []);
+  assert.throws(() => createDetachedDevelopmentWorktree(checkout, '', base), /nonblank/);
+});
+
+test('local worker root receives original files even with Git replacement metadata', async () => {
+  const { root, checkout, base } = await localWorkerFixture();
+  const git = (...args: string[]) => execFileSync('git', ['-C', checkout, ...args], { encoding: 'utf8' }).trim();
+  const original = readFileSync(join(checkout, 'AGENTS.md'), 'utf8');
+  writeFileSync(join(checkout, 'AGENTS.md'), 'different fixture content');
+  git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', 'commit', '-qam', 'replacement fixture');
+  git('replace', base, 'HEAD');
+  assert.equal(git('show', base + ':AGENTS.md'), 'different fixture content');
+  const created = createDetachedDevelopmentWorktree(checkout, root, base);
+  assert.equal(readFileSync(join(created.directory, 'AGENTS.md'), 'utf8'), original);
+});

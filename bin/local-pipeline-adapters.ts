@@ -1,4 +1,4 @@
-import { realpathSync, statSync } from 'node:fs';
+import { type BigIntStats, realpathSync, statSync } from 'node:fs';
 import type { PipelineAdapters, PipelineInput } from './evidence-gated-orchestrator.ts';
 import type { ProviderLauncher } from './evidence-gated-deliberation.ts';
 import { createLocalClaudeDeliberation } from './local-claude-deliberation.ts';
@@ -20,12 +20,15 @@ type VerificationOptions = Parameters<typeof createModelDeliveryVerification>[0]
 type ImprovementOptions = Parameters<typeof createModelImprovementReview>[0];
 type LocalEvidenceOptions = Parameters<typeof createLocalDeliveryEvidence>[0];
 
-function resolveWorktreeRoot(configuredRoot: string): string {
+function pinWorktreeRoot(configuredRoot: string): () => string {
+  if (typeof configuredRoot !== 'string' || !configuredRoot.trim()) {
+    throw new Error('Worktree root must be a nonblank path');
+  }
   let canonicalRoot: string;
-  let isDirectory: boolean;
+  let identity: BigIntStats;
   try {
     canonicalRoot = realpathSync(configuredRoot);
-    isDirectory = statSync(canonicalRoot).isDirectory();
+    identity = statSync(canonicalRoot, { bigint: true });
   } catch (cause) {
     const code = (cause as NodeJS.ErrnoException).code;
     if (code === 'ENOENT') {
@@ -36,10 +39,17 @@ function resolveWorktreeRoot(configuredRoot: string): string {
     }
     throw new Error(`Cannot validate worktree root: ${configuredRoot}`, { cause });
   }
-  if (!isDirectory) {
+  if (!identity.isDirectory()) {
     throw new Error(`Worktree root is not a directory: ${configuredRoot}`);
   }
-  return canonicalRoot;
+  // Follow a configured alias once. A new directory at the same path is not approved.
+  return () => {
+    const current = statSync(canonicalRoot, { bigint: true });
+    if (current.dev !== identity.dev || current.ino !== identity.ino || realpathSync(canonicalRoot) !== canonicalRoot) {
+      throw new Error(`Worktree root changed after approval: ${canonicalRoot}`);
+    }
+    return canonicalRoot;
+  };
 }
 
 export function createLocalPipelineAdapters(input: PipelineInput, host: {
@@ -61,7 +71,7 @@ export function createLocalPipelineAdapters(input: PipelineInput, host: {
   additionalProvider?: ProviderLauncher;
   schedulerOptions?: PipelineAdapters['schedulerOptions'];
 }): PipelineAdapters {
-  const worktreeRoot = resolveWorktreeRoot(host.worktreeRoot);
+  const approvedRoot = pinWorktreeRoot(host.worktreeRoot);
   const { checkout } = input;
   const codexOptions = { checkout, executable: host.codexExecutable };
   const claudeOptions = { checkout, subscriptionLauncher: host.claudeSubscriptionLauncher };
@@ -91,12 +101,14 @@ export function createLocalPipelineAdapters(input: PipelineInput, host: {
       materialize: materializeLocalOpenSpec,
     }),
     scheduler: createApprovedProcessAdapter({
-      ...host.process, checkout, safeWorktreeRoots: [worktreeRoot],
+      ...host.process, checkout,
+      // The scheduler reads these roots again before each worktree callback.
+      get safeWorktreeRoots() { return [approvedRoot()]; },
       integrate: host.process.integrate ?? createLocalDevelopmentIntegration(checkout),
       preserveForRecovery: host.process.preserveForRecovery ?? createLocalDevelopmentRecovery(checkout),
       async createWorktree(_node, base, prerequisites) {
         if (!base) throw new Error('Local OpenSpec worker requires a frozen base revision');
-        return createDetachedDevelopmentWorktree(checkout, worktreeRoot, base, prerequisites);
+        return createDetachedDevelopmentWorktree(checkout, approvedRoot, base, prerequisites);
       },
     }),
     verify: createModelDeliveryVerification({
