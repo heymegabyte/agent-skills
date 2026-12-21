@@ -1040,3 +1040,68 @@ test('reject malformed reuse launcher before proposal capture', async () => {
     : provider(family, request);
   await assert.rejects(runEvidenceGatedPipeline(input(checkout, specialists), adapters), /Unapproved reuse review launcher/);
 });
+
+function reviewFixture() {
+  const { checkout, paths, specialists } = fixture();
+  const git = (...args: string[]) => execFileSync('git', ['-C', checkout,
+    '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', ...args], { encoding: 'utf8' }).trim();
+  git('init', '-q', '--object-format=sha1');
+  git('add', '.');
+  git('commit', '-qm', 'Review base');
+  const request = { ...input(checkout, specialists), sourceRevision: git('rev-parse', 'HEAD') };
+  const adapters = configured(checkout, paths, []);
+  adapters.scheduler.integrate = async (_, sourceDigest) => ({ sourceDigest, integratedRevision: request.sourceRevision });
+  adapters.refreshImprovements = async ({ round }) => ({
+    next: { ...request, sourceRevision: git('rev-parse', 'HEAD') },
+    candidates: [], policy: { confidenceFloor: 0.8, valueFloor: 0.5, maxCost: 1, maxWip: 1 },
+    refresh: { evidenceIds: ['stable'], coverageIds: ['review'], refreshedAt: new Date(1_800_000_000_000 + round * 1000).toISOString() },
+  });
+  return { request, adapters, git };
+}
+
+test('no-winner reviews verify checkout, authority and exact source revision', async () => {
+  const { request, adapters } = reviewFixture();
+  const refresh = adapters.refreshImprovements!;
+  for (const [override, expected] of [
+    [{ checkout: suiteRoot }, /original repository/],
+    [{ trustedAuthoritySourceDigest: 'f'.repeat(64) }, /original repository/],
+    [{ sourceRevision: 'f'.repeat(40) }, /current integrated Git revision/],
+  ] as const) {
+    adapters.refreshImprovements = async context => {
+      const result = await refresh(context);
+      return { ...result, next: { ...result.next, ...override } };
+    };
+    await assert.rejects(runEvidenceGatedPipeline(request, adapters), expected);
+  }
+  adapters.refreshImprovements = async context => {
+    const result = await refresh(context);
+    return { ...result, refresh: { ...result.refresh, sourceRevision: 'e'.repeat(40) } };
+  };
+  await assert.rejects(runEvidenceGatedPipeline(request, adapters), /refresh revision does not match/);
+});
+
+test('no-winner reviews require direct integrated commits in the original Git history', async () => {
+  const { request, adapters, git } = reviewFixture();
+  git('tag', '-a', 'proof', '-m', 'Not a direct commit');
+  const unrelated = git('commit-tree', 'HEAD^{tree}', '-m', 'Unrelated history');
+  const replacement = git('commit-tree', 'HEAD^{tree}', '-p', unrelated, '-m', 'Alternate parent');
+  git('replace', request.sourceRevision, replacement);
+  assert.equal(git('merge-base', '--is-ancestor', unrelated, 'HEAD'), '');
+  for (const integratedRevision of [undefined, git('rev-parse', 'refs/tags/proof'), unrelated]) {
+    adapters.scheduler.integrate = async (_, sourceDigest) => ({ sourceDigest, integratedRevision });
+    await assert.rejects(runEvidenceGatedPipeline(request, adapters), /exact Git integration receipt|does not contain integration/);
+  }
+});
+
+test('a new Git commit resets the two-review requirement even with identical evidence labels', async () => {
+  const { request, adapters, git } = reviewFixture();
+  const refresh = adapters.refreshImprovements!;
+  adapters.refreshImprovements = async context => {
+    if (context.round === 2) git('commit', '--allow-empty', '-qm', 'Concurrent change');
+    return refresh(context);
+  };
+  const result = await runEvidenceGatedPipeline(request, adapters);
+  const head = git('rev-parse', 'HEAD');
+  assert.notEqual(head, request.sourceRevision);
+  assert.deepEqual(result.improvementWaves?.map(wave => wave.phase.sourceRevision), [request.sourceRevision, head, head]);
+});

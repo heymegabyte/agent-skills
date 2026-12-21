@@ -136,6 +136,8 @@ export interface ImprovementPhaseState {
 }
 
 export interface ImprovementRefreshSnapshot {
+  /** Optional for historical offline records. Live orchestration always supplies the verified commit. */
+  readonly sourceRevision?: string;
   readonly evidenceIds: readonly string[];
   readonly coverageIds: readonly string[];
   readonly refreshedAt: string;
@@ -274,9 +276,29 @@ function checkRefresh(state: ImprovementConvergenceState, refresh: ImprovementRe
   checkIds(refresh.coverageIds, "coverage");
   if (!refresh.evidenceIds.length || !refresh.coverageIds.length) throw new Error("refresh requires evidence and coverage");
   const previous = state.reopenings.at(-1)?.afterRound === state.rounds.length ? state.reopenings.at(-1) : state.rounds.at(-1);
+  if (refresh.sourceRevision === undefined) {
+    if (previous?.sourceRevision !== undefined) throw new Error("missing improvement refresh revision");
+  } else if (typeof refresh.sourceRevision !== "string" || !/^[a-f0-9]{40}$/.test(refresh.sourceRevision)) {
+    throw new Error("invalid improvement refresh revision");
+  }
   if (!isRecordedInstant(refresh.refreshedAt) ||
       (previous && Date.parse(refresh.refreshedAt) <= Date.parse(previous.refreshedAt)))
     throw new Error("refresh timestamp must advance");
+}
+
+function snapshotFields({ evidenceIds, coverageIds, refreshedAt, sourceRevision }: ImprovementRefreshSnapshot) {
+  return {
+    evidenceIds: [...evidenceIds], coverageIds: [...coverageIds], refreshedAt,
+    ...(sourceRevision !== undefined && { sourceRevision }),
+  };
+}
+
+function refreshIdentity({ evidenceIds, coverageIds, sourceRevision }: ImprovementRefreshSnapshot) {
+  const identity = {
+    evidenceIds: [...evidenceIds].sort(), coverageIds: [...coverageIds].sort(),
+    ...(sourceRevision !== undefined && { sourceRevision }),
+  };
+  return `sha256:${createHash("sha256").update(canonical(identity)).digest("hex")}`;
 }
 
 interface RoundInput extends ImprovementRefreshSnapshot { candidateIds: readonly string[]; winnerIds: readonly string[] }
@@ -291,14 +313,17 @@ function appendRound(state: ImprovementConvergenceState, input: RoundInput): Imp
   checkIds(input.winnerIds, "winner");
   const ids = new Set(input.candidateIds);
   if (input.winnerIds.some(id => !ids.has(id))) throw new Error("winner absent from candidates");
-  const refreshDigest = `sha256:${createHash("sha256").update(canonical({ evidenceIds: [...input.evidenceIds].sort(), coverageIds: [...input.coverageIds].sort() })).digest("hex")}`;
+  const refreshDigest = refreshIdentity(input);
   const priorRefresh = state.rounds.at(-1)?.refreshDigest;
   const refreshChanged = Boolean(priorRefresh && priorRefresh !== refreshDigest);
   const hasWinners = input.winnerIds.length > 0;
   const consecutiveNoWinnerRounds = hasWinners ? 0 : (refreshChanged ? 1 : state.consecutiveNoWinnerRounds + 1);
   const status = consecutiveNoWinnerRounds >= 2 ? "converged" as const : "open" as const;
   const disposition = status === "converged" ? "converged" as const : hasWinners ? "work-continues" as const : refreshChanged ? "work-reopened" as const : "no-winner" as const;
-  const roundPayload = { round: state.rounds.length + 1, evidenceIds: [...input.evidenceIds], coverageIds: [...input.coverageIds], refreshedAt: input.refreshedAt, refreshDigest, candidateIds: [...input.candidateIds], winnerIds: [...input.winnerIds], consecutiveNoWinnerRounds, disposition };
+  const roundPayload = {
+    round: state.rounds.length + 1, ...snapshotFields(input), refreshDigest,
+    candidateIds: [...input.candidateIds], winnerIds: [...input.winnerIds], consecutiveNoWinnerRounds, disposition,
+  };
   const round: ImprovementConvergenceRound = { ...roundPayload, receiptDigest: `sha256:${createHash("sha256").update(canonical({ priorStateDigest: state.stateDigest, ...roundPayload })).digest("hex")}` };
   const payload = { ...state, status, consecutiveNoWinnerRounds, rounds: [...state.rounds, round] };
   const { stateDigest: _ignored, ...withoutDigest } = payload;
@@ -311,10 +336,10 @@ export function reopenImprovementConvergence(state: ImprovementConvergenceState,
 }
 function appendReopening(state: ImprovementConvergenceState, refresh: ImprovementRefreshSnapshot): ImprovementConvergenceState {
   if (state.status !== "converged") throw new Error("only converged work can reopen");
-  const nextRefresh = `sha256:${createHash("sha256").update(canonical({ evidenceIds: [...refresh.evidenceIds].sort(), coverageIds: [...refresh.coverageIds].sort() })).digest("hex")}`;
+  const nextRefresh = refreshIdentity(refresh);
   if (nextRefresh === state.rounds.at(-1)?.refreshDigest) throw new Error("unchanged evidence cannot reopen converged improvement work");
   checkRefresh(state, refresh);
-  const reopeningPayload = { afterRound: state.rounds.length, evidenceIds: [...refresh.evidenceIds], coverageIds: [...refresh.coverageIds], refreshedAt: refresh.refreshedAt, refreshDigest: nextRefresh };
+  const reopeningPayload = { afterRound: state.rounds.length, ...snapshotFields(refresh), refreshDigest: nextRefresh };
   const reopening: ImprovementConvergenceReopening = { ...reopeningPayload, receiptDigest: `sha256:${createHash("sha256").update(canonical({ priorStateDigest: state.stateDigest, ...reopeningPayload })).digest("hex")}` };
   const payload = { ...state, status: "open" as const, consecutiveNoWinnerRounds: 0, resetRoundOffsets: [...state.resetRoundOffsets, state.rounds.length], reopenings: [...state.reopenings, reopening] };
   const { stateDigest: _ignored, ...withoutDigest } = payload;

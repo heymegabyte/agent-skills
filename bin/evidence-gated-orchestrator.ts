@@ -465,6 +465,35 @@ function validateIntake(input: PipelineInput): void {
   }
 }
 
+function verifyReviewBase(original: PipelineInput, next: PipelineInput, executions: NodeExecutionReceipt[]): void {
+  if (next.checkout !== original.checkout || next.trustedAuthoritySourceDigest !== original.trustedAuthoritySourceDigest) {
+    throw new Error('Improvement reviews require the original repository and authority');
+  }
+  const git = (...args: string[]) => execFileSync('git', ['-C', original.checkout, '--no-replace-objects', ...args], {
+    encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+  }).trim();
+  const head = git('rev-parse', '--verify', 'HEAD^{commit}');
+  if (head !== next.sourceRevision) {
+    throw new Error('Improvement reviews must use the current integrated Git revision');
+  }
+  const checked = new Set<string>();
+  for (const execution of executions) {
+    if (execution.status !== 'integrated') continue;
+    const revision = execution.integration?.integratedRevision;
+    if (typeof revision !== 'string' || !/^[a-f0-9]{40}$/.test(revision)) {
+      throw new Error(`Improvement reviews require an exact Git integration receipt for ${execution.nodeId}`);
+    }
+    if (checked.has(revision)) continue;
+    try {
+      if (git('cat-file', '-t', revision) !== 'commit') throw new Error('Expected a commit');
+      git('merge-base', '--is-ancestor', revision, head);
+    } catch {
+      throw new Error(`Improvement base does not contain integration commit ${revision}`);
+    }
+    checked.add(revision);
+  }
+}
+
 export async function runEvidenceGatedPipeline(input: PipelineInput, configured: Partial<PipelineAdapters>): Promise<PipelineResult> {
   validateIntake(input);
   requireAdapters(configured);
@@ -724,6 +753,10 @@ export async function runEvidenceGatedPipeline(input: PipelineInput, configured:
           throw new Error('Invalid improvement review receipt');
         }
       }
+      verifyReviewBase(input, refreshed.next, executions);
+      if (refreshed.refresh.sourceRevision !== undefined && refreshed.refresh.sourceRevision !== refreshed.next.sourceRevision) {
+        throw new Error('Improvement refresh revision does not match the reviewed revision');
+      }
       const phase = evaluateImprovementPhase({
         candidates: refreshed.candidates, policy: refreshed.policy, priorFingerprints: seenImprovements,
         runId: state.runId, runStateDigest: state.stateDigest, changeId: input.changeId,
@@ -731,7 +764,7 @@ export async function runEvidenceGatedPipeline(input: PipelineInput, configured:
       });
       const accepted = phase.rankedCandidates.filter(({ disposition }) => disposition === 'accepted');
       convergence = recordImprovementConvergenceRound(convergence ?? createImprovementConvergenceState(phase), {
-        ...refreshed.refresh,
+        ...refreshed.refresh, sourceRevision: phase.sourceRevision,
         candidateIds: phase.rankedCandidates.map(({ id }) => id),
         winnerIds: accepted.map(({ id }) => id),
       });
@@ -740,27 +773,8 @@ export async function runEvidenceGatedPipeline(input: PipelineInput, configured:
         improvementWaves.push(wave);
         continue;
       }
-      if (seenChanges.has(refreshed.next.changeId) || refreshed.next.checkout !== input.checkout
-        || refreshed.next.trustedAuthoritySourceDigest !== input.trustedAuthoritySourceDigest) {
-        throw new Error('Supplemental improvements require a distinct change under the original repository and authority');
-      }
-      const git = (...args: string[]) => execFileSync('git', ['-C', input.checkout, ...args], {
-        encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
-      }).trim();
-      const head = git('rev-parse', '--verify', 'HEAD');
-      if (head !== refreshed.next.sourceRevision) {
-        throw new Error('Supplemental improvements must start at the current integrated Git revision');
-      }
-      for (const execution of executions.filter(({ status }) => status === 'integrated')) {
-        const revision = execution.integration?.integratedRevision;
-        if (!revision || !/^[a-f0-9]{40}$/.test(revision)) {
-          throw new Error(`Supplemental improvements require an exact Git integration receipt for ${execution.nodeId}`);
-        }
-        try {
-          git('merge-base', '--is-ancestor', revision, head);
-        } catch {
-          throw new Error(`Supplemental improvement base does not contain integration ${revision}`);
-        }
+      if (seenChanges.has(refreshed.next.changeId)) {
+        throw new Error('Supplemental improvements require a distinct change');
       }
       const delivered = await runEvidenceGatedPipeline(refreshed.next, {
         ...configured, refreshImprovements: undefined,

@@ -254,3 +254,21 @@ it("rejects impossible refresh dates even if Date.parse normalizes them", () => 
   const refresh = { ...convergenceFixture.stableNoWinnerRounds[0], refreshedAt: "2027-02-30T00:00:00Z" };
   assert.throws(() => recordImprovementConvergenceRound(initial, refresh), /timestamp/);
 });
+
+it("binds review streaks and reopenings to revisions while replaying legacy receipts", () => {
+  const initial = createImprovementConvergenceState(evaluateImprovementPhase(fixture));
+  const [first, second] = convergenceFixture.stableNoWinnerRounds;
+  const legacy = recordImprovementConvergenceRound(recordImprovementConvergenceRound(initial, first), second);
+  assert.equal(legacy.stateDigest, "sha256:6e374edcae80d33783c79fe4c2c145d24836ece737e122646b9fa60f6cdb2a62");
+  assert.throws(() => recordImprovementConvergenceRound(initial, { ...first, sourceRevision: "HEAD" }), /revision/i);
+  const one = recordImprovementConvergenceRound(initial, { ...first, sourceRevision: "a".repeat(40) });
+  assert.throws(() => recordImprovementConvergenceRound(one, second), /revision/i);
+  const next = { ...second, sourceRevision: "b".repeat(40) };
+  const two = recordImprovementConvergenceRound(one, next);
+  assert.equal(two.status, "open");
+  const done = recordImprovementConvergenceRound(two, { ...next, refreshedAt: "2026-11-26T00:00:00Z" });
+  assert.equal(done.status, "converged");
+  const reopened = reopenImprovementConvergence(done, { ...next, sourceRevision: "c".repeat(40), refreshedAt: "2026-11-27T00:00:00Z" });
+  assert.equal(reopened.status, "open");
+  verifyImprovementConvergenceState(JSON.parse(JSON.stringify(reopened)));
+});
