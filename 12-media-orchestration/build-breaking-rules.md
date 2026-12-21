@@ -89,7 +89,7 @@ When the [media pipeline](notebooklm-pipeline.md) applies, plan the podcast, inf
 
 ### Explainers and hero motion
 
-- Place the explainer after the hero when planned. Check `_videos.json`, poster, controls, [captions, descriptions and transcript](https://www.w3.org/WAI/media/). For Cloudflare Stream use a [supported player](https://developers.cloudflare.com/stream/viewing-videos/using-the-stream-player/) and test the deployed embed.
+- Place the explainer after the hero when planned. Check `_videos.json`, poster, controls, [captions, descriptions and transcript](https://www.w3.org/WAI/media/av/). For Cloudflare Stream use a [supported player](https://developers.cloudflare.com/stream/viewing-videos/using-the-stream-player/) and test the deployed embed.
 - For [VideoObject and Clip](https://developers.google.com/search/docs/appearance/structured-data/video) verify title, thumbnail, publication date, duration, actual player or media URL and seekable chapter offsets. Test playback with consent granted, refused and the provider unavailable.
 - Prefer a static poster by default. For authorized hero footage check the original, available Veo 3.1 generation or licensed stock. Verify mobile and desktop encodings against the approved video budget. Avoid racing paid jobs.
 - Keep ambient loops muted and inline. Provide [pause controls](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html). Under reduced motion show the poster without starting playback. Verify blocked autoplay, low bandwidth and no-script behavior.

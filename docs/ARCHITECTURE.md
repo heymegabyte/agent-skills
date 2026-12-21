@@ -484,7 +484,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3 and PyYAML 6 to ru
 
 ## Validators and tools
 
-223 top-level JavaScript, TypeScript, shell, Python and extensionless Emdash scripts in `bin/`. This includes tests and helpers.
+224 top-level JavaScript, TypeScript, shell, Python and extensionless Emdash scripts in `bin/`. This includes tests and helpers.
 
 - [`__init__.py`](../bin/__init__.py)
 - [`agent-mcp-map.mjs`](../bin/agent-mcp-map.mjs)
@@ -574,6 +574,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3 and PyYAML 6 to ru
 - [`deep-check-knip-jscpd.sh`](../bin/deep-check-knip-jscpd.sh)
 - [`deepseek-cost-model.py`](../bin/deepseek-cost-model.py)
 - [`deepseek-routing.sh`](../bin/deepseek-routing.sh)
+- [`doc-url-audit.ts`](../bin/doc-url-audit.ts)
 - [`doctor.mjs`](../bin/doctor.mjs)
 - [`documentation-learning-responsibilities.ts`](../bin/documentation-learning-responsibilities.ts)
 - [`durability-evaluation.ts`](../bin/durability-evaluation.ts)
