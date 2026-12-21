@@ -385,28 +385,28 @@ node "$SKILL_DIR/scan-assets.mjs" "$ORIGIN" planned-pages.json 'main'
 
 ### Full Blog Archive Crawl (***MANDATORY — 100% COVERAGE OR BUILD FAILS***)
 
-- Coverage threshold: 100%, not "most". Pagination stops at page 1 = silently dropping 50–90% of the archive.
+- Inventory every in-scope post with the site owner before migration. Track private, unpublished and intentionally excluded content separately.
 
-**Squarespace canonical method (***ALWAYS USE THIS FIRST FOR SQUARESPACE — JSON API***):**
+**Squarespace public archive migration**
 
-- Endpoint: `GET https://{domain}/blog?format=json&offset=0` returns the first batch as JSON: `{ items: [...], pagination: { nextPage: bool, nextPageOffset: number } }`
-- Loop: start with `offset=0`, fetch, append `items` to a Map keyed by `item.id` (dedup), set `offset = items[items.length-1].publishOn` (a millisecond epoch), repeat until `items.length === 0` OR `pagination.nextPage === false`
-- Each item has: `id`, `urlId`, `fullUrl`, `title`, `body` (HTML), `excerpt`, `assetUrl` (hero image), `publishOn` (ms), `tags[]`, `categories[]`. `body` HTML contains `<img src|data-src|data-image="...">` — extract every src. CDN urls accept `?format=2500w` for high-res variants
-- Verification: count items vs sitemap.xml `/blog/*` URLs vs manually clicking "Older Posts" link until last page. All three counts MUST match. If sitemap says 129 and JSON returned 129, you're done. If they disagree, retry with delays (Squarespace rate-limits at >2 req/sec)
-- Reference script (proven on njsk.org): see `~/.agentskills/15-site-generation/squarespace-full-crawl.mjs` template
+- From a private working directory run `DOMAIN=https://example.com node ~/.agentskills/15-site-generation/squarespace-full-crawl.mjs` with repository dependencies installed.
+- Verify the site exposes [collection JSON](https://commerce-apis.squarespace.com/view-json-data). This format can change. The helper supports the public `/blog` collection on one canonical HTTPS origin.
+- Start at offset zero. Use the supplied next offset when present, otherwise the last publication timestamp. Reject repeated cursors and incomplete records.
+- The helper checks exact blog routes against the [sitemap](https://www.sitemaps.org/protocol.html) before replacing `posts.json`. Resolve missing or conflicting entries with the owner.
+- Allow up to 100 collection pages and 200 total requests in 15 minutes. Each JSON page is limited to 8 MiB and the entire transfer to 128 MiB. Use an owner export for larger archives.
 
 **Other CMS patterns (***SAME 100% COVERAGE RULE***):**
 
-- **WordPress:** `/wp-json/wp/v2/posts?per_page=100&page=N` — REST API with explicit `X-WP-Total` and `X-WP-TotalPages` response headers. Frontend pagination (`/page/N/`) is fallback only.
-- **Ghost:** `/ghost/api/content/posts/?key={contentKey}&limit=all` — single-shot API returns the entire archive when `limit=all`. Front-end pagination is unnecessary.
-- **Wix:** No public API — must crawl HTML pagination. Use Playwright (not WebFetch) because Wix relies on JS-rendered "Load More" buttons.
-- **RSS as backup:** `/blog/rss`, `/feed.xml`, `/atom.xml` — typically include 100+ posts. Useful for cross-checking but body content is excerpt-only, not full HTML; never use RSS as the SOLE source.
-- **Sitemap as ground truth:** Parse `/sitemap.xml` for ALL `<url>` entries matching `/blog/*` (or `/news/*`, `/updates/*`, etc). The sitemap count is the floor — your crawl must equal or exceed it.
+- **WordPress** — follow [REST pagination](https://developer.wordpress.org/rest-api/using-the-rest-api/pagination/) and check `X-WP-Total` and `X-WP-TotalPages`.
+- **Ghost** — use the authorized [Content API](https://docs.ghost.org/content-api) and follow pagination metadata until the last page.
+- **Wix** — use [List Posts](https://dev.wix.com/docs/velo/apis/wix-blog-backend/posts/list-posts) with authorized access. Check pagination and retrieve complete post content separately as needed.
+- **RSS** — compare [feed entries](https://www.rssboard.org/rss-specification) with the inventory. Feeds may include only recent posts or excerpts.
+- **Sitemap** — compare canonical URLs with the full source inventory. [Sitemaps](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap) can omit pages. Resolve each difference explicitly.
 - **Manual end-page check (***ALWAYS — FINAL VERIFICATION***):** Open the live site, navigate to /blog, click "Older Posts" repeatedly until the button disappears. The URL of the very last post is your canary — `grep` your generated `blogPosts[]` for that slug. If it's missing, the crawl is incomplete. *(The njsk.org cause: the user manually clicked Older through 13 pages and discovered `/blog/faith-lutheran-new-providence` from Dec 2018 was missing — 100% coverage gate caught what 80% threshold did not.)*
 
 **Per-post deep fetch (***INDEX EXCERPT IS NOT ENOUGH***):**
 
-- The JSON API `body` field is the complete HTML; the `excerpt` is truncated. Extract paragraphs from `body`, not `excerpt`
+- Inspect the full post body against the published page. Retrieve missing content separately, preserve links and sanitize untrusted HTML before rendering.
 - Convert `body` HTML to markdown-style content array: replace `<a href="X">Y</a>` with `[Y](X)`, decode entities (`&rsquo;` → `'`, `&mdash;` → `—`, etc.), split on `</p>` boundaries, filter empty
 - Capture EVERY `<img src|data-src|data-image="...">` from `body`, plus the top-level `assetUrl` (hero). Download all to `public/images/blog/{slug}-{1|body-N}.jpg`
 - Preserve original publish date (`publishOn` ms → `formatDate()`), author (`authorId` → resolve via `/blog?format=json` `authors` array)
@@ -420,7 +420,7 @@ node "$SKILL_DIR/scan-assets.mjs" "$ORIGIN" planned-pages.json 'main'
 
 **Hard gates (***ALL MUST PASS BEFORE BUILD COMPLETES***):**
 
-1. `blogPosts.length` === sitemap.xml `/blog/*` count (100%, not 80%, not "most")
+1. Every in-scope source URL maps to a verified destination. Reconcile differences with the source inventory and sitemap, including redirects.
 2. Manual end-page slug present in `blogPosts[]` (grep for it)
 3. Every post has `images[]` populated if the original had any images (zero-image post on a site where peers have images = incomplete migration)
 4. Zero duplicate slugs across the array

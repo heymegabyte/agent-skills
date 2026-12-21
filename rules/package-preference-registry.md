@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-10-27
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "package-preference-registry"
 priority: 3
@@ -17,152 +17,144 @@ paths:
 
 # Package Preference Registry
 
-Canonical preferred packages + decision discipline. **Listing ≠ installing.** Every dep needs a real business requirement. No bloat or duplicate architectures.
+Use this guide when a feature needs a dependency. A recommendation neither installs the package nor confirms that a particular project uses it.
 
 ## Prime principle (OSS-first)
 
-Prefer high-quality OSS that cuts implementation risk or creates reusable capability. Check licensing, maintenance, API stability, security, tests, deployment fit. Adopting *maintained, typed, composable, accessible* tools beats hand-rolling — but every candidate clears the gate below.
+Prefer maintained, accessible open source software when it reduces risk. Check the shared packages in `[[theme-tools-canonical-components]]` before adding a dependency to a product.
 
-## Decision discipline (run for EVERY candidate)
+## Decision discipline
 
-1. Already have an equivalent? 2. Feature truly needs it? 3. License (OSS/free only)? 4. Angular/SSR compatible? 5. Bundle/perf impact? 6. Cloudflare compatible? 7. Lighter existing solution enough? → **install now · defer · adapter-only · reject** + document why.
+1. Identify the user need, existing implementation and smallest missing capability.
+2. Check the exact release, license, maintenance, security advisories, tests and upgrade path.
+3. Verify React rendering, SSR, Worker bindings and bundle impact on the actual target.
+4. Record the decision, owner and verification below. Add reusable integrations to the shared package that owns the capability.
 
-## Hard NEVER
+## Exclusions
 
-Paid/pro-only deps · proprietary UI kits · non-commercial licenses · duplicate libs for one purpose · demos masquerading as features · unmaintained libs.
+Reject duplicate implementations, abandoned dependencies, commercial-only UI kits and noncommercial licenses. An approved hosted service has its own cost and access review. Keep credentials server-side.
 
-## Decisions (✅ install now · ⏳ defer until feature exists · 🔌 adapter-only · ❌ reject)
+## Decisions
+
+- ✅ Prefer for the named need after checking compatibility.
+- ⏳ Defer until a feature justifies the cost.
+- 🔌 Put vendor access behind a shared adapter.
+- ❌ Reject for new work.
 
 ### Native Go CLI / Rust and WASM
 
-- Use native **Go** for new CLIs. Follow `[[terminal-styling]]` for Cobra, compatible current Charm libraries, attractive prompts, Markdown runbooks and machine-safe output; evaluate each dependency for its actual purpose.
-- Rust/WASM is conditional on measured value and target compatibility per `05-architecture-and-stack/SKILL.md`. Reuse mature native tools such as **restic/rclone** for backup/transfer work rather than rebuilding their engines.
+- ✅ Use Go for new CLIs. Follow `[[terminal-styling]]` for Cobra, Charm libraries, accessible prompts and machine-readable output.
+- ⏳ Choose Rust or WASM for measured benefits on supported targets. Prefer restic and rclone for existing backup and transfer workflows.
 
-### UI / components (Angular)
+### UI / components
 
-- ✅ **Spartan UI** — THE primary + only Angular component system (admin + marketing). shadcn-for-Angular, OSS, Tailwind-composed, owns-the-code.
-- ✅ **Angular CDK** — overlays/drag-drop/virtual-scroll/a11y primitives.
-- ✅ **Floating UI** — positioning for popovers/tooltips/menus.
-- ⏳ **Tippy.js** — only if tooltip need exceeds Floating UI primitives.
-- ⏳ **Embla Carousel** — only where carousel UX is genuinely valuable.
-- ⏳ **SortableJS** — when drag-reorder is needed (saved views, list ordering).
-- ⏳ **FullCalendar** — only where scheduling exists.
-- ⏳ **PhotoSwipe** — only where real media galleries exist.
-- ❌ PrimeNG / Angular Material / Taiga / NG-ZORRO / Kendo / Syncfusion — mixing kits / non-Spartan. (Reversed from PrimeNG 2026-05-29.)
-- ❌ Ionic-as-web-UI — Ionic/Capacitor reserved for native mobile shells only.
+- ✅ Follow `[[frontend-stack]]` for React 19, Vite, TanStack Router, Tailwind v4 and SSR or SSG. Compose every surface from `@theme.tools/ui`. Add missing components there first.
+- ⏳ Within the shared library, evaluate Floating UI for positioning, Embla for carousels, SortableJS for reordering and PhotoSwipe for galleries. Provide keyboard alternatives.
+- ⏳ Use FullCalendar standard plugins only after checking the scheduling library and plugin licenses.
+- ❌ Reject secondary component systems and parallel frontend frameworks. Keep Capacitor scoped to mobile shells.
 
 ### Tables / data UX
 
-- ✅ **TanStack Table** — headless smart tables (sort/filter/group/column-vis), Spartan-styled. INSTALLED in projectsites.dev v2 (`@tanstack/angular-table ^8`, 2026-05-30): `createAngularTable(() => ({...}))` with signal-bound `state`/`onSortingChange`/`onGlobalFilterChange`; render rows manually from `table.getRowModel().rows` (read `row.original`) so custom cells (helm badges) stay simple — skip FlexRender for text/badge columns. Sortable `<th>` with `getToggleSortingHandler()` + `aria-sort`. Reference: `pages/admin-v2/sections/sites.component.ts`.
-- ⏳ **TanStack Query** — server-state cache; adopt when client-cache complexity warrants.
-- ⏳ **TanStack Virtual** — large lists/virtualized rows.
-- ⏳ **AG Grid Community** — ONLY for heavy enterprise grids (100k+ rows); Community license; master/detail is Enterprise-only.
+- ✅ Use TanStack Table through the shared UI with `@tanstack/react-table`. Put sort controls inside header buttons and set `aria-sort` on the sorted header.
+- ✅ Use TanStack Query for client-side server state. Measure rendering before adding TanStack Virtual to long lists.
+- ⏳ Evaluate AG Grid Community only if the shared table lacks a required capability. Check feature licensing and avoid bundling two grid engines.
 
 ### Forms / validation
 
-- ✅ **Zod** — every runtime boundary (core per `zod-everywhere`).
-- ✅ **Angular Reactive Forms** — typed forms.
-- ✅ **zod-validation-error** — human-readable error formatting.
-- ✅ **zod-to-json-schema** — forms/docs/AI-tools/generated interfaces (keep alongside `zod-to-openapi`; different targets).
-- ✅ **@t3-oss/env-core** — env-var validation.
-- ⏳ **NGX Formly** — schema-driven forms where complexity justifies it.
-- ⏳ **libphonenumber-js** — phone validation where phone inputs exist.
+- ✅ Use TanStack Form with Zod 4 and `@theme.tools/forms`. Validate again on the server per `[[zod-everywhere]]`.
+- ✅ Use `z.toJSONSchema()` for compatible schemas. Choose `io: "input"` for accepted inputs and test transforms and unsupported types.
+- ⏳ Add zod-validation-error, `@t3-oss/env-core` or libphonenumber-js only for uncovered error, configuration or phone validation needs.
 
 ### API contracts / OpenAPI
 
-- ✅ **@asteasolutions/zod-to-openapi** — DERIVE OpenAPI 3.x from Zod schemas (`extendZodWithOpenApi` + `OpenApiGeneratorV31`); never hand-maintain. Pairs with Stainless SDK-codegen + `zod-to-json-schema`.
-- ✅ **hono-openapi** — OpenAPI serving layer for Hono: `describeRoute()` + `openAPISpecs(app)`. Supersedes `@hono/zod-openapi` for new work; use with `@hono/zod-validator` or its own resolver.
+- ✅ Derive contracts from Zod. Use `@asteasolutions/zod-to-openapi` and `OpenApiGeneratorV31` for standalone OpenAPI 3.1 documents.
+- ✅ For Hono routes, use `hono-openapi` with `describeRoute`, validation and `openAPIRouteHandler` per the [current example](https://hono.dev/examples/hono-openapi). Check the installed exports when migrating.
+- Keep one generated contract per API. Verify request errors and response shapes before generating SDKs.
 
 ### Editors / content
 
-- ✅ **Monaco Editor** — code/config/log/prompt editing + read-only viewers. INSTALLED in projectsites.dev v2 (site-detail logs viewer). **Angular+esbuild gotchas (hard-won):** (1) `import('monaco-editor')`'s CSS pulls `codicon.ttf` → esbuild fails "No loader for .ttf" → add `"loader": { ".ttf": "file" }` to the `@angular/build` builder options. (2) Read-only viewers need NO language worker — set `self.MonacoEnvironment = { getWorker: () => ({postMessage(){},addEventListener(){},removeEventListener(){},terminate(){},dispatchEvent:()=>false,onmessage:null,onmessageerror:null,onerror:null}) }` (a stub worker object) BEFORE `import('monaco-editor')` to kill the "could not create web worker" console warning + any worker-asset 404; monarch highlighting still runs main-thread. (3) Dynamic `import()` inside `afterNextRender` → own lazy chunk (monaco is ~5MB, never initial). `defineTheme('ps-cockpit', {base:'vs-dark', colors:{'editor.background':'#03070a',...}})`, `automaticLayout:false` + ResizeObserver, dispose on destroy. Reference: `pages/admin-v2/sections/code-viewer.component.ts`.
-- ⏳ **Shiki** — lighter highlight where a full editor is overkill.
-- ⏳ **Lexical** — rich text editor.
-- ⏳ **GrapesJS** — third visual drag-and-drop editor view (alongside code + preview).
-- ⏳ **Payload CMS** — only where content management is a real product feature.
-- ⏳ **pdf-lib** — PDF generation/manipulation.
-- 🔌 **Blockly** — only if a blocks/visual-logic need is real.
+- ⏳ Lazy-load Monaco for interactive code editing. Configure real Vite workers, dispose editors and models on unmount and test production worker URLs.
+- ⏳ Use Shiki for static snippets, Lexical for rich text, GrapesJS for visual templates, Payload CMS for editorial workflows and pdf-lib for PDF changes.
+- 🔌 Isolate Blockly behind a visual programming integration when required.
 
 ### Media / files
 
-- ✅ **Uppy** (uploads) — INSTALLED in projectsites.dev v2 media section. **Lean-integration recipe:** use `@uppy/core` + `@uppy/xhr-upload` ONLY — NOT `@uppy/dashboard` (its CSS pulls fonts → esbuild asset pain). Wire native HTML5 drag-drop + a hidden file input → `uppy.addFile({name,type,data:file})`; `autoProceed:true` + XHRUpload `{ endpoint, method:'POST', fieldName:'file', formData:true, headers: (): Record<string,string> => token ? {Authorization:\`Bearer \${token}\`} : {} }`. Render progress/list with your own Spartan UI from Uppy events (`upload-progress`/`upload-success`/`upload-error`/`complete`). NOTE: a bare`<img>` can't send a Bearer, so for auth-gated raw endpoints show a metadata card (kind/size/status), not a thumbnail. Reference: `pages/admin-v2/sections/media.component.ts`.
-- ⏳ **cropper.js** · **compressor.js** · **Tesseract.js** (OCR = untrusted output) — adopt per real media features.
+- ⏳ Combine `@uppy/core` and `@uppy/xhr-upload` with shared upload controls. Handle progress, cancellation, errors and retries. Validate file size and type server-side.
+- Use authorized media delivery for private previews. Keep tokens out of URLs.
+- ⏳ Evaluate Cropper.js, Compressor.js and Tesseract.js for cropping, compression and OCR. Treat recognized text as untrusted input.
 
 ### Audio / TTS / STT / Voice Agents
 
-- ✅ **VoiceKit** (`voicekit` / `voicekit-mcp`, `https://api.voicekit.ai/v1`) — **THE primary hosted Voice Agent, Two-Host Podcast Studio & High-Fidelity TTS platform, backed by $17,000 in VoiceKit credits.** Replaces ElevenLabs everywhere per Brian directive (2026-11-23: *"instead of elevenlabs we should use voicekit because we got 17k from them"*). Use VoiceKit (`VOICEKIT_API_KEY`, `VOICEKIT_AGENT_ID`, `VOICEKIT_TOOL_BEARER`) for real-time phone/WebRTC voice agents, two-host conversational podcasts (`host_a: "sage"`, `host_b: "river"`), founder voiceovers, and high-fidelity streaming TTS.
-- ✅ **MeloTTS on Workers AI** (`@cf/myshell-ai/melotts`, MIT) — **THE preferred zero-cost edge OSS TTS for high-volume narration running ON Cloudflare Workers.** Native `env.AI.run` OSS TTS, **ZERO infrastructure** (no container to stand up / maintain), edge-native — pairs with VoiceKit as the zero-cost edge companion. Returns a **WAV** (`RIFF`, ~350 KB/sentence → serve `content-type: audio/wav`).("⚠️ **Whisper (`@cf/openai/whisper*`) is speech-to-TEXT (ASR), NOT TTS** — it can't generate audio. Deepgram Aura (`@cf/deepgram/aura-*`) is CF's *proprietary* TTS — avoid.)
-- ✅ **Piper** (`rhasspy/piper`, MIT) — the preferred **self-hosted-container** OSS TTS fallback when offline/local container synthesis is needed (`tts.projectsites.dev`).
-- ❌ **ElevenLabs** — **DEPRECATED & DISABLED.** Replaced everywhere by **VoiceKit ($17,000 Credits Tier)** + **MeloTTS on Workers AI** + **Piper**. Do not enable the `elevenlabs` plugin or call `api.elevenlabs.io`.
-- ✅ **Deepgram** (STT) — speech-to-text leg (`DEEPGRAM_API_KEY`) alongside VoiceKit realtime transcription and Whisper (`@cf/openai/whisper*`) OSS STT fallback.
+- 🔌 **VoiceKit** is primary for voice agents, podcasts and narration through `@theme.tools/media-video`. Verify account access, supported voices and remaining credits before paid use.
+- ❌ Cloudflare retired `@cf/myshell-ai/melotts` on 2026-11-20. Requests return [410 Gone](https://developers.cloudflare.com/changelog/post/2026-11-05-planned-model-deprecations/). Remove that route and avoid automatic vendor switches.
+- ⏳ For local fallback, check the selected [Piper engine](https://github.com/OHF-Voice/piper1-gpl) release and GPL-3.0 obligations. Review each voice’s [MODEL_CARD](https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/VOICES.md) separately.
+- 🔌 Select VoiceKit, Deepgram or a supported Whisper model for transcription per `[[website-build-doctrine]]`.
+- ❌ Keep ElevenLabs disabled.
 
 ### Diagrams / viz / maps
 
-- ✅ **Apache ECharts** — dashboard chart lib (Apache-2.0). INSTALLED in projectsites.dev v2 (`echarts ^6.1.0`, 2026-05-30). **Lazy-load contract:** dynamic `import('echarts')` inside `afterNextRender` → own chunk (~1.16MB, never initial). Theme transparent canvas + helm hex; `prefers-reduced-motion` → `animation:false`; ResizeObserver + `dispose()` on destroy; `role="img"` + data-derived `aria-label`. Reference: `pages/admin-v2/sections/donut-chart.component.ts`.
-- ⏳ **Mermaid** (arch/workflow/ERD/docs) · **Unovis** (alt dashboards) · **@visx/visx** (custom viz) · **Cytoscape** (dependency/tenant/site graphs) · **Excalidraw**/**tldraw** (canvas) · **MapLibre**/**h3-js**/**pmtiles** (geo/local-SEO). Charts support decisions, not decoration.
+- ✅ Lazy-load Apache ECharts for dashboard charts. Provide an accessible summary and data table, respect reduced motion and dispose chart instances on unmount.
+- ⏳ Evaluate Mermaid for diagrams, Cytoscape for graphs, Excalidraw for drawing and MapLibre, h3-js or PMTiles for geographic data. Review map data and tile terms separately.
 
 ### Motion
 
-- ✅ **Motion** — subtle, `prefers-reduced-motion`-gated.
-- ⏳ **lottie-web** · 🔌 **Rive** · ❌ heavy **Theatre.js** unless a real cinematic need.
+- ✅ Use Motion with reduced-motion preferences. Preserve focus and functionality when animation is disabled.
+- ⏳ Consider lottie-web or Rive for required authored assets after measuring payload and checking rights.
 
 ### Collaboration / sync
 
-- ⏳ **Yjs** (mature collab editing) · **Automerge** (local-first) · **PartyKit**/**partyserver**/**partysocket** (realtime rooms) — ONLY when real multiplayer/offline/conflict-safe editing is needed.
+- ⏳ Evaluate Yjs or Automerge for concurrent edits and offline reconciliation. Use PartyServer or PartySocket only when existing Workers room handling falls short. Test reconnects and conflicting edits.
 
 ### Auth / security
 
-- ⏳ **Better Auth** — where it fits the auth model.
-- ✅ **@casl/ability** — permissions/abilities (server-enforced).
-- ⏳ **@upstash/ratelimit** — rate limiting (adapter).
+- ✅ Use Better Auth through `@theme.tools/auth`. Preserve established Clerk M2M integrations where required.
+- ⏳ Consider `@casl/ability` for complex permissions. Enforce authorization on the server.
+- 🔌 Use `@upstash/ratelimit` only for a demonstrated gap in native rate limits.
 
 ### Notifications / email / webhooks
 
-- ✅ **psnotify** (in-house, Durable-Object-backed) — full notification center/inbox/preferences (in-app+email+push) when notifications are a feature. Novu removed, never reintroduce (no `@novu/*` dep) per `notifications-email-webhooks-supervisor`.
-- ⏳ **svix** — webhook management + signature verify.
-- ⏳ **postal-mime** · **web-push**.
-- ✅ **Amazon SES** — transactional email (SigV4 raw-send from Workers, zero npm dep) + ⏳ **listmonk** (self-hosted, relays via SES SMTP) for newsletters/campaigns.
-- ❌ **Resend** (removed 2026-06-19).
-- ✅ **react-email** (`@react-email/components` + `render()`) — ACCEPTED 2026-06-19 for (a) React/Vite sites and any React surface, and (b) **server-side transactional email templating** (`render()` returns HTML string, framework-agnostic — runs in the Worker, never imported into the Angular admin bundle). Pairs with SES/listmonk send path + psnotify email adapter. Still ❌ inside the Angular admin SPA bundle.
+- ✅ Reuse psnotify through the shared notifications package for inboxes, preferences and delivery. Follow `[[notifications-email-webhooks-supervisor]]`.
+- 🔌 Use Amazon SES for transactional mail and Listmonk for campaigns. Render React Email templates on the server with `await render(...)`.
+- ⏳ Evaluate Svix for managed webhooks, postal-mime for parsing and web-push for browser notifications. Verify signatures and handle redelivery.
+- ❌ Keep Novu and Resend out of new integrations.
 
 ### Database / backend / search / analytics
 
-- 🔌 **@neondatabase/serverless** (Neon Postgres, via Hyperdrive) · **@upstash/redis** — adapter-only; keep local dev reproducible. Default stays Cloudflare D1/KV/R2.
-- ⏳ **Typesense** (search) · **Cube** (analytics) · **NocoDB** (only where DB-management is a real product feature).
-- ✅ **dayjs** (dates) · **pino** (structured logs).
+- ✅ Choose D1, KV, R2 or Durable Objects according to query, consistency and storage needs. Use Drizzle for relational access.
+- 🔌 For Neon Postgres via Hyperdrive use a [supported driver such as pg](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-drivers-and-libraries/node-postgres/). Reserve Upstash Redis for an explicit Redis requirement.
+- ⏳ Evaluate Typesense, Cube or NocoDB only for demonstrated search, analytics or database-management gaps. Check licensing before selection.
+- ⏳ Add Day.js or Pino only when existing date and logging utilities fall short. Test the chosen runtime.
 
 ### Observability / testing
 
-- ✅ **@sentry/angular** (already wired) · **posthog-js** (already wired) · **Vitest** (units) · **@playwright/test** + **Playwright** (E2E + browser automation). OTel-compatible abstractions for traces.
+- ✅ Use `@sentry/cloudflare` on Workers and consent-aware PostHog events per `[[production-observability-default-on]]`. Scrub sensitive fields before export.
+- ✅ Use Vitest for unit tests and `@playwright/test` for browser journeys. Verify the production bundle, keyboard navigation and failure states.
 
 ### Payments
 
-- 🔌 **stripe** — ONLY when billing is required (per `payments-routing`: Square for accept-money default; Stripe for SaaS billing/payouts). Behind adapter.
+- 🔌 Stripe with Link is the default per `[[payments]]`. Use Payment Element for checkout, Billing for subscriptions, Connect for payouts and Terminal for in-person transactions.
+- 🔌 Use Square only on explicit request with `emdash.square_requested` set to `true`. Route payment integrations through shared billing adapters.
 
 ### Control-flow / FP
 
-- ✅ **effect** — typed errors, retry/timeout/concurrency, DI for complex services/workflows. SPECIFIC surfaces only — not a wholesale rewrite. `effect/Schema` does NOT replace Zod at I/O boundaries; Zod stays SSOT. Adopt per-service; Workers-compatible ESM.
+- ⏳ Use Effect for complex service concurrency, errors and retry policies. Bound retries to idempotent operations and retain Zod at external boundaries.
 
 ### AI / agents
 
-- ✅ **Cloudflare Agents SDK** (`agents` npm — [cloudflare/agents](https://github.com/cloudflare/agents)) — THE preferred framework for stateful AI agents on Workers. Durable-Object-backed `Agent` class, built-in state + SQL storage, WebSocket/SSE streaming, scheduled tasks, human-in-the-loop, `McpAgent` for remote MCP servers, React hooks (`agents/react`). First reach for any agent/chat/MCP-server build per `cloudflare-lock-in-is-leverage`. Skills: `cloudflare:agents-sdk`, `cloudflare:build-agent`, `cloudflare:build-mcp`.
-- ✅ **Cloudflare agents-starter** ([cloudflare/agents-starter](https://github.com/cloudflare/agents-starter)) — THE preferred starter template for a new agent app (Workers + Agents SDK + chat UI + tool-calling + scheduling). `git clone` / `npm create cloudflare -- --template cloudflare/agents-starter` instead of scaffolding by hand.
-- ✅ **Cloudflare Containers** (`@cloudflare/containers` — [cloudflare/containers](https://github.com/cloudflare/containers)) — THE preferred way to run containerized apps/workloads alongside Workers. `Container` class on a Durable Object — `sleepAfter` idle hibernation, auto-restart, per-instance routing. Use for any "needs a real container" app before reaching for external container hosts.
-- ⏳ **Vercel AI SDK** (streaming/tool-calling/structured-output/provider abstraction — has Angular hooks) · **assistant-ui** (only where an assistant UI truly fits).
-- 🔌 **Cloudflare AI Gateway**/**Vectorize**/**Sandbox SDK** (adapter-only).
-- ⏳ **Ollama**/**vLLM**/**transformers.js** (prefer local/self-host where practical).
-- ⏳ **LangChain.js**/**LlamaIndex.js** ONLY where they reduce complexity. Every AI output Zod-validated + fallback + traced per `contract-first-ai`+`ai-agent-supervisor`.
+- ✅ Use Cloudflare Agents for stateful Workers agents. Evaluate the official agent starter against shared UI and auth before adopting its patterns.
+- ⏳ Use Cloudflare Containers when a workload requires a container. Verify startup, idle behavior and resource costs.
+- 🔌 Put AI Gateway, Vectorize and Sandbox SDK behind product adapters. Follow `[[agent-provider-policy]]` for internal CLI routing and keep internal CLI compute off AI Gateway.
+- ⏳ Evaluate the AI SDK, Ollama, vLLM, Transformers.js, LangChain.js or LlamaIndex.js only for an unmet capability. Validate structured results, trace requests and handle provider failures.
 
 ### Crawling / workflows / automation
 
-- ⏳ **Inngest** / **Cloudflare Workflows** (+ Dynamic) — deploys/imports/crawls/AI-jobs/notifications/billing/scheduled ops; typed input + Zod + status + retries + trace-id + idempotency.
-- ⏳ **Crawlee** (OSS crawl/import).
-- 🔌 **Firecrawl**/**browser-use** — only if license/deployment fit.
+- ⏳ Use Inngest or Cloudflare Workflows for durable jobs. Validate input and test idempotency, retry limits, status and trace propagation.
+- ⏳ Consider Crawlee for imports. Keep Firecrawl and browser-use behind adapters with documented license and deployment decisions.
 
 ## ProjectSites.dev stack
 
-ProjectSites.dev's Cloudflare-first, status-tagged recommended stack (backend/CF/admin/React/AI/auth/search/quality/services/infra + Core/Recommended/Conditional/Study/Avoid gates) lives in `[[projectsites-recommended-stack]]` (scoped — loads on projectsites/website-build prompts, not every prompt) and the in-repo `docs/STACK.md`.
+Check `[[projectsites-recommended-stack]]` and the ProjectSites repository’s `docs/STACK.md` for product scope. Apply the shared frontend rules to every surface. Use Orama for generated site search and Cloudflare AI Search for platform search.
 
-## Per-package full-detail template (fill as each is adopted)
+## Per-package decision record
 
-`purpose · philosophy · when to use · when NOT · setup/config · advanced APIs · pitfalls · license · ProjectSites relevance · install now/later/adapter`
+Record the need, owner, exact release, alternatives, decision, license, costs and runtime constraints. Include setup, API choices, failure handling, tests, measured impact, upgrade path and rollback instructions.

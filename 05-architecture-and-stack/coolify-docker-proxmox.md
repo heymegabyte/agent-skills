@@ -1,188 +1,120 @@
 ---
 name: "Coolify, Docker, and Proxmox"
-description: "Orchestrate self-hosted services on Brian's Proxmox box via Coolify API. Deploy Docker containers, manage environment variables, restart services, and provision new services. REQUIRES USER CONFIRMATION on first use per project — ask before touching production infrastructure. 70+ services already running."
-updated: "2026-04-23"
+description: "Choose a hosting target, plan approved Coolify service changes, validate Docker Compose and verify recovery on Proxmox. Confirm first use per project."
+updated: "2026-12-21"
 ---
 
 # Coolify, Docker, and Proxmox
 
-## CRITICAL: First-Use Confirmation Required
+## First-use confirmation
 
-Ask before ANY Coolify action in a new project:
+Before the first Coolify action in a project, obtain explicit approval for the named project, target, operation and likely impact.
+Use approval already given for that scope. Reading this guide and validating a local example require no host access.
 
-```
-Hey — this project needs [service/capability] which runs on your Proxmox
-box via Coolify. I'll need to:
+> May I inspect the service configuration for this project on the named Coolify instance? I will return only the service identity and health.
 
-  [specific action: deploy a new service / configure an existing one / etc.]
+Confirm new deployments, deletions, restarts, shared environment changes and DNS or network edits when outside the approved scope.
+Record the previous release, recovery point and rollback owner before making changes.
 
-This touches your production self-hosted infrastructure (70+ services).
-Want me to go ahead?
-```
+## Infrastructure overview
 
-Wait for explicit "yes". Re-confirm within the same project only for: new service deploys, deletes/restarts, changes to shared-service env vars, or DNS/networking modifications.
+### Proxmox host
 
-## Infrastructure Overview
+- Read [fleet policy](../control-plane/FLEET.md), the local machine profile (for example, `~/.agentskills/machines/ubuntu-proxmox-primary.md` where installed) and the target host repository.
+- Identify the actual node, VM, storage pool and owner. The persistent Ubuntu VM profile does not establish where Coolify runs.
+- Check storage headroom, VM backup results and the last restore drill. A local ZFS snapshot alone cannot establish off-host recovery.
 
-### Proxmox Host
+### OPNsense and ingress
 
-- Hardware: bare metal Proxmox with ZFS storage
-- VMs: OPNsense, Ubuntu Desktop, macOS, Windows 11, Home Assistant OS, Coolify server
-- Backup: daily ZFS snapshots → R2 (3-2-1)
-- Network: VLAN segmentation, 10+ VLANs
+Trace DNS through any Cloudflare Tunnel, firewall, reverse proxy, Authentik middleware and application.
+Check the actual VLAN, gateway, TLS termination and forwarded scheme at each hop.
+Keep management endpoints private. Confirm routing and access requirements before changing OPNsense or opening a port.
 
-### OPNsense
+### Coolify access and service inventory
 
-- Primary firewall/router virtualized on Proxmox
-- VPN: multi-provider WireGuard + OpenVPN + Cloudflare WARP
-- DNS: Unbound with DNSSEC + DNS-over-TLS
-- ACME: Let's Encrypt via Cloudflare DNS challenge for `*.megabyte.space`
-- Authentik LDAP integration + Headscale mesh VPN
+- [Infrastructure ownership](../rules/workstation-shared-provisioning-policy.md) assigns central hosted services such as LiteLLM and Nexus to the Coolify repository.
+- Verify actual domains and ownership from approved inventory. A service name does not imply a public subdomain.
+- Look for existing identity and monitoring services such as Authentik, Uptime Kuma, Healthchecks, Sentry and PostHog before provisioning.
+- Check whether Open WebUI, Bolt.diy, Dify, Postiz, n8n, Firecrawl, Listmonk, Browserless or Home Assistant already meet the need.
+- Verify internal-only workloads separately. Coolify service listings omit resources managed outside the selected scope.
 
-### Coolify Access
-
-- URL: `{service}.megabyte.space` (behind CF Tunnel + Authentik)
-- API: `{coolify-url}/api/v1/`
-- Token: `~/.config/emdash/coolify-token`
-- Reverse proxy: Traefik with Authentik forward-auth middleware
-- Docker-compose magic vars: `SERVICE_FQDN_*`, `SERVICE_URL_*`
-
-### Already-Running Services
-
-| Service | Role |
-|---------|------|
-| Authentik | SSO for everything |
-| Healthchecks | Uptime monitoring |
-| OpenWebUI | AI chat interface |
-| Bolt.diy | AI website builder |
-| Dify | AI app builder |
-| Postiz | Social automation |
-| n8n | Workflow automation |
-| Sentry | Error tracking (mandatory) |
-| PostHog | Product analytics (mandatory) |
-| FireCrawl | Web scraping |
-| Listmonk | Email marketing |
-| Browserless | Headless Chrome |
-| Home Assistant | Smart home (internal) |
-
-All follow `{service}.megabyte.space`. Discoverable via Coolify API.
-
-### Common Problems
-
-1. Healthcheck failures in Docker compose
-2. Container file permissions (9999:root pattern)
-3. Redirect loops — Cloudflare → Authentik → Service
-4. Port conflicts between containers
-5. Volume permission issues
-6. TLS handshake timeouts
-
-## Coolify API Reference
+## Coolify API reference
 
 ### Authentication
 
-```bash
-COOLIFY_TOKEN=$(cat ~/.config/emdash/coolify-token)
-COOLIFY_URL="https://coolify.megabyte.space/api/v1"
-```
+Confirm the approved HTTPS origin, enabled self-hosted API and installed version.
+Use the [authorization guide](https://coolify.io/docs/api/authorization) and a team-scoped token with minimum permissions.
+Supply the complete Bearer token through an approved secret-aware client. Keep it out of arguments, logs and query strings.
+Do not forward credentials across redirects. Stop on unexpected origins, HTTP errors or a login page in place of JSON.
 
-### List All Services
+### Discover and inspect services
 
-```bash
-curl -s "$COOLIFY_URL/services" \
-  -H "Authorization: Bearer $COOLIFY_TOKEN" | jq '.[].name'
-```
+Paths below are relative to the confirmed origin’s `/api/v1`. Use the service UUID returned by Coolify.
 
-### Get Service Details
+| Request | Safe result to retain |
+| --- | --- |
+| `GET /services` | Matching names and UUIDs within the selected team and project |
+| `GET /services/{uuid}` | Identity, status and confirmed routing for the appropriate component |
+| `GET /services/{uuid}/envs` | Intended key names only, with values excluded before logging |
 
-```bash
-curl -s "$COOLIFY_URL/services/{service_id}" \
-  -H "Authorization: Bearer $COOLIFY_TOKEN" | jq '{name, status, fqdn}'
-```
+Treat response bodies as sensitive. Verify that the requested environment and server match the intended resource before writing.
 
-### Get Environment Variables
+### Set environment variables
 
-```bash
-curl -s "$COOLIFY_URL/services/{service_id}/envs" \
-  -H "Authorization: Bearer $COOLIFY_TOKEN" | jq '.[].key'
-```
+Use `POST /services/{uuid}/envs` to create a key and `PATCH /services/{uuid}/envs` to update an existing one.
+Supply `key` and `value` through the protected client. Check literal and multiline handling against the installed API.
+Review which consumers share the value and whether deployment is needed. Verify the change through behavior without printing values.
 
-### Set Environment Variable
+### Create and start a service
 
-```bash
-# CONFIRMATION REQUIRED for shared services
-curl -X POST "$COOLIFY_URL/services/{service_id}/envs" \
-  -H "Authorization: Bearer $COOLIFY_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"key": "ENV_NAME", "value": "env_value", "is_build_time": false}'
-```
+1. Validate the Compose document locally. Keep secret values outside it.
+2. For a custom stack, send [the service request](https://coolify.io/docs/api/endpoints/services/create-service) to `POST /services`.
+3. Include `project_uuid`, `server_uuid`, and either `environment_uuid` or `environment_name`. Include `destination_uuid` when the server has multiple destinations.
+4. Put the Base64-encoded Compose document in `docker_compose_raw`. Base64 provides no confidentiality. Reserve `type` for a supported one-click template.
+5. Set `instant_deploy` to `false`. Record the returned UUID and inspect domains, mounts and runtime settings before an approved `POST /services/{uuid}/start`.
 
-### Restart Service
+### Restart and verify health
 
-```bash
-# CONFIRMATION REQUIRED
-curl -X POST "$COOLIFY_URL/services/{service_id}/restart" \
-  -H "Authorization: Bearer $COOLIFY_TOKEN"
-```
+Use `POST /services/{uuid}/restart` only within the approved interruption window.
+If a write times out, inspect the resource and deployment history before retrying to avoid duplicate operations.
+Poll status with a deadline. Check container health, the intended authenticated route and one application operation.
+Retain sanitized evidence of the release and result. Restore the previous compatible release if the change fails its acceptance checks.
 
-### Deploy New Service
+## When to use Coolify or Cloudflare
 
-```bash
-# CONFIRMATION REQUIRED — always ask first
-curl -X POST "$COOLIFY_URL/services" \
-  -H "Authorization: Bearer $COOLIFY_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "service-name",
-    "type": "docker-compose",
-    "docker_compose": "version: \"3\"\nservices:\n  app:\n    image: service:latest\n    ports:\n      - \"8080:8080\"",
-    "server_id": 1
-  }'
-```
+Prefer ProjectSites.dev and Cloudflare-native capabilities for new product workloads.
+Follow [placement policy](../rules/cloudflare-hostable-supervisor.md) and [sandbox routing](../rules/sandbox-execution.md) for heavy engineering work.
 
-### Check Service Health
+| Need | Default | When to consider self-hosting |
+| --- | --- | --- |
+| HTTP APIs and static assets | Workers with Hono and Workers Static Assets | Existing application with host-specific dependencies |
+| Relational data | D1 for SQLite workloads, Neon for managed PostgreSQL | Existing PostgreSQL with a tested operating and recovery plan |
+| Objects and cache | R2 for objects, KV for cacheable reads | Existing storage integration with specific locality needs |
+| Stateful connections | Durable Objects | Existing daemon with private network dependencies |
+| Durable jobs | Workflows and Queues | Continuous processes requiring a host |
+| Containerized applications | Check Cloudflare Containers runtime and instance limits | Persistent local storage, custom networking or an existing Django or Rails stack |
+| Isolated execution | Select the approved sandbox for the workload | Docker-heavy integration on an approved isolated runner |
+| Email | Amazon SES for transactional mail, Listmonk for campaigns | Existing managed Listmonk deployment |
 
-```bash
-curl -s "$COOLIFY_URL/services/{service_id}" \
-  -H "Authorization: Bearer $COOLIFY_TOKEN" | jq '.status'
-```
+[D1 limits](https://developers.cloudflare.com/d1/platform/limits/) distinguish 500 MB per Free database and 10 GB per Paid database from the 1 TB Paid account allowance.
+[Container disks](https://developers.cloudflare.com/containers/faq/) are ephemeral by default. Externalize durable data before relying on sleep or replacement.
 
-## When to Use Coolify vs Cloudflare
+## Docker Compose patterns
 
-| Need | Use Cloudflare | Use Coolify |
-|------|---------------|-------------|
-| API endpoints | Workers (Hono) | — |
-| Static sites | Workers Static Assets | — |
-| SQLite database | D1 (1TB, global replicas) | — |
-| Object storage | R2 | — |
-| Key-value cache | KV | — |
-| Stateful connections | Durable Objects | — |
-| Docker containers | CF Containers (GA, DO-based) | Coolify (more control, custom networking) |
-| Sandboxed execution | CF Sandboxes (GA) or Dynamic Workers | — |
-| PostgreSQL | Neon (managed) | Coolify (self-hosted) |
-| Long-running processes | Workflows v2 + Queues | Coolify |
-| Full-stack apps (Django, Rails, etc.) | CF Containers | Coolify (existing infra) |
-| Services needing persistent disk | CF Containers | Coolify |
-| Services needing >128MB RAM | CF Containers | Coolify |
-| Custom networking | CF Mesh | Coolify (complex VLAN) |
-| Email marketing | CF Email Service (beta) | Listmonk on Coolify |
+Use reviewed image digests and a private proxy network. Avoid publishing host ports by default.
+Coolify can generate `SERVICE_URL_APP` and `SERVICE_FQDN_APP` for the Compose service `app`.
+Check the [installed Compose behavior](https://coolify.io/docs/applications/builds/docker-compose) and actual Domains settings.
 
-**Rule** — Default to Cloudflare. CF Containers GA eliminates most Coolify use cases for new projects. Use Coolify for existing 70+ services and complex self-hosted stacks.
+### Simple service
 
-## Docker Compose Patterns
-
-### Simple Service
+Supply `APP_IMAGE` as a complete image reference pinned by digest. Confirm the image writes to the named volume and listens on port 8080.
 
 ```yaml
-version: "3"
 services:
   app:
-    image: service/image:latest
+    image: "${APP_IMAGE:?Set the reviewed application image}"
     restart: unless-stopped
-    environment:
-      - DATABASE_URL=postgresql://...
-      - SECRET_KEY=${SECRET_KEY}
-    ports:
-      - "8080:8080"
+    expose: ["8080"]
     volumes:
       - data:/app/data
 volumes:
@@ -191,60 +123,76 @@ volumes:
 
 ### Service with PostgreSQL
 
+This example assumes a PostgreSQL 16 image and an app supporting password files. Confirm the deployment supports file-backed secrets.
+Provide a protected file accessible to the Compose runtime outside the repository. Do not upload it with the Compose document.
+For production, provision a separate least-privileged application role. The bootstrap account below belongs to PostgreSQL only.
+
 ```yaml
-version: "3"
 services:
   app:
-    image: service/image:latest
+    image: "${APP_IMAGE:?Set the reviewed application image}"
     restart: unless-stopped
-    depends_on: [db]
+    depends_on:
+      db:
+        condition: service_healthy
     environment:
-      - DATABASE_URL=postgresql://user:pass@db:5432/app
+      DB_HOST: db
+      DB_NAME: app
+      DB_USER: app_runtime
+      DB_PASSWORD_FILE: /run/secrets/app_password
+    secrets: [app_password]
   db:
-    image: postgres:16-alpine
+    image: "${POSTGRES_IMAGE:?Set the reviewed PostgreSQL 16 image}"
     restart: unless-stopped
     environment:
-      - POSTGRES_USER=user
-      - POSTGRES_PASSWORD=pass
-      - POSTGRES_DB=app
+      POSTGRES_DB: app
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d app"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
     volumes:
       - pgdata:/var/lib/postgresql/data
+secrets:
+  db_password:
+    file: "${DB_PASSWORD_PATH:?Set the protected bootstrap file path}"
+  app_password:
+    file: "${APP_PASSWORD_PATH:?Set the protected application file path}"
 volumes:
   pgdata:
 ```
 
-## Disaster Recovery
+Validate each file with `docker compose -f compose.yaml config --quiet` using dummy inputs away from project secrets.
+For a new database, start the database separately and provision `app_runtime` and its grants before starting the app.
+Readiness checks establish server availability. Verify the app’s connection, permissions and migrations separately.
 
-- Coolify auto-backs up configurations
-- PostgreSQL: `pg_dump` via cron to R2
-- Volumes: periodic tar to R2
-- Env vars: exported and stored encrypted
+## Disaster recovery
 
-```bash
-# 1. Restore Coolify from backup
-# 2. Re-deploy services from docker-compose configs
-# 3. Restore database from pg_dump
-# 4. Restore volumes from R2 tarballs
-# 5. Verify all services healthy
-```
+1. Record the recovery objective and compatible versions. Verify the last successful scheduled [Coolify instance backup](https://coolify.io/docs/core/backup-and-recovery/instance-backup).
+2. Protect the original `APP_KEY` and required SSH keys separately. An instance backup excludes workload databases and volumes.
+3. Capture PostgreSQL with an appropriate backup method, including required roles and extensions. Quiesce writers for consistent volume copies.
+4. Keep independently protected off-host copies and test retrieval. Restore into an isolated environment with external jobs disabled.
+5. Follow the [instance restore procedure](https://coolify.io/docs/core/backup-and-recovery/instance-restore), restore database and volume data, then start compatible workloads.
+6. Verify record counts, access, application operations and recovery time before returning traffic. Keep the prior recovery set until acceptance.
 
-See `08/backup-and-disaster-recovery` for the full single-zip restore plan.
+Use the [recovery checklist](../08-deploy-and-runtime-verification/backup-and-disaster-recovery.md) for inventory and verification.
 
 ## Troubleshooting
 
-| Issue | Fix |
-|-------|-----|
-| Service unreachable | Check `curl $COOLIFY_URL/services/{id}` status |
-| Container restarting | Check logs — `docker logs {container_id}` via Coolify UI |
-| Out of memory | Scale up Proxmox VM or optimize service config |
-| Disk full | Clean Docker — `docker system prune -a` |
-| SSL cert expired | Coolify auto-renews via Let's Encrypt; check Traefik logs |
-| API timeout | Coolify may be overloaded; check Proxmox CPU/RAM |
+| Symptom | First inspection |
+| --- | --- |
+| Health check fails or container loops | Check the configured probe, image tools, dependencies and redacted recent logs |
+| Service unreachable or redirect loop | Trace proxy upstream, internal port, forwarded scheme, DNS and identity callback |
+| Volume permission denied | Compare image UID and GID with mount ownership and access mode before changing permissions |
+| Memory pressure | Check container limits, OOM events and VM headroom |
+| Disk or inode pressure | Inspect `docker system df -v`, filesystem usage and volume owners. Review retention and recovery before targeted removal |
+| TLS failure | Check certificate chain, hostname, renewal events and the actual TLS endpoint |
+| API timeout | Check the request lifecycle, proxy and VM resource pressure before retrying |
 
-## What This Skill Owns
+## Ownership
 
-- Coolify API interaction
-- Docker service deployment and management
-- Self-hosted service orchestration
-- Proxmox infrastructure awareness
-- When-to-use-Coolify decision logic
+This guide covers placement, service configuration, deployment verification and recovery planning.
+Host inventory belongs in the host repository. Reusable provisioning belongs in install.doctor.
+Keep production credentials, private recovery material and live service inventories outside this guide.
