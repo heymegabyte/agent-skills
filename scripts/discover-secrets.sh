@@ -1,49 +1,83 @@
 #!/bin/bash
-# Emdash Secret Discovery Script
-# Scans all known locations and outputs available keys as KEY=VALUE pairs
-# Usage: source <(~/.agentskills/scripts/discover-secrets.sh)
-# Or:    ~/.agentskills/scripts/discover-secrets.sh --check KEY_NAME
-
-set -euo pipefail
-
-# shellcheck disable=SC2034  # exported as documented base path for downstream sourcers
-CHEZMOI_SECRETS="$HOME/.local/share/chezmoi/home/.chezmoitemplates/secrets"
-EMDASH_CONFIG="$HOME/.config/emdash"
-
-# Dynamic .env.local discovery — search current dir, parent, home, then CLAUDE_ENV_FILE
-ENV_LOCAL=""
-for _candidate in ".env.local" "../.env.local" "$HOME/.env.local"; do
-  [ -f "$_candidate" ] && {
-    ENV_LOCAL="$_candidate"
-    break
-  }
-done
-[ -z "$ENV_LOCAL" ] && [ -n "${CLAUDE_ENV_FILE:-}" ] && [ -f "$CLAUDE_ENV_FILE" ] && ENV_LOCAL="$CLAUDE_ENV_FILE"
-
-# Check mode: just verify a single key exists
-if [ "${1:-}" = "--check" ] && [ -n "${2:-}" ]; then
-  # Try chezmoi first
-  if get-secret "$2" >/dev/null 2>&1; then
-    echo "found:chezmoi"
-    exit 0
-  fi
-  # Try .env.local
-  if grep -q "^${2}=" "$ENV_LOCAL" 2>/dev/null; then
-    echo "found:env-local"
-    exit 0
-  fi
-  # Try emdash config
-  if [ -f "$EMDASH_CONFIG/$2" ] || [ -f "$EMDASH_CONFIG/$(echo "$2" | tr '[:upper:]' '[:lower:]' | tr '_' '-')" ]; then
-    echo "found:emdash-config"
-    exit 0
-  fi
-  echo "not-found"
-  exit 1
+# Run directly. The human-readable report is never shell input.
+if (return 0 2>/dev/null); then
+  printf '%s\n' 'Run discover-secrets.sh directly.' >&2
+  return 2
 fi
 
-# Full discovery mode
-echo "=== Emdash Secret Discovery ==="
-echo ""
+set -euo pipefail
+export LC_ALL=C
+
+usage() {
+  printf '%s\n' 'Usage: discover-secrets.sh [--check KEY_NAME | --help]' \
+    'No arguments prints a fixed priority report. No values are printed.' \
+    'Use a trusted PATH, working directory and absolute HOME.' \
+    'Checks use get-secret, the first eligible env file, then Emdash config.' \
+    'Only exact KEY_NAME= declarations count, including empty assignments.' \
+    'Check exits: 0 detected, 1 no match detected, 2 invalid invocation.' \
+    'Presence does not verify credentials. Treat the report as private.'
+}
+
+if [[ $# == 1 && $1 == --help ]]; then
+  usage
+  exit 0
+fi
+if (($# != 0)); then
+  if [[ $# != 2 || $1 != --check || ! ${2:-} =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
+    usage >&2
+    exit 2
+  fi
+fi
+if [[ ${HOME:-} != /* || $HOME == / ]]; then
+  printf '%s\n' 'An absolute user home directory is required.' >&2
+  exit 2
+fi
+
+EMDASH_CONFIG="$HOME/.config/emdash"
+isInventoryFile() {
+  [[ -f $1 && ! -L $1 && -r $1 ]]
+}
+
+# Preserve first-file precedence. Never source an environment file.
+ENV_LOCAL=''
+for candidate in .env.local ../.env.local "$HOME/.env.local" "${CLAUDE_ENV_FILE:-}"; do
+  if isInventoryFile "$candidate"; then
+    ENV_LOCAL=$candidate
+    break
+  fi
+done
+
+hasDeclaration() {
+  [[ -n $ENV_LOCAL ]] && grep -q "^$1=" 2>/dev/null <"$ENV_LOCAL"
+}
+
+# Callers pass only validated names or entries from the fixed list.
+lookupSource() {
+  local key=$1 alias
+  if get-secret "$key" >/dev/null 2>&1; then
+    printf '%s\n' chezmoi
+  elif hasDeclaration "$key"; then
+    printf '%s\n' env-local
+  elif [[ $2 == check ]]; then
+    alias=$(printf '%s' "$key" | tr '[:upper:]_' '[:lower:]-')
+    if isInventoryFile "$EMDASH_CONFIG/$key" || isInventoryFile "$EMDASH_CONFIG/$alias"; then
+      printf '%s\n' emdash-config
+    else
+      return 1
+    fi
+  else
+    return 1
+  fi
+}
+
+if (($# == 2)); then
+  if location=$(lookupSource "$2" check); then
+    printf 'found:%s\n' "$location"
+    exit 0
+  fi
+  printf '%s\n' not-found
+  exit 1
+fi
 
 # Priority services for product building
 PRIORITY_KEYS=(
@@ -72,17 +106,24 @@ PRIORITY_KEYS=(
   HASS_TOKEN
 )
 
-echo "Priority keys:"
+printf '%s\n\n' '=== Emdash Secret Discovery ==='
+printf '%s\n' 'Priority keys:'
 for key in "${PRIORITY_KEYS[@]}"; do
-  if get-secret "$key" >/dev/null 2>&1; then
-    echo "  ✅ $key (chezmoi)"
-  elif grep -q "^${key}=" "$ENV_LOCAL" 2>/dev/null; then
-    echo "  ✅ $key (env-local)"
+  if location=$(lookupSource "$key" report); then
+    printf '  ✅ %s (%s)\n' "$key" "$location"
   else
-    echo "  ❌ $key"
+    printf '  ❌ %s\n' "$key"
   fi
 done
 
-echo ""
-echo "Coolify token: $([ -f "$EMDASH_CONFIG/coolify-token" ] && echo '✅' || echo '❌')"
-echo "GCP service account: $([ -f "$EMDASH_CONFIG/gcp-service-account.json" ] && echo '✅' || echo '❌')"
+reportFile() {
+  if isInventoryFile "$EMDASH_CONFIG/$2"; then
+    printf '%s: ✅\n' "$1"
+  else
+    printf '%s: ❌\n' "$1"
+  fi
+}
+
+printf '\n'
+reportFile 'Coolify token' coolify-token
+reportFile 'GCP service account' gcp-service-account.json

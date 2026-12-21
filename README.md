@@ -242,7 +242,7 @@ Each task must lead to the single final task. The checker never launches workers
 | `bin/emdash-quick-lint` | Staged-file linting (ESLint+Prettier+ShellCheck) |
 | `bin/emdash-secret-scan` | Pre-commit secret detection via `detect-secrets` |
 | `bin/emdash-cost-check` | Quick Cloudflare cost estimate from wrangler.toml |
-| `scripts/discover-secrets.sh` | Inventory all available API keys across sources |
+| `scripts/discover-secrets.sh` | Run directly for a private priority report or use `--check KEY_NAME` for a presence hint. Never source the output. See `--help` for limits. |
 | `scripts/gpt4o-vision-analyze.sh` | Review a local screenshot with the Codex subscription CLI and return structured JSON |
 | `scripts/validate-skills.sh` | Check skill metadata, portable directory names and local references |
 | `scripts/visual-tdd-loop.sh` | Capture and review six viewport sizes. Fix and redeploy separately before retrying |
