@@ -10,7 +10,7 @@ Before editing robots.txt, inventory the current origin, paths, publisher permis
 | --- | --- | --- |
 | [OpenAI](https://developers.openai.com/api/docs/bots) | OAI-SearchBot supports search. ChatGPT-User handles some user-initiated visits where robots rules may not apply. | GPTBot controls a separate model-development crawl. |
 | [Google](https://developers.google.com/crawling/docs/crawlers-fetchers/google-common-crawlers) | Googlebot covers Google Search. Apply the documented indexing and preview controls for Search. | Google-Extended is a separate robots control token for specified Gemini uses. It has no distinct HTTP user-agent string. |
-| [Perplexity](https://docs.perplexity.ai/docs/resources/perplexity-crawler) | PerplexityBot handles search crawling. Perplexity-User supports individual user requests. | Verify the provider’s handling of each request type before choosing controls. |
+| [Perplexity](https://docs.perplexity.ai/docs/resources/perplexity-crawlers) | PerplexityBot handles search crawling. Perplexity-User supports individual user requests. | Perplexity-User generally ignores robots.txt for user-initiated fetches. Enforce private access on the server. |
 | [Common Crawl](https://commoncrawl.org/ccbot) | CCBot collects content for a shared web corpus. | Treat corpus access as a separate publisher decision. |
 
 ### Anthropic controls

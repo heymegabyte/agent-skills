@@ -41,6 +41,8 @@ const specialHosts = [
   'home.arpa',
   'alt',
   'domain.com',
+  'yourdomain.com',
+  'your-team.cloudflareaccess.com',
   'related-site.com',
   'megabyte.space',
 ];
@@ -91,6 +93,7 @@ function policy(url: URL) {
   if (!['https:', 'http:'].includes(url.protocol) || url.port || url.username || url.password)
     return 'restricted-url';
   if ([...url.searchParams.keys()].some((key) => sensitive.test(key))) return 'sensitive-query';
+  if (host === 'doi.org' && /^\/10\.x+\/x+\/?$/i.test(url.pathname)) return 'placeholder';
   if (isIP(host)) return isPublicAddress(host) ? null : 'restricted-address';
   if (
     !host.includes('.') ||
@@ -224,6 +227,7 @@ const network: Transport = {
 type Outcome = {
   status: 'pass' | 'fail' | 'skip';
   http_code: number;
+  head_code?: number;
   reason: string;
   redirects: number;
 };
@@ -235,10 +239,12 @@ export async function probe(
   const controller = new AbortController();
   const { signal } = controller;
   let redirects = 0;
+  let headCode: number | undefined;
   const result = (status: Outcome['status'], reason: string, http_code = 0): Outcome => ({
     status,
     reason,
     http_code,
+    ...(headCode === undefined ? {} : { head_code: headCode }),
     redirects,
   });
   async function check(): Promise<Outcome> {
@@ -271,11 +277,10 @@ export async function probe(
         reply = await io.request(url, fallback, method, signal);
       }
       const { code, location } = reply;
-      if (code === 405 || code === 501) {
-        if (method === 'HEAD') {
-          method = 'GET';
-          continue;
-        }
+      if (method === 'HEAD' && [404, 405, 501].includes(code)) {
+        headCode = code;
+        method = 'GET';
+        continue;
       }
       if ([301, 302, 303, 307, 308].includes(code)) {
         if (!location?.trim() || redirects >= 5) return result('fail', 'invalid-redirect', code);
@@ -350,8 +355,14 @@ export async function audit(
     for (let item = claim(); item; item = claim()) {
       const { host, index } = item;
       const [raw, locations] = entries[index]!;
+      const parsed = URL.parse(raw);
       const outcome: Outcome = offline
-        ? { status: 'skip', reason: 'offline', http_code: 0, redirects: 0 }
+        ? {
+            status: 'skip',
+            reason: parsed ? (policy(parsed) ?? 'offline') : 'invalid-url',
+            http_code: 0,
+            redirects: 0,
+          }
         : await probe(raw, timeoutMs, io);
       urls[index] = { url: display(raw), locations, ...outcome };
       running.set(host, running.get(host)! - 1);

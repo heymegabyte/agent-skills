@@ -296,3 +296,51 @@ test('blocked query strings and userinfo never appear in inventory output', asyn
     assert.equal(report.summary.skip, 2);
   }
 });
+
+test('confirms a HEAD 404 once and records both methods without changing the deadline', async () => {
+  for (const final of [200, 403, 404, 410, 500]) {
+    const calls: string[] = [];
+    const deadlines = new Set<AbortSignal>();
+    const result = await probe(start, 1000, {
+      resolve: dns,
+      request: async (_url, _address, method, signal) => {
+        calls.push(method);
+        deadlines.add(signal);
+        return { code: method === 'HEAD' ? 404 : final };
+      },
+    });
+    assert.deepEqual(calls, ['HEAD', 'GET']);
+    assert.equal(deadlines.size, 1);
+    assert.equal(result.http_code, final);
+    assert.equal(result.head_code, 404);
+    assert.equal(result.status, final === 200 ? 'pass' : final === 403 ? 'skip' : 'fail');
+  }
+});
+
+test('classifies placeholder destinations before DNS in both modes', async () => {
+  const examples = [
+    'https://admin.yourdomain.com/api/internal',
+    'https://your-team.cloudflareaccess.com/cdn-cgi/access/certs',
+    'https://doi.org/10.xxxx/xxxxx',
+    'https://*.posthog.com',
+    'http://localhost:8000',
+  ];
+  let calls = 0;
+  for (const mode of [false, true]) {
+    const data = await audit(new Map(examples.map((url) => [url, ['README.md:1']])), 1000, mode, {
+      ...unavailable,
+      resolve: async () => {
+        calls++;
+        return [];
+      },
+    });
+    assert.equal(data.summary.skip, examples.length);
+    assert.ok(data.urls.every((row) => row.reason !== 'offline'));
+  }
+  assert.equal(calls, 0);
+  const genuine = await probe('https://doi.org/10.1000/182', 1000, {
+    resolve: dns,
+    request: async () => ({ code: 200 }),
+  });
+  assert.equal(genuine.status, 'pass');
+});
