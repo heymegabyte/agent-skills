@@ -13,10 +13,28 @@ import sys
 import tempfile
 
 
-def git_checkout(path, expected, *, clean=True):
+def require_no_linked_worktrees(path):
+    """Even a stale registration can belong to an offline worktree."""
     git_dir = path / ".git"
     if not git_dir.is_dir() or git_dir.is_symlink():
         raise ValueError("checkout must have a self-contained Git directory")
+
+    try:
+        fd = os.open(git_dir / "worktrees", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    except FileNotFoundError:
+        return
+    except OSError as error:
+        raise ValueError("cannot verify absence of linked worktrees") from error
+    try:
+        with os.scandir(fd) as entries:
+            if next(entries, None) is not None:
+                raise ValueError("checkout has registered linked worktrees")
+    finally:
+        os.close(fd)
+
+
+def git_checkout(path, expected, *, clean=True):
+    require_no_linked_worktrees(path)
 
     def git(*args):
         return subprocess.check_output(
@@ -24,6 +42,9 @@ def git_checkout(path, expected, *, clean=True):
             stderr=subprocess.DEVNULL, timeout=15,
         )
 
+    common = path / os.fsdecode(git("rev-parse", "--git-common-dir").rstrip(b"\n"))
+    if not common.samefile(path / ".git"):
+        raise ValueError("checkout must have a self-contained Git directory")
     top = Path(os.fsdecode(git("rev-parse", "--show-toplevel").rstrip(b"\n")))
     if not top.samefile(path) or git("rev-parse", "HEAD").strip().decode() != expected:
         raise ValueError("checkout or revision did not match")
@@ -77,17 +98,22 @@ def switch(home, revision, previous, rollback=None):
         if rollback:
             if (backups / rollback).is_symlink():
                 raise ValueError("invalid rollback directory")
-            slot = backups / rollback / "checkout"
-            git_checkout(slot, revision, clean=False)
+            incoming = backups / rollback / "checkout"
+            git_checkout(incoming, revision, clean=False)
         else:
-            retained = repos / ".agent-skills-revisions" / revision
-            if (retained.parent.is_symlink() or retained.is_symlink()
-                    or retained.parent.stat().st_uid != os.getuid()
-                    or retained.parent.stat().st_mode & 0o077):
+            incoming = repos / ".agent-skills-revisions" / revision
+            if (incoming.parent.is_symlink() or incoming.is_symlink()
+                    or incoming.parent.stat().st_uid != os.getuid()
+                    or incoming.parent.stat().st_mode & 0o077):
                 raise ValueError("invalid staged checkout")
-            git_checkout(retained, revision)
+            git_checkout(incoming, revision)
+        # A registration may have appeared while validating the other checkout.
+        require_no_linked_worktrees(canonical)
+        require_no_linked_worktrees(incoming)
+        slot = incoming
+        if not rollback:
             slot = Path(tempfile.mkdtemp(prefix="switch-", dir=backups)) / "checkout"
-            slot.symlink_to(retained, target_is_directory=True)
+            slot.symlink_to(incoming, target_is_directory=True)
         exchange(canonical, slot)
         try:
             git_checkout(canonical, revision, clean=False)
