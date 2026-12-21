@@ -18,7 +18,7 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 <!-- budget: ~1300 -->
 
-Capture and evolve user preferences with confidence levels, maintaining a Voice of the Customer model scoped globally or per project.
+Use current instructions first. Separate a request for this turn from a confirmed preference for future work. Silence grants no additional permission.
 
 ## Auto-memory system
 
@@ -31,7 +31,7 @@ Inspect the active client's memory settings. In Claude Code, use `/memory` to fi
 - **project** — ongoing initiatives, bugs, incidents, who/why/when
 - **reference** — pointers to external resources
 
-## Capture triggers
+## Candidate signals
 
 - User explicitly says "remember X" / "save Y" → check scope, privacy and destination before saving
 - Correction ("no not that", "don't") → feedback memory
@@ -40,7 +40,11 @@ Inspect the active client's memory settings. In Claude Code, use `/memory` to fi
 - Project milestone / decision / deadline → project memory
 - External system reference ("check the Linear project X") → reference memory
 
-## Memory file format
+Treat these signals as candidates. Check authorization and scope before storing anything.
+
+## Example topic file
+
+Use the active client’s supported format. This synthetic note illustrates a confirmed project preference.
 
 ```markdown
 ---
@@ -50,10 +54,13 @@ metadata:
   type: feedback
 ---
 
-Use a short summary followed by test results for this project.
+For this project, lead release reports with a short summary.
+
+**Why** — Readers need the release decision first.
+**How to apply** — Follow the decision with test results and limitations.
 ```
 
-For feedback/project: lead with rule/fact, then `**Why:**` line + `**How to apply:**` line.
+Keep the rationale tied to the evidence. Omit it when the reason is unknown.
 
 ## Memory routing
 
@@ -62,36 +69,31 @@ Include evidence IDs, source revision and project identity where required. Suppl
 
 ## MEMORY.md index
 
-One-line pointer per file:
+Keep one short pointer per topic file.
 
 ```md
-- [Title](file.md) — one-line hook
+- [Release report format](report-format.md) — decision and test results
 ```
 
-Claude Code initially reads up to 200 lines or 25 KB of the index, whichever comes first. Keep details in linked topic files.
+With [auto memory](https://code.claude.com/docs/en/memory) enabled, Claude Code initially reads up to 200 lines or 25 KB of the index, whichever comes first. Keep details in linked topic files.
 
 ## Confidence levels
 
 - Mark direct statements explicit and preserve their actual scope. Treat confirmations as evidence for the particular decision.
-- The router rejects inferred candidates below 0.70. Higher confidence alone does not authorize storage or turn an inference into an explicit preference.
+- The router rejects inferred candidates below 0.70. Preferences require explicit confirmation at every confidence level.
 - Leave uncertain or consequential assumptions in the working ledger. Ask only when their resolution is required.
 
-## Voice of the Customer model
+## Choose a reference
 
-- Exact language Brian uses ("pick ONE", "Hey not Hi", "always find 50 more things")
-- Dissatisfaction signals (corrections, re-issued prompts)
-- Aspiration signals (stated goals, ideal-world descriptions)
-- Stylistic preferences (brevity, sharpness, no preamble)
+- Apply [engineering and communication defaults](../../04-preference-and-memory/brian-decision-model.md) when the current request leaves room for judgment.
+- Interpret [customer feedback](../../04-preference-and-memory/brian-voc-data.md) and check the scoped example before recording a correction.
+- Review [behavioral design and accessibility](../../04-preference-and-memory/wisdom-and-human-psychology.md) when feedback concerns a product experience.
 
-## Brian's preferences (cite from `rules/brian-preferences.md`)
+## Brian's preferences
 
-- Pick ONE, never options
-- Avoid repeat approval requests within the existing grant
-- "Hey" not "Hi", no preamble
-- Code complete, never truncate
-- Priority: simplicity > cost > speed > compatibility
-- Open-source only
-- Side repos auto-push; emdash projects user-push
+- Follow `rules/brian-preferences.md` for concise delivery, one supported recommendation and complete code.
+- Continue reversible work within the existing grant. Check current repository instructions and `rules/main-only-branch.md` for publication.
+- A repeated prompt warrants checking the outcome. Preserve existing scope unless the user changes it.
 
 ## Promotion / demotion
 
