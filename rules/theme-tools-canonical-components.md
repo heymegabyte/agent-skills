@@ -11,8 +11,8 @@ triggers:
   - 'projectsites'
   - 'figma'
 paths:
-  - 'concern:frontend'
-  - 'concern:design-system'
+  - 'concern:website-build'
+  - 'concern:shared-platform'
 last_reviewed: 2026-10-31
 superseded_by: null
 ---

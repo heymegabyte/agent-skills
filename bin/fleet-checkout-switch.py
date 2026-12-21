@@ -6,11 +6,11 @@ import ctypes
 import fcntl
 import json
 import os
-from pathlib import Path
 import re
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 
 def require_no_linked_worktrees(path):
@@ -39,7 +39,8 @@ def git_checkout(path, expected, *, clean=True):
     def git(*args):
         return subprocess.check_output(
             ["git", "--no-optional-locks", "-C", path, *args],
-            stderr=subprocess.DEVNULL, timeout=15,
+            stderr=subprocess.DEVNULL,
+            timeout=15,
         )
 
     common = path / os.fsdecode(git("rev-parse", "--git-common-dir").rstrip(b"\n"))
@@ -48,23 +49,58 @@ def git_checkout(path, expected, *, clean=True):
     top = Path(os.fsdecode(git("rev-parse", "--show-toplevel").rstrip(b"\n")))
     if not top.samefile(path) or git("rev-parse", "HEAD").strip().decode() != expected:
         raise ValueError("checkout or revision did not match")
-    if clean and git("status", "--porcelain=v1", "--untracked-files=normal",
-                     "--ignored=matching", "--ignore-submodules=none"):
+    if clean and git(
+        "status", "--porcelain=v1", "--untracked-files=normal", "--ignored=matching", "--ignore-submodules=none"
+    ):
         raise ValueError("checkout contains local work")
 
 
 def exchange(left, right):
     libc = ctypes.CDLL(None, use_errno=True)
     renameat2 = getattr(libc, "renameat2", None)
-    if renameat2 is None:
-        raise ValueError("atomic directory exchange is unavailable")
-    renameat2.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
-    renameat2.restype = ctypes.c_int
-    at_fdcwd = -100
-    rename_exchange = 2
-    if renameat2(at_fdcwd, os.fsencode(left), at_fdcwd, os.fsencode(right), rename_exchange):
+    args = (-100, os.fsencode(left), -100, os.fsencode(right), 2)  # AT_FDCWD, RENAME_EXCHANGE
+    if renameat2 is not None:
+        renameat2.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
+        renameat2.restype = ctypes.c_int
+        result = renameat2(*args)
+    else:
+        # Some Linux libcs expose only syscall(2). Never emulate exchange with separate renames.
+        syscall = getattr(libc, "syscall", None)
+        number = {"aarch64": 276, "x86_64": 316}.get(os.uname().machine)
+        if (
+            sys.platform != "linux"
+            or ctypes.sizeof(ctypes.c_long) != 8
+            or ctypes.sizeof(ctypes.c_void_p) != 8
+            or number is None
+            or syscall is None
+        ):
+            raise ValueError("atomic directory exchange is unavailable")
+        syscall.argtypes = [ctypes.c_long]
+        syscall.restype = ctypes.c_long
+        result = syscall(number, *args)
+    if result:
         code = ctypes.get_errno()
         raise OSError(code, os.strerror(code))
+
+
+def private_directory(path):
+    if path.is_symlink() or not path.is_dir():
+        return False
+    info = path.stat()
+    return info.st_uid == os.getuid() and not info.st_mode & 0o077
+
+
+def require_managed_alias(path, revisions, expected):
+    if not path.is_symlink():
+        return
+    retained = revisions / expected
+    if (
+        path.readlink() != retained
+        or not private_directory(revisions)
+        or retained.is_symlink()
+        or not retained.is_dir()
+    ):
+        raise ValueError("unmanaged checkout alias")
 
 
 def switch(home, revision, previous, rollback=None):
@@ -78,17 +114,18 @@ def switch(home, revision, previous, rollback=None):
     repos = home / "ai/repos"
     canonical = repos / "agent-skills"
     link = home / ".agentskills"
+    revisions = repos / ".agent-skills-revisions"
     backups = repos / ".agent-skills-rollbacks"
+
     def installed_selects_canonical():
-        return (link.is_symlink() and canonical.is_dir()
-                and Path(os.path.abspath(link.parent / link.readlink())) == canonical
-                and link.samefile(canonical))
+        return link.is_symlink() and canonical.is_dir() and link.readlink() == canonical and link.samefile(canonical)
 
     if not installed_selects_canonical():
         raise ValueError("installed link does not select the canonical checkout")
+    require_managed_alias(canonical, revisions, previous)
     git_checkout(canonical, previous)
     backups.mkdir(mode=0o700, exist_ok=True)
-    if backups.is_symlink() or backups.stat().st_uid != os.getuid() or backups.stat().st_mode & 0o077:
+    if not private_directory(backups):
         raise ValueError("rollback directory is not private")
     with os.fdopen(os.open(backups / ".lock", os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600), "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -96,33 +133,55 @@ def switch(home, revision, previous, rollback=None):
             raise ValueError("installed link changed before exchange")
         git_checkout(canonical, previous)
         if rollback:
-            if (backups / rollback).is_symlink():
+            if not private_directory(backups / rollback):
                 raise ValueError("invalid rollback directory")
             incoming = backups / rollback / "checkout"
+            require_managed_alias(incoming, revisions, revision)
             git_checkout(incoming, revision, clean=False)
         else:
-            incoming = repos / ".agent-skills-revisions" / revision
-            if (incoming.parent.is_symlink() or incoming.is_symlink()
-                    or incoming.parent.stat().st_uid != os.getuid()
-                    or incoming.parent.stat().st_mode & 0o077):
+            incoming = revisions / revision
+            if not private_directory(revisions) or incoming.is_symlink():
                 raise ValueError("invalid staged checkout")
             git_checkout(incoming, revision)
-        # A registration may have appeared while validating the other checkout.
+        # Recheck the installation and both participants after candidate verification.
+        if not installed_selects_canonical():
+            raise ValueError("installed link changed before exchange")
+        require_managed_alias(canonical, revisions, previous)
+        if rollback:
+            if not private_directory(incoming.parent):
+                raise ValueError("invalid rollback directory")
+            require_managed_alias(incoming, revisions, revision)
+        elif incoming.is_symlink() or not private_directory(revisions):
+            raise ValueError("invalid staged checkout")
         require_no_linked_worktrees(canonical)
         require_no_linked_worktrees(incoming)
-        slot = incoming
-        if not rollback:
-            slot = Path(tempfile.mkdtemp(prefix="switch-", dir=backups)) / "checkout"
-            slot.symlink_to(incoming, target_is_directory=True)
-        exchange(canonical, slot)
+        slot = incoming if rollback else Path(tempfile.mkdtemp(prefix="switch-", dir=backups)) / "checkout"
+        exchanged = False
         try:
+            if not rollback:
+                slot.symlink_to(incoming, target_is_directory=True)
+            exchange(canonical, slot)
+            exchanged = True
+            if not installed_selects_canonical():
+                raise ValueError("installed link changed during exchange")
+            require_managed_alias(canonical, revisions, revision)
+            require_managed_alias(slot, revisions, previous)
             git_checkout(canonical, revision, clean=False)
             git_checkout(slot, previous, clean=False)
         except (OSError, ValueError, subprocess.SubprocessError):
-            exchange(canonical, slot)
+            if exchanged:
+                exchange(canonical, slot)
+            # Never discard a saved checkout, even if recovery was incomplete.
+            if not rollback and slot.is_symlink() and slot.readlink() == incoming:
+                slot.unlink()
+                slot.parent.rmdir()
             raise
-        return {"state": "rolled-back" if rollback else "activated", "revision": revision,
-                "previous_revision": previous, "slot": slot.parent.name}
+        return {
+            "state": "rolled-back" if rollback else "activated",
+            "revision": revision,
+            "previous_revision": previous,
+            "slot": slot.parent.name,
+        }
 
 
 def main():

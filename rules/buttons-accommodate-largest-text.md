@@ -4,7 +4,7 @@ superseded_by: null
 name: "buttons-accommodate-largest-text"
 priority: 2
 pack: "frontend"
-paths: ["concern:*frontend*", "**/*.tsx", "**/*.component.ts", "**/*.html", "**/*.vue", "**/*.svelte"]
+paths: ["stack:react-vite", "stack:react-next", "stack:astro", "stack:angular-nx", "concern:website-build", "**/*.tsx", "**/*.component.ts", "**/*.html", "**/*.vue", "**/*.svelte"]
 triggers:
   - "button"
   - "loading state"
@@ -16,51 +16,54 @@ triggers:
 
 # Buttons Accommodate the Largest Text (No Resize on Label Change)
 
-Any control whose label CHANGES between states MUST be sized for the **longest**
-label it can ever show, so it never grows/shrinks when the text toggles. A button
-that jumps from `Refresh` → `Refreshing…` (or `Save`→`Saving`, `Copy`→`Copied`,
-`Loading…`, `Deploying…`) is a layout jitter bug + reads as broken. (Brian directive
-2026-09-26.)
+- Reserve space for every rendered state before the first interaction. Keep the control and its neighbors stable while its label changes.
+- Apply this to buttons, tabs, chips and menu items with changing text, icons, counts or loading indicators.
 
 ## The rule
 
-- **Reserve the widest label's width up front.** Before shipping any button/pill/tab/
-  chip/menu-item whose text swaps at runtime, list every label it can show and size
-  the control (or its text span) to the LONGEST one.
-- Applies to EVERY toggling control, not just Refresh: submit (`Save`/`Saving…`),
-  async actions (`Deploy`/`Deploying…`), copy (`Copy`/`Copied!`), load-more, pagers,
-  count-driven labels (`1 item`/`100 items`), i18n (translations are longer — German
-  ~30% longer than English), and number/currency fields.
-- **A `min-width` that isn't sized for the longest label is still a bug.** A floor
-  between the short and long label (e.g. `min-width:110px` when `Refresh` needs 100 and
-  `Refreshing` needs 120) still grows on the long state. Size it to the LONGEST.
+- Compare actual labels in each supported locale, font, weight and text size. A shorter translation can occupy more space.
+- The [ch unit](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/length) uses the zero glyph in horizontal text. A character count alone cannot predict rendered width.
+- A minimum width helps only if it covers the widest rendered state. Include padding, borders, icon slots and gaps.
 
 ## Techniques (prefer top-down)
 
-- **Fixed-width centered text span** — wrap the toggling text: `min-w-[<N>ch]
-  text-center inline-block`, where `<N>` = the longest label's character count
-  (`ch` scales with font, self-documents the reserved width). Icon + span → button
-  auto-sizes to the widest label, never resizes. This is the default fix.
-- **`min-width` on the control** — sized to the longest label (in `ch`, not a magic px
-  floor). Fine when the button is text-only.
-- **Invisible-longest-label overlay** (bulletproof, no count) — stack the visible label
-  and an invisible copy of the longest label in one CSS grid cell
-  (`display:grid; > * { grid-area:1/1 }`; the reserve child `visibility:hidden`); the
-  cell sizes to the widest. Use when labels are dynamic/unknowable at author time.
-- **Never** rely on `white-space:nowrap` alone — it stops wrapping but the width still
-  changes.
+- For a finite set of labels, put the spans in one grid cell. Keep every state in layout so the widest and tallest rendered states reserve space.
+- Give only the current label a visible, accessible presence. Set inactive spans to `aria-hidden="true"` and hide them visually. Use plain text spans without focusable descendants.
+- In the shared component, apply the following pattern to the button and its direct label spans. Reserve a separate stable slot for optional icons.
+
+```css
+.state-button {
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  white-space: normal;
+  vertical-align: top;
+}
+.state-button > .label {
+  grid-area: 1 / 1;
+  min-inline-size: 0;
+  align-self: center;
+  overflow-wrap: anywhere;
+}
+.state-button > .label[aria-hidden="true"] {
+  visibility: hidden;
+}
+```
+
+- Switch the label visibility and accessibility state together. The active text should supply the [accessible name](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html).
+- For unbounded values, use a stable action label and display the changing value in a separate region with room to wrap.
+- Allow [reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) at narrow widths. A control may grow taller when space changes. Reserve the wrapped height across states at each width.
 
 ## Verify
 
-- In a real browser, measure the control's `getBoundingClientRect().width` in BOTH
-  (all) states — they MUST be equal. A screenshot of one state can't prove it.
+- Wait for `document.fonts.ready`. At each viewport and locale, compare `getBoundingClientRect()` dimensions and neighboring positions before and after every transition.
+- Include a proportional font, a long translation, increased text size and a 320 CSS pixel viewport. Check for clipping, overlap and horizontal overflow.
+- Query the button by role and exact visible name in each state. Verify that inactive labels and decorative icons contribute no extra words.
 
 ## Reference incident (projectsites.dev, 2026-09-26)
 
-The admin analytics refresh button (`analytics.component.ts .refresh-btn`) had
-`min-width:110px` — a floor sized between `Refresh` (7ch) and `Refreshing` (10ch), so
-it grew when loading. Fixed with `.refresh-btn span { min-width:10ch; text-align:center }`
-(reserve the longest label). Same class fixed the same turn on the apps-instances logs,
-domain-stack, site-data-browser, and domains refresh buttons (`min-w-[Nch]` on a
-centered span). Cross-links: `[[gorgeous-by-default]]` · `[[embarrassingly-easy-to-use]]` ·
-`[[text-contrast]]` · `[[code-style]]`.
+- The admin analytics refresh button grew when loading because its 110px minimum covered only the shorter state.
+- That project used a centered span with a character-based minimum. Verify the rendered result independently for each consumer.
+- Related rules include `[[gorgeous-by-default]]`, `[[embarrassingly-easy-to-use]]`, `[[text-contrast]]` and `[[code-style]]`.

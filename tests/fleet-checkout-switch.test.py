@@ -4,7 +4,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 SPEC = importlib.util.spec_from_file_location(
     "fleet_checkout_switch", Path(__file__).resolve().parents[1] / "bin/fleet-checkout-switch.py"
@@ -37,6 +37,29 @@ class FleetCheckoutSwitch(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "contains local work"):
                 MODULE.git_checkout(checkout, revision)
             self.assertEqual(local.read_text(), "preserve")
+
+    def test_missing_wrapper_uses_only_known_linux_abis(self):
+        for machine, number in (("aarch64", 276), ("x86_64", 316)):
+            libc = Mock(spec=["syscall"])
+            libc.syscall.return_value = 0
+            with (
+                patch.object(MODULE.ctypes, "CDLL", return_value=libc),
+                patch.object(MODULE.os, "uname", return_value=Mock(machine=machine)),
+                patch.object(MODULE.sys, "platform", "linux"),
+            ):
+                MODULE.exchange(Path("left"), Path("right"))
+                libc.syscall.assert_called_once_with(number, -100, b"left", -100, b"right", 2)
+
+    def test_missing_wrapper_unknown_abi_stops(self):
+        libc = Mock(spec=["syscall"])
+        with (
+            patch.object(MODULE.ctypes, "CDLL", return_value=libc),
+            patch.object(MODULE.os, "uname", return_value=Mock(machine="unknown")),
+            patch.object(MODULE.sys, "platform", "linux"),
+            self.assertRaisesRegex(ValueError, "unavailable"),
+        ):
+            MODULE.exchange(Path("left"), Path("right"))
+        libc.syscall.assert_not_called()
 
     def test_unsupported_host_refuses_before_creating_directories(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -80,6 +103,7 @@ class FleetCheckoutSwitch(unittest.TestCase):
             self.assertEqual(old.stat().st_ino, inode)
             self.assertEqual((old / "sample").read_text(), "old")
             self.assertEqual(installed.readlink(), old)
+            self.assertEqual(list((repos / ".agent-skills-rollbacks").glob("switch-*")), [])
             receipt = MODULE.switch(home, revision, previous)
             self.assertEqual(receipt["state"], "activated")
             self.assertEqual(installed.readlink(), old)
@@ -138,6 +162,54 @@ class WorktreeCustody(unittest.TestCase):
         git(source, "worktree", "add", "-q", "--detach", str(child), "HEAD")
         self.assertEqual(git(child, "branch", "--show-current"), "")
         return child
+
+    def test_failed_exchange_removes_only_its_unused_slot(self):
+        self.slot.parent.mkdir(mode=0o700, parents=True)
+        self.slot.parent.parent.chmod(0o700)
+        self.slot.write_text("prior")
+        with (
+            patch.object(MODULE.sys, "platform", "linux"),
+            patch.object(MODULE, "exchange", side_effect=OSError("exchange refused")),
+            self.assertRaisesRegex(OSError, "exchange refused"),
+        ):
+            self.switch(False)
+        self.assertEqual(self.slot.read_text(), "prior")
+        self.assertEqual(list(self.slot.parent.parent.glob("switch-*")), [self.slot.parent])
+        self.assertEqual(git(self.installed, "rev-parse", "HEAD"), self.previous)
+
+    def test_active_alias_must_select_the_managed_revision(self):
+        moved = self.active.rename(self.home / "elsewhere")
+        self.active.symlink_to(moved)
+        self.refuse(False, "unmanaged")
+
+    def test_rollback_alias_must_select_the_managed_revision(self):
+        self.rollback_layout()
+        moved = self.slot.rename(self.home / "elsewhere")
+        self.slot.symlink_to(moved)
+        self.refuse(True, "unmanaged")
+
+    def test_rollback_directory_must_be_private(self):
+        self.rollback_layout()
+        self.slot.parent.chmod(0o755)
+        self.refuse(True, "rollback directory")
+
+    def test_installed_link_is_checked_after_candidate_validation(self):
+        check = MODULE.git_checkout
+
+        def redirect(path, expected, *, clean=True):
+            check(path, expected, clean=clean)
+            if path == self.candidate:
+                self.installed.unlink()
+                self.installed.symlink_to(self.candidate)
+
+        with (
+            patch.object(MODULE.sys, "platform", "linux"),
+            patch.object(MODULE, "git_checkout", side_effect=redirect),
+            patch.object(MODULE, "exchange") as exchange,
+        ):
+            with self.assertRaisesRegex(ValueError, "installed link"):
+                self.switch(False)
+            exchange.assert_not_called()
 
     def test_detached_worktree_remains_usable(self):
         child = self.linked(self.active)

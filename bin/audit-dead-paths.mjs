@@ -1,81 +1,120 @@
 #!/usr/bin/env node
 /**
- * audit-dead-paths.mjs — catch rule `paths:` constraints the router can NEVER match.
- *
- * The skill-router (~/.claude/bin/skill-router.py, mirrored at bin/skill-router.py)
- * matches `concern:X` / `stack:X` / `org:X` paths against the project fingerprint.
- * If a rule scopes to a concern/stack/org the fingerprinter never EMITS, that path
- * is dead — the rule silently never path-matches (found 5 such in the Jun-2026 arc:
- * concern:public, concern:public_facing). This guard reads the LIVE vocabulary
- * straight from the engine so it stays in sync, then scans every rule.
- *
- * @example
- * node bin/audit-dead-paths.mjs          // report
- * node bin/audit-dead-paths.mjs --ci     // exit 1 on any dead path (HIGH — real bug)
+ * Compare catalog paths with the literal fingerprint vocabulary of the installed router.
+ * Requires Python 3 and PyYAML. Use --root DIR to inspect a different catalog.
+ * --json emits the dashboard report. --ci returns 1 on findings. Scan failures return 2.
  */
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import { join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const JSON_OUT = process.argv.includes('--json');
-const CI = process.argv.includes('--ci');
+const scan = String.raw`
+import ast, json, os, re, runpy, sys
+from pathlib import Path
 
-/** Read the live concern/stack/org vocabulary from the router engine. */
-function liveVocabulary() {
-  const engine = join(ROOT, 'bin', 'skill-router.py');
-  const src = existsSync(engine) ? readFileSync(engine, 'utf8') : '';
-  const grab = (re) => new Set([...src.matchAll(re)].map((m) => m[1]));
-  return {
-    concern: grab(/concerns"\]\.append\("([a-z0-9-]+)"\)/g),
-    stack: grab(/fp\["stack"\]\s*=\s*"([a-z0-9-]+)"/g),
-    org: new Set([...src.matchAll(/fp\["is_([a-z0-9_]+)"\]\s*=\s*True/g)].map((m) => m[1])),
-  };
-}
+engine = Path(sys.argv[1])
+root = Path(sys.argv[2]).resolve(strict=True)
+os.environ["AGENT_SKILLS_ROOT"] = str(root)
+router = runpy.run_path(str(engine))
+tree = ast.parse(engine.read_text(encoding="utf-8"))
+vocab = {"concern": [], "stack": [], "org": []}
 
-function frontmatter(text) {
-  if (!text.startsWith('---')) return null;
-  const end = text.indexOf('\n---', 3);
-  return end === -1 ? null : text.slice(3, end);
-}
+def add(kind, value):
+    if not isinstance(value, str) or not value:
+        raise ValueError("Expected a literal fingerprint value")
+    if value not in vocab[kind]:
+        vocab[kind].append(value)
 
-function rulePaths(fm) {
-  const m = fm.match(/paths:\s*((?:\n\s*-\s*.+)+)/);
-  if (!m) return [];
-  return [...m[1].matchAll(/-\s*"?([^"\n]+)"?/g)].map((x) => x[1].trim().replace(/"/g, ''));
-}
+def field(node):
+    if isinstance(node, ast.Subscript) and isinstance(node.value, ast.Name) and node.value.id == "fp":
+        return ast.literal_eval(node.slice)
+    return ""
 
-function mdFiles() {
-  const out = [];
-  for (const f of readdirSync(join(ROOT, 'rules'))) if (f.endsWith('.md')) out.push(`rules/${f}`);
-  for (const d of readdirSync(ROOT)) {
-    if (/^\d\d-/.test(d)) {
-      const dir = join(ROOT, d);
-      try { for (const f of readdirSync(dir)) if (f.endsWith('.md')) out.push(`${d}/${f}`); } catch { /* skip */ }
+for fn in tree.body:
+    if not isinstance(fn, ast.FunctionDef) or fn.name not in ("cmd_fingerprint", "_route_snapshot"):
+        continue
+    for node in sorted(ast.walk(fn), key=lambda n: getattr(n, "lineno", 0)):
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name) and target.id == "fp" and isinstance(node.value, ast.Dict):
+                    for key, value in zip(node.value.keys, node.value.values):
+                        if ast.literal_eval(key) == "stack":
+                            add("stack", ast.literal_eval(value))
+                name = field(target)
+                if name == "stack":
+                    add("stack", ast.literal_eval(node.value))
+                elif name.startswith("is_") and isinstance(node.value, ast.Constant) and node.value.value is True:
+                    add("org", name[3:])
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+            if node.func.attr == "append" and field(node.func.value) == "concerns":
+                add("concern", ast.literal_eval(node.args[0]))
+if not all(vocab.values()):
+    raise ValueError("Incomplete router vocabulary")
+
+# Match the router's root and portable sources. Retain numbered submodule coverage.
+folders = [d for d in sorted(root.iterdir()) if not d.name.startswith(".")
+           and d.name not in ("node_modules", "skills") and d.is_dir()]
+canonical = [(d / "SKILL.md", "skill", d.name) for d in folders if (d / "SKILL.md").is_file()]
+files = {path for path, _, _ in canonical}
+portable = {path for path, _, _ in router["portable_entries"](canonical)}
+files.update(portable)
+for folder in folders:
+    if re.match(r"^[0-9]{2}-", folder.name):
+        files.update(p for p in folder.iterdir() if p.suffix == ".md")
+rules = root / "rules"
+if rules.exists():
+    files.update(p for p in rules.iterdir() if p.suffix == ".md")
+if not files:
+    raise ValueError("No catalog files found")
+
+entries = []
+for path in sorted(files):
+    file = path.relative_to(root).as_posix()
+    resolved = path.resolve(strict=True)
+    if root not in resolved.parents or not resolved.is_file():
+        raise ValueError(f"Expected a local file: {file}")
+    fields, _ = router["parse_frontmatter"](resolved.read_text(encoding="utf-8"), file)
+    if path in portable and fields.get("name") != path.parent.name:
+        raise ValueError(f"Invalid portable skill name: {file}")
+    if fields.get("paths"):
+        entries.append([file, fields["paths"]])
+json.dump([vocab, entries], sys.stdout)
+`;
+
+function audit(root) {
+  const result = spawnSync('python3', ['-B', '-c', scan, join(import.meta.dirname, 'skill-router.py'), root], {
+    cwd: import.meta.dirname, encoding: 'utf8', timeout: 30000, maxBuffer: 32 * 1024 * 1024,
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error(result.stderr.trim().split('\n').at(-1) || 'Scan failed');
+  const [vocab, entries] = JSON.parse(result.stdout);
+  const findings = [];
+  for (const [file, paths] of entries) {
+    for (const path of paths) {
+      const kind = /^(concern|stack|org):/.exec(path)?.[1];
+      if (kind && !vocab[kind].includes(path.slice(kind.length + 1))) {
+        findings.push({ file, path, kind, confidence: 'HIGH', detail: `${kind} not emitted by skill-router.py fingerprint` });
+      }
     }
   }
-  return out;
+  const summary = { dead: findings.length, liveConcerns: vocab.concern, liveStacks: vocab.stack, liveOrg: vocab.org };
+  return { summary, findings };
 }
 
-const vocab = liveVocabulary();
-const findings = [];
-for (const rel of mdFiles()) {
-  const fm = frontmatter(readFileSync(join(ROOT, rel), 'utf8'));
-  if (!fm) continue;
-  for (const p of rulePaths(fm)) {
-    let kind = null;
-    if (p.startsWith('concern:') && !vocab.concern.has(p.slice(8))) kind = 'concern';
-    else if (p.startsWith('stack:') && !vocab.stack.has(p.slice(6))) kind = 'stack';
-    else if (p.startsWith('org:') && !vocab.org.has(p.slice(4))) kind = 'org';
-    if (kind) findings.push({ file: rel, path: p, kind, confidence: 'HIGH', detail: `${kind} not emitted by skill-router.py fingerprint` });
+try {
+  const { values } = parseArgs({ options: {
+    root: { type: 'string' }, json: { type: 'boolean' }, ci: { type: 'boolean' },
+  } });
+  if (values.root !== undefined && !values.root.trim()) throw new Error('Expected a catalog directory');
+  const report = audit(resolve(values.root ?? join(import.meta.dirname, '..')));
+  if (values.json) console.log(JSON.stringify(report, null, 2));
+  else {
+    console.log('=== dead-path audit ===');
+    if (!report.findings.length) console.log('  ✓ 0 dead paths');
+    for (const f of report.findings) console.log(`  ✗ ${f.path.padEnd(28)} ${f.file}  (${f.detail})`);
   }
+  if (values.ci && report.findings.length) process.exitCode = 1;
+} catch (error) {
+  console.error('Dead-path audit failed:', error.message);
+  process.exitCode = 2;
 }
-
-if (JSON_OUT) {
-  process.stdout.write(JSON.stringify({ summary: { dead: findings.length, liveConcerns: [...vocab.concern], liveStacks: [...vocab.stack], liveOrg: [...vocab.org] }, findings }, null, 2) + '\n');
-} else {
-  console.log('=== dead-path audit (HIGH — a dead path never matches the fingerprint) ===');
-  if (!findings.length) console.log('  ✓ 0 dead paths — every concern:/stack:/org: maps to a live fingerprint value.');
-  for (const f of findings) console.log(`  ✗ ${f.path.padEnd(28)} ${f.file}  (${f.detail})`);
-}
-process.exit(CI && findings.length ? 1 : 0);

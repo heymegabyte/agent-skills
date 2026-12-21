@@ -20,8 +20,7 @@ triggers:
   - "service account"
   - "turn on analytics"
 paths:
-  - "concern:provisioning"
-  - "concern:secrets"
+  - "concern:identity-knowledge-integrations"
 ---
 
 # Autonomous Service Provisioning
