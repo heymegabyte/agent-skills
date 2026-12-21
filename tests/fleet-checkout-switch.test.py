@@ -1,13 +1,14 @@
 import importlib.util
-from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
-
 SPEC = importlib.util.spec_from_file_location(
-    "fleet_checkout_switch", Path(__file__).resolve().parents[1] / "bin/fleet-checkout-switch.py")
+    "fleet_checkout_switch", Path(__file__).resolve().parents[1] / "bin/fleet-checkout-switch.py"
+)
 MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
 
@@ -21,12 +22,31 @@ def fixture(checkout, content):
     git(checkout, "init", "-q")
     (checkout / "sample").write_text(content)
     git(checkout, "add", "sample")
-    git(checkout, "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
-        "commit", "-qm", "fixture")
+    git(checkout, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "fixture")
     return git(checkout, "rev-parse", "HEAD")
 
 
 class FleetCheckoutSwitch(unittest.TestCase):
+    def test_dirty_checkout_is_rejected_without_removing_local_work(self):
+        with tempfile.TemporaryDirectory() as directory:
+            checkout = Path(directory) / "repo"
+            revision = fixture(checkout, "original")
+            MODULE.git_checkout(checkout, revision)
+            local = checkout / "unpublished"
+            local.write_text("preserve")
+            with self.assertRaisesRegex(ValueError, "contains local work"):
+                MODULE.git_checkout(checkout, revision)
+            self.assertEqual(local.read_text(), "preserve")
+
+    def test_unsupported_host_refuses_before_creating_directories(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            with patch.object(MODULE.sys, "platform", "darwin"):
+                with self.assertRaisesRegex(ValueError, "requires Linux"):
+                    MODULE.switch(home, "a" * 40, "b" * 40)
+            self.assertEqual(list(home.iterdir()), [])
+
+    @unittest.skipUnless(sys.platform == "linux", "atomic checkout exchange requires Linux renameat2")
     def test_atomic_activation_rollback_and_dirty_refusal(self):
         with tempfile.TemporaryDirectory() as directory:
             home = Path(directory)

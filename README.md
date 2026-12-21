@@ -316,6 +316,14 @@ Quote metadata values such as dates and booleans to keep them strings. Routing e
 Declare local Markdown guides as a YAML list under `submodules`. Use `[]` or omit the field when there are no guides.
 Run `node bin/gen-codex-skills.mjs` to refresh both mirror layouts and `npm run check:catalog` to verify release contents.
 
+### Catalog test coverage
+
+- Run `npm test` from the source checkout to run `npm run check:catalog`. Install dependencies with `npm ci --ignore-scripts` first.
+- Add Node and Python tests directly under `tests/` using `*.test.mjs`, `*.test.ts` or `*.test.py`. The runner discovers new files automatically.
+- Use Node 24, Git, Bash, Python 3 with PyYAML, Ruby, TypeScript and ripgrep. Linux runs the atomic checkout exchange tests. Other hosts report skips.
+- Run `check:governed-handoff`, `check:mcp-catalog`, `check:release-probe` and `context:verify` separately with `npm run` for their specialized checks.
+- Keep exceptions in `tests/run-catalog.mjs` paired with their npm commands. Missing files and stale command references fail the check.
+
 ### Prompt verification
 
 - Run `npm run check:hydration` from the source checkout for the offline prompt, routing and orchestration tests. The catalog check includes this command.

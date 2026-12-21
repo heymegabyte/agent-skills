@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
-import { invokeIndependentBriefs, planConferenceCapabilities, type ModelFamily } from './evidence-gated-deliberation.ts';
+import { evaluateSaturation, inventoryRepository, invokeIndependentBriefs, planConferenceCapabilities, type ModelFamily } from './evidence-gated-deliberation.ts';
 import { compileMcpCatalogScope } from './mcp-catalog-scope.ts';
 import { hydratePrompt } from './prompt-hydrator.ts';
 import { applyScopedLearning, createLearningStore, type LearningCandidate } from './scoped-learning-router.ts';
@@ -37,7 +37,8 @@ async function hydrateFixture(prompt: string) {
     mkdirSync(join(checkout, 'openspec'));
     writeFileSync(join(checkout, 'AGENTS.md'), 'Hydrate before execution.\n');
     writeFileSync(join(checkout, 'package.json'), '{"dependencies":{}}\n');
-    return await hydratePrompt({ prompt, checkout, now: evaluatedAt });
+    const saturation = evaluateSaturation(inventoryRepository(checkout), [], ['repository-instructions']);
+    return { saturation, hydration: await hydratePrompt({ prompt, checkout, now: evaluatedAt }) };
   } finally {
     rmSync(checkout, { recursive: true, force: true });
   }
@@ -68,13 +69,14 @@ export async function evaluateOperationalScenarios() {
   assert.deepEqual(catalog.records[0].scopeRequirementIds, catalog.requirements.map(row => row.requirementId));
   assert.equal(catalog.records[0].status, 'selection-pending');
 
+  const { saturation, hydration: narrow } = await hydrateFixture(scenarios.narrowFix.prompt);
   const capabilityPlan = planConferenceCapabilities(
     [{ family: 'codex', available: true, slots: 1, evidence: 'fixture:codex-subscription-capability' }],
     [{ id: 'codex-only', family: 'codex', expertise: ['product', 'architecture'], architectEligible: true }],
   );
   const calls: ModelFamily[] = [];
   const conference = await invokeIndependentBriefs(
-    { ready: true, dispositions: [], blockers: [], digest: 'fixture-ready' },
+    saturation,
     { fixture: 'single-provider' },
     async (family) => {
       calls.push(family);
@@ -87,7 +89,6 @@ export async function evaluateOperationalScenarios() {
   assert.equal(conference.execution.mode, 'sequential-single-agent');
   assert.equal(conference.execution.independent, false);
 
-  const narrow = await hydrateFixture(scenarios.narrowFix.prompt);
   assert.equal(narrow.stage, scenarios.narrowFix.expectedStage);
   assert.equal(narrow.route, 'focused-change');
   assert.deepEqual(narrow.researchReceipts, []);
@@ -100,7 +101,7 @@ export async function evaluateOperationalScenarios() {
   const narrowCoverage = new Map(narrow.coverageMatrix.map((row) => [row.dimension, row]));
   for (const dimension of ['migrations', 'operations', 'cost'] as const) assert.equal(narrowCoverage.get(dimension)?.applicability, 'inapplicable');
 
-  const correctionHydration = await hydrateFixture(scenarios.scopedCorrection.prompt);
+  const { hydration: correctionHydration } = await hydrateFixture(scenarios.scopedCorrection.prompt);
   assert.equal(correctionHydration.correction?.scope, scenarios.scopedCorrection.expectedScope);
   assert.deepEqual(correctionHydration.correction?.excludedScopes, scenarios.scopedCorrection.forbiddenScopes);
   const candidates: LearningCandidate[] = learningFixture.candidates.map(candidate => ({
