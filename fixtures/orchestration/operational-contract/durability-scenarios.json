@@ -73,8 +73,27 @@
     {
       "id": "two-refreshed-no-winner-rounds",
       "operation": "runBoundedImprovementRounds",
-      "input": { "initialCandidates": [], "refreshedCandidates": [] },
-      "expected": { "rounds": 2, "terminated": true, "reason": "two-refreshed-no-winner-rounds" }
+      "input": {
+        "initialCandidates": [
+          {
+            "title": "Verify exact receipts",
+            "evidence": 1,
+            "expectedValue": 1,
+            "novelty": 1,
+            "reversibility": 1,
+            "verifiability": 1,
+            "cost": 1,
+            "risk": 0
+          }
+        ],
+        "refreshedCandidates": []
+      },
+      "expected": {
+        "rounds": 3,
+        "refreshes": 2,
+        "terminated": true,
+        "reason": "two-refreshed-no-winner-rounds"
+      }
     }
   ]
 }

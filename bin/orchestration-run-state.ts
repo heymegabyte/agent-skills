@@ -363,6 +363,8 @@ export function admitMaintenanceInRun(state: RunState, input: { kind: Exclude<Ma
 }
 
 export function admitMaintenanceTrigger(input: { triggerId: string; recursionDepth: number; seenTriggerIds: string[]; kind?: Exclude<MaintenanceKind, 'run'>; evidenceRevision?: string }): { admitted: boolean; reason: string } {
+  if (!Number.isSafeInteger(input.recursionDepth) || input.recursionDepth < 0) throw new Error('invalid maintenance recursion depth');
+  if (!input.triggerId.trim()) throw new Error('maintenance trigger identity is required');
   const kind = input.kind ?? ((input.triggerId.split(':', 1)[0] || 'maintenance') as Exclude<MaintenanceKind, 'run'>);
   const evidenceRevision = input.evidenceRevision ?? (input.triggerId.includes(':') ? input.triggerId.slice(input.triggerId.indexOf(':') + 1) : 'unversioned');
   const identity = `${kind}@${evidenceRevision}#${input.triggerId}`;
@@ -750,7 +752,11 @@ export function resumeRunFromCheckpoint(state: RunState, input: {
   ];
   const restoredLeases = state.integrationWriterLeases.filter((lease) => lease.status === 'active' && Date.parse(lease.expiresAt) > nowMs).map((lease) => lease.leaseId);
   const recoverableLeases = state.integrationWriterLeases.filter((lease) => lease.status === 'active' && Date.parse(lease.expiresAt) <= nowMs).map((lease) => lease.leaseId);
-  const briefs = new Map((input.readyBriefs ?? []).map((brief) => [brief.taskId, brief]));
+  const briefs = new Map<string, ReadyTaskDispatchInput>();
+  for (const brief of input.readyBriefs ?? []) {
+    if (briefs.has(brief.taskId)) throw new Error('duplicate ready brief for resume');
+    briefs.set(brief.taskId, brief);
+  }
 
   for (const task of state.taskStates) {
     const executions = next.dispatchExecutions.filter((execution) => execution.dispatchId === task.dispatchId);
@@ -783,7 +789,7 @@ export function resumeRunFromCheckpoint(state: RunState, input: {
       preservedBlocked.push(`missing-brief:${task.dispatchId}`);
       continue;
     }
-    const dispatched = dispatchReadyTaskInRun(next, { ...brief, now: input.now });
+    const dispatched = dispatchReadyTaskInRun(next, { ...brief, centralOwner: input.centralOwner, now: input.now });
     next = dispatched.state;
     if (dispatched.launched) launched.push(dispatched.execution.dispatchId);
   }
@@ -799,6 +805,16 @@ export function resumeRunFromCheckpoint(state: RunState, input: {
 }
 
 export function resumeReadyTasks(input: { completedDispatchIds: string[]; unfinishedReadyDispatchIds: string[]; blockedDispatchIds: string[] }): { reused: string[]; launched: string[]; preservedBlocked: string[] } {
+  const seen = new Set<string>();
+  for (const partition of [input.completedDispatchIds, input.unfinishedReadyDispatchIds, input.blockedDispatchIds]) {
+    if (!Array.isArray(partition)) throw new Error('expected a dispatch list');
+    for (const id of partition) {
+      if (typeof id !== 'string' || !id || id.trim() !== id || seen.has(id)) {
+        throw new Error('invalid or repeated dispatch identity');
+      }
+      seen.add(id);
+    }
+  }
   return { reused: [...input.completedDispatchIds], launched: [...input.unfinishedReadyDispatchIds], preservedBlocked: [...input.blockedDispatchIds] };
 }
 
@@ -912,38 +928,47 @@ export function transitionRun(state: RunState, toPhase: RunPhase, input: unknown
 }
 
 function assertPhaseEvidence(phase: RunPhase, value: unknown, state: RunState): void {
-  const input = value && typeof value === 'object' ? value as Record<string, any> : {};
-  const nonempty = (candidate: unknown) => Array.isArray(candidate) && candidate.length > 0;
-  if (phase === 'estate-inventory' && !nonempty(input.inventory?.entries)) throw new Error('estate inventory evidence is required');
+  const record = (item: unknown): Record<string, unknown> =>
+    item && typeof item === 'object' && !Array.isArray(item) ? item as Record<string, unknown> : {};
+  const input = record(value);
+  const text = (item: unknown): item is string => typeof item === 'string' && item.trim().length > 0;
+  const nonempty = (items: unknown): items is unknown[] => Array.isArray(items) && items.length > 0
+    && Array.from(items).every(item => text(item) || Object.keys(record(item)).length > 0);
+  const rows = (items: unknown) => {
+    if (items === undefined) return [];
+    if (!Array.isArray(items)) throw new Error('phase evidence must be a list');
+    return Array.from(items, record);
+  };
+  if (phase === 'estate-inventory' && !nonempty(record(input.inventory).entries)) throw new Error('estate inventory evidence is required');
   if (phase === 'research' && !nonempty(input.research)) throw new Error('executed research receipts are required');
   if (phase === 'saturation-gate') {
-    if (input.saturation?.ready !== true) throw new Error('saturation gate is not ready');
-    if ((input.saturation.dispositions ?? []).some((row: any) => row.status === 'missing' || row.status === 'externally-blocked')) throw new Error('blocked saturation cannot advance to conference');
+    if (record(input.saturation).ready !== true) throw new Error('saturation gate is not ready');
+    if (rows(record(input.saturation).dispositions).some(row => !text(row.status) || row.status === 'missing' || row.status === 'externally-blocked')) throw new Error('blocked saturation cannot advance to conference');
   }
   if (phase === 'independent-briefs') {
-    const families = new Set((input.briefs ?? []).map((item: any) => item.family));
+    const families = new Set(rows(input.briefs).map(item => item.family).filter(text).map(family => family.trim()));
     if (families.size < 3) {
-      const mode = input.execution?.mode;
-      const supportedFallback = ['two-agent', 'combined-role', 'sequential-single-agent'].includes(mode);
-      const responsibilities = new Set((input.execution?.assignments ?? []).map((item: any) => item.responsibility));
+      const mode = record(input.execution).mode;
+      const supportedFallback = text(mode) && ['two-agent', 'combined-role', 'sequential-single-agent'].includes(mode);
+      const responsibilities = new Set(rows(record(input.execution).assignments).map(item => item.responsibility));
       const completeResponsibilities = ['lead-resolution', 'product-completeness', 'architecture-verification'].every((responsibility) => responsibilities.has(responsibility));
-      const honestProvenance = mode === 'two-agent' ? input.execution?.independent === true : input.execution?.independent === false && Boolean(input.execution?.limitation?.trim());
-      if (!supportedFallback || !completeResponsibilities || !honestProvenance || !(input.receipts ?? []).length) throw new Error('capability-limited briefs require complete responsibilities and honest provenance');
+      const honestProvenance = mode === 'two-agent' ? record(input.execution).independent === true : record(input.execution).independent === false && text(record(input.execution).limitation);
+      if (!supportedFallback || !completeResponsibilities || !honestProvenance || !nonempty(input.receipts)) throw new Error('capability-limited briefs require complete responsibilities and honest provenance');
     }
   }
   if (phase === 'heterogeneous-conference') {
-    if (!nonempty(input.conference?.participants)) throw new Error('conference receipt is required');
-    if (input.conference.highRisk === true && input.conference.secondArchitect !== true) throw new Error('high-risk conference requires a second architect');
+    if (!nonempty(record(input.conference).participants)) throw new Error('conference receipt is required');
+    if (record(input.conference).highRisk === true && record(input.conference).secondArchitect !== true) throw new Error('high-risk conference requires a second architect');
   }
   if (phase === 'architecture-fixed-point') {
-    if (input.fixedPoint?.converged !== true) throw new Error('architecture fixed point has not converged');
-    if ((input.fixedPoint.dissent ?? []).some((item: any) => !item.resolutionOwner || !item.providerReceipt)) throw new Error('material dissent lacks resolution ownership or provider receipt');
+    if (record(input.fixedPoint).converged !== true) throw new Error('architecture fixed point has not converged');
+    if (rows(record(input.fixedPoint).dissent).some(item => !text(item.resolutionOwner) || !item.providerReceipt)) throw new Error('material dissent lacks resolution ownership or provider receipt');
   }
-  if (phase === 'architect-assignment' && !input.assignment?.receiptDigest && !input.assignment?.digest) throw new Error('architect assignment receipt is required');
-  if (phase === 'openspec-compilation' && !nonempty(input.contract?.artifacts)) throw new Error('compiled OpenSpec artifacts are required');
-  if (phase === 'contract-freeze' && !input.contract?.contractDigest) throw new Error('frozen contract receipt is required');
+  if (phase === 'architect-assignment' && !record(input.assignment).receiptDigest && !record(input.assignment).digest) throw new Error('architect assignment receipt is required');
+  if (phase === 'openspec-compilation' && !nonempty(record(input.contract).artifacts)) throw new Error('compiled OpenSpec artifacts are required');
+  if (phase === 'contract-freeze' && !record(input.contract).contractDigest) throw new Error('frozen contract receipt is required');
   if (phase === 'swarm-execution' && !nonempty(input.executions)) throw new Error('node execution receipts are required');
-  if (phase === 'integration' && (!(input.executions ?? []).length || (input.executions ?? []).some((item: any) => item.status !== 'integrated'))) throw new Error('all node executions must be integrated');
+  if (phase === 'integration' && (!nonempty(input.executions) || rows(input.executions).some(item => item.status !== 'integrated'))) throw new Error('all node executions must be integrated');
   if (phase === 'adversarial-verification' && !nonempty(input.reviews)) throw new Error('adversarial review receipts are required');
   if (phase === 'complete') {
     const required = RUN_PHASES.slice(1, -1);

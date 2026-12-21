@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { withRepositoryWorktreeCapacity } from './repository-worktree-budget.ts';
 import { existsSync, lstatSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -32,10 +33,24 @@ function git(cwd: string, args: string[], allowFailure = false, exact = false) {
   return { status: result.status ?? 1, stdout: exact ? stdout : stdout.trim(), stderr: stderr.trim() };
 }
 
+function fullCommit(value: unknown): value is string {
+  return typeof value === 'string' && /^(?!0+$)[0-9a-f]{40}$/.test(value);
+}
+
+function validTarget(checkout: string, remote: string, branch: string): boolean {
+  return typeof remote === 'string' && /^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$/.test(remote)
+    && typeof branch === 'string' && !branch.startsWith('-') && !branch.includes('\0')
+    && git(checkout, ['check-ref-format', 'refs/heads/' + branch], true).status === 0
+    && git(checkout, ['remote']).stdout.split('\n').includes(remote);
+}
+
 function remoteSha(checkout: string, remote: string, branch: string): string {
-  const result = git(checkout, ['ls-remote', '--heads', remote, `refs/heads/${branch}`]);
-  const sha = result.stdout.split(/\s+/)[0];
-  if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error(`remote branch ${remote}/${branch} has no observable SHA`);
+  if (!validTarget(checkout, remote, branch)) throw new Error('Invalid remote or branch');
+  const ref = 'refs/heads/' + branch;
+  const rows = git(checkout, ['ls-remote', '--heads', '--', remote, ref]).stdout.split('\n');
+  const matches = rows.filter((row) => row.split('\t')[1] === ref);
+  const sha = matches[0]?.split('\t')[0];
+  if (matches.length !== 1 || !fullCommit(sha)) throw new Error('Missing exact remote branch observation');
   return sha;
 }
 
@@ -59,8 +74,11 @@ export function prepareReconciliationWorktree(input: { editCheckout: string; wor
   const branch = input.branch ?? 'main';
   if (!existsSync(editCheckout) || existsSync(worktree)) throw new Error('reconciliation requires an existing edit checkout and an absent worktree path');
   const editStatus = git(editCheckout, ['status', '--porcelain=v1']).stdout;
-  git(editCheckout, ['fetch', remote, branch]);
-  const baseCommit = git(editCheckout, ['rev-parse', '--verify', `${remote}/${branch}`]).stdout;
+  const baseCommit = remoteSha(editCheckout, remote, branch);
+  git(editCheckout, ['fetch', '--no-tags', '--', remote, 'refs/heads/' + branch]);
+  if (git(editCheckout, ['rev-parse', '--verify', 'FETCH_HEAD^{commit}']).stdout !== baseCommit) {
+    throw new Error('Remote changed during reconciliation fetch');
+  }
   withRepositoryWorktreeCapacity(editCheckout, () => git(editCheckout, ['worktree', 'add', '--detach', worktree, baseCommit]));
   if (git(worktree, ['status', '--porcelain=v1']).stdout) throw new Error('new reconciliation worktree is not clean');
   return { worktree, baseCommit, editStatus };
@@ -69,17 +87,28 @@ export function prepareReconciliationWorktree(input: { editCheckout: string; wor
 export function replayTaskCommits(input: { editCheckout: string; worktree: string; baseCommit: string; taskCommits: string[] }): { receipt?: ReconciliationReceipt; blocker?: GitBlocker } {
   const beforeStatus = git(input.worktree, ['status', '--porcelain=v1']).stdout;
   if (beforeStatus) return { blocker: { code: 'worktree-not-clean', summary: 'Reconciliation worktree contains unexpected changes.', repository: input.editCheckout, worktree: input.worktree, observed: beforeStatus, nextAction: 'Preserve and classify the worktree changes before replay.' } };
-  for (const commit of input.taskCommits) {
-    if (!/^[0-9a-f]{40}$/.test(commit)) return { blocker: { code: 'invalid-input', summary: `Task commit is not a full SHA: ${commit}`, repository: input.editCheckout, worktree: input.worktree, nextAction: 'Resolve the exact task commit SHA.' } };
-    const replay = git(input.worktree, ['cherry-pick', commit], true);
-    if (replay.status !== 0) {
-      const conflictedPaths = git(input.worktree, ['diff', '--name-only', '--diff-filter=U'], true).stdout.split('\n').filter(Boolean);
-      git(input.worktree, ['cherry-pick', '--abort'], true);
-      return { blocker: { code: 'task-patch-conflict', summary: `Task patch ${commit} conflicts with current remote main.`, repository: input.editCheckout, worktree: input.worktree, conflictedPaths, nextAction: 'Resolve only the listed task-owned conflicts against current main, then rerun affected checks.' } };
+  const commits = input.taskCommits;
+  if (!fullCommit(input.baseCommit) || git(input.worktree, ['rev-parse', 'HEAD']).stdout !== input.baseCommit
+    || !Array.isArray(commits) || !commits.length || new Set(commits).size !== commits.length
+    || [...commits].some((id) => !fullCommit(id) || git(input.worktree, ['cat-file', '-t', id], true).stdout !== 'commit')) {
+    return { blocker: { code: 'invalid-input', summary: 'Invalid replay base or task commit list.', repository: input.editCheckout, worktree: input.worktree, nextAction: 'Verify the base and ordered local task commit IDs.' } };
+  }
+  for (const marker of ['CHERRY_PICK_HEAD', 'REVERT_HEAD', 'MERGE_HEAD', 'sequencer', 'rebase-merge', 'rebase-apply']) {
+    if (existsSync(resolve(input.worktree, git(input.worktree, ['rev-parse', '--git-path', marker]).stdout))) {
+      throw new Error('Resolve existing Git operation before replay');
     }
   }
+  const replay = git(input.worktree, ['cherry-pick', ...commits], true);
+  if (replay.status !== 0) {
+    const conflictedPaths = git(input.worktree, ['diff', '--name-only', '--diff-filter=U', '-z'], false, true).stdout.split('\0').slice(0, -1);
+    git(input.worktree, ['cherry-pick', '--abort'], true);
+    if (git(input.worktree, ['rev-parse', 'HEAD']).stdout !== input.baseCommit || git(input.worktree, ['status', '--porcelain=v1']).stdout) {
+      throw new Error('Replay recovery incomplete. Preserve and inspect the worktree.');
+    }
+    return { blocker: { code: 'task-patch-conflict', summary: 'Task replay failed against the reconciliation base.', repository: input.editCheckout, worktree: input.worktree, conflictedPaths, nextAction: 'Inspect the task commits and resolve conflicts against the current base.' } };
+  }
   const integratedCommit = git(input.worktree, ['rev-parse', 'HEAD']).stdout;
-  const changedPaths = git(input.worktree, ['diff', '--name-only', `${input.baseCommit}..${integratedCommit}`]).stdout.split('\n').filter(Boolean);
+  const changedPaths = git(input.worktree, ['diff', '--no-renames', '--name-only', '-z', input.baseCommit, integratedCommit, '--'], false, true).stdout.split('\0').slice(0, -1);
   return { receipt: { worktree: input.worktree, baseCommit: input.baseCommit, replayedCommits: [...input.taskCommits], integratedCommit, changedPaths, invalidatedChecks: affectedChecks(changedPaths) } };
 }
 
@@ -129,21 +158,34 @@ export function prepareWorkerBundleWorktree(input: {
     changedPaths, invalidatedChecks: affectedChecks(changedPaths) };
 }
 
-export interface NormalPushPlan { repository: string; worktree: string; remote: string; branch: string; remoteBefore: string; testedCommit: string; args: string[] }
+export interface NormalPushPlan { targetDigest: string; repository: string; worktree: string; remote: string; branch: string; remoteBefore: string; testedCommit: string; args: string[] }
 
 export function planTestedTreePush(input: { repository: string; worktree: string; remote?: string; branch?: string; expectedRemoteBefore: string; testedCommit: string }): { plan?: NormalPushPlan; blocker?: GitBlocker } {
   const remote = input.remote ?? 'origin';
   const branch = input.branch ?? 'main';
+  const invalid = { code: 'invalid-input' as const, summary: 'Invalid push target or commit identity.', repository: input.repository, worktree: input.worktree, nextAction: 'Verify one configured remote destination, branch and full commit IDs.' };
+  if (!fullCommit(input.testedCommit) || !fullCommit(input.expectedRemoteBefore) || !validTarget(input.worktree, remote, branch)) return { blocker: invalid };
+  const target = git(input.worktree, ['remote', 'get-url', '--all', remote]).stdout;
+  if (!target || target.includes('\n') || git(input.worktree, ['remote', 'get-url', '--push', '--all', remote]).stdout !== target) return { blocker: invalid };
+  if (git(input.worktree, ['status', '--porcelain=v1', '--untracked-files=all']).stdout) {
+    return { blocker: { ...invalid, code: 'worktree-not-clean', summary: 'Delivery worktree has unverified changes.', nextAction: 'Preserve the changes and verify a clean checkout.' } };
+  }
   const head = git(input.worktree, ['rev-parse', 'HEAD']).stdout;
   if (head !== input.testedCommit) return { blocker: { code: 'tested-tree-mismatch', summary: 'Worktree HEAD differs from the commit bound to verification.', repository: input.repository, worktree: input.worktree, expected: input.testedCommit, observed: head, nextAction: 'Rerun invalidated checks on the exact current HEAD.' } };
   const observedBefore = remoteSha(input.worktree, remote, branch);
   if (observedBefore !== input.expectedRemoteBefore) return { blocker: { code: 'remote-main-advanced', summary: 'Remote main advanced after reconciliation.', repository: input.repository, worktree: input.worktree, expected: input.expectedRemoteBefore, observed: observedBefore, nextAction: 'Create a new clean reconciliation worktree from observed remote main, replay task commits, and rerun invalidated checks.' } };
-  return { plan: { repository: input.repository, worktree: input.worktree, remote, branch, remoteBefore: observedBefore, testedCommit: input.testedCommit, args: ['push', remote, `HEAD:refs/heads/${branch}`] } };
+  const targetDigest = createHash('sha256').update(JSON.stringify([remote, branch, target])).digest('hex');
+  return { plan: { targetDigest, repository: input.repository, worktree: input.worktree, remote, branch, remoteBefore: observedBefore, testedCommit: input.testedCommit, args: ['push', '--no-follow-tags', '--', remote, `${head}:refs/heads/${branch}`] } };
 }
 
 export function executeTestedTreePush(plan: NormalPushPlan): { pushed?: { remoteBefore: string; remoteAfter: string; testedCommit: string }; blocker?: GitBlocker } {
-  if (plan.args.some((arg) => arg.includes('force'))) throw new Error('force push is prohibited');
-  const pushed = git(plan.worktree, plan.args, true);
+  const checked = planTestedTreePush({ ...plan, expectedRemoteBefore: plan.remoteBefore });
+  if (!checked.plan) return { blocker: checked.blocker };
+  const args = checked.plan.args;
+  if (plan.targetDigest !== checked.plan.targetDigest || !Array.isArray(plan.args) || args.length !== plan.args.length || args.some((arg, index) => plan.args[index] !== arg)) {
+    return { blocker: { code: 'invalid-input', summary: 'Push plan differs from the verified command.', repository: plan.repository, worktree: plan.worktree, nextAction: 'Regenerate the plan on the tested commit.' } };
+  }
+  const pushed = git(plan.worktree, args, true);
   if (pushed.status !== 0) return { blocker: { code: 'push-rejected', summary: pushed.stderr || pushed.stdout || 'Normal push was rejected.', repository: plan.repository, worktree: plan.worktree, nextAction: 'Fetch current remote main and reconcile normally; never force-push.' } };
   const remoteAfter = remoteSha(plan.worktree, plan.remote, plan.branch);
   if (remoteAfter !== plan.testedCommit) return { blocker: { code: 'remote-observation-mismatch', summary: 'Observed remote SHA differs from tested commit.', repository: plan.repository, worktree: plan.worktree, expected: plan.testedCommit, observed: remoteAfter, nextAction: 'Stop delivery claims and inspect remote branch protection or competing writes.' } };
@@ -155,14 +197,15 @@ export function pushTestedTree(input: { repository: string; worktree: string; re
   return planned.blocker ? { blocker: planned.blocker } : executeTestedTreePush(planned.plan!);
 }
 
-export function observeRemoteAndCi(input: { repository: string; checkout: string; remote?: string; branch?: string; testedCommit: string; ci: { status: 'success' | 'failure' | 'pending' | 'unavailable'; url?: string } }): { remoteSha: string; ci: typeof input.ci; delivered: boolean; blocker?: GitBlocker } {
+export function observeRemoteAndCi(input: { repository: string; checkout: string; remote?: string; branch?: string; testedCommit: string; ci: { commit?: string; status: 'success' | 'failure' | 'pending' | 'unavailable'; url?: string } }): { remoteSha: string; ci: typeof input.ci; delivered: boolean; blocker?: GitBlocker } {
   const observed = remoteSha(input.checkout, input.remote ?? 'origin', input.branch ?? 'main');
   if (observed !== input.testedCommit) return { remoteSha: observed, ci: input.ci, delivered: false, blocker: { code: 'remote-observation-mismatch', summary: 'Remote branch does not contain the tested commit as its current SHA.', repository: input.repository, expected: input.testedCommit, observed, nextAction: 'Reconcile current remote main and verify the resulting tested commit.' } };
-  if (input.ci.status !== 'success') return { remoteSha: observed, ci: input.ci, delivered: false, blocker: { code: 'ci-not-green', summary: `CI observation is ${input.ci.status}.`, repository: input.repository, observed: input.ci.url ?? input.ci.status, nextAction: 'Wait for or repair the exact commit CI result before claiming delivery.' } };
+  if (input.ci.status !== 'success' || input.ci.commit !== observed) return { remoteSha: observed, ci: input.ci, delivered: false, blocker: { code: 'ci-not-green', summary: `CI observation is ${input.ci.status} and does not confirm the tested commit.`, repository: input.repository, observed: input.ci.url ?? input.ci.status, nextAction: 'Wait for or repair the exact commit CI result before claiming delivery.' } };
   return { remoteSha: observed, ci: input.ci, delivered: true };
 }
 
 export function recordGitIntegration(input: { testedTree: string; localCommit: string; remoteCommit: string }): { complete: boolean; reason: string } {
+  if (![input.testedTree, input.localCommit, input.remoteCommit].every(fullCommit)) return { complete: false, reason: 'invalid-commit' };
   if (input.testedTree !== input.localCommit) return { complete: false, reason: 'tested-tree-mismatch' };
   if (input.localCommit !== input.remoteCommit) return { complete: false, reason: 'remote-commit-mismatch' };
   return { complete: true, reason: 'exact-commit-observed' };
