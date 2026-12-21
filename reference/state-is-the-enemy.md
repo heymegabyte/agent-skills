@@ -34,13 +34,18 @@ function preferenceKey(tenant: string, key: string) {
 }
 
 async function preference(kv: KVNamespace, tenant: string, key: string) {
-  const value = await kv.get(preferenceKey(tenant, key), 'json');
-  return value === true;
+  const scopedKey = preferenceKey(tenant, key);
+  try {
+    return (await kv.get(scopedKey, 'json')) === true;
+  } catch {
+    // Keep optional presentation disabled on read or JSON failure.
+    return false;
+  }
 }
 ```
 
-- Derive tenant scope from verified membership. Use the same key function for writes. A 60-second `expirationTtl` belongs to the publisher.
-- KV changes and cached misses can take longer than 60 seconds to propagate. Avoid concurrent read-through writes for a hot key.
+- Derive tenant scope from verified membership. Use the same key function for writes. A publisher can set `expirationTtl` to 60 seconds. A reader’s `cacheTtl` controls caching separately.
+- KV changes and cached misses can take longer than 60 seconds to propagate. Track read failures without logging identities. Avoid concurrent read-through writes for a hot key.
 - Do not rely on this cache for authorization, strict quotas or emergency revocation. Use the authoritative server-side gate and verify the transition.
 
 ## Per-identity limiter
