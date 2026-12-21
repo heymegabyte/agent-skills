@@ -73,7 +73,7 @@ test('offline ProjectSites SDK evaluations', async t => {
   ].join('\n'), { mode: 0o700 });
 
   const server = createServer({
-    env: {},
+    env: process.env,
     fetchImpl: async (url, init) => {
       const step = expected[history.length];
       const req = new Request(url, init);
@@ -118,4 +118,48 @@ test('offline ProjectSites SDK evaluations', async t => {
       assert.equal(readFileSync(config, 'utf8'), 'name = "fixture"\n');
     });
   }
+});
+
+test('launch failures cross the SDK with recovery context and no raw exceptions', async t => {
+  const client = new Client({ name: 'recovery', version: '1' });
+  const [local, peer] = InMemoryTransport.createLinkedPair();
+  const env: NodeJS.ProcessEnv = {};
+  const calls: string[] = [];
+  let workflow = () => Response.json({});
+  const server = createServer({ env, fetchImpl: async (_, init) => {
+    calls.push(init!.method!);
+    return init?.method === 'POST' ? Response.json({ id: 's1' }) : workflow();
+  } });
+  t.after(() => client.close());
+  await server.connect(peer);
+  await client.connect(local);
+  async function launch(code?: string) {
+    calls.length = 0;
+    const result = CallToolResultSchema.parse(await client.callTool({
+      name: 'launch_site', arguments: { business_name: 'Fixture' },
+    }));
+    assert.equal(!!result.isError, !!code);
+    const [part] = result.content;
+    assert.ok(part?.type === 'text');
+    assert.doesNotMatch(part.text, /private-marker/);
+    const data = JSON.parse(part.text);
+    assert.equal(data.code, code);
+    assert.deepEqual(calls, code === 'NOT_CONFIGURED' ? [] : ['POST', 'GET']);
+    if (code?.startsWith('WORKFLOW')) {
+      assert.equal(data.detail.id, 's1');
+      assert.deepEqual(data.detail.next, ['get_site_status']);
+    }
+    return data;
+  }
+  await launch('NOT_CONFIGURED');
+  env.PROJECT_SITES_API_KEY = 'private-marker';
+  await launch('WORKFLOW_UNVERIFIED');
+  workflow = () => Response.json({ state: 'failed' });
+  await launch('WORKFLOW_FAILED');
+  workflow = () => Response.json({}, { status: 503 });
+  assert.equal((await launch('WORKFLOW_UNVERIFIED')).detail.cause, 'HTTP_503');
+  workflow = () => { throw new Error('private-marker'); };
+  assert.equal((await launch('WORKFLOW_UNVERIFIED')).detail.cause, 'NETWORK');
+  workflow = () => Response.json({ status: { state: 'complete' } });
+  assert.match((await launch()).next[0], /deploy_site/);
 });

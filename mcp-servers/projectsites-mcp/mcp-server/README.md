@@ -1,6 +1,6 @@
 # projectsites-mcp
 
-Project Sites as an MCP server. One prompt → live edge-native site: the server
+Project Sites as an MCP server. The server
 wraps the projectsites.dev REST API and Cloudflare provisioning behind **34
 tools** that Claude Code (or any MCP client) can call.
 
@@ -12,17 +12,17 @@ create_site → cf_provision_d1 / cf_provision_kv / cf_provision_r2 → deploy_s
 
 ```bash
 cd mcp-servers/projectsites-mcp/mcp-server
-npm install
+npm ci
 npm run build
 ```
 
-Register with Claude Code:
+Register the compiled entry point with Claude Code.
 
 ```bash
 claude mcp add projectsites -- node "$PWD/dist/src/index.js"
 ```
 
-Or in `.mcp.json`:
+For project configuration, use `.mcp.json`.
 
 ```json
 {
@@ -54,7 +54,12 @@ Or in `.mcp.json`:
 
 `tools/list` works without credentials — schema introspection and CI need no
 secrets. The key is checked on the first API call and fails closed with
-`NOT_CONFIGURED` rather than firing an unauthenticated request.
+`NOT_CONFIGURED` when credentials are missing.
+
+- Use a trusted HTTPS origin. HTTP is limited to loopback. Redirects fail closed.
+- The timeout covers headers and body. Responses over 1 MiB fail. Text previews stop at 20,000 characters.
+- Invalid declared JSON and explicit API failure envelopes produce MCP tool errors.
+- Embedded clients supply their own environment. Give the process access only to approved files and secrets.
 
 ## Tools (34)
 
@@ -94,12 +99,8 @@ secrets. The key is checked on the first API call and fails closed with
 | `update_sso_config` | `PUT /api/sso/config` |
 | `append_sla_snapshot` | `POST /api/sla/snapshots` |
 
-These are the SDK-surface methods named in
-[agent-skills#5](https://github.com/heymegabyte/agent-skills/issues/5). Their
-public REST paths are not yet in the published OpenAPI document (which currently
-emits only `/health`), so every path lives in one map — `SDK_ENDPOINTS` in
-`src/config.ts` — and each can be overridden per tool with
-`PROJECT_SITES_ENDPOINT_<TOOL>` without touching code.
+These paths are defaults in `src/config.ts`. Verify each against the target deployment.
+Overrides must preserve every required path parameter, including `:siteId`.
 
 ### Cloudflare provisioning — 8
 
@@ -116,9 +117,9 @@ emits only `/health`), so every path lives in one map — `SDK_ENDPOINTS` in
 
 ## The provisioning flow
 
-Every mutating provisioning tool runs as a **dry run by default**. The dry run
-returns the exact command it would execute, so approval is over a concrete argv,
-not a promise:
+Mutating provisioning tools return a **dry run by default**. Review the command
+or proposed TOML before calling again with `confirm: true`. Site creation,
+deployment and domain changes are separate API operations with immediate effects.
 
 ```json
 {
@@ -130,19 +131,21 @@ not a promise:
 }
 ```
 
-Four rules make this safe to hand to an agent:
+- Wrangler receives separate arguments without a shell. The CF aliases map to
+  `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Use a trusted executable.
+- `cf_set_worker_secret` reads the named environment variable, sends the value
+  through stdin and discards both output streams. An empty source fails closed.
+- `cf_attach_binding` checks top-level D1, KV and R2 bindings in regular TOML files
+  up to 1 MiB. Identical bindings are unchanged. Conflicts fail before editing.
+- Use a single writer. The server rechecks the file before replacement, which
+  cannot exclude a concurrent change between the final read and rename.
 
-1. **Plan first.** `confirm` defaults to `false` on every mutating tool.
-2. **No shell.** Commands are `spawn(bin, argv)` with an argument array, so a
-   slug like `x; rm -rf /` reaches the child as one inert argument.
-3. **Secrets never travel through argv.** `cf_set_worker_secret` takes
-   `from_env` — the *name* of a local env var — reads the value in-process and
-   pipes it to the child's stdin. The value never appears in the plan, the
-   result, or a log line, and an unset var fails closed. Output is scrubbed
-   defensively in case wrangler ever echoes it.
-4. **Config edits are additive.** `cf_attach_binding` refuses when the binding
-   name already exists and otherwise appends a TOML array-of-tables block at
-   EOF — a valid TOML position — so no existing line is rewritten.
+### Recover a partial launch
+
+- `launch_site` creates once. If creation is uncertain, check `list_sites` before retrying.
+- The default `wait_ms=0` checks once. Pending results suggest `get_site_status`.
+- For `WORKFLOW_FAILED` or `WORKFLOW_UNVERIFIED`, use `detail.id` with
+  `get_site_status`. Wait for a successful workflow before deploying.
 
 ### End-to-end example
 
@@ -161,19 +164,10 @@ Four rules make this safe to hand to an agent:
 ## Verification
 
 ```bash
-npm test        # build + 42 node:test cases
+npm test
 npm run typecheck
 ```
 
-The suite pins the public contract rather than internals: tool counts and names,
-required fields, `confirm` defaults, REST method/path/body per tool, the
-`launch_site` sequencing, provisioning plans, and a temp-dir fake `wrangler` that
-proves shell metacharacters stay inert and secrets never reach argv or output.
-
-## Provenance
-
-Endpoint paths marked verified in `src/config.ts` were read from the
-projectsites.dev backend route modules (`apps/project-sites/src/routes/*`,
-`libs/features/*/handlers.ts`). The published OpenAPI document at
-`GET /api/openapi.json` currently emits only `/health`, so the SDK passthrough
-group is data-driven and overridable rather than hard-coded per tool.
+The offline suite uses linked MCP transports, fake HTTP responses and a temporary
+Wrangler executable. It checks schemas, requests, launch recovery, provisioning
+plans and error handling. It cannot establish live endpoint or account readiness.

@@ -12,7 +12,7 @@ import { listToolsPayload, TOOL_DEFINITIONS, TOOLS_BY_NAME, toolCounts, toJsonSc
 import type { Runtime } from '../src/http.js';
 
 /** Minimal fake runtime whose fetch is supplied per test. */
-const runtimeWith = (fetchImpl: typeof fetch): Runtime => ({ fetchImpl, env: {} });
+const runtimeWith = (fetchImpl: typeof fetch): Runtime => ({ fetchImpl, env: process.env });
 
 /** Capture the request a handler made. */
 interface Call {
@@ -260,5 +260,36 @@ describe('validation', () => {
       () => call('list_snapshots', {}, runtimeWith(recorder().fetchImpl)),
       (error: Error) => /siteId/.test(error.message),
     );
+  });
+});
+
+describe('launch recovery', () => {
+  it('refuses ambiguous site identities and reports creation uncertainty without a second request', async () => {
+    for (const payload of [{}, { id: 2 }, { id: '..' }, { id: 'a', site: { id: 'b' } }]) {
+      const { calls, fetchImpl } = recorder(payload);
+      await assert.rejects(call('launch_site', { business_name: 'Fixture' }, runtimeWith(fetchImpl)), { code: 'CREATE_UNVERIFIED' });
+      assert.equal(calls.length, 1);
+    }
+  });
+
+  it('checks a pending workflow once when the interval exceeds the remaining wait', async () => {
+    const methods: string[] = [];
+    const out = await call('launch_site', { business_name: 'Fixture', wait_ms: 1500 }, runtimeWith(async (_url, init) => {
+      methods.push(init!.method!);
+      return Response.json(methods.length === 1 ? { id: 's1' } : { state: 'queued' });
+    })) as { next: string[] };
+    assert.deepEqual(methods, ['POST', 'GET']);
+    assert.deepEqual(out.next, ['get_site_status']);
+  });
+
+  it('uses the selected runtime for SDK path overrides and rejects missing placeholders', async () => {
+    const { calls, fetchImpl } = recorder();
+    const runtime = runtimeWith(fetchImpl);
+    runtime.env = { PROJECT_SITES_API_KEY: 'fixture', PROJECT_SITES_ENDPOINT_LIST_SNAPSHOTS: 'GET /v2/:siteId/history' };
+    await call('list_snapshots', { siteId: 's/1' }, runtime);
+    assert.equal(calls[0]?.url, 'https://projectsites.dev/v2/s%2F1/history');
+    runtime.env.PROJECT_SITES_ENDPOINT_LIST_SNAPSHOTS = 'GET /v2/history';
+    await assert.rejects(call('list_snapshots', { siteId: 's1' }, runtime), /siteId/);
+    assert.equal(calls.length, 1);
   });
 });

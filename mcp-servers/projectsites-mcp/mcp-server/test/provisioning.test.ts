@@ -6,7 +6,7 @@
  * suite never needs wrangler, Cloudflare credentials, or the network.
  */
 import assert from 'node:assert/strict';
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, rmSync, symlinkSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
@@ -26,7 +26,7 @@ const NO_FETCH = (async () => {
   throw new Error('provisioning must never call fetch');
 }) as typeof fetch;
 
-const rt = (env: NodeJS.ProcessEnv = {}): Runtime => ({ fetchImpl: NO_FETCH, env });
+const rt = (env: NodeJS.ProcessEnv = {}): Runtime => ({ fetchImpl: NO_FETCH, env: { PATH: process.env.PATH, WRANGLER_BIN: bin, ...env } });
 
 let dir: string;
 let bin: string;
@@ -58,6 +58,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  rmSync(dir, { recursive: true, force: true });
   delete process.env.WRANGLER_BIN;
   delete process.env.FAKE_EXIT;
   delete process.env.SECRET_FOR_TEST;
@@ -207,4 +208,57 @@ describe('cf_attach_binding', () => {
     };
     assert.equal(out.ok, false);
   });
+});
+
+describe('verified provisioning outcomes', () => {
+  it('withholds secret command streams on both failure and success', async () => {
+    for (const code of [0, 2]) {
+      writeFileSync(bin, '#!/bin/sh\ncat >/dev/null\nprintf private-marker\nprintf private-marker >&2\nexit ' + code);
+      const out = await setWorkerSecret(rt({ SECRET: 'fixture-value' }), {
+        worker: 'site', name: 'TOKEN', from_env: 'SECRET', confirm: true,
+      });
+      assert.equal(out.ok, code === 0);
+      assert.doesNotMatch(JSON.stringify(out), /private-marker|fixture-value/);
+    }
+  });
+
+  it('detects quoted binding conflicts, malformed TOML and reapplication', async () => {
+    const config = join(dir, 'wrangler.toml');
+    const input = { kind: 'kv' as const, binding: 'CACHE', resource_id: 'new', config_path: config, confirm: true };
+    for (const original of ["[[kv_namespaces]]\nbinding = 'CACHE' # existing\nid = 'old'\n", '[[invalid\n']) {
+      writeFileSync(config, original);
+      assert.equal((await attachBinding(rt(), input)).ok, false);
+      assert.equal(readFileSync(config, 'utf8'), original);
+    }
+    writeFileSync(config, '');
+    assert.equal((await attachBinding(rt(), input)).ok, true);
+    const written = readFileSync(config, 'utf8');
+    assert.equal((await attachBinding(rt(), input)).ok, true);
+    assert.equal(readFileSync(config, 'utf8'), written);
+  });
+});
+
+it('refuses symlinks and escapes TOML strings without adding other tables', async () => {
+  const config = join(dir, 'wrangler.toml');
+  const link = join(dir, 'link.toml');
+  writeFileSync(config, '');
+  symlinkSync(config, link);
+  const input = { kind: 'kv' as const, binding: 'CACHE', resource_id: 'a"\n[vars]\nKEY="x', confirm: true };
+  assert.equal((await attachBinding(rt(), { ...input, config_path: link })).ok, false);
+  assert.equal(readFileSync(config, 'utf8'), '');
+  assert.equal((await attachBinding(rt(), { ...input, config_path: config })).ok, true);
+  assert.doesNotMatch(readFileSync(config, 'utf8'), /^\[vars\]/m);
+});
+
+it('maps runtime aliases and excludes the API key and secret source from Wrangler', async () => {
+  writeFileSync(bin, [
+    '#!/bin/sh',
+    'test "$CLOUDFLARE_API_TOKEN" = scoped || exit 2',
+    'test "$CLOUDFLARE_ACCOUNT_ID" = account || exit 3',
+    'test -z "$SECRET$PROJECT_SITES_API_KEY" || exit 4',
+    'test "$(cat)" = fixture || exit 5',
+  ].join('\n'));
+  const runtime = rt({ CF_API_TOKEN: 'scoped', CF_ACCOUNT_ID: 'account', SECRET: 'fixture', PROJECT_SITES_API_KEY: 'key' });
+  const out = await setWorkerSecret(runtime, { name: 'TOKEN', from_env: 'SECRET', worker: 'site', confirm: true });
+  assert.equal(out.ok, true);
 });

@@ -17,7 +17,9 @@
  *     at EOF — a valid TOML position — so no existing content is rewritten.
  */
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { lstatSync, readFileSync, writeFileSync, renameSync, rmSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { parse } from 'smol-toml';
 import { z } from 'zod';
 import { cloudflare } from './config.js';
 import type { Runtime } from './http.js';
@@ -45,32 +47,58 @@ export interface CliResult {
 export function runCli(
   bin: string,
   argv: string[],
-  opts: { stdin?: string; timeoutMs?: number } = {},
+  opts: { env?: NodeJS.ProcessEnv; stdin?: string; timeoutMs?: number } = {},
 ): Promise<CliResult> {
   return new Promise((resolve, reject) => {
-    const child = spawn(bin, argv, { shell: false, stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = spawn(bin, argv, { env: opts.env, shell: false, stdio: ['pipe', 'pipe', 'pipe'] });
     let stdout = '';
     let stderr = '';
-    const timer = setTimeout(() => child.kill('SIGKILL'), opts.timeoutMs ?? 120_000);
-
-    child.stdout.on('data', (chunk: Buffer) => {
-      stdout += chunk.toString('utf8');
-    });
-    child.stderr.on('data', (chunk: Buffer) => {
-      stderr += chunk.toString('utf8');
-    });
-    child.on('error', (error) => {
+    let failed = false;
+    const timer = setTimeout(() => {
+      failed = true;
+      child.kill('SIGKILL');
+      child.stdout.destroy();
+      child.stderr.destroy();
+      child.stdin.destroy();
+      resolve({ code: 1, stdout: '', stderr: 'Wrangler timed out. Verify before retrying.' });
+    }, opts.timeoutMs ?? 120_000);
+    const capture = (text: string, chunk: string) => {
+      if (opts.stdin !== undefined || failed) return '';
+      if (text.length + chunk.length <= 1_048_576) return text + chunk;
+      failed = true;
+      child.kill('SIGKILL');
+      return '';
+    };
+    child.stdout.setEncoding('utf8').on('data', (chunk: string) => { stdout = capture(stdout, chunk); });
+    child.stderr.setEncoding('utf8').on('data', (chunk: string) => { stderr = capture(stderr, chunk); });
+    for (const stream of [child.stdin, child.stdout, child.stderr]) {
+      stream.on('error', () => { failed = true; });
+    }
+    child.on('error', () => {
       clearTimeout(timer);
-      reject(error);
+      reject(new Error('Wrangler could not start.'));
     });
-    child.on('close', (code) => {
+    child.on('close', code => {
       clearTimeout(timer);
-      resolve({ code: code ?? 1, stdout, stderr });
+      if (failed) return resolve({ code: 1, stdout: '', stderr: 'Wrangler IO failed. Verify before retrying.' });
+      const token = opts.env?.CLOUDFLARE_API_TOKEN;
+      const safe = (text: string) => token ? text.replaceAll(token, '[redacted]') : text;
+      resolve({ code: code ?? 1, stdout: safe(stdout), stderr: safe(stderr) });
     });
-
-    if (opts.stdin !== undefined) child.stdin.write(opts.stdin);
-    child.stdin.end();
+    child.stdin.end(opts.stdin);
   });
+}
+
+function wranglerEnv(rt: Runtime, source?: string) {
+  const { apiToken, accountId } = cloudflare(rt.env);
+  const env = { ...rt.env };
+  delete env.PROJECT_SITES_API_KEY;
+  delete env.CF_API_TOKEN;
+  delete env.CF_ACCOUNT_ID;
+  if (apiToken) env.CLOUDFLARE_API_TOKEN = apiToken;
+  if (accountId) env.CLOUDFLARE_ACCOUNT_ID = accountId;
+  if (source) delete env[source];
+  return env;
 }
 
 /** Parse `stdout` as JSON when possible, else `undefined`. */
@@ -163,7 +191,7 @@ export const AttachBindingInput = z.object({
 });
 
 export const SetWorkerSecretInput = z.object({
-  worker: z.string().min(1).describe('Worker script name (wrangler --name).'),
+  worker: resourceName.describe('Worker script name (wrangler --name).'),
   name: z
     .string()
     .regex(/^[A-Z][A-Z0-9_]*$/, 'Secret names are UPPER_SNAKE, e.g. SESSION_SECRET.')
@@ -186,44 +214,44 @@ export type SetWorkerSecretInput = z.infer<typeof SetWorkerSecretInput>;
 
 /** Create a D1 database. Dry run unless `confirm`. */
 export async function provisionD1(rt: Runtime, input: ProvisionD1Input) {
-  const { wranglerBin } = cloudflare();
+  const { wranglerBin } = cloudflare(rt.env);
   const argv = ['d1', 'create', input.name];
   if (!input.confirm) return plan('cf_provision_d1', wranglerBin, argv, 'Re-call with confirm: true to create.');
-  return result('cf_provision_d1', await runCli(wranglerBin, argv));
+  return result('cf_provision_d1', await runCli(wranglerBin, argv, { env: wranglerEnv(rt) }));
 }
 
 /** List D1 databases. Read-only. */
 export async function listD1Databases(rt: Runtime) {
-  const { wranglerBin } = cloudflare();
-  return result('list_d1_databases', await runCli(wranglerBin, ['d1', 'list', '--json']));
+  const { wranglerBin } = cloudflare(rt.env);
+  return result('list_d1_databases', await runCli(wranglerBin, ['d1', 'list', '--json'], { env: wranglerEnv(rt) }));
 }
 
 /** Create a KV namespace. Dry run unless `confirm`. */
 export async function provisionKv(rt: Runtime, input: ProvisionKvInput) {
-  const { wranglerBin } = cloudflare();
+  const { wranglerBin } = cloudflare(rt.env);
   const argv = ['kv', 'namespace', 'create', input.title];
   if (!input.confirm) return plan('cf_provision_kv', wranglerBin, argv, 'Re-call with confirm: true to create.');
-  return result('cf_provision_kv', await runCli(wranglerBin, argv));
+  return result('cf_provision_kv', await runCli(wranglerBin, argv, { env: wranglerEnv(rt) }));
 }
 
 /** List KV namespaces. Read-only. */
 export async function listKvNamespaces(rt: Runtime) {
-  const { wranglerBin } = cloudflare();
-  return result('list_kv_namespaces', await runCli(wranglerBin, ['kv', 'namespace', 'list']));
+  const { wranglerBin } = cloudflare(rt.env);
+  return result('list_kv_namespaces', await runCli(wranglerBin, ['kv', 'namespace', 'list'], { env: wranglerEnv(rt) }));
 }
 
 /** Create an R2 bucket. Dry run unless `confirm`. */
 export async function provisionR2(rt: Runtime, input: ProvisionR2Input) {
-  const { wranglerBin } = cloudflare();
+  const { wranglerBin } = cloudflare(rt.env);
   const argv = ['r2', 'bucket', 'create', input.name];
   if (!input.confirm) return plan('cf_provision_r2', wranglerBin, argv, 'Re-call with confirm: true to create.');
-  return result('cf_provision_r2', await runCli(wranglerBin, argv));
+  return result('cf_provision_r2', await runCli(wranglerBin, argv, { env: wranglerEnv(rt) }));
 }
 
 /** List R2 buckets. Read-only. */
 export async function listR2Buckets(rt: Runtime) {
-  const { wranglerBin } = cloudflare();
-  return result('list_r2_buckets', await runCli(wranglerBin, ['r2', 'bucket', 'list']));
+  const { wranglerBin } = cloudflare(rt.env);
+  return result('list_r2_buckets', await runCli(wranglerBin, ['r2', 'bucket', 'list'], { env: wranglerEnv(rt) }));
 }
 
 /** Render the TOML array-of-tables block for one binding. */
@@ -232,61 +260,70 @@ export function renderBindingToml(input: AttachBindingInput): string {
     case 'd1':
       return [
         '[[d1_databases]]',
-        `binding = "${input.binding}"`,
-        `database_name = "${input.resource_name ?? input.resource_id}"`,
-        `database_id = "${input.resource_id}"`,
+        `binding = ${JSON.stringify(input.binding)}`,
+        `database_name = ${JSON.stringify(input.resource_name ?? input.resource_id)}`,
+        `database_id = ${JSON.stringify(input.resource_id)}`,
       ].join('\n');
     case 'kv':
-      return ['[[kv_namespaces]]', `binding = "${input.binding}"`, `id = "${input.resource_id}"`].join('\n');
+      return ['[[kv_namespaces]]', `binding = ${JSON.stringify(input.binding)}`, `id = ${JSON.stringify(input.resource_id)}`].join('\n');
     case 'r2':
-      return ['[[r2_buckets]]', `binding = "${input.binding}"`, `bucket_name = "${input.resource_id}"`].join('\n');
+      return ['[[r2_buckets]]', `binding = ${JSON.stringify(input.binding)}`, `bucket_name = ${JSON.stringify(input.resource_id)}`].join('\n');
   }
 }
 
-/**
- * Append a binding to a wrangler config.
- *
- * Refuses when the binding name is already present (idempotence is the caller's
- * job to observe, not ours to silently dedupe), and never rewrites existing
- * content — TOML allows array-of-tables at EOF.
- */
-export async function attachBinding(rt: Runtime, input: AttachBindingInput) {
-  const block = renderBindingToml(input);
-  const snippet = `${block}\n`;
+const tables = { d1: 'd1_databases', kv: 'kv_namespaces', r2: 'r2_buckets' } as const;
 
-  if (!existsSync(input.config_path)) {
-    return { ok: false as const, tool: 'cf_attach_binding', error: `No such config: ${input.config_path}` };
+/** Edit only top-level bindings. Recheck the source before replacing it. */
+export async function attachBinding(_rt: Runtime, input: AttachBindingInput) {
+  const tool = 'cf_attach_binding';
+  const refuse = (error: string) => ({ tool, ok: false, applied: false, error, note: error });
+  const path = input.config_path;
+  try {
+    const stat = lstatSync(path);
+    if (!stat.isFile() || stat.nlink !== 1 || stat.size > 1_048_576) return refuse('Expected a regular config up to 1 MiB.');
+    const current = new TextDecoder('utf8', { fatal: true, ignoreBOM: true }).decode(readFileSync(path));
+    const config = parse(current);
+    const snippet = renderBindingToml(input) + '\n';
+    const target = tables[input.kind];
+    const expected = parse(snippet)[target];
+    if (!Array.isArray(expected) || !expected[0]) return refuse('Invalid binding.');
+    const matches: boolean[] = [];
+    for (const [key, entries] of Object.entries(config)) {
+      if (key === 'env') continue;
+      if (key === 'vars' && entries && typeof entries === 'object' && Object.hasOwn(entries, input.binding)) {
+        return refuse('Binding already present in vars.');
+      }
+      if (key === target && !Array.isArray(entries)) return refuse('Invalid binding table.');
+      for (const entry of Array.isArray(entries) ? entries : [entries]) {
+        if (!entry || typeof entry !== 'object' || !('binding' in entry) || entry.binding !== input.binding) continue;
+        matches.push(key === target && Object.entries(expected[0]).every(([field, value]) =>
+          Object.hasOwn(entry, field) && Reflect.get(entry, field) === value));
+      }
+    }
+    if (matches.length) {
+      if (matches.length !== 1 || !matches[0]) return refuse('Binding already present with conflicting configuration.');
+      return { tool, ok: true, applied: false, note: 'Binding already present.', snippet };
+    }
+    const next = current + (current.endsWith('\n') || !current ? '' : '\n') + '\n' + snippet;
+    if (Buffer.byteLength(next) > 1_048_576) return refuse('Updated config exceeds 1 MiB.');
+    parse(next);
+    if (!input.confirm) return { tool, ok: true, applied: false, plan: { append_to: path, snippet },
+      note: 'Re-call with confirm: true to append this block.' };
+    const temp = path + '.' + randomUUID();
+    writeFileSync(temp, next, { flag: 'wx', mode: stat.mode & 0o777 });
+    try {
+      const check = lstatSync(path);
+      if (check.ino !== stat.ino || check.dev !== stat.dev || readFileSync(path, 'utf8') !== current) {
+        return refuse('Config changed during update.');
+      }
+      renameSync(temp, path);
+    } finally {
+      rmSync(temp, { force: true });
+    }
+    return { tool, ok: true, applied: true, config_path: path, appended: snippet };
+  } catch {
+    return refuse('Unable to validate or update the TOML configuration.');
   }
-  const current = readFileSync(input.config_path, 'utf8');
-  const already = new RegExp(`^\\s*binding\\s*=\\s*"${input.binding}"\\s*$`, 'm').test(current);
-  if (already) {
-    return {
-      ok: true as const,
-      applied: false as const,
-      tool: 'cf_attach_binding',
-      note: `Binding "${input.binding}" already present in ${input.config_path}; nothing to do.`,
-      snippet,
-    };
-  }
-  if (!input.confirm) {
-    return {
-      ok: true as const,
-      applied: false as const,
-      tool: 'cf_attach_binding',
-      plan: { append_to: input.config_path, snippet },
-      note: 'Re-call with confirm: true to append this block.',
-    };
-  }
-
-  const separator = current.endsWith('\n') || current === '' ? '' : '\n';
-  writeFileSync(input.config_path, `${current}${separator}\n${snippet}`);
-  return {
-    ok: true as const,
-    applied: true as const,
-    tool: 'cf_attach_binding',
-    config_path: input.config_path,
-    appended: snippet,
-  };
 }
 
 /**
@@ -296,8 +333,8 @@ export async function attachBinding(rt: Runtime, input: AttachBindingInput) {
  * stdin. It is never placed in argv, the plan, the result, or a log line.
  */
 export async function setWorkerSecret(rt: Runtime, input: SetWorkerSecretInput) {
-  const { wranglerBin } = cloudflare();
-  const value = rt.env[input.from_env];
+  const { wranglerBin } = cloudflare(rt.env);
+  const value = Object.hasOwn(rt.env, input.from_env) ? rt.env[input.from_env] : undefined;
   if (value === undefined || value === '') {
     return {
       ok: false as const,
@@ -313,12 +350,6 @@ export async function setWorkerSecret(rt: Runtime, input: SetWorkerSecretInput) 
     return { ...planned, secret_source: input.from_env, secret_bytes: Buffer.byteLength(value) };
   }
 
-  const r = await runCli(wranglerBin, argv, { stdin: `${value}\n` });
-  // Scrub defensively: if wrangler echoed the value, it must not leave this frame.
-  const scrub = (text: string) => text.split(value).join('[redacted]');
-  return result('cf_set_worker_secret', {
-    code: r.code,
-    stdout: scrub(r.stdout),
-    stderr: scrub(r.stderr),
-  });
+  const r = await runCli(wranglerBin, argv, { env: wranglerEnv(rt, input.from_env), stdin: `${value}\n` });
+  return result('cf_set_worker_secret', { code: r.code, stdout: '[redacted]', stderr: '[redacted]' });
 }

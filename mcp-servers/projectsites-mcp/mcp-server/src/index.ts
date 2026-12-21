@@ -21,6 +21,8 @@
  *
  * @see ../README.md — install, env vars, and the provisioning flow.
  */
+import { realpathSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
@@ -82,7 +84,7 @@ export function createServer(rt: Runtime = defaultRuntime()): Server {
       return ok(result);
     } catch (error) {
       if (error instanceof ApiError) return fail(error.code, error.message, error.detail);
-      return fail('INTERNAL', (error as Error).message ?? String(error));
+      return fail('INTERNAL', 'Unexpected tool failure.');
     }
   });
 
@@ -100,7 +102,8 @@ async function main(): Promise<void> {
 }
 
 // Only auto-start when executed directly, so importing this module in tests is inert.
-const invokedDirectly = process.argv[1]?.includes('index.js') || process.argv[1]?.includes('index.ts');
+const invokedDirectly = process.argv[1] && existsSync(process.argv[1]) &&
+  realpathSync.native(process.argv[1], 'utf8') === fileURLToPath(import.meta.url);
 if (invokedDirectly) {
   main().catch((error: unknown) => {
     process.stderr.write(`projectsites-mcp failed to start: ${(error as Error).message}\n`);

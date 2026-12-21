@@ -21,8 +21,8 @@ import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { z, type ZodTypeAny } from 'zod';
 import { zodToJsonSchema } from 'zod-to-json-schema';
-import { endpointFor, resolvePath, type SdkToolName } from './config.js';
-import { request, type Runtime } from './http.js';
+import { endpointFor, requestTimeoutMs, resolvePath, type SdkToolName } from './config.js';
+import { ApiError, request, type Runtime } from './http.js';
 import {
   AttachBindingInput,
   attachBinding,
@@ -81,7 +81,8 @@ export function toJsonSchema(schema: ZodTypeAny): Record<string, unknown> {
 
 // ── shared field schemas ─────────────────────────────────────────────────────
 
-const siteId = z.string().min(1).describe('Site id (UUID) from list_sites.');
+const siteId = z.string().refine(value => !!value.trim() && value !== '.' && value !== '..' &&
+  !/[\uD800-\uDFFF]/u.test(value), 'Invalid site identifier').describe('Site id (UUID) from list_sites.');
 const siteIdKey = { siteId } as const;
 
 const pagination = {
@@ -181,7 +182,7 @@ function sdkTool(
   map: (input: Record<string, unknown>) => { params?: Record<string, string>; query?: Record<string, unknown>; body?: unknown },
 ) {
   return defineTool(name, 'sdk', description, schema, async (rt, input) => {
-    const { method, path } = endpointFor(name);
+    const { method, path } = endpointFor(name, rt.env);
     const { params = {}, query, body } = map(input as Record<string, unknown>);
     return request(rt, resolvePath(path, params), {
       method,
@@ -333,24 +334,40 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
         body: create,
       });
       const id = created?.id ?? created?.site?.id;
-      if (!id) return { created, status: null, note: 'Site created but the response carried no id; call list_sites.' };
-
-      const deadline = Date.now() + waitMs;
-      let status = await request(rt, `/api/sites/${encodeURIComponent(id)}/workflow`).catch((error: Error) => ({
-        error: error.message,
-      }));
-      while (waitMs > 0 && Date.now() < deadline && isPending(status)) {
-        await new Promise((r) => setTimeout(r, 2_000));
-        status = await request(rt, `/api/sites/${encodeURIComponent(id)}/workflow`).catch((error: Error) => ({
-          error: error.message,
-        }));
+      if (typeof id !== 'string' || !siteId.safeParse(id).success ||
+          (created?.id !== undefined && created.id !== id) ||
+          (created?.site?.id !== undefined && created.site.id !== id)) {
+        throw new ApiError('CREATE_UNVERIFIED', 'Check list_sites before retrying creation.', undefined,
+          { next: ['list_sites'] });
       }
-      return {
-        id,
-        created,
-        status,
-        next: ['deploy_site (with a built ZIP)', 'add_domain', 'get_site_health'],
-      };
+
+      const deadline = performance.now() + waitMs;
+      const recovery = { id, next: ['get_site_status'] };
+      let status: unknown;
+      for (;;) {
+        const remaining = Math.ceil(deadline - performance.now());
+        if (waitMs && remaining <= 0 && status !== undefined) break;
+        const timeoutMs = waitMs ? Math.min(requestTimeoutMs(rt.env), Math.max(1, remaining)) : requestTimeoutMs(rt.env);
+        try {
+          status = await request(rt, '/api/sites/' + encodeURIComponent(id) + '/workflow', { timeoutMs });
+        } catch (error) {
+          throw new ApiError('WORKFLOW_UNVERIFIED', 'Site created. Check get_site_status before continuing.',
+            undefined, { ...recovery, cause: error instanceof ApiError ? error.code : 'UNKNOWN' });
+        }
+        const state = workflowState(status);
+        if (['completed', 'complete', 'success', 'succeeded', 'published', 'ready', 'deployed'].includes(state)) {
+          return { id, created, status, next: ['deploy_site (with a built ZIP)', 'add_domain', 'get_site_health'] };
+        }
+        if (['failed', 'errored', 'error', 'cancelled', 'canceled', 'terminated'].includes(state)) {
+          throw new ApiError('WORKFLOW_FAILED', 'Site workflow failed.', undefined, recovery);
+        }
+        if (!['queued', 'pending', 'running', 'building', 'in_progress', 'started', 'waiting', 'paused'].includes(state)) {
+          throw new ApiError('WORKFLOW_UNVERIFIED', 'Unknown workflow state.', undefined, recovery);
+        }
+        if (deadline - performance.now() <= 2_000) break;
+        await new Promise(resolve => setTimeout(resolve, 2_000));
+      }
+      return { ...recovery, created, status };
     },
   ),
   // ----- sdk passthrough -----
@@ -449,10 +466,9 @@ export function listToolsPayload() {
   }));
 }
 
-/** True when a workflow payload still describes in-flight work. */
-function isPending(status: unknown): boolean {
-  if (!status || typeof status !== 'object') return false;
-  const record = status as Record<string, unknown>;
-  const state = String(record.status ?? record.state ?? record.phase ?? '').toLowerCase();
-  return ['queued', 'pending', 'running', 'building', 'in_progress', 'started'].includes(state);
+function workflowState(payload: unknown): string {
+  if (!payload || typeof payload !== 'object') return '';
+  const { status, state, phase } = payload as Record<string, unknown>;
+  const value = status && typeof status === 'object' && 'state' in status ? status.state : status ?? state ?? phase;
+  return typeof value === 'string' ? value.toLowerCase() : '';
 }
