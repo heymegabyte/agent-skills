@@ -986,11 +986,16 @@ function projectTarget(plan, target, state) {
 }
 
 export async function reconcileTarget(owner, target, approvedDigest) {
+  return reconcileWithOwner(() => owner, target, approvedDigest);
+}
+
+async function reconcileWithOwner(loadOwner, target, approvedDigest) {
   const plan = buildFleetPlan();
   requireState(
     plan.runtimes.some((r) => r.id === target),
     'Unknown fleet target',
   );
+  const owner = await loadOwner();
   const read = async () =>
     projectTarget(plan, target, await owner.read({ companyId: plan.companyId, target }));
   const change = await read();
@@ -1019,7 +1024,8 @@ export async function reconcileTarget(owner, target, approvedDigest) {
 }
 
 async function main() {
-  const { values } = parseArgs({
+  const { values, tokens } = parseArgs({
+    tokens: true,
     options: {
       owner: { type: 'string' },
       target: { type: 'string' },
@@ -1027,6 +1033,8 @@ async function main() {
       plan: { type: 'boolean' },
     },
   });
+  const names = tokens.filter((token) => token.kind === 'option').map((token) => token.name);
+  requireState(new Set(names).size === names.length, 'Repeated fleet option');
   if (values.owner === undefined && values.target === undefined && values.apply === undefined) {
     const plan = buildFleetPlan();
     if (values.plan) return plan;
@@ -1043,8 +1051,15 @@ async function main() {
     !values.plan && text(values.owner) && isAbsolute(values.owner) && text(values.target),
     'Expected absolute owner module and target',
   );
-  const owner = await import(pathToFileURL(values.owner).href);
-  return reconcileTarget(owner, values.target, values.apply);
+  requireState(
+    values.apply === undefined || /^[0-9a-f]{64}$/.test(values.apply),
+    'Expected a lowercase SHA-256 review digest',
+  );
+  return reconcileWithOwner(
+    () => import(pathToFileURL(values.owner).href),
+    values.target,
+    values.apply,
+  );
 }
 
 if (import.meta.main) {

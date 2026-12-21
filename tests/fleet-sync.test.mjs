@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -239,4 +241,41 @@ test('a consumer cannot change subsequent plans through shared nested arrays', (
   first.runtimes[0].model.fallbacks.length = 0;
   assert.deepEqual(buildFleetPlan(), plan);
   assert.ok(plan.agents[0].fallbacks.length > 0);
+});
+
+test('fleet CLI validates options and runtime before evaluating owner code', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'fleet owner # % '));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const owner = join(dir, 'owner #1%.mjs');
+  const marker = join(dir, 'events');
+  writeFileSync(owner, `
+    import { appendFileSync } from 'node:fs';
+    const record = value => appendFileSync(new URL('./events', import.meta.url), value);
+    record('init');
+    export function read({ target }) {
+      record(' ' + target);
+      throw new Error('private fixture error');
+    }
+  `);
+  const run = (...args) => spawnSync(process.execPath, [file, ...args], {
+    cwd: dir, encoding: 'utf8', timeout: 20000,
+  });
+  const valid = ['--owner', owner, '--target', 'ceo'];
+  for (const args of [
+    ['--owner', owner, '--target', 'missing-runtime'],
+    [...valid, '--apply', 'invalid'],
+    [...valid, '--apply', 'a'.repeat(64), '--apply=' + 'b'.repeat(64)],
+    [...valid, '--owner=' + owner],
+    [...valid, '--target', 'ceo'],
+    ['--plan', '--plan'],
+  ]) {
+    const result = run(...args);
+    assert.equal(result.status, 1, result.stderr);
+    assert.equal(result.stdout, '');
+    assert.equal(existsSync(marker), false, args.join(' '));
+  }
+  const result = run(...valid);
+  assert.equal(result.status, 1);
+  assert.doesNotMatch(result.stderr, /private fixture error/);
+  assert.equal(readFileSync(marker, 'utf8'), 'init ceo');
 });

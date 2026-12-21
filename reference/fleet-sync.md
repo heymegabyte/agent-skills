@@ -38,6 +38,10 @@ Its three exports must enforce the site's native authorization and conditional u
 
 ## Operator sequence
 
+- Supply each option once. The CLI checks target membership and the 64-character lowercase
+  hexadecimal digest format before importing the owner. A valid request runs module startup code.
+- Keep writes inside the approved conditional update. Loading the owner and reading state must be safe
+  even when the supplied digest is stale.
 - Run `node bin/sync-paperclip-fleet.mjs --owner "$OWNER_MODULE" --target "$TARGET"` with an
   absolute module path. Review the plan and current target before approving its digest.
 - Repeat with `--apply "$REVIEWED_DIGEST"` for that single target. A fresh read must match
