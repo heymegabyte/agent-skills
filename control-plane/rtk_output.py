@@ -5,7 +5,6 @@ import os
 import re
 import subprocess
 
-
 LITERAL = r"(?:[A-Za-z0-9_./-]+|'[^':\r\n]*')"
 PATTERNS = (
     (re.compile(rf"rg -nH -- {LITERAL}(?: {LITERAL})+"), "rg"),
@@ -32,11 +31,29 @@ NATIVE_HOOK_NOTICE = b"[rtk] /!\\ No hook installed \xe2\x80\x94 run `rtk init -
 ARTIFACT_LABEL = b"\n\nRaw output artifact: "
 
 
-COMMAND_FAMILIES = ("wrangler", "nx", "storybook", "openspec", "mise", "git", "gh", "pnpm",
-                    "npm", "tsc", "eslint", "vitest", "jest", "playwright", "rg", "sed", "tail", "wc", "other")
+COMMAND_FAMILIES = (
+    "wrangler",
+    "nx",
+    "storybook",
+    "openspec",
+    "mise",
+    "git",
+    "gh",
+    "pnpm",
+    "npm",
+    "tsc",
+    "eslint",
+    "vitest",
+    "jest",
+    "playwright",
+    "rg",
+    "sed",
+    "tail",
+    "wc",
+    "other",
+)
 FAMILY_PREFIX = re.compile(
-    r"^(?:(?:pnpm exec|npx|bunx|mise exec --) )?("
-    + "|".join(COMMAND_FAMILIES[:-1]) + r")(?= |$)"
+    r"^(?:(?:pnpm exec|npx|bunx|mise exec --) )?(" + "|".join(COMMAND_FAMILIES[:-1]) + r")(?= |$)"
 )
 
 
@@ -53,27 +70,31 @@ def run_binding(identity, source):
         return {}
     if not isinstance(identity, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", identity):
         return {}
-    if source in ("paperclip-process", "paperclip-prompt") and not re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", identity):
+    if source in ("paperclip-process", "paperclip-prompt") and not re.fullmatch(
+        r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", identity
+    ):
         return {}
     return {"launcher_run_id": identity, "launcher_run_source": source}
 
 
 def receipt_provenance(record):
     provenance = {}
-    for field, pattern in (("policy_sha256", r"[0-9a-f]{64}"),
-                           ("rtk_version", r"[0-9]+\.[0-9]+\.[0-9]+")):
+    for field, pattern in (("policy_sha256", r"[0-9a-f]{64}"), ("rtk_version", r"[0-9]+\.[0-9]+\.[0-9]+")):
         value = record.get(field)
         if isinstance(value, str) and len(value) <= 64 and re.fullmatch(pattern, value):
             provenance[field] = value
     return provenance
 
 
-def present(command, raw, *, exit_code, truncated, binary, retain, diagnose=None, recovery_store=None, preview_limit=None):
+def present(
+    command, raw, *, exit_code, truncated, binary, retain, diagnose=None, recovery_store=None, preview_limit=None
+):
     """Return presentation bytes and a classification.
 
     The caller keeps authority over the process result. The retain callback
     stores complete bytes privately and returns a safe opaque artifact ID.
     """
+
     def degraded(reason):
         if diagnose is not None:
             diagnose(reason)
@@ -115,6 +136,8 @@ def present(command, raw, *, exit_code, truncated, binary, retain, diagnose=None
             return degraded("filter-exit")
         if result.stderr not in {b"", NATIVE_HOOK_NOTICE}:
             return degraded("filter-stderr")
+        if b"\x00" in result.stdout or len(result.stdout) > MAX_BYTES:
+            return degraded("filter-exit")
         result.stdout.decode("utf-8")
         preview = result.stdout.rstrip(b"\n")
         suffix = b""
@@ -133,10 +156,7 @@ def present(command, raw, *, exit_code, truncated, binary, retain, diagnose=None
                     return raw, "unchanged"
                 preview = preview[:cutoff] + omission
         preview += suffix
-        if (
-            not result.stdout.strip()
-            or len(preview) + len(ARTIFACT_LABEL) + 129 >= len(raw)
-        ):
+        if not result.stdout.strip() or len(preview) + len(ARTIFACT_LABEL) + 129 >= len(raw):
             return raw, "unchanged"
     except subprocess.TimeoutExpired:
         return degraded("filter-timeout")
