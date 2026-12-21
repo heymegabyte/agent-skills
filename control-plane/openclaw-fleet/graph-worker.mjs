@@ -37,16 +37,39 @@ const providerRelay = `
 `;
 
 async function readPrivateCredential(path) {
-  const source = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  const source = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK | constants.O_NOCTTY);
   try {
     const info = await source.stat();
     if (!info.isFile() || info.uid !== process.getuid() || (info.mode & 0o077) !== 0
       || info.size === 0 || info.size > 65536) {
       throw new Error("Graph worker requires a private credential file");
     }
-    return await source.readFile();
+    const bytes = Buffer.alloc(info.size + 1);
+    let offset = 0;
+    while (offset < bytes.length) {
+      const { bytesRead } = await source.read(bytes, offset, bytes.length - offset, null);
+      if (!bytesRead) break;
+      offset += bytesRead;
+    }
+    if (offset !== info.size) throw new Error("Graph worker credential size changed");
+    try {
+      return new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(0, offset));
+    } catch {
+      throw new Error("Invalid graph worker credential encoding");
+    }
   } finally {
     await source.close();
+  }
+}
+
+async function executableRtk(home) {
+  const path = join(home, ".local/bin/rtk");
+  try {
+    if (!(await lstat(path)).isFile()) return false;
+    await access(path, constants.X_OK);
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -110,7 +133,7 @@ export function createGraphWorker({ bubblewrap, runtimeRoot, profileRoot, protec
         const auth = await readPrivateCredential(subscriptionAuthFile);
         let mode;
         try {
-          mode = JSON.parse(auth.toString("utf8"))?.auth_mode;
+          mode = JSON.parse(auth)?.auth_mode;
         } catch {
           throw new Error("Invalid Codex subscription credential format");
         }
@@ -137,7 +160,7 @@ export function createGraphWorker({ bubblewrap, runtimeRoot, profileRoot, protec
           if (!(await lstat(path)).isFile()) throw new Error("Invalid staged OpenCode profile file");
           await access(path, mode);
         }
-        const key = (await readPrivateCredential(liteLlmCredentialFile)).toString("utf8").trim();
+        const key = (await readPrivateCredential(liteLlmCredentialFile)).trim();
         if (!key || /[\s\0]/.test(key)) throw new Error("Invalid scoped LiteLLM credential format");
         await writeFile(join(home, ".fleet-litellm-key"), key, { flag: "wx", mode: 0o600 });
       }
@@ -150,7 +173,7 @@ export function createGraphWorker({ bubblewrap, runtimeRoot, profileRoot, protec
         if (!(await lstat(strictProfile.EMDASH_CLAUDE_CONTEXT_SERVER)).isFile()) {
           throw new Error("Invalid staged Claude Context Mode server");
         }
-        const key = (await readPrivateCredential(deepSeekCredentialFile)).toString("utf8").trim();
+        const key = (await readPrivateCredential(deepSeekCredentialFile)).trim();
         if (!key || /[\s\0]/.test(key)) throw new Error("Invalid scoped DeepSeek credential format");
         await mkdir(strictProfile.CR_HOME, { mode: 0o700 });
         await mkdir(join(strictProfile.CR_HOME, "logs"), { mode: 0o700 });
@@ -159,18 +182,19 @@ export function createGraphWorker({ bubblewrap, runtimeRoot, profileRoot, protec
             model: "deepseek-chat", apiKey: key }],
         }), { flag: "wx", mode: 0o600 });
       }
-      signal?.throwIfAborted();
-      assertCurrent();
-      const timeout = Math.floor(deadlineEpoch * 1000 - Date.now());
-      if (timeout <= 0) throw new Error("Graph worker deadline expired before launch");
       const launcher = [node, join(runtime, "control-plane", "openclaw-fleet", "cli.mjs"), "--provider-model", model];
       if (strictOpenCode) launcher.unshift("/bin/sh", "-c", loadLiteLlmCredential, "graph-opencode");
       const worker = linkedGit
         ? ["/bin/sh", "-c", commitBundle, "graph-worker", linkedGit.base, join(logs, "worker.bundle"), ...launcher]
         : launcher;
       const command = relay ? ["/bin/sh", "-c", providerRelay, "graph-provider", ...worker] : worker;
-      const rtkEnabled = model !== "codex"
-        || await access(join(home, ".local/bin/rtk"), constants.X_OK).then(() => true, () => false);
+      const rtkEnabled = model !== "codex" || await executableRtk(home);
+      signal?.throwIfAborted();
+      assertCurrent();
+      const timeout = Math.floor(deadlineEpoch * 1000 - Date.now());
+      if (!Number.isFinite(deadlineEpoch) || timeout <= 0 || timeout > 2_147_483_647) {
+        throw new Error("Graph worker deadline invalid or expired before launch");
+      }
       const args = [
         "--unshare-all", "--die-with-parent", "--new-session", "--clearenv",
         "--ro-bind", "/usr", "/usr", "--symlink", "usr/bin", "/bin",
@@ -206,6 +230,10 @@ export function createGraphWorker({ bubblewrap, runtimeRoot, profileRoot, protec
           }
           try {
             const output = JSON.parse(stdout);
+            if (typeof output?.result !== "string" || !output.result.trim()) {
+              reject(new Error("Isolated worker returned invalid fleet output"));
+              return;
+            }
             resolve({ exitCode: 0, result: output.result });
           } catch {
             reject(new Error("Isolated worker returned invalid fleet output"));

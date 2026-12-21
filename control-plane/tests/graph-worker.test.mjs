@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chmod, mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises";
+import { appendFile, chmod, mkdir, mkdtemp, open, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -101,7 +101,83 @@ process.stdout.write(JSON.stringify({ result: "fixture result" }));
     assert.equal((await run(input("without-rtk"))).exitCode, 0);
     await writeFile(at("profile/.local/bin/rtk"), "#!/bin/sh\n", { mode: 0o700 });
     assert.equal((await run(input("with-rtk"))).exitCode, 0);
+    await rm(at("profile/.local/bin/rtk"));
+    await mkdir(at("profile/.local/bin/rtk"));
+    assert.equal((await run(input("directory-rtk"))).exitCode, 0);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+async function launchFixture(t) {
+  const root = await mkdtemp(join(await realpath(tmpdir()), "graph-launch-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const at = (...parts) => join(root, ...parts);
+  for (const dir of ["work", "endpoint", "runtime", "logs", "profile/.codex", "secrets"]) {
+    await mkdir(at(dir), { recursive: true, mode: 0o700 });
+  }
+  const bubblewrap = at("bwrap");
+  await writeFile(bubblewrap, `#!${process.execPath}
+const fs = require("node:fs");
+fs.readFileSync(0);
+fs.writeFileSync(${JSON.stringify(at("launched"))}, "yes");
+const id = process.argv[process.argv.indexOf("AI_RUN_ID") + 1];
+const replies = { absent: {}, blank: { result: "  " }, numeric: { result: 5 } };
+process.stdout.write(JSON.stringify(replies[id] ?? { result: "ok" }));
+`, { mode: 0o700 });
+  const run = createGraphWorker({
+    bubblewrap, runtimeRoot: at("runtime"), profileRoot: at("profile"), protectedRoots: [],
+    subscriptionAuthFile: at("secrets/auth"),
+  });
+  const auth = '{"auth_mode":"chatgpt"}';
+  await writeFile(at("secrets/auth"), auth, { mode: 0o600 });
+  return { at, auth, launch: (runId, overrides = {}) => run({
+    checkout: at("work"), endpoint: at("endpoint"), prompt: "fixture", runId,
+    logDir: at("logs", runId), deadlineEpoch: Date.now() / 1000 + 30, assertCurrent() {}, ...overrides,
+  }) };
+}
+
+test("graph worker rejects incomplete fleet results before returning exit zero", async (t) => {
+  const { at, launch } = await launchFixture(t);
+  for (const id of ["absent", "blank", "numeric"]) {
+    await assert.rejects(launch(id), /invalid fleet output/);
+    assert.deepEqual(await readdir(at("logs", id)), []);
+  }
+});
+
+test("graph worker refuses invalid deadlines before launching", async (t) => {
+  const { at, launch } = await launchFixture(t);
+  for (const [index, deadlineEpoch] of [NaN, Infinity, 0, Date.now() / 1000 + 3_000_000].entries()) {
+    await assert.rejects(launch(String(index), { deadlineEpoch }), /deadline/);
+  }
+  await assert.rejects(readFile(at("launched")), { code: "ENOENT" });
+});
+
+test("graph worker rejects malformed UTF-8 in otherwise valid credential JSON", async (t) => {
+  const { at, launch } = await launchFixture(t);
+  await writeFile(at("secrets/auth"), Buffer.concat([
+    Buffer.from('{"auth_mode":"chatgpt","extra":"'), Buffer.from([0xff]), Buffer.from('"}'),
+  ]));
+  await assert.rejects(launch("invalid"), /credential/);
+  assert.deepEqual(await readdir(at("logs/invalid")), []);
+  await assert.rejects(readFile(at("launched")), { code: "ENOENT" });
+});
+
+test("graph worker accepts exactly 64 KiB but refuses credential growth after stat", async (t) => {
+  const { at, auth, launch } = await launchFixture(t);
+  const file = at("secrets/auth");
+  await writeFile(file, auth.padEnd(65536));
+  assert.equal((await launch("limit")).exitCode, 0);
+  const handle = await open(file);
+  const info = await handle.stat();
+  const prototype = Object.getPrototypeOf(handle);
+  await handle.close();
+  const stat = prototype.stat;
+  t.mock.method(prototype, "stat", async function (...args) {
+    const current = await stat.apply(this, args);
+    if (current.dev === info.dev && current.ino === info.ino) await appendFile(file, " ");
+    return current;
+  });
+  await assert.rejects(launch("changed"), /credential/);
+  assert.deepEqual(await readdir(at("logs/changed")), []);
 });

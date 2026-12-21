@@ -1,14 +1,27 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import plugin from '../control-plane/rtk-opencode.mjs';
+import plugin, { shellOutputHooks } from '../control-plane/rtk-opencode.mjs';
+
+function isolateEnvironment(t) {
+  for (const key of ['RTK_DISABLED', 'EMDASH_RTK_RECEIPTS', 'EMDASH_RTK_STORE', 'EMDASH_RTK_PRESENT', 'EMDASH_RTK_BIN']) {
+    const original = process.env[key];
+    t.after(() => {
+      if (original === undefined) delete process.env[key];
+      else process.env[key] = original;
+    });
+  }
+  delete process.env.RTK_DISABLED;
+  delete process.env.EMDASH_RTK_RECEIPTS;
+}
 
 test('projects completed OpenCode output and retains exact original', {
   skip: !process.env.EMDASH_RTK_BIN || !process.env.EMDASH_RTK_PYTHON,
-}, async () => {
+}, async t => {
+  isolateEnvironment(t);
   const root = await mkdtemp(join(tmpdir(), 'rtk-opencode-'));
   try {
     process.env.EMDASH_RTK_STORE = join(root, 'artifacts');
@@ -97,7 +110,57 @@ test('projects completed OpenCode output and retains exact original', {
       else process.env.RTK_DISABLED = disabledBefore;
     }
   } finally {
-    delete process.env.EMDASH_RTK_RECEIPTS;
     await rm(root, { recursive: true, force: true });
+  }
+});
+
+const paths = { python: process.execPath, script: '/fixture.mjs', binary: '/fixture', store: '/store' };
+const input = { tool: 'bash', args: { command: 'rg -nH -- PRIVATE fixture.txt' } };
+
+test('requires all four absolute paths before installing the hook', () => {
+  for (const value of [{}, null, { ...paths, binary: 42 }, { ...paths, store: 'relative' }, { ...paths, store: '/bad\0path' }]) {
+    assert.deepEqual(shellOutputHooks(value), {});
+  }
+});
+
+test('preserves the first receipt when filtering is disabled later', async t => {
+  isolateEnvironment(t);
+  const hook = shellOutputHooks(paths, { receipts: true })['tool.execute.after'];
+  const metadata = { exit: 0, truncated: false, emdashRtk: { classification: 'filtered' } };
+  const result = { output: 'preview', metadata };
+  process.env.RTK_DISABLED = '1';
+  await hook(input, result);
+  assert.equal(result.metadata, metadata);
+  assert.equal(result.output, 'preview');
+});
+
+test('only accepts smaller UTF-8 previews with the configured recovery details', async t => {
+  isolateEnvironment(t);
+  const root = await mkdtemp(join(tmpdir(), 'rtk-bridge-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const script = join(root, 'bridge.mjs');
+  const hook = shellOutputHooks({ ...paths, script }, { receipts: true })['tool.execute.after'];
+  const preview = 'short\n\nRecovery store: "/store"\n\nRaw output artifact: ' + 'a'.repeat(32) + '\n';
+  const raw = 'é'.repeat(512);
+  for (const [bytes, reason] of [
+    [Buffer.concat([Buffer.from([255]), Buffer.from(preview)]), 'invalid-utf8'],
+    ['no recovery data', 'invalid-reference'],
+    [preview.replace('/store', '/other'), 'invalid-reference'],
+    [preview.trimEnd() + '0\n', 'invalid-reference'],
+    [preview, undefined],
+  ]) {
+    const encoded = Buffer.from(bytes).toString('base64');
+    await writeFile(script, "process.stdin.resume(); process.stdout.write(Buffer.from('" + encoded + "', 'base64'));");
+    const result = { output: raw, title: 'Search', metadata: { exit: 0, truncated: false } };
+    await hook(input, result);
+    const receipt = result.metadata.emdashRtk;
+    assert.equal(result.output, reason ? raw : preview);
+    assert.equal(receipt.classification, reason ? 'degraded' : 'filtered');
+    assert.equal(receipt.degradationReason, reason);
+    assert.equal(receipt.rawBytes, 1024);
+    assert.equal(receipt.presentedBytes, Buffer.byteLength(result.output));
+    assert.equal(receipt.commandFamily, 'rg');
+    assert.ok(!JSON.stringify(receipt).includes('PRIVATE'));
+    assert.equal(result.title, 'Search');
   }
 });

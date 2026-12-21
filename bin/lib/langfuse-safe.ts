@@ -11,6 +11,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { scrubTelemetryPayload, scrubTelemetryText } from './telemetry-privacy.ts';
+import { isRecordedInstant } from '../validate-schema-instance.ts';
 import { DatabaseSync } from 'node:sqlite';
 
 export interface LangfuseSafeConfig {
@@ -71,8 +72,22 @@ function cleanEvent(event: LangfuseTraceEvent): LangfuseTraceEvent {
     throw new TypeError('Invalid trace identity');
   }
   const timestamp = event.timestamp ?? new Date().toISOString();
-  if (!Number.isFinite(Date.parse(timestamp)) || Date.parse(timestamp) < 0)
+  if (typeof timestamp !== 'string' || !isRecordedInstant(timestamp) || Date.parse(timestamp) < 0)
     throw new TypeError('Invalid trace timestamp');
+  if (event.usage !== undefined) {
+    const usage = event.usage;
+    if (
+      !usage ||
+      typeof usage !== 'object' ||
+      Array.isArray(usage) ||
+      [usage.promptTokens, usage.completionTokens, usage.totalTokens].some(
+        (count) => count !== undefined && (!Number.isSafeInteger(count) || count < 0),
+      ) ||
+      (usage.totalCostUsd !== undefined &&
+        (!Number.isFinite(usage.totalCostUsd) || usage.totalCostUsd < 0))
+    )
+      throw new TypeError('Invalid trace usage');
+  }
   const id =
     scrubTelemetryText(event.id) === event.id
       ? event.id
@@ -87,6 +102,44 @@ function cleanEvent(event: LangfuseTraceEvent): LangfuseTraceEvent {
     metadata: scrubTelemetryPayload(event.metadata) as LangfuseTraceEvent['metadata'],
     usage: scrubTelemetryPayload(event.usage) as LangfuseTraceEvent['usage'],
   };
+}
+
+// Count decoded response bytes even when no Content-Length was provided.
+async function responseObject(
+  response: Response,
+  signal: AbortSignal,
+  limit = 65536,
+): Promise<Record<string, unknown>> {
+  if (!response.body) throw new Error('Missing response');
+  const reader = response.body.getReader();
+  const cancel = () => {
+    void reader.cancel().catch(() => {});
+  };
+  signal.addEventListener('abort', cancel, { once: true });
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  let text = '';
+  let remaining = limit;
+  try {
+    for (;;) {
+      signal.throwIfAborted();
+      const { done, value } = await reader.read();
+      signal.throwIfAborted();
+      if (done) break;
+      remaining -= value.byteLength;
+      if (remaining < 0) throw new Error('Oversized response');
+      text += decoder.decode(value, { stream: true });
+    }
+    const data: unknown = JSON.parse(text + decoder.decode());
+    if (!data || typeof data !== 'object' || Array.isArray(data))
+      throw new Error('Invalid response');
+    return data as Record<string, unknown>;
+  } catch (error) {
+    cancel();
+    throw error;
+  } finally {
+    signal.removeEventListener('abort', cancel);
+    reader.releaseLock();
+  }
 }
 
 function acceptedCloud(value: unknown): boolean {
@@ -475,9 +528,9 @@ export class LangfuseSafeClient {
         });
         let accepted = false;
         if (this.cloud && response.status === 200) {
-          accepted = acceptedCloud(await response.json());
+          accepted = acceptedCloud(await responseObject(response, signal));
         } else if (!this.cloud && response.status === 207) {
-          const result = await response.json();
+          const result = await responseObject(response, signal);
           accepted =
             Array.isArray(result?.errors) &&
             result.errors.length === 0 &&
@@ -486,7 +539,7 @@ export class LangfuseSafeClient {
             result.successes[0]?.id === enrichedEvent.id &&
             result.successes[0]?.status === 201;
         } else if (!this.cloud && response.status === 200) {
-          const result = await response.json();
+          const result = await responseObject(response, signal);
           accepted = result?.status === 'ok' && Object.keys(result).length === 1;
         } else {
           void response.body?.cancel().catch(() => {});
@@ -557,9 +610,14 @@ export class LangfuseSafeClient {
           void response.body?.cancel().catch(() => {});
           throw new Error('Prompt unavailable');
         }
-        return (await response.json()) as { prompt?: string };
+        return responseObject(response, signal, 1024 * 1024);
       });
-      if (typeof payload.prompt === 'string' && payload.prompt.length > 0) {
+      if (
+        (payload.name === undefined || payload.name === promptName) &&
+        (payload.type === undefined || payload.type === 'text') &&
+        typeof payload.prompt === 'string' &&
+        payload.prompt.trim().length > 0
+      ) {
         this.promptCache.set(promptName, payload.prompt);
         this.recordSuccess();
         return payload.prompt;
@@ -585,15 +643,19 @@ export class LangfuseSafeClient {
   }> {
     const startMs = Date.now();
     try {
-      const response = await this.bounded((signal) =>
-        this.fetchImpl(`${this.baseUrl}/api/public/health`, {
+      const { status, healthy } = await this.bounded(async (signal) => {
+        const response = await this.fetchImpl(`${this.baseUrl}/api/public/health`, {
           method: 'GET',
           signal,
           redirect: 'error',
-        }),
-      );
-      void response.body?.cancel().catch(() => {});
-      const healthy = response.ok;
+        });
+        if (response.status !== 200) {
+          void response.body?.cancel().catch(() => {});
+          return { status: response.status, healthy: false };
+        }
+        const payload = await responseObject(response, signal);
+        return { status: response.status, healthy: payload.status === 'OK' };
+      });
       if (healthy) {
         this.state.consecutiveFailures = 0;
         this.state.openedAtEpochMs = null;
@@ -603,7 +665,7 @@ export class LangfuseSafeClient {
       return {
         healthy,
         latencyMs: Date.now() - startMs,
-        status: response.status,
+        status,
         circuitOpen: this.isCircuitOpen(),
       };
     } catch {

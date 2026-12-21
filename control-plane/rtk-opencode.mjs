@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { isAbsolute } from 'node:path';
+import { isAbsolute, resolve as resolvePath } from 'node:path';
 
 // Opt-in OpenCode 1.x adapter. OpenCode already executed and authorized the
 // command when this hook runs. Keep the rest of its result object intact.
@@ -14,6 +14,26 @@ function commandFamily(command) {
   if (typeof command !== 'string' || /[|;&<>\n]/.test(command)) return 'other';
   const match = /^(?:(?:pnpm exec|npx|bunx|mise exec --) )?(wrangler|nx|storybook|openspec|mise|git|gh|pnpm|npm|tsc|eslint|vitest|jest|playwright|rg|sed|tail|wc)(?= |$)/.exec(command);
   return match?.[1] ?? 'other';
+}
+
+function previewResult(bytes, store) {
+  let output;
+  try {
+    output = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+  } catch {
+    return { classification: 'degraded', reason: 'invalid-utf8' };
+  }
+  const footer = /\n\nRecovery store: ([^\r\n]+)\n\nRaw output artifact: [a-f0-9]{32}\n$/.exec(output);
+  if (footer && !output.includes('\0') && output.slice(0, footer.index).trim()) {
+    try {
+      if (JSON.parse(footer[1]) === resolvePath(store)) {
+        return { classification: 'filtered', output };
+      }
+    } catch {
+      // Invalid store JSON cannot identify the retained output.
+    }
+  }
+  return { classification: 'degraded', reason: 'invalid-reference' };
 }
 
 function project({ python, script, binary, store }, command, raw) {
@@ -34,7 +54,7 @@ function project({ python, script, binary, store }, command, raw) {
     child.on('error', () => resolve({ classification: 'degraded', reason: 'bridge-spawn' }));
     child.on('close', (code) => resolve(
       code === 0 && size <= MAX_BYTES
-        ? { classification: 'filtered', output: Buffer.concat(chunks).toString('utf8') }
+        ? previewResult(Buffer.concat(chunks), store)
         : {
             classification: PASS_THROUGH.get(code) ?? 'degraded',
             reason: PASS_THROUGH.has(code) ? undefined : DEGRADED_REASONS.get(code) ?? 'bridge-failed',
@@ -45,7 +65,8 @@ function project({ python, script, binary, store }, command, raw) {
 }
 
 export function shellOutputHooks(paths, { receipts = false } = {}) {
-  if (!Object.values(paths).every((path) => path && isAbsolute(path))) return {};
+  const required = [paths?.python, paths?.script, paths?.binary, paths?.store];
+  if (!required.every(path => typeof path === 'string' && !path.includes('\0') && isAbsolute(path))) return {};
   return {
     'tool.execute.after': async (input, output) => {
       if (input.tool !== 'bash' || typeof output.output !== 'string') return;
@@ -66,8 +87,8 @@ export function shellOutputHooks(paths, { receipts = false } = {}) {
           },
         };
       };
-      if (process.env.RTK_DISABLED === '1') return record('disabled');
       if (output.metadata?.emdashRtk) return;
+      if (process.env.RTK_DISABLED === '1') return record('disabled');
       if (output.metadata?.exit !== 0 || output.metadata.truncated !== false || rawBytes > MAX_BYTES) {
         return record('raw');
       }

@@ -111,3 +111,103 @@ test('unsafe fallback files are refused without false claims', async (t) => {
   assert.doesNotMatch(result.error ?? '', /spooled locally/);
   assert.equal(readFileSync(file, 'utf8'), 'existing');
 });
+
+test('only a valid health response resets the circuit', async (t) => {
+  let response = new Response('login page');
+  const { options } = fixture(t, async () => response);
+  const client = new LangfuseSafeClient({ ...options, failureThreshold: 1, timeoutMs: 100 });
+  for (response of [
+    response,
+    Response.json({ status: 'down' }),
+    new Response(null, { status: 204 }),
+    new Response(new ReadableStream()),
+  ]) {
+    const health = await client.probeHealth();
+    assert.equal(health.healthy, false);
+    assert.equal(health.circuitOpen, true);
+  }
+  response = Response.json({ status: 'OK', version: '1.0' });
+  const healthy = await client.probeHealth();
+  assert.equal(healthy.healthy, true);
+  assert.equal(healthy.circuitOpen, false);
+});
+
+test('prompt replies cannot poison a cached value with unrelated or blank content', async (t) => {
+  let response = Response.json({ name: 'one', type: 'text', prompt: 'good' });
+  const { options } = fixture(t, async () => response);
+  const client = new LangfuseSafeClient({ ...options, failureThreshold: 10 });
+  assert.equal(await client.getPromptWithFallback('one', 'default'), 'good');
+  for (const payload of [
+    { name: 'two', prompt: 'wrong' },
+    { type: 'chat', prompt: 'wrong' },
+    { prompt: '  ' },
+    { prompt: 'x'.repeat(1024 * 1024) },
+  ]) {
+    response = Response.json(payload);
+    assert.ok((await client.getPromptWithFallback('one', 'default')) === 'good');
+  }
+  assert.equal(client.getCircuitState().totalFallbackHits, 4);
+});
+
+test('oversized and malformed UTF-8 acknowledgements stay queued', async (t) => {
+  const encoder = new TextEncoder();
+  const bad = new Uint8Array([
+    ...encoder.encode('{"partialSuccess":{"errorMessage":"'),
+    255,
+    ...encoder.encode('"}}'),
+  ]);
+  for (const bytes of [encoder.encode(' '.repeat(65536) + '{}'), bad]) {
+    const { client } = fixture(t, async () => new Response(bytes));
+    const result = await client.traceSafe(event);
+    assert.equal(result.delivered, false);
+    assert.equal(result.spooled, true);
+  }
+});
+
+test('reject invalid trace times and usage before transport or replay', async (t) => {
+  let sends = 0;
+  const { client } = fixture(t, async () => {
+    sends++;
+    return Response.json({});
+  });
+  for (const extra of [
+    { timestamp: '2026-02-30T00:00:00Z' },
+    { timestamp: '2026-01-01' },
+    { usage: { totalTokens: -1 } },
+    { usage: { promptTokens: 1.5 } },
+    { usage: { totalCostUsd: NaN } },
+  ]) {
+    const result = await client.traceSafe({ ...event, ...extra });
+    assert.equal(result.delivered, false);
+    assert.equal(result.spooled, false);
+  }
+  assert.equal(sends, 0);
+  assert.equal(
+    (
+      await client.traceSafe({
+        ...event,
+        timestamp: '2024-02-29T00:00:00Z',
+        usage: { totalTokens: 0, totalCostUsd: 0 },
+      })
+    ).delivered,
+    true,
+  );
+});
+
+test('abandoned response readers cancel their source on timeout', async (t) => {
+  let cancelled = false;
+  const { options } = fixture(
+    t,
+    async () =>
+      new Response(
+        new ReadableStream({
+          cancel() {
+            cancelled = true;
+          },
+        }),
+      ),
+  );
+  const client = new LangfuseSafeClient({ ...options, timeoutMs: 25 });
+  assert.equal((await client.traceSafe(event)).spooled, true);
+  assert.equal(cancelled, true);
+});
