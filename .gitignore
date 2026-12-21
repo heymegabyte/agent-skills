@@ -22,3 +22,6 @@ __pycache__/
 # Ruflo-generated workspace policy state
 .claude-flow/policy/ledger-anchors.json
 .claude-flow/policy/state.json
+
+# Local scanner reports may include project source.
+/.deep-check/

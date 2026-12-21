@@ -9,10 +9,11 @@
 # scheduler — it must not create crons or CI of its own (reuse existing
 # scheduling per PLAYBOOK §7).
 #
-# CI-safe + idempotent: a missing CLI exits non-zero with a clear message
-# (never a masked pass — cf. the theme-bash-masked-check Semgrep rule). Re-runs
-# only overwrite the dated report for the same day.
+# Each run has a private directory below the UTC date. Findings are advisory.
+# Return the first failed scanner status or a nonzero report validation status.
 set -euo pipefail
+unset CDPATH
+umask 077
 
 KNIP_VERSION="${KNIP_VERSION:-6.57.0}"
 JSCPD_VERSION="${JSCPD_VERSION:-5.4.4}"
@@ -28,7 +29,8 @@ usage() {
 Usage: deep-check-knip-jscpd.sh --repo <path> [--out <dir>] [--mode knip|jscpd|both] [--dry-run]
 
   --repo <path>   Target repository root (required).
-  --out <dir>     Evidence dir for raw reports (default: <repo>/.deep-check).
+  --out <dir>     Evidence root relative to caller (default: <repo>/.deep-check).
+                  Use the printed reports path for this run. Zero sources fails validation.
   --mode          Which audit(s) to run (default: both).
   --dry-run       Print the plan + resolved versions; run nothing.
 
@@ -36,18 +38,20 @@ Usage: deep-check-knip-jscpd.sh --repo <path> [--out <dir>] [--mode knip|jscpd|b
 EOF
 }
 
-while [ "$#" -gt 0 ]; do
+invalidPlan() {
+  printf 'deep-check: %s\n' "$1" >&2
+  exit 2
+}
+
+while (($#)); do
   case "$1" in
-    --repo)
-      repo="${2:?--repo needs a path}"
-      shift 2
-      ;;
-    --out)
-      out="${2:?--out needs a dir}"
-      shift 2
-      ;;
-    --mode)
-      mode="${2:?--mode needs a value}"
+    --repo | --out | --mode)
+      [[ -n "${2:-}" && "$2" != --* ]] || invalidPlan "missing value for $1"
+      case "$1" in
+        --repo) repo="$2" ;;
+        --out) out="$2" ;;
+        --mode) mode="$2" ;;
+      esac
       shift 2
       ;;
     --dry-run)
@@ -58,87 +62,117 @@ while [ "$#" -gt 0 ]; do
       usage
       exit 0
       ;;
-    *)
-      echo "Unknown arg: $1" >&2
-      usage >&2
-      exit 2
-      ;;
+    *) invalidPlan 'unknown argument' ;;
   esac
 done
 
-if [ -z "$repo" ]; then
-  echo "error: --repo is required" >&2
-  usage >&2
-  exit 2
+[[ -d "$repo" ]] || invalidPlan '--repo must be an existing directory'
+case "$mode" in
+  knip | jscpd | both) ;;
+  *) invalidPlan '--mode must be knip, jscpd or both' ;;
+esac
+pin='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+if [[ "$mode" != jscpd && ! "$KNIP_VERSION" =~ $pin ]]; then
+  invalidPlan 'KNIP_VERSION must be a pinned x.y.z version'
 fi
-if [ ! -d "$repo" ]; then
-  echo "error: repo not found: $repo" >&2
-  exit 2
+if [[ "$mode" != knip ]]; then
+  [[ "$JSCPD_VERSION" =~ $pin ]] || invalidPlan 'JSCPD_VERSION must be a pinned x.y.z version'
+  [[ "$JSCPD_MIN_TOKENS" =~ ^[1-9][0-9]*$ ]] || invalidPlan 'JSCPD_MIN_TOKENS must be a positive integer'
 fi
-[ -n "$out" ] || out="$repo/.deep-check"
 
-stamp="$(date -u +%Y-%m-%d)"
-report_dir="$out/$stamp"
-
-if [ "$dry_run" -eq 1 ]; then
-  echo "deep-check plan (dry-run):"
-  echo "  repo    = $repo"
-  echo "  mode    = $mode"
-  echo "  reports = $report_dir"
-  echo "  knip    = knip@$KNIP_VERSION (normal + --strict --production)"
-  echo "  jscpd   = jscpd@$JSCPD_VERSION (--min-tokens $JSCPD_MIN_TOKENS)"
-  echo "  note    = review-only; invoked by the existing scheduler, not a new one"
+repo="$(cd -- "$repo" && pwd -P)"
+out="${out:-$repo/.deep-check}"
+if [[ "$out" != /* ]]; then out="$PWD/$out"; fi
+dated="$out/$(date -u +%Y-%m-%d)"
+if ((dry_run)); then
+  printf 'deep-check plan (dry-run)\n  repo = %s\n  mode = %s\n  reports = %s/deep-check-run.XXXXXXXX\n' "$repo" "$mode" "$dated"
+  if [[ "$mode" != jscpd ]]; then printf '  knip@%s (normal and strict production)\n' "$KNIP_VERSION"; fi
+  if [[ "$mode" != knip ]]; then printf '  jscpd@%s (--min-tokens %s)\n' "$JSCPD_VERSION" "$JSCPD_MIN_TOKENS"; fi
   exit 0
 fi
 
-command -v npx >/dev/null 2>&1 || {
-  echo "error: npx not found" >&2
-  exit 127
-}
-mkdir -p "$report_dir"
-
+for tool in node npx; do
+  command -v "$tool" >/dev/null || {
+    printf 'deep-check: %s not found\n' "$tool" >&2
+    exit 127
+  }
+done
+mkdir -p "$dated"
+report_dir="$(mktemp -d "$dated/deep-check-run.XXXXXXXX")"
+printf 'reports: %s\n' "$report_dir"
+cd -- "$repo" || exit 1
 rc=0
-run_knip() {
-  echo "== knip@$KNIP_VERSION (normal) =="
-  (cd "$repo" && npx --yes "knip@$KNIP_VERSION" --no-progress) >"$report_dir/knip-normal.txt" 2>&1 || true
-  echo "== knip@$KNIP_VERSION (strict) =="
-  (cd "$repo" && npx --yes "knip@$KNIP_VERSION" --no-progress --strict --production) >"$report_dir/knip-strict.txt" 2>&1 || true
-  grep -E '\([0-9]+\)' "$report_dir/knip-normal.txt" | head -20 || true
+
+# Keep diagnostics in files. Scanner text can contain source or CI command syntax.
+recordStatus() {
+  printf '%s exit %s\n' "$1" "$2" | tee -a "$report_dir/status.txt"
+  if ((rc == 0)); then rc="$2"; fi
 }
-run_jscpd() {
-  echo "== jscpd@$JSCPD_VERSION (--min-tokens $JSCPD_MIN_TOKENS) =="
-  # Honor a repo's own .jscpd.json baseline: jscpd v5 lets a CLI --ignore REPLACE
-  # (not merge with) the config file's ignore list, so when the repo ships a config
-  # we must omit --ignore and let jscpd read it — otherwise a per-repo baseline
-  # (e.g. excluding vendored/generated trees) is silently clobbered by the default
-  # below. Repos without a config get the generic build-artifact default.
-  if [ -f "$repo/.jscpd.json" ] || [ -f "$repo/.jscpd.jsonc" ]; then
-    echo "   using repo .jscpd.json baseline (CLI --ignore omitted so it is not overridden)"
-    (cd "$repo" && npx --yes "jscpd@$JSCPD_VERSION" . \
-      --min-tokens "$JSCPD_MIN_TOKENS" \
-      --reporters json,console \
-      --output "$report_dir/jscpd") 2>&1 | tail -15 || rc=1
-  else
-    (cd "$repo" && npx --yes "jscpd@$JSCPD_VERSION" . \
-      --min-tokens "$JSCPD_MIN_TOKENS" \
-      --reporters json,console \
-      --ignore "**/node_modules/**,**/dist/**,**/storybook-static/**,**/*.generated.*" \
-      --output "$report_dir/jscpd") 2>&1 | tail -15 || rc=1
+
+runKnip() {
+  local label="$1" status=0
+  shift
+  npx --yes "knip@$KNIP_VERSION" --no-progress --no-exit-code "$@" >"$report_dir/$label.txt" 2>&1 || status=$?
+  recordStatus "$label" "$status"
+}
+
+runJscpd() {
+  local status=0 config
+  local options=(--min-tokens "$JSCPD_MIN_TOKENS" --reporters "json,console" --report-name jscpd-report --output "$report_dir/jscpd")
+  # CLI --ignore replaces a configured list. Merge only our report exclusions
+  # into a private copy, leaving the target's file and other settings intact.
+  if ! config="$(
+    node - "$report_dir" 2>"$report_dir/config.txt" <<'JS'
+const fs = require('node:fs');
+const path = require('node:path');
+const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
+const file = ['.jscpd.json', '.config/jscpd.json'].find(name => fs.existsSync(name));
+let baseline = file ? read(file) : fs.existsSync('package.json') ? read('package.json').jscpd : undefined;
+if (baseline === undefined && fs.existsSync('.jscpd.jsonc')) baseline = read('.jscpd.jsonc');
+if (baseline === undefined) {
+  process.stdout.write('default');
+} else {
+  if (!baseline || typeof baseline !== 'object' || Array.isArray(baseline)) throw Error('Invalid jscpd config');
+  const { ignore = [] } = baseline;
+  if (!Array.isArray(ignore) || !ignore.every(value => typeof value === 'string')) throw Error('Invalid ignore list');
+  const merged = { ...baseline, ignore: [...ignore, '**/.deep-check/**', '**/deep-check-run.*/**'] };
+  fs.writeFileSync(path.join(process.argv[2], 'baseline.json'), JSON.stringify(merged), {flag: 'wx'});
+  process.stdout.write('repository');
+}
+JS
+  )"; then
+    recordStatus jscpd-config 2
+    return
   fi
+  if [[ "$config" == repository ]]; then
+    options+=(--config "$report_dir/baseline.json")
+  else
+    options+=(--ignore "**/node_modules/**,**/dist/**,**/storybook-static/**,**/*.generated.*,**/.deep-check/**,**/deep-check-run.*/**")
+  fi
+  npx --yes "jscpd@$JSCPD_VERSION" . "${options[@]}" >"$report_dir/jscpd.txt" 2>&1 || status=$?
+  if ((status == 0)); then
+    node - "$report_dir/jscpd/jscpd-report.json" <<'JS' || status=$?
+const fs = require('node:fs');
+const path = require('node:path');
+const file = process.argv[2];
+try {
+  if (!fs.lstatSync(path.dirname(file)).isDirectory() || !fs.lstatSync(file).isFile()) throw Error();
+  const { statistics, duplicates } = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const { sources, clones } = statistics.total;
+  if (!Number.isSafeInteger(sources) || sources < 1 || !Array.isArray(duplicates) || clones !== duplicates.length) throw Error();
+  console.log('jscpd sources %d, clones %d', sources, clones);
+} catch {
+  console.error('deep-check: missing, invalid or empty jscpd report');
+  process.exitCode = 2;
+}
+JS
+  fi
+  recordStatus jscpd "$status"
 }
 
-case "$mode" in
-  knip) run_knip ;;
-  jscpd) run_jscpd ;;
-  both)
-    run_knip
-    run_jscpd
-    ;;
-  *)
-    echo "error: --mode must be knip|jscpd|both" >&2
-    exit 2
-    ;;
-esac
-
-echo "reports: $report_dir"
+if [[ "$mode" != jscpd ]]; then
+  runKnip knip-normal
+  runKnip knip-strict --strict --production
+fi
+if [[ "$mode" != knip ]]; then runJscpd; fi
 exit "$rc"
