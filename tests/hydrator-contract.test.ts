@@ -172,3 +172,18 @@ test('ripgrep file inventory preserves embedded newlines', async t => {
   const result = await hydratePrompt({ checkout, prompt: 'Fix example' });
   assert.deepEqual(result.context.relevantFiles, [file]);
 });
+
+test('direct prompt stdin rejects malformed UTF-8 before producing a brief', t => {
+  const checkout = fixture(t);
+  for (const name of ['prompt-hydrator.ts', 'emdash-hydrate-prompt.mjs']) {
+    const entry = fileURLToPath(new URL('../bin/' + name, import.meta.url));
+    const result = spawnSync(process.execPath, [entry, '--prompt-stdin'], {
+      cwd: checkout, input: Buffer.concat([Buffer.from('private-fragment'), Buffer.from([0xf0, 0x9f])]),
+      encoding: 'utf8', timeout: 12000, env: { PATH: dirname(process.execPath), HOME: checkout },
+    });
+    assert.equal(result.status, 1, result.stderr);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, /UTF-8/i);
+    assert.doesNotMatch(result.stderr, /private-fragment/);
+  }
+});

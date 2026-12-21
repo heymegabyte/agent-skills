@@ -53,3 +53,70 @@ test('the prompt hook exposes all recovery entries inside the lean shortlist', t
     assert.ok(entries.includes(id), id);
   }
 });
+
+function nativeHookFixture(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'native hook # '));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(join(dir, 'bin'));
+  for (const file of ['prompt-hydration-hook.mjs', 'maintenance-recursion.mjs']) {
+    cpSync(join(root, 'bin', file), join(dir, 'bin', file));
+  }
+  writeFileSync(join(dir, 'bin/emdash-hydrate-prompt.mjs'), `
+    import { readFileSync } from 'node:fs';
+    const prompt = readFileSync(0, 'utf8');
+    if (process.argv.includes(prompt)) process.exit(3);
+    if (process.env.FAIL === 'hydrate') { console.error(prompt); process.exit(4); }
+    console.log('fixture hydrated');
+  `);
+  writeFileSync(join(dir, 'bin/skill-router.py'), `
+import json, os, sys
+prompt = sys.stdin.buffer.read().decode('utf-8')
+if os.environ.get('FAIL') == 'route':
+    print(prompt, sys.argv, file=sys.stderr)
+    sys.exit(5)
+assert sys.argv[1:] == ['route', '--prompt-stdin', '--cwd', os.getcwd(), '--pass', 'initial', '--offline']
+assert prompt in ('--offline', 'private-fragment 🚀')
+print(json.dumps({'selected': [{'id':'fixture','reason':'trigger-match'}], 'shortlist':['fixture']}))
+`);
+  return (input, fail = '') => spawnSync(process.execPath, ['bin/prompt-hydration-hook.mjs'], {
+    cwd: dir, encoding: 'utf8', input, timeout: 10000,
+    env: { HOME: dir, PATH: process.env.PATH, FAIL: fail },
+  });
+}
+
+test('native routing sends option-like and multilingual prompts through stdin', t => {
+  const run = nativeHookFixture(t);
+  for (const request of [{ prompt: '--offline' }, { user_prompt: 'private-fragment 🚀' }]) {
+    const result = run(JSON.stringify(request));
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stderr, '');
+    const hook = JSON.parse(result.stdout).hookSpecificOutput;
+    assert.equal(hook.hookEventName, 'UserPromptSubmit');
+    assert.match(hook.additionalContext, /fixture hydrated[\s\S]*fixture.*trigger-match/);
+  }
+});
+
+test('native child failures never expose raw prompts', t => {
+  const run = nativeHookFixture(t);
+  for (const stage of ['route', 'hydrate']) {
+    const result = run(JSON.stringify({ prompt: 'private-fragment 🚀' }), stage);
+    assert.equal(result.status, 1);
+    assert.doesNotMatch(result.stdout + result.stderr, /private-fragment|Command failed|Traceback/);
+    assert.match(result.stderr, /hydration|routing/i);
+  }
+});
+
+test('native intake rejects invalid records and bytes before maintenance suppression', t => {
+  const run = nativeHookFixture(t);
+  const maintenance = { triggerId: 'test', coveredTriggerIds: ['test'] };
+  const valid = { prompt: 'private-fragment 🚀', maintenance };
+  const invalid = Buffer.from(JSON.stringify(valid));
+  invalid[invalid.indexOf('🚀')] = 255;
+  for (const input of [invalid, 'null', '[]', JSON.stringify({ ...valid, cwd: '' }),
+    JSON.stringify({ ...valid, maintenance: [] }), JSON.stringify({ ...valid, prompt: 1, user_prompt: 'fallback' })]) {
+    const result = run(input);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.doesNotMatch(result.stderr, /private-fragment|TypeError|SyntaxError/);
+  }
+});

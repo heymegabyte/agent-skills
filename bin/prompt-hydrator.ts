@@ -1926,7 +1926,14 @@ function parseCli(argv: string[]): CliOptions {
     };
     if (arg === '--prompt' || arg === '--prompt-stdin' || !arg.startsWith('-')) {
       if (prompt !== undefined) throw new Error('Specify only one prompt');
-      prompt = arg === '--prompt-stdin' ? readFileSync(0, 'utf8') : arg === '--prompt' ? value() : arg;
+      if (arg === '--prompt-stdin') {
+        const bytes = readFileSync(0);
+        try {
+          prompt = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+        } catch {
+          throw new Error('Expected UTF-8 prompt input');
+        }
+      } else prompt = arg === '--prompt' ? value() : arg;
     } else if (arg === '--checkout') checkout = value();
     else if (arg === '--format') format = value() as CliOptions['format'];
     else if (arg === '--cascade') cascade = true;
