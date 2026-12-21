@@ -1,32 +1,50 @@
-import { lstatSync, readFileSync } from "node:fs";
+import fs, { constants } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { createGraphHarness } from "./graph-harness.mjs";
 import { createGraphWorker } from "./graph-worker.mjs";
 import { fileURLToPath } from "node:url";
 
-function registerGraphHarness(api, configPath) {
-  if (!isAbsolute(configPath)) throw new Error("Graph harness configuration path must be absolute");
-  const info = lstatSync(configPath);
-  if (!info.isFile() || info.uid !== process.getuid()
-    || (info.mode & 0o077) !== 0 || info.size > 16384) {
-    throw new Error("Graph harness requires a private host configuration file");
+function absolutePath(value) {
+  return typeof value === "string" && isAbsolute(value) && !value.includes("\0")
+    && !value.split("/").some(part => part === "." || part === "..");
+}
+
+function readPrivateConfig(path) {
+  const limit = 16384;
+  if (!absolutePath(path)) throw new Error("Invalid graph configuration path");
+  const fd = fs.openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK | constants.O_NOCTTY);
+  try {
+    const info = fs.fstatSync(fd);
+    if (!info.isFile() || info.uid !== process.getuid() || (info.mode & 0o077) !== 0
+      || info.size === 0 || info.size > limit) {
+      throw new Error("Graph harness requires a private host configuration file");
+    }
+    const bytes = Buffer.alloc(limit + 1);
+    let offset = 0;
+    while (offset < bytes.length) {
+      const count = fs.readSync(fd, bytes, offset, bytes.length - offset, null);
+      if (!count) break;
+      offset += count;
+    }
+    if (offset !== info.size) throw new Error("Graph harness configuration size changed");
+    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(0, offset)));
+  } finally {
+    fs.closeSync(fd);
   }
-  const config = JSON.parse(readFileSync(configPath, "utf8"));
+}
+
+function registerGraphHarness(api, configPath) {
+  const config = readPrivateConfig(configPath);
   const paths = ["admissionRoot", "stateRoot", "socketRoot", "logRoot", "graphBinary",
     "profileRoot", "providerSocket", "bubblewrap", "runtimeRoot"];
-  if (!config || !paths.every((name) => typeof config[name] === "string" && isAbsolute(config[name]))
-    || (config.subscriptionAuthFile !== undefined
-      && (typeof config.subscriptionAuthFile !== "string" || !isAbsolute(config.subscriptionAuthFile)))
+  const credentials = ["subscriptionAuthFile", "liteLlmCredentialFile", "deepSeekCredentialFile"];
+  if (!config || !paths.every(name => absolutePath(config[name]))
+    || !credentials.every(name => config[name] === undefined || absolutePath(config[name]))
     || !Array.isArray(config.protectedRoots) || !config.protectedRoots.length
-    || !config.protectedRoots.every((path) => typeof path === "string" && isAbsolute(path))) {
+    || !config.protectedRoots.every(absolutePath)) {
     throw new Error("Invalid graph harness paths");
   }
   const { runtimeRoot, model = "codex", liteLlmCredentialFile, deepSeekCredentialFile, subscriptionAuthFile } = config;
-  for (const file of [liteLlmCredentialFile, deepSeekCredentialFile]) {
-    if (file !== undefined && (typeof file !== "string" || !isAbsolute(file))) {
-      throw new Error("Invalid graph harness credential path");
-    }
-  }
   api.registerAgentHarness(createGraphHarness({
     admission: {
       admissionRoot: config.admissionRoot, stateRoot: config.stateRoot, socketRoot: config.socketRoot,

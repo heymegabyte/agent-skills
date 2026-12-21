@@ -10,6 +10,7 @@ import runpy
 import stat
 import subprocess
 import tempfile
+from contextlib import ExitStack
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -44,26 +45,52 @@ def load_records(run_id=None, lookback_hours=None):
         condition = "AND h.finished_at >= now() - (:'hours'::int * interval '1 hour')"
         binding = f"hours={lookback_hours}"
     result = subprocess.run(
-        ["docker", "exec", "-i", "agent-paperclip-database-1", "psql", "-X", "-qAt",
-         "-v", "ON_ERROR_STOP=1", "-v", binding, "-v", "routes=" + ",".join(ROUTES),
-         "-U", "paperclip", "-d", "paperclip"],
+        [
+            "docker",
+            "exec",
+            "-i",
+            "agent-paperclip-database-1",
+            "psql",
+            "-X",
+            "-qAt",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-v",
+            binding,
+            "-v",
+            "routes=" + ",".join(ROUTES),
+            "-U",
+            "paperclip",
+            "-d",
+            "paperclip",
+        ],
         input=QUERY + condition + " ORDER BY h.finished_at DESC, h.id LIMIT 129;\nROLLBACK;\n",
-        text=True, capture_output=True, check=True, timeout=12,
+        text=True,
+        capture_output=True,
+        check=True,
+        timeout=12,
     )
-    records = [json.loads(line) for line in result.stdout.splitlines()]
+    records = [json.loads(line, object_pairs_hook=SCHEMA["unique_object"]) for line in result.stdout.splitlines()]
     if len(records) > 128:
         raise ValueError("Paperclip receipt window exceeds batch size")
     return records
 
 
 def parse_verified_log(log_root, relative, size, digest):
-    path = log_root / relative
-    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    if relative.is_absolute() or ".." in relative.parts:
+        raise ValueError("invalid log path")
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+    with ExitStack() as stack:
+        parent = None
+        for component in (log_root, *relative.parts[:-1]):
+            parent = os.open(component, flags | os.O_DIRECTORY, dir_fd=parent)
+            stack.callback(os.close, parent)
+        fd = os.open(relative.name, flags, dir_fd=parent)
     with os.fdopen(fd, "rb") as stream:
         info = os.fstat(stream.fileno())
         if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o022:
             raise ValueError("log is not an owned regular file")
-        if not path.resolve().is_relative_to(log_root.resolve()) or info.st_size != size:
+        if info.st_size != size:
             raise ValueError("log path or size differs from terminal record")
         data = stream.read(size + 1)
     if len(data) != size or hashlib.sha256(data).hexdigest() != digest:
@@ -81,12 +108,21 @@ def project(row, log_root):
         raise ValueError("invalid Paperclip identity")
     relative = Path(company) / agent / f"{run_id}.ndjson"
     size, digest = row["log_bytes"], row["log_sha256"]
-    if (row["status"] not in TERMINAL or row["log_ref"] != str(relative)
-            or type(size) is not int or not 0 < size <= MAX_BYTES
-            or not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest)):
+    if (
+        row["status"] not in TERMINAL
+        or row["log_ref"] != str(relative)
+        or type(size) is not int
+        or not 0 < size <= MAX_BYTES
+        or not isinstance(digest, str)
+        or not re.fullmatch(r"[a-f0-9]{64}", digest)
+    ):
         raise ValueError("Paperclip run lacks a finalized local log")
-    if (row["model_route"] not in ROUTES or not re.fullmatch(r"[0-9]{19}", row["start_ns"])
-            or type(row["duration_ms"]) is not int or not 0 < row["duration_ms"] <= 86_400_000):
+    if (
+        row["model_route"] not in ROUTES
+        or not re.fullmatch(r"[0-9]{19}", row["start_ns"])
+        or type(row["duration_ms"]) is not int
+        or not 0 < row["duration_ms"] <= 86_400_000
+    ):
         raise ValueError("invalid registered route or run timing")
     observations, usage = parse_verified_log(log_root, relative, size, digest)
     if not observations["bash_tool_events"] and usage is None:
@@ -99,7 +135,7 @@ def project(row, log_root):
         "exit_code": 0 if row["status"] == "succeeded" else 1,
         "configured_model_route": row["model_route"],
         "observations": SCHEMA["project_counters"](observations, SCHEMA["COUNTERS"]),
-        "provider_usage": SCHEMA["project_counters"](usage, SCHEMA["USAGE"]) if usage else {},
+        "provider_usage": SCHEMA["project_counters"](usage, SCHEMA["USAGE"]) if usage is not None else None,
     }
 
 
@@ -117,20 +153,25 @@ def main():
     try:
         records = load_records(args.run_id, args.lookback_hours)
         if args.run_id is not None:
-            if len(records) != 1:
+            if len(records) != 1 or records[0]["run_id"] != args.run_id:
                 raise ValueError("Paperclip run lacks a finalized record")
             print(json.dumps(project(records[0], log_root)))
             return
         receipts = []
+        seen = set()
         skipped = 0
         for record in records:
             try:
-                receipts.append(project(record, log_root))
-            except (OSError, ValueError, KeyError, TypeError, RecursionError):
+                receipt = project(record, log_root)
+                if receipt["run_id"] in seen:
+                    raise ValueError("duplicate run")
+                seen.add(receipt["run_id"])
+                receipts.append(receipt)
+            except (OSError, ValueError, KeyError, TypeError, RecursionError, OverflowError):
                 skipped += 1
         print(json.dumps({"receipts": receipts, "skipped": skipped}))
 
-    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+    except (OSError, ValueError, KeyError, TypeError, RecursionError, OverflowError, subprocess.SubprocessError):
         parser.exit(1, "Paperclip RTK receipt rejected; check finalized run and retained log\n")
 
 

@@ -1,47 +1,37 @@
 {
   "id": "voicekit",
-  "name": "VoiceKit ($17k Credits Voice Agents & TTS)",
-  "description": "Primary hosted Voice Agents, Two-Host Podcast Studio, High-Fidelity TTS, and Realtime Transcription via VoiceKit ($17,000 startup credits grant; replaces ElevenLabs).",
-  "categories": ["voice"],
+  "name": "VoiceKit planning settings",
+  "description": "Stores fleet planning defaults. The separate voicekit-mcp server previews settings. This plugin does not generate audio, transcribe media or check a live balance.",
   "activation": {
     "onStartup": false
-  },
-  "enabledByDefault": true,
-  "setup": {
-    "requiresRuntime": false,
-    "providers": [
-      {
-        "id": "voicekit",
-        "envVars": ["VOICEKIT_API_KEY"]
-      }
-    ]
-  },
-  "contracts": {
-    "speechProviders": ["voicekit"],
-    "mediaUnderstandingProviders": ["voicekit"],
-    "realtimeTranscriptionProviders": ["voicekit"]
   },
   "configSchema": {
     "type": "object",
     "additionalProperties": false,
     "properties": {
       "apiBaseUrl": {
-        "type": "string"
+        "type": "string",
+        "default": "https://api.voicekit.ai/v1"
       },
       "creditsTierUsd": {
-        "type": "number"
+        "type": "number",
+        "minimum": 0,
+        "default": 17000
       },
       "defaultVoiceHostA": {
-        "type": "string"
+        "type": "string",
+        "default": "voicekit-sage"
       },
       "defaultVoiceHostB": {
-        "type": "string"
+        "type": "string",
+        "default": "voicekit-river"
       },
       "fallbackChain": {
         "type": "array",
         "items": {
           "type": "string"
-        }
+        },
+        "default": ["voicekit", "melotts-workers-ai", "piper-local"]
       }
     }
   }
