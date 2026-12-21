@@ -19,8 +19,9 @@ for (const phrase of [
   'confirmed name and domain', 'one create', 'timeout', 'delayed',
   'never retry', 'activation', 'attestations', 'payments', 'paid Stripe Atlas',
 ]) assert.ok(policy.includes(phrase), phrase);
-assert.match(skill, /^description: .*Stripe account onboarding/m);
-assert.match(skill, /^triggers: .*"new Stripe account".*"LLC onboarding"/m);
+const header = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(skill)?.[1] ?? '';
+assert.match(header, /^description: .*(?:Stripe account onboarding|onboarding independent LLCs to Stripe)\b/m);
+assert.match(header, /^triggers: .*"new Stripe account".*"LLC onboarding"/m);
 assert.match(rule, /^  - "stripe"$/m);
 assert.match(read('_packs/payments.yml'), /^  - rules\/payments$/m);
 assert.match(read('_router.md'), /rules\/payments\.md/);

@@ -243,6 +243,8 @@ export const ListServiceInputSchema = z.object({
   PageSize: z.number().int().describe("How many resources to return in each list page. The default is 50, and the maximum is 1000.").optional(),
   Page: z.number().int().describe("The page index. This value is simply for client state.").optional(),
   PageToken: z.string().describe("The page token. This is provided by the API.").optional(),
+  FriendlyNameQuery: z.string().describe("Filter by a 3 to 255 character name fragment on accounts with fewer than 100000 services.").optional(),
+  SenderSidQuery: z.string().describe("Find the service associated with a PN, SC, AI or XE sender SID.").optional(),
 });
 
 export const CreateServiceInputSchema = z.object({
@@ -1293,6 +1295,14 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "PageToken": {
           "type": "string",
           "description": "The page token. This is provided by the API."
+        },
+        "FriendlyNameQuery": {
+          "type": "string",
+          "description": "Filter by a 3 to 255 character name fragment on accounts with fewer than 100000 services."
+        },
+        "SenderSidQuery": {
+          "type": "string",
+          "description": "Find the service associated with a PN, SC, AI or XE sender SID."
         }
       }
     }
@@ -2373,6 +2383,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = ListAlphaSenderInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["ServiceSid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/AlphaSenders";
         url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
@@ -2399,6 +2410,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = CreateAlphaSenderInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["ServiceSid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/AlphaSenders";
         url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
@@ -2423,6 +2435,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = FetchAlphaSenderInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["ServiceSid"], input["Sid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/AlphaSenders/{Sid}";
         url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
@@ -2445,6 +2458,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = DeleteAlphaSenderInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["ServiceSid"], input["Sid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/AlphaSenders/{Sid}";
         url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
@@ -2467,6 +2481,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = CreateBrandRegistrationOtpInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["BrandRegistrationSid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations/{BrandRegistrationSid}/SmsOtp";
         url = url.replace('{BrandRegistrationSid}', encodeURIComponent(String(input.BrandRegistrationSid)));
@@ -2488,6 +2503,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = FetchBrandRegistrationsInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["Sid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations/{Sid}";
         url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
@@ -2509,6 +2525,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = UpdateBrandRegistrationsInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["Sid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations/{Sid}";
         url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
@@ -2578,6 +2595,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = ListBrandVettingInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["BrandSid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations/{BrandSid}/Vettings";
         url = url.replace('{BrandSid}', encodeURIComponent(String(input.BrandSid)));
@@ -2602,6 +2620,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = CreateBrandVettingInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["BrandSid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations/{BrandSid}/Vettings";
         url = url.replace('{BrandSid}', encodeURIComponent(String(input.BrandSid)));
@@ -2626,6 +2645,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = FetchBrandVettingInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["BrandSid"], input["BrandVettingSid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations/{BrandSid}/Vettings/{BrandVettingSid}";
         url = url.replace('{BrandSid}', encodeURIComponent(String(input.BrandSid)));
@@ -2648,6 +2668,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = ListChannelSenderInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["MessagingServiceSid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/ChannelSenders";
         url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
@@ -2674,6 +2695,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = CreateChannelSenderInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["MessagingServiceSid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/ChannelSenders";
         url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
@@ -2698,6 +2720,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = FetchChannelSenderInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["MessagingServiceSid"], input["Sid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/ChannelSenders/{Sid}";
         url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
@@ -2720,6 +2743,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = DeleteChannelSenderInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["MessagingServiceSid"], input["Sid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/ChannelSenders/{Sid}";
         url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
@@ -2765,6 +2789,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = ListDestinationAlphaSenderInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["ServiceSid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/DestinationAlphaSenders";
         url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
@@ -2792,6 +2817,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = CreateDestinationAlphaSenderInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["ServiceSid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/DestinationAlphaSenders";
         url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
@@ -2816,6 +2842,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = FetchDestinationAlphaSenderInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["ServiceSid"], input["Sid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/DestinationAlphaSenders/{Sid}";
         url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
@@ -2838,6 +2865,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = DeleteDestinationAlphaSenderInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["ServiceSid"], input["Sid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/DestinationAlphaSenders/{Sid}";
         url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
@@ -2860,6 +2888,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = FetchDomainCertV4InputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["DomainSid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/Certificate";
         url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
@@ -2881,6 +2910,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = UpdateDomainCertV4InputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["DomainSid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/Certificate";
         url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
@@ -2905,6 +2935,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = DeleteDomainCertV4InputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["DomainSid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/Certificate";
         url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
@@ -2926,6 +2957,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = FetchDomainConfigInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["DomainSid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/Config";
         url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
@@ -2947,6 +2979,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = UpdateDomainConfigInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["DomainSid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/Config";
         url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
@@ -2971,6 +3004,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = FetchDomainConfigMessagingServiceInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["MessagingServiceSid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/LinkShortening/MessagingService/{MessagingServiceSid}/DomainConfig";
         url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
@@ -2992,6 +3026,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = FetchDomainDnsValidationInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["DomainSid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/ValidateDns";
         url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
@@ -3036,6 +3071,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = CreateLinkshorteningMessagingServiceInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["DomainSid"], input["MessagingServiceSid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/MessagingServices/{MessagingServiceSid}";
         url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
@@ -3058,6 +3094,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = DeleteLinkshorteningMessagingServiceInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["DomainSid"], input["MessagingServiceSid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/MessagingServices/{MessagingServiceSid}";
         url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
@@ -3080,6 +3117,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = FetchLinkshorteningMessagingServiceDomainAssociationInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["MessagingServiceSid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/LinkShortening/MessagingServices/{MessagingServiceSid}/Domain";
         url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
@@ -3101,6 +3139,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = ListPhoneNumberInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["ServiceSid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/PhoneNumbers";
         url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
@@ -3127,6 +3166,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = CreatePhoneNumberInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["ServiceSid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/PhoneNumbers";
         url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
@@ -3151,6 +3191,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = FetchPhoneNumberInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["ServiceSid"], input["Sid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/PhoneNumbers/{Sid}";
         url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
@@ -3173,6 +3214,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = DeletePhoneNumberInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["ServiceSid"], input["Sid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/PhoneNumbers/{Sid}";
         url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
@@ -3195,6 +3237,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = UpdateRequestManagedCertInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["DomainSid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/RequestManagedCert";
         url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
@@ -3222,6 +3265,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
         if (input.Page !== undefined) qs.set('Page', String(input.Page));
         if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
+        if (input.FriendlyNameQuery !== undefined) qs.set('FriendlyNameQuery', String(input.FriendlyNameQuery));
+        if (input.SenderSidQuery !== undefined) qs.set('SenderSidQuery', String(input.SenderSidQuery));
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
@@ -3264,6 +3309,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = FetchServiceInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["Sid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Services/{Sid}";
         url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
@@ -3285,6 +3331,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = UpdateServiceInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["Sid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Services/{Sid}";
         url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
@@ -3309,6 +3356,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = DeleteServiceInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["Sid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Services/{Sid}";
         url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
@@ -3330,6 +3378,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = ListShortCodeInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["ServiceSid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/ShortCodes";
         url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
@@ -3356,6 +3405,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = CreateShortCodeInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["ServiceSid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/ShortCodes";
         url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
@@ -3380,6 +3430,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = FetchShortCodeInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["ServiceSid"], input["Sid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/ShortCodes/{Sid}";
         url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
@@ -3402,6 +3453,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = DeleteShortCodeInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["ServiceSid"], input["Sid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/ShortCodes/{Sid}";
         url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
@@ -3424,6 +3476,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = FetchTollfreeVerificationInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["Sid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Tollfree/Verifications/{Sid}";
         url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
@@ -3445,6 +3498,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = UpdateTollfreeVerificationInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["Sid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Tollfree/Verifications/{Sid}";
         url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
@@ -3469,6 +3523,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = DeleteTollfreeVerificationInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["Sid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Tollfree/Verifications/{Sid}";
         url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
@@ -3543,6 +3598,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = ListUsAppToPersonInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["MessagingServiceSid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/Compliance/Usa2p";
         url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
@@ -3569,6 +3625,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = CreateUsAppToPersonInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["MessagingServiceSid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/Compliance/Usa2p";
         url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
@@ -3593,6 +3650,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = FetchUsAppToPersonInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["MessagingServiceSid"], input["Sid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/Compliance/Usa2p/{Sid}";
         url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
@@ -3615,6 +3673,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = UpdateUsAppToPersonInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["MessagingServiceSid"], input["Sid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/Compliance/Usa2p/{Sid}";
         url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
@@ -3640,6 +3699,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = DeleteUsAppToPersonInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["MessagingServiceSid"], input["Sid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/Compliance/Usa2p/{Sid}";
         url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
@@ -3662,6 +3722,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const parsed = FetchUsAppToPersonUsecaseInputSchema.safeParse(request.params.arguments ?? {});
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
+      if ([input["MessagingServiceSid"]].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) return mcpValidationError('Invalid path parameter.');
       try {
         let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/Compliance/Usa2p/Usecases";
         url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));

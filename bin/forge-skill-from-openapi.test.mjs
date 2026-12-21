@@ -117,7 +117,7 @@ test('every published alias resolves and every client operation preserves its HT
     const index = [...docs.matchAll(/^- `(\w+)` · `([A-Z]+) ([^`]+)`/gm)];
     assert.equal(index.length, count, name + ' incomplete method guide');
     const routes = [];
-    for (const [, key, args, verb, call] of source.matchAll(/^  async (\w+)\((.*)\): Promise<.+> \{\n    return this.request\('(\w+)', (.*)\);/gm)) {
+    for (const [, key, args, verb, call] of source.matchAll(/^  async (\w+)\((.*)\): Promise<.+> \{\n(?:    if \(\[.*?\]\.some\(part => .*?\)\) throw new TypeError\('Invalid path parameter\.'\);\n)?    return this.request\('(\w+)', (.*)\);/gm)) {
       const label = name + '.' + key;
       const path = call.split(', body, ')[0].split(', undefined, ')[0].replace(/^appendQuery\(/, '').replace(/, query(?:, true)?\)$/, '');
       const params = [...args.split(/\b(?:body|query)\??: /, 1)[0].matchAll(/(\w+): string\b/g)].map(m => m[1]);

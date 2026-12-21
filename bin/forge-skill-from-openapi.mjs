@@ -633,8 +633,17 @@ function buildTypesTs(spec, apiName) {
   return { types: lines.join('\n'), methods };
 }
 
+// URL parsers normalize dot segments even after encodeURIComponent.
+// Validate only path values. Query fields and bodies have separate semantics.
+function pathGuard(expressions, mcp = false) {
+  if (!expressions.length) return '';
+  const reject = mcp ? "return mcpValidationError('Invalid path parameter.');" : "throw new TypeError('Invalid path parameter.');";
+  const check = "part == null || ['', '.', '..'].includes(String(part).trim()) || /\\p{Surrogate}/u.test(String(part))";
+  return (mcp ? '      ' : '    ') + 'if ([' + expressions.join(', ') + '].some(part => ' + check + ')) ' + reject + '\n';
+}
+
 function renderMethod({ name, path, method, pathNames, query, required, body, bodyRequired, response, encoding, binary }) {
-  const allocate = allocator(['query', 'body']);
+  const allocate = allocator(['query', 'body', 'String', 'TypeError']);
   const placeholders = [...path.matchAll(/\{([^{}]+)\}/g)].map(m => m[1]);
   const order = new Set([...pathNames.filter(k => placeholders.includes(k)), ...placeholders]);
   const args = new Map([...order].map(key => [key, allocate(key)]));
@@ -652,7 +661,7 @@ function renderMethod({ name, path, method, pathNames, query, required, body, bo
   const result = response ? 'T.' + response : 'unknown';
   return [
     `  async ${name}(${parts.join(', ')}): Promise<${result}> {`,
-    `    return this.request('${method.toUpperCase()}', ${endpoint}${extra});`,
+    pathGuard([...args.values()]) + `    return this.request('${method.toUpperCase()}', ${endpoint}${extra});`,
     '  }', '',
   ];
 }
@@ -915,7 +924,7 @@ function buildHandlerStr(op, baseUrl, harden = false, bindings = 'process.env') 
 
   return `${dangerousTag}    if (request.params.name === ${JSON.stringify(opId)}) {
 ${destructiveGate}${argsCheck}${zodParse}
-      let url = ${JSON.stringify(baseUrl + path)};
+${pathGuard(pathParams.map(key => 'input[' + JSON.stringify(key) + ']'), true)}      let url = ${JSON.stringify(baseUrl + path)};
 ${pathReplaceLines ? pathReplaceLines + '\n' : ''}${bodyPayload ? bodyPayload + '\n' : ''}${qsLines ? qsLines + '\n' : ''}      try {
 ${fetchCall}      } catch (err) {
         ${catchBlock}

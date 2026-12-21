@@ -13,18 +13,20 @@ triggers:
   - "chargeback"
   - "cancellation"
   - "charge.dispute"
-  - "DISPUTE_CREATED"
+  - "dispute.created"
+  - "refund.updated"
+  - "refund.failed"
   - "cancel_at_period_end"
 paths:
   - "concern:stripe-billing"
   - "concern:square-payments"
-last_reviewed: 2026-10-04
+last_reviewed: 2026-12-21
 superseded_by: null
 ---
 
 # Payments — Rail Routing + Refund/Dispute Automation
 
-Two payment concerns that fire together on any money-handling build: which rail to use, and the automated refund/dispute paths every payment feature must ship with. (Consolidated 2026-09-26 from `payments-routing` + `refund-automation`.)
+Choose a provider and design the refund, cancellation and dispute paths before accepting money. Defaults below guide implementation. They grant no authority to use a live account.
 
 ## New Stripe accounts for independent LLCs
 
@@ -36,164 +38,118 @@ Two payment concerns that fire together on any money-handling build: which rail 
 
 ## Payments Routing
 
-**Stripe is the DEFAULT payment provider for ALL money flows** — accept + send — with **Link enabled by default**. Square is used ONLY when the prompt explicitly requests it. (Brian directive 2026-10-04; supersedes the Square-default tree — Square's rate edge died in the 2026 fee raise, and Link owns the agentic-commerce rail.)
+**Stripe is the DEFAULT payment provider for ALL money flows** with Link enabled where supported. Use Square only for the channel the prompt explicitly requests. Record that request as `emdash.square_requested: true` in package.json.
+
+### Authority and environments
+
+- Use isolated fixtures for development. Access accounts or create sandbox data only within granted scope. Separate live and test credentials, signing secrets, object IDs and ledgers.
+- Require explicit merchant authorization for the account, mode, operation and limits before changing live settings, migrating customers, moving funds, accepting disputes or submitting evidence. Obtain customer consent where applicable.
+- A standing mandate may cover automated operations only within its stated scope. Record its reference and enforce limits at execution. Otherwise preserve the case and route it to an authorized decision-maker before the deadline.
 
 ### Core rule
 
-- **Accept money → Stripe** (Payment Element / Checkout / Payment Links) with **Link ON** everywhere.
-- **Recurring SaaS → Stripe Billing** (seats, usage metering, entitlements, net-30, Stripe Tax, multi-currency).
-- **Send money → Stripe Connect Express** (contractor/vendor payouts, 1099-NEC, marketplace splits, grant disbursement).
-- **In-person (no Square ask) → Stripe Terminal / Tap to Pay** (2.7%+5¢).
-- **Square → ONLY when the prompt names Square** (POS platform affinity, existing Square hardware/ledger). Record the request in `package.json#emdash.square_requested: true`.
+- Accept money through [Stripe Checkout](https://docs.stripe.com/payments/checkout), Payment Element or Payment Links. Use [Billing](https://docs.stripe.com/billing/subscriptions/overview) for recurring SaaS.
+- Use [Connect](https://docs.stripe.com/connect/accounts-v2/connected-account-configuration) for supported marketplace payouts. Prefer an Express dashboard where appropriate. Verify capabilities, liability, region and recipient onboarding before promising payouts.
+- Prefer Stripe Terminal for in-person sales unless Square is requested. Confirm supported readers, Tap to Pay eligibility and device fees.
+- For catalog and cart projects, use the [Medusa Stripe provider](https://docs.medusajs.com/resources/commerce-modules/payment/payment-provider/stripe) to keep payment state tied to orders. Qualify any requested Square adapter separately.
 
-### Link doctrine (link.com — verified 2026-10-04)
+### Link and pricing
 
-- **Enable Link in every integration**: Payment Element with `automatic_payment_methods`; Payment Links carry 1-click Link by default (2026 rollout). Email-first autofill; wallet spans web/iOS/Android; cards + bank + crypto + BNPL on file.
-- **Instant Bank Payments via Link**: 2.6%+30¢ — cheaper than cards (2.9%+30¢), instant confirmation, T+2 settle, Stripe guarantees bank-return risk. Offer it on high-ticket + donation flows. Promo pricing 0.8% through 2027-01-01 (+0.2% after) per stripe.com/payments/link — re-verify at integration time.
-- **Agentic commerce**: Link agent payments (2026-04 + 2026-09) — consumers authorize AI agents to pay WITHOUT exposing credentials; incremental authorization for price drift; next-action guidance on 3DS/declines; purchase protections on eligible agent transactions. Stripe is the ACP (Agentic Commerce Protocol) launch partner. Every generated site that sells SHOULD be agent-purchasable.
-- **Reconciliation**: Link wallet card charges carry `funding_source_group` (`lfsg_`, 2026-08) on the Charge object — use it, don't regex statement descriptors.
+- Confirm [Stripe Link](https://docs.stripe.com/payments/link) in the receiving account’s payment method configuration. Test eligible and ineligible checkouts. Dynamic payment methods or a Payment Link alone do not demonstrate wallet availability.
+- US list examples checked 2026-12-21. [Stripe](https://stripe.com/pricing) lists domestic online cards at 2.9% + 30¢ and Terminal domestic cards at 2.7% + 5¢. Verify actual terms, currency, add-ons and plan before quoting.
+- [Link pricing](https://stripe.com/payments/link) lists Instant Bank Payments at 2.6% + 30¢ per successful transaction.
+- The separate [stablecoin promotion](https://stripe.com/payments/link) is 0.8% through January 1, 2027. Recheck before quoting.
+- Offer [eligible US bank payments](https://docs.stripe.com/payments/link/instant-bank-payments) for larger gifts and purchases. Instant confirmation does not promise settlement, payout timing or immunity from disputes.
+- For agent purchases use [scoped shared payment tokens](https://docs.stripe.com/agentic-commerce/concepts/shared-payment-tokens) only with explicit buyer consent. Respect recipient, amount, currency and expiration limits. Reauthorize changed terms.
+- Reconcile by provider, account, environment and payment IDs. Never infer a match from a statement descriptor or customer email alone.
 
-### Mixed scenarios
+### Square, mixed scenarios and migration
 
-- SaaS + donations → both flows stay on Stripe (Billing + Payment Element); one webhook endpoint, typed event router, never cross idempotency keys.
-- Prompt requests Square POS + site sells online → Square owns in-person, Stripe+Link owns online; separate handlers + ledger reconciliation via D1.
-
-### Square (on-request rail only)
-
-- Fees (verified 2026-10-04): online 3.3%+30¢ Free tier (raised) vs Stripe 2.9%+30¢; in-person 2.6%+15¢ vs Terminal 2.7%+5¢; chargeback $0 vs $15. Case: POS platform + hardware + $0 chargebacks — NOT rates.
-- Nonprofits: NO Square 501(c)(3) discount exists (verified 2026-10-04) — custom rates only ≥$250K/yr. Cheapest verified-501(c)(3) online rails: PayPal/Braintree 1.99%+49¢.
-- Built-in: Donate button + Online Checkout Link + Web Payments SDK + Apple/Google/Cash App Pay; recurring via Square Subscriptions.
-
-### Nonprofit-specific guardrail
-
-- Stripe Tax adds nothing for verified 501(c)(3) (already tax-exempt) — skip it.
-- Donations run Stripe + Link by default (offer Instant Bank Payments — bank rail trims fees on large gifts); PayPal Giving Fund layered for fee-free large gifts (0% — PPGF charges nothing + covers txn fees on PayPal's own app/site; payout 15-45 days once enrolled, up to 90 if not, monthly batch ~25th) — Stripe for instant operating cash, PPGF for patient money. (Distinct from PayPal's standard donate button: 1.99%+49¢ confirmed-501c3 rate. PPGF terms verified 2026-10-04.)
-
-### Webhook architecture
-
-- **Stripe**: `Stripe-Signature` (`t=`+`v1=`, 5-min replay window) → `/webhooks/stripe`; one endpoint, typed event router.
-- **Square (when requested)**: `Square-Signature` HMAC-SHA256, notification-url-keyed secret, 6-hr replay window → `/webhooks/square`.
-- **Idempotency**: Stripe `Idempotency-Key` header; Square `idempotency_key` UUID (both 24-hr dedupe).
-- D1 dedupe table `payment_events(event_id, source, processed_at)` with UNIQUE constraint = bullet-proof double-charge prevention.
+- [Square Free](https://squareup.com/us/en/pricing) US list examples are 3.3% + 30¢ online and 2.6% + 15¢ for tap, dip or swipe. [Online Payment APIs](https://developer.squareup.com/us/en/online-payment-apis) list 2.9% + 30¢. Verify the channel and agreement.
+- Fail review for Square SDK or checkout usage without the request marker. Check imports and server routes as well as dependencies. A Square POS request leaves web checkout on Stripe unless separately requested.
+- Route SaaS and donation events by verified product and account. Keep payment operations distinct even if several flows share a webhook endpoint.
+- Before migration, inventory outstanding payments, disputes, mandates and subscriptions. Plan a reversible cutover, verify identity mappings and obtain any required new authorizations. Never duplicate billing.
+- Keep the legacy handler available for outstanding refunds, disputes and delayed events. Reconcile both ledgers before closing any endpoint.
 
 ### Donation tier UX
 
-- Preset buttons: $10/$25/$50/$100/$250/$1000 + custom amount
-- "Make this monthly" toggle (Stripe Billing subscription $/mo)
-- "In honor of" / "in memory of" toggle (memorial wall integration)
-- "Anonymous" toggle (donor wall opt-out)
-- Employer-match search box (Double the Donation API or Benevity API)
-- Donor-Advised Fund button (DAFpay or Chariot.co → Fidelity/Schwab/Vanguard/National Christian Foundation routing)
-- Tax receipt auto-issued via Amazon SES within 30 sec of webhook fire
-- Cents-off displayed in tier copy ("$8.50 covers one hot meal — round up to $10")
+- Follow the [donation guide](../06-build-and-slice-loop/stripe-first-donations.md). Offer $10/$25/$50/$100/$250/$1000 and custom USD amounts. Validate server-side and disclose the recipient, cadence and final total before confirmation.
+- Require affirmative monthly consent. Offer optional tributes and donor-wall anonymity. Verify impact claims and employer matching, donor-advised fund or PayPal Giving Fund eligibility before offering those paths.
+- Confirm the organization’s actual [tax obligations](https://docs.stripe.com/tax/registering) per jurisdiction and transaction. Nonprofit status alone cannot resolve sales tax, deductibility or pricing.
+- Distinguish a payment confirmation from a [charitable acknowledgment](https://www.irs.gov/charities-non-profits/charitable-organizations/charitable-contributions-written-acknowledgments). Verify the issuer, amount and any goods or services provided before making tax statements.
 
-### Build gate
+## Webhook architecture
 
-- Any `package.json` containing `"square"` without `package.json#emdash.square_requested: true` (set only when the prompt asked for Square) = build fail.
-- Validator `validate-payments-routing.mjs` (semantics INVERTED 2026-10-04): greps Square SDK usage (`client.paymentsApi`, `square.webhooks`) without the request marker = build fail. Stripe usage needs no marker — it is the default.
-- Every Stripe integration asserts Link enabled: `automatic_payment_methods: {enabled: true}` present (or Payment Links used) = gate pass.
-
-### Migration path (existing projects on Square without a standing Square ask)
-
-1. Audit `client.paymentsApi` / Web Payments SDK usage + Square Subscriptions.
-2. Migrate checkout to Stripe Payment Element with Link enabled (idempotency-keyed PaymentIntents); subscriptions → Stripe Billing.
-3. Preserve customer-facing tier UX; map Square customer ids → Stripe Customers (email-keyed).
-4. Swap webhook handler `/webhooks/square` → `/webhooks/stripe`; keep the D1 `payment_events` table (source column already disambiguates).
-5. Keep Square ONLY where in-person hardware is live (that is a standing Square ask — record `square_requested: true`).
-
-### E-commerce surfaces
-
-- E-commerce sites (catalog + cart + checkout + inventory) route payments through the **Medusa.js** Stripe plugin (Square plugin when requested), NOT directly — Medusa owns the order state machine + idempotency. Full mandate: `ecommerce-stack`.
-- Stripe-default applies in front of Medusa; Link rides through Stripe Checkout/Payment Element inside it.
+- Preserve the raw request body. Use the endpoint’s signing secret and provider SDK verification before parsing, writing or dispatching. Validate the signed event with Zod and check account, environment and object ownership.
+- At `/webhooks/stripe`, verify [Stripe-Signature](https://docs.stripe.com/webhooks) with timestamp tolerance enabled. Handle duplicate and out-of-order deliveries. Retrieve current objects in the correct connected account.
+- At `/webhooks/square`, verify [x-square-hmacsha256-signature](https://developer.squareup.com/docs/webhooks/step3validate) using the subscription signature key, exact registered notification URL and raw body. Do not reconstruct the URL from request headers.
+- Persist verified events with durable work before returning 2xx. Acknowledge stored duplicates safely. Return a retryable error if persistence fails. Recover pending work with bounded retries and alert on stalled cases.
+- Derive an operation key from the intended effect, target and stable business request ID. Separate legitimate partial refunds. Persist a request fingerprint and reject different parameters under the same key.
+- For [Stripe v1 POST retries](https://docs.stripe.com/api/idempotent_requests), reuse the same `Idempotency-Key` and parameters. Keys can expire after 24 hours. For [Square](https://developer.squareup.com/docs/build-basics/common-api-patterns/idempotency), follow each endpoint’s `idempotency_key` support.
+- On timeout or uncertain completion, reconcile provider state and external IDs before another attempt. A database uniqueness constraint cannot establish whether a remote call succeeded.
 
 ## Refund + Dispute Automation
 
-No payment feature merges without automated refund + dispute paths wired up. A solo builder cannot staff a refund queue; manual queues accrue chargebacks silently until the processor flags the account at 0.75%.
+### Decision rules
 
-### Rules
+- Automate intake, validation, deadline tracking and reconciliation on every rail. Keep irreversible actions within the recorded mandate. Escalate exceptions, unsupported currencies and missing facts without silent approval.
+- Treat [Radar](https://docs.stripe.com/radar/transaction-risk-prevention) `risk_score > 75` as a local review signal when available. Check actual payment status. Cancel an eligible uncaptured authorization or refund an eligible captured charge only under approved policy.
+- For eligible USD disputes, keep the local acceptance ceiling of $25 (2500 cents) under an explicit mandate. Check open status, response deadline and prior outcomes first. Never refund a disputed payment in parallel.
+- Prepare verified evidence for larger disputes and exceptions. Minimize personal data and require authority for final submission. Track provider decisions and reconcile balance changes.
 
-- **Stripe Radar** — auto-refund charges with `risk_score > 75` before settlement.
-- **Stripe `charge.dispute.created`** — auto-accept disputes ≤ $25 (2500 cents); fighting costs more.
-- **Stripe subscription cancellation** — prorated refund for unused days when cancelled within 30 days; `cancel_at_period_end` outside that window.
-- **Square `DISPUTE_CREATED`** — auto-accept disputes ≤ $25, same threshold.
-- **Both rails** — D1 `payment_events` dedupe table prevents double-refund on webhook replay.
-- **Both rails** — Amazon SES receipt issued within 30 seconds of webhook processing via `ctx.waitUntil()`.
+### Stripe disputes and refunds
 
-### Handler requirements
+- Route `charge.dispute.created` to the [response workflow](https://docs.stripe.com/disputes/responding). Accept an eligible dispute with [stripe.disputes.close](https://docs.stripe.com/api/disputes/close). Closing concedes the dispute and is irreversible.
+- For a challenge, [stage evidence](https://docs.stripe.com/api/disputes/update) with `submit: false`. Supply an uploaded file ID for the receipt. Review the full package before submitting.
+- Validate original charge, refundable remainder, currency and prior credits. Follow [refund status](https://docs.stripe.com/refunds) through `refund.created`, `refund.updated` and `refund.failed`. Use `charge.refunded` for reconciliation, including partial refunds.
 
-#### Stripe dispute (`charge.dispute.created`)
+### Stripe subscription cancellation
 
-- Zod-parse `event.data.object` before any DB write; reject malformed payloads.
-- Idempotency check against `payment_events(event_id, source='stripe')` before calling any Stripe API.
-- Auto-accept when `dispute.amount <= 2500` cents; submit evidence for larger disputes.
-- Evidence fields: `customer_email_address`, `receipt` URL, `uncategorized_text`.
+- Under the local cancellation policy, use immediate cancellation and a prorated refund for eligible unused time within 30 days of the applicable paid period start. Otherwise set `cancel_at_period_end: true`. Honor contract terms and applicable law.
+- Verify the paid invoice, currency and service period for each affected item. From [2025-03-31.basil](https://docs.stripe.com/changelog/basil/2025-03-31/deprecate-subscription-current-period-start-and-end) read `current_period_start` and `current_period_end` on subscription items.
+- Preview [prorations](https://docs.stripe.com/billing/subscriptions/prorations) and resolve unpaid invoices or mixed periods before acting. [Cancellation](https://docs.stripe.com/billing/subscriptions/cancel) and a cash refund are separate operations. Avoid granting both a credit and a refund for the same unused time.
 
-See `reference/refund-automation.md` for the full `handleStripeDispute` handler.
+### Square disputes and refunds
 
-#### Stripe subscription cancellation
+- Route [dispute.created](https://developer.squareup.com/reference/square/disputes-api/webhooks/dispute.created) to the same scoped decision process. Check the seller, disputed payment and deadline. Use [AcceptDispute](https://developer.squareup.com/reference/square/disputes-api/accept-dispute) only for authorized concessions.
+- Upload evidence before [SubmitEvidence](https://developer.squareup.com/reference/square/disputes-api/submit-evidence). Reconcile the dispute state before retries. Track individual refunds using [refund.updated](https://developer.squareup.com/reference/square/refunds-api/webhooks/refund.updated).
 
-- Calculate `daysSinceBillingCycleStart = floor((now/1000 - sub.current_period_start) / 86400)`.
-- Within 30 days: `stripe.subscriptions.cancel({ prorate: true })` then retrieve upcoming invoice credit balance and immediately create a refund against the original charge.
-- Outside 30 days: `stripe.subscriptions.update({ cancel_at_period_end: true })`, no refund.
+### Refund receipts
 
-See `reference/refund-automation.md` for the full `cancelSubscription` implementation.
-
-#### Square dispute (`DISPUTE_CREATED`)
-
-- Same idempotency pattern against `payment_events(event_id, source='square')`.
-- Auto-accept at ≤ 2500 cents via `client.disputesApi.acceptDispute(dispute.id)`.
-- Submit evidence for larger disputes via `client.disputesApi.submitEvidenceDispute(dispute.id)`.
-
-See `reference/refund-automation.md` for the full `handleSquareDispute` handler.
-
-#### Refund receipt email
-
-- Send via Amazon SES inside `ctx.waitUntil()` — never block the API response.
-- Format amount with `Intl.NumberFormat` using the charge's currency.
-- From address must pass `email-deliverability.md` gate (SPF+DKIM+DMARC).
-
-See `reference/refund-automation.md` for the full `sendRefundReceipt` implementation.
-
-### Anti-patterns (build-fail)
-
-- **Stub dispute handler** — `charge.dispute.created` registered but returns early without action → 0.75% chargeback rate, processor suspension risk.
-- **Manual refund queue** — inserting to a `pending_refunds` table for human processing → solo builder never drains it; chargebacks follow.
-- **No idempotency guard** — calling `stripe.disputes.accept()` or `stripe.refunds.create()` without checking `payment_events` first → webhook replay fires twice.
-
-See `reference/refund-automation.md` for code examples of each anti-pattern.
-
-### Checklist
-
-- `payment_events(event_id, source, processed_at)` D1 table with UNIQUE constraint on `(event_id, source)` exists before any webhook handler goes live.
-- Stripe Radar rule configured: auto-refund `risk_score > 75` before settlement.
-- `charge.dispute.created` webhook registered and routed to handler.
-- Auto-accept threshold: $25 (2500 cents) — review annually against dispute volume.
-- Subscription cancellation: prorated refund within 30 days, `cancel_at_period_end` outside.
-- Square `DISPUTE_CREATED` webhook wired if Square is the accept-money rail.
-- Refund receipt via Amazon SES in `ctx.waitUntil()` — never blocking the API response.
-- Amazon SES from address passes `email-deliverability.md` gate (SPF+DKIM+DMARC).
-- `charge.refunded` and `payment.refund.updated` logged to D1 for audit trail.
+- After confirmed success, enqueue one Amazon SES receipt per refund. Target dispatch within 30 seconds. Retry durably with deduplication and alert on failure. [ctx.waitUntil()](https://developers.cloudflare.com/workers/runtime-apis/context/) alone cannot guarantee delivery.
+- Use a verified sender under [email deliverability](email-deliverability.md). Convert [minor units](https://docs.stripe.com/currencies) for the currency before formatting with `Intl.NumberFormat`. Do not log personal details or payment credentials.
 
 ### D1 schema
 
+Illustrative fresh schema. Migrate existing data separately after verifying account and mode. [Batch](https://developers.cloudflare.com/d1/worker-api/d1-database/) related writes atomically. Use the pending rows as durable work, claim conditionally and persist reconciliation details before marking success.
+
 ```sql
--- migration: 0020_payment_events.sql
 CREATE TABLE payment_events (
-  id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  event_id    TEXT NOT NULL,
-  source      TEXT NOT NULL CHECK(source IN ('stripe', 'square')),
-  event_type  TEXT,
-  amount      INTEGER,
-  currency    TEXT,
-  processed_at TEXT NOT NULL,
-  UNIQUE(event_id, source)
+  source TEXT NOT NULL CHECK (source IN ('stripe', 'square')),
+  account_id TEXT NOT NULL,
+  mode TEXT NOT NULL CHECK (mode IN ('test', 'live')),
+  event_id TEXT NOT NULL,
+  event_type TEXT NOT NULL,
+  received_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  processed_at TEXT,
+  PRIMARY KEY (source, account_id, mode, event_id)
+);
+
+CREATE TABLE payment_operations (
+  source TEXT NOT NULL CHECK (source IN ('stripe', 'square')),
+  account_id TEXT NOT NULL,
+  mode TEXT NOT NULL CHECK (mode IN ('test', 'live')),
+  operation_key TEXT NOT NULL,
+  request_fingerprint TEXT NOT NULL,
+  state TEXT NOT NULL DEFAULT 'pending'
+    CHECK (state IN ('pending', 'claimed', 'uncertain', 'succeeded', 'failed')),
+  provider_id TEXT,
+  PRIMARY KEY (source, account_id, mode, operation_key)
 );
 ```
 
-### See
+### Release checklist
 
-- The **Payments Routing** section above — Square vs Stripe rail selection; which handler belongs in which webhook route
-- `[[hono-api]]` — webhook signature verification pattern (Square-Signature HMAC, Stripe-Signature t=+v1=)
-- `[[solo-builder-doctrine]]` — no-staging, no manual queue; automation is the only viable ops model
-- `[[stripe-billing]]` — subscription lifecycle, proration, credit balance behavior
-- `[[square-payments]]` — Square Subscriptions recurring-donation cancellation flow
+- Test altered signatures, duplicate and reordered events, concurrent claims, interrupted writes, uncertain provider responses, missing authority and failed refunds in isolation.
+- Verify account and mode isolation, billing-period boundaries, dispute deadlines, consent and confirmation delivery. Check current API versions before enabling any authorized automation.
+- Treat [legacy refund examples](https://github.com/heymegabyte/agent-skills/blob/main/reference/refund-automation.md) as historical. Revalidate SDK names, authorization, state handling and concurrency before reusing any code.

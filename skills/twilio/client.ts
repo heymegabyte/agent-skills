@@ -94,30 +94,37 @@ export class TwilioClient {
   }
 
   async ListAlphaSender(ServiceSid: string, query?: Query): Promise<T.ListAlphaSenderResponse> {
+    if ([ServiceSid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('GET', appendQuery(this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/AlphaSenders", query));
   }
 
   async CreateAlphaSender(ServiceSid: string, body: T.CreateAlphaSenderBody): Promise<T.CreateAlphaSenderResponse> {
+    if ([ServiceSid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/AlphaSenders", body, 'form');
   }
 
   async FetchAlphaSender(ServiceSid: string, Sid: string): Promise<T.FetchAlphaSenderResponse> {
+    if ([ServiceSid, Sid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('GET', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/AlphaSenders/" + encodeURIComponent(Sid));
   }
 
   async DeleteAlphaSender(ServiceSid: string, Sid: string): Promise<unknown> {
+    if ([ServiceSid, Sid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('DELETE', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/AlphaSenders/" + encodeURIComponent(Sid));
   }
 
   async CreateBrandRegistrationOtp(BrandRegistrationSid: string, body?: Record<string, unknown>): Promise<T.CreateBrandRegistrationOtpResponse> {
+    if ([BrandRegistrationSid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('POST', this.baseUrl + "/v1/a2p/BrandRegistrations/" + encodeURIComponent(BrandRegistrationSid) + "/SmsOtp", body, 'form');
   }
 
   async FetchBrandRegistrations(Sid: string): Promise<T.FetchBrandRegistrationsResponse> {
+    if ([Sid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('GET', this.baseUrl + "/v1/a2p/BrandRegistrations/" + encodeURIComponent(Sid));
   }
 
   async UpdateBrandRegistrations(Sid: string, body?: Record<string, unknown>): Promise<T.UpdateBrandRegistrationsResponse> {
+    if ([Sid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('POST', this.baseUrl + "/v1/a2p/BrandRegistrations/" + encodeURIComponent(Sid), body, 'form');
   }
 
@@ -130,30 +137,37 @@ export class TwilioClient {
   }
 
   async ListBrandVetting(BrandSid: string, query?: Query): Promise<T.ListBrandVettingResponse> {
+    if ([BrandSid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('GET', appendQuery(this.baseUrl + "/v1/a2p/BrandRegistrations/" + encodeURIComponent(BrandSid) + "/Vettings", query));
   }
 
   async CreateBrandVetting(BrandSid: string, body?: T.CreateBrandVettingBody): Promise<T.CreateBrandVettingResponse> {
+    if ([BrandSid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('POST', this.baseUrl + "/v1/a2p/BrandRegistrations/" + encodeURIComponent(BrandSid) + "/Vettings", body, 'form');
   }
 
   async FetchBrandVetting(BrandSid: string, BrandVettingSid: string): Promise<T.FetchBrandVettingResponse> {
+    if ([BrandSid, BrandVettingSid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('GET', this.baseUrl + "/v1/a2p/BrandRegistrations/" + encodeURIComponent(BrandSid) + "/Vettings/" + encodeURIComponent(BrandVettingSid));
   }
 
   async ListChannelSender(MessagingServiceSid: string, query?: Query): Promise<T.ListChannelSenderResponse> {
+    if ([MessagingServiceSid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('GET', appendQuery(this.baseUrl + "/v1/Services/" + encodeURIComponent(MessagingServiceSid) + "/ChannelSenders", query));
   }
 
   async CreateChannelSender(MessagingServiceSid: string, body?: T.CreateChannelSenderBody): Promise<T.CreateChannelSenderResponse> {
+    if ([MessagingServiceSid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(MessagingServiceSid) + "/ChannelSenders", body, 'form');
   }
 
   async FetchChannelSender(MessagingServiceSid: string, Sid: string): Promise<T.FetchChannelSenderResponse> {
+    if ([MessagingServiceSid, Sid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('GET', this.baseUrl + "/v1/Services/" + encodeURIComponent(MessagingServiceSid) + "/ChannelSenders/" + encodeURIComponent(Sid));
   }
 
   async DeleteChannelSender(MessagingServiceSid: string, Sid: string): Promise<unknown> {
+    if ([MessagingServiceSid, Sid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('DELETE', this.baseUrl + "/v1/Services/" + encodeURIComponent(MessagingServiceSid) + "/ChannelSenders/" + encodeURIComponent(Sid));
   }
 
@@ -162,46 +176,57 @@ export class TwilioClient {
   }
 
   async ListDestinationAlphaSender(ServiceSid: string, query?: Query): Promise<T.ListDestinationAlphaSenderResponse> {
+    if ([ServiceSid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('GET', appendQuery(this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/DestinationAlphaSenders", query));
   }
 
   async CreateDestinationAlphaSender(ServiceSid: string, body?: T.CreateDestinationAlphaSenderBody): Promise<T.CreateDestinationAlphaSenderResponse> {
+    if ([ServiceSid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/DestinationAlphaSenders", body, 'form');
   }
 
   async FetchDestinationAlphaSender(ServiceSid: string, Sid: string): Promise<T.FetchDestinationAlphaSenderResponse> {
+    if ([ServiceSid, Sid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('GET', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/DestinationAlphaSenders/" + encodeURIComponent(Sid));
   }
 
   async DeleteDestinationAlphaSender(ServiceSid: string, Sid: string): Promise<unknown> {
+    if ([ServiceSid, Sid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('DELETE', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/DestinationAlphaSenders/" + encodeURIComponent(Sid));
   }
 
   async FetchDomainCertV4(DomainSid: string): Promise<T.FetchDomainCertV4Response> {
+    if ([DomainSid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('GET', this.baseUrl + "/v1/LinkShortening/Domains/" + encodeURIComponent(DomainSid) + "/Certificate");
   }
 
   async UpdateDomainCertV4(DomainSid: string, body?: T.UpdateDomainCertV4Body): Promise<T.UpdateDomainCertV4Response> {
+    if ([DomainSid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('POST', this.baseUrl + "/v1/LinkShortening/Domains/" + encodeURIComponent(DomainSid) + "/Certificate", body, 'form');
   }
 
   async DeleteDomainCertV4(DomainSid: string): Promise<unknown> {
+    if ([DomainSid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('DELETE', this.baseUrl + "/v1/LinkShortening/Domains/" + encodeURIComponent(DomainSid) + "/Certificate");
   }
 
   async FetchDomainConfig(DomainSid: string): Promise<T.FetchDomainConfigResponse> {
+    if ([DomainSid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('GET', this.baseUrl + "/v1/LinkShortening/Domains/" + encodeURIComponent(DomainSid) + "/Config");
   }
 
   async UpdateDomainConfig(DomainSid: string, body?: T.UpdateDomainConfigBody): Promise<T.UpdateDomainConfigResponse> {
+    if ([DomainSid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('POST', this.baseUrl + "/v1/LinkShortening/Domains/" + encodeURIComponent(DomainSid) + "/Config", body, 'form');
   }
 
   async FetchDomainConfigMessagingService(MessagingServiceSid: string): Promise<T.FetchDomainConfigMessagingServiceResponse> {
+    if ([MessagingServiceSid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('GET', this.baseUrl + "/v1/LinkShortening/MessagingService/" + encodeURIComponent(MessagingServiceSid) + "/DomainConfig");
   }
 
   async FetchDomainDnsValidation(DomainSid: string): Promise<T.FetchDomainDnsValidationResponse> {
+    if ([DomainSid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('GET', this.baseUrl + "/v1/LinkShortening/Domains/" + encodeURIComponent(DomainSid) + "/ValidateDns");
   }
 
@@ -210,34 +235,42 @@ export class TwilioClient {
   }
 
   async CreateLinkshorteningMessagingService(DomainSid: string, MessagingServiceSid: string, body?: Record<string, unknown>): Promise<T.CreateLinkshorteningMessagingServiceResponse> {
+    if ([DomainSid, MessagingServiceSid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('POST', this.baseUrl + "/v1/LinkShortening/Domains/" + encodeURIComponent(DomainSid) + "/MessagingServices/" + encodeURIComponent(MessagingServiceSid), body, 'form');
   }
 
   async DeleteLinkshorteningMessagingService(DomainSid: string, MessagingServiceSid: string): Promise<unknown> {
+    if ([DomainSid, MessagingServiceSid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('DELETE', this.baseUrl + "/v1/LinkShortening/Domains/" + encodeURIComponent(DomainSid) + "/MessagingServices/" + encodeURIComponent(MessagingServiceSid));
   }
 
   async FetchLinkshorteningMessagingServiceDomainAssociation(MessagingServiceSid: string): Promise<T.FetchLinkshorteningMessagingServiceDomainAssociationResponse> {
+    if ([MessagingServiceSid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('GET', this.baseUrl + "/v1/LinkShortening/MessagingServices/" + encodeURIComponent(MessagingServiceSid) + "/Domain");
   }
 
   async ListPhoneNumber(ServiceSid: string, query?: Query): Promise<T.ListPhoneNumberResponse> {
+    if ([ServiceSid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('GET', appendQuery(this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/PhoneNumbers", query));
   }
 
   async CreatePhoneNumber(ServiceSid: string, body?: T.CreatePhoneNumberBody): Promise<T.CreatePhoneNumberResponse> {
+    if ([ServiceSid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/PhoneNumbers", body, 'form');
   }
 
   async FetchPhoneNumber(ServiceSid: string, Sid: string): Promise<T.FetchPhoneNumberResponse> {
+    if ([ServiceSid, Sid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('GET', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/PhoneNumbers/" + encodeURIComponent(Sid));
   }
 
   async DeletePhoneNumber(ServiceSid: string, Sid: string): Promise<unknown> {
+    if ([ServiceSid, Sid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('DELETE', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/PhoneNumbers/" + encodeURIComponent(Sid));
   }
 
   async UpdateRequestManagedCert(DomainSid: string, body?: Record<string, unknown>): Promise<T.UpdateRequestManagedCertResponse> {
+    if ([DomainSid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('POST', this.baseUrl + "/v1/LinkShortening/Domains/" + encodeURIComponent(DomainSid) + "/RequestManagedCert", body, 'form');
   }
 
@@ -250,42 +283,52 @@ export class TwilioClient {
   }
 
   async FetchService(Sid: string): Promise<T.FetchServiceResponse> {
+    if ([Sid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('GET', this.baseUrl + "/v1/Services/" + encodeURIComponent(Sid));
   }
 
   async UpdateService(Sid: string, body?: T.UpdateServiceBody): Promise<T.UpdateServiceResponse> {
+    if ([Sid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(Sid), body, 'form');
   }
 
   async DeleteService(Sid: string): Promise<unknown> {
+    if ([Sid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('DELETE', this.baseUrl + "/v1/Services/" + encodeURIComponent(Sid));
   }
 
   async ListShortCode(ServiceSid: string, query?: Query): Promise<T.ListShortCodeResponse> {
+    if ([ServiceSid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('GET', appendQuery(this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/ShortCodes", query));
   }
 
   async CreateShortCode(ServiceSid: string, body?: T.CreateShortCodeBody): Promise<T.CreateShortCodeResponse> {
+    if ([ServiceSid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/ShortCodes", body, 'form');
   }
 
   async FetchShortCode(ServiceSid: string, Sid: string): Promise<T.FetchShortCodeResponse> {
+    if ([ServiceSid, Sid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('GET', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/ShortCodes/" + encodeURIComponent(Sid));
   }
 
   async DeleteShortCode(ServiceSid: string, Sid: string): Promise<unknown> {
+    if ([ServiceSid, Sid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('DELETE', this.baseUrl + "/v1/Services/" + encodeURIComponent(ServiceSid) + "/ShortCodes/" + encodeURIComponent(Sid));
   }
 
   async FetchTollfreeVerification(Sid: string): Promise<T.FetchTollfreeVerificationResponse> {
+    if ([Sid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('GET', this.baseUrl + "/v1/Tollfree/Verifications/" + encodeURIComponent(Sid));
   }
 
   async UpdateTollfreeVerification(Sid: string, body?: T.UpdateTollfreeVerificationBody): Promise<T.UpdateTollfreeVerificationResponse> {
+    if ([Sid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('POST', this.baseUrl + "/v1/Tollfree/Verifications/" + encodeURIComponent(Sid), body, 'form');
   }
 
   async DeleteTollfreeVerification(Sid: string): Promise<unknown> {
+    if ([Sid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('DELETE', this.baseUrl + "/v1/Tollfree/Verifications/" + encodeURIComponent(Sid));
   }
 
@@ -298,26 +341,32 @@ export class TwilioClient {
   }
 
   async ListUsAppToPerson(MessagingServiceSid: string, query?: Query): Promise<T.ListUsAppToPersonResponse> {
+    if ([MessagingServiceSid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('GET', appendQuery(this.baseUrl + "/v1/Services/" + encodeURIComponent(MessagingServiceSid) + "/Compliance/Usa2p", query));
   }
 
   async CreateUsAppToPerson(MessagingServiceSid: string, body?: T.CreateUsAppToPersonBody): Promise<T.CreateUsAppToPersonResponse> {
+    if ([MessagingServiceSid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(MessagingServiceSid) + "/Compliance/Usa2p", body, 'form');
   }
 
   async FetchUsAppToPerson(MessagingServiceSid: string, Sid: string): Promise<T.FetchUsAppToPersonResponse> {
+    if ([MessagingServiceSid, Sid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('GET', this.baseUrl + "/v1/Services/" + encodeURIComponent(MessagingServiceSid) + "/Compliance/Usa2p/" + encodeURIComponent(Sid));
   }
 
   async UpdateUsAppToPerson(MessagingServiceSid: string, Sid: string, body?: T.UpdateUsAppToPersonBody): Promise<T.UpdateUsAppToPersonResponse> {
+    if ([MessagingServiceSid, Sid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('POST', this.baseUrl + "/v1/Services/" + encodeURIComponent(MessagingServiceSid) + "/Compliance/Usa2p/" + encodeURIComponent(Sid), body, 'form');
   }
 
   async DeleteUsAppToPerson(MessagingServiceSid: string, Sid: string): Promise<unknown> {
+    if ([MessagingServiceSid, Sid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('DELETE', this.baseUrl + "/v1/Services/" + encodeURIComponent(MessagingServiceSid) + "/Compliance/Usa2p/" + encodeURIComponent(Sid));
   }
 
   async FetchUsAppToPersonUsecase(MessagingServiceSid: string, query?: Query): Promise<T.FetchUsAppToPersonUsecaseResponse> {
+    if ([MessagingServiceSid].some(part => part == null || ['', '.', '..'].includes(String(part).trim()) || /\p{Surrogate}/u.test(String(part)))) throw new TypeError('Invalid path parameter.');
     return this.request('GET', appendQuery(this.baseUrl + "/v1/Services/" + encodeURIComponent(MessagingServiceSid) + "/Compliance/Usa2p/Usecases", query));
   }
 
