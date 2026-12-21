@@ -37,23 +37,23 @@ Write `_prediction.md` before Phase 0. Map every source route to its target page
 Before coding, cloning or scaffolding, research all relevant permitted public sources in parallel per `monitor-orchestration.md` and `thin-source-amplification.md`. Record unavailable evidence and minimize personal data.
 
 - **Owned** — official site (deep crawl per `source-site-enhancement.md` § Phase 1), subdomains, X/IG/FB/LinkedIn/TikTok/YouTube, app stores, podcasts, RSS.
-- **Search** — Google + Bing top-50 for `{name}`, `{name}+{city}`, `+reviews`, `+complaints`, `+founder`, `+history`, `+lawsuit`, `+press release`.
+- **Search** — compare relevant search results for the name, city, services, history and coverage. Trace claims to primary sources.
 - **Archives** — Wayback (3+ snapshots), archive.today, archive.ph.
 - **Registries** — Sec of State, BBB, Charity Navigator + Form 990, GuideStar/Candid, FCC + SEC EDGAR, Google Places + Yelp + Foursquare, Apple Maps + OSM.
   - For Places API (New), prefer IDs-only or Essentials fields by mask. Verify current per-SKU allowances and the highest requested billing tier.
 - **Press** — Google News, local newspaper archives (Newspapers.com, NewsBank, Chronicling America pre-1963), trade pubs, podcast appearances.
-- **People** — founder LinkedIn + Twitter + GitHub + personal blog + podcast guesting + court records + Chamber of Commerce.
-- **Reviews** — Google + Yelp + Trustpilot + Reddit + HN + Indeed + Glassdoor. Analyze sentiment for the top 100 eligible reviews via Workers AI.
+- **People** — use approved public professional profiles. Exclude unrelated personal records.
+- **Reviews** — analyze permitted feedback in aggregate. Verify consent, provider terms and data handling before sending reviews to a model.
 - **Visual** — inventory permitted images, logos, brand colors from visual analysis, Wayback galleries and signage. Verify reuse rights before publication.
 - **Financial** — pricing pages, fee schedules, tiers, annual reports, 10-Ks, 990s.
 - **Compliance** — state license registries, professional boards, OSHA records, health-dept inspections, court records.
 - **Demographics** — use ACS B16001 for residents age five and older. At ≥10% for one additional home language, check service area, organization type and bilingual staffing per `i18n-by-demographics.md` before generating mirrors.
 
-Save `_research.json`, `_brand.json`, `_assets.json`, `_confirmations.json` and `_citations.json` per `15-site-generation`. Attach `Conf<T>` per `citations.md`. Resolve material gaps with the user before dependent work, including staff languages, donor permission, business contacts, licenses, dates, names and amounts.
+Save the research, brand, assets, confirmations and citations JSON files per `15-site-generation`. Attach `Conf<T>` per `citations.md`. Withhold unsupported claims. Resolve material gaps with the user when necessary and continue independent work.
 
 ## Phase 1 — Template First, Template Always
 
-- Clone `github.com/HeyMegabyte/template.projectsites.dev`. Check the current revision for the historical shared SPA head and five missing favicons.
+- Start new builds from `github.com/HeyMegabyte/template.projectsites.dev`. Preserve existing project work on rebuilds.
 - Fetch raw HTML for every route. Require unique server titles, descriptions and route canonicals with `validate-ssr-head` and `validate-route-metadata` per `[[build-validators-manifest]]`.
 - Repair shared metadata with prerendering or edge `HTMLRewriter` backed by `getMeta(pathname)` in `src/seo/routes.ts`. Google can render JavaScript, but initial HTML must work for crawlers without it.
 - Verify every referenced icon resolves. Generate missing icons from `_brand.json` or commit defaults.
@@ -63,15 +63,15 @@ Save `_research.json`, `_brand.json`, `_assets.json`, `_confirmations.json` and 
 
 ## Phase 2 — Maximalist Page Enrichment
 
-Pre-score every candidate with AI vision. Ship scores ≥8/10 until another section would dilute the page. Use genuine evidence for every claim.
+Pre-score each candidate with AI vision. Require ≥9/10 for release per the manifest. Select relevant enhancements below within scope. Omit unsupported claims and record unmet checklist items.
 
 - Combine kinetic hero typography and a View Transitions entrance with a 40–60 word quotable answer per `copy-writing.md`.
 - Offer an accessible accordion with at least five genuine FAQs. Match `FAQPage` JSON-LD to visible answers.
 - Verify trust-strip logos, awards, licenses and testimonials. Display LinkedIn verification badges only with evidence.
-- Pair live API metrics and `<app-rolling-counter>` stats with sourced data per `cinematic-ui-patterns.md`.
+- Pair live API metrics and accessible `@theme.tools/ui` counters with sourced values and timestamps.
 - Compare features in a bento layout and pricing tiers in a readable table. Add a calculator or quote estimator.
-- Show real comparisons through `<app-before-after-slider>`. Use authentic timeline photos per `timeline-authenticity.md`.
-- Explain the 12-step process and offer a three-minute podcast, a 60-second Veo narrative and an interactive map with narrated points of interest.
+- Use authentic before-and-after media and keyboard controls per `timeline-authenticity.md`.
+- Explain the verified process. Offer a podcast, short narrative and map where useful.
 - Surface the latest three posts and a PDF resource library per `thin-source-amplification.md` Phase 9.
 - Offer text, voice and photo contact options and Listmonk double opt-in for newsletters.
 - Include a donor or partner wall, press coverage, a “What we can’t fix” disclosure and live uptime and recent activity.
@@ -79,8 +79,8 @@ Pre-score every candidate with AI vision. Ship scores ≥8/10 until another sect
 
 ## Phase 3 — Swap-Out Authority (delta > 20% → replace)
 
-- Replace any section scoring <8/10 in visual review, feeling generic, trailing benchmarks by >20% or containing filler.
-- Archive it in `template.projectsites.dev/sections/_archived/` with a `# Why replaced` note. Run the `supreme-polish.md` 100-ideas audit after each replacement.
+- Revise or replace sections scoring <9/10, trailing benchmarks by >20% or containing filler. Retest replacements.
+- Preserve the previous version and rationale. Run `supreme-polish.md` only on its explicit trigger.
 
 ## Phase 4 — AI-Native Spiral
 
@@ -93,14 +93,14 @@ Pre-score every candidate with AI vision. Ship scores ≥8/10 until another sect
 
 ### Video
 
-- Edit 7–8 eight-second Veo clips into a 60-second narrative with transitions and narration. Time the final cut explicitly.
+- Time the final edit against the approved runtime. Include synchronized captions and audio description of essential visuals absent from narration.
 - Pair an eight-second Veo 3.1 hero loop with a static `<picture>` fallback, reduced motion and a pause control.
-- Record consent for synthetic testimonial readings in `_confirmations.json`. Disclose the AI voice and provide transcripts and captions.
+- Obtain explicit permission for synthetic readings of authentic testimonials. Record consent, disclose synthesis and preserve the original meaning.
 
 ### Maps + spatial
 
 - Ground map pins in verified data and provide equivalent details in an accessible list.
-- Pair WebXR overlays with 360° photos. Use authorized Wayback and Street View imagery for historical comparisons.
+- Use licensed spatial imagery and provide a nonimmersive alternative. Check source terms before reuse.
 
 ### Multimodal
 
@@ -115,7 +115,7 @@ Pre-score every candidate with AI vision. Ship scores ≥8/10 until another sect
 ### Generative
 
 - Draft weekly posts from research seeds through Workflows. Publish verified content under existing authorization.
-- Generate case studies from approved D1 events and opt-in PDFs from visitor-provided name, city and interests.
+- Use only approved, minimized data in case studies. Keep requested personalized PDFs private.
 
 ### Perf + UX
 
@@ -130,13 +130,13 @@ Pre-score every candidate with AI vision. Ship scores ≥8/10 until another sect
 
 ## Phase 5 — Agent Swarm Parallelism
 
-Dispatch 3–7 independent page assignments together per `monitor-orchestration.md`. Give each a 100–300 word brief, one owner per change and a summary limit of 200 words.
+Dispatch independent changes within capacity per `openspec-change-ownership.md`. Give each one owner. The following lenses guide review. Auditors report findings to the owner for fixes.
 
 - **Agent-A** content-writer → copy, FAQ, microcopy, alt
 - **Agent-B** visual-qa → screenshot + AI vision score
 - **Agent-C** seo-auditor → title/meta/JSON-LD/OG
 - **Agent-D** accessibility-auditor → axe 6bp + WCAG 2.2 manual
-- **Agent-E** performance-profiler → Lighthouse + bundle + LoAF INP
+- **Agent-E** performance-profiler → Lighthouse and bundle checks. Report field INP at the 75th percentile by device. Label lab diagnostics separately.
 - **Agent-F** media-orchestrator → images (Sharp triplets), video (Veo 3.1), audio (TTS)
 - **Agent-G** motion-choreographer → View Transitions + scroll-driven + `@starting-style`
 
@@ -146,17 +146,17 @@ Dispatch 3–7 independent page assignments together per `monitor-orchestration.
 - Require every gate below. Never cap a target to claim a pass.
   - **(a) Competitor-beat gate** — normalize each dimension to 0–100. Beat each `_competitor_aggregate.json` maximum by ≥15 points across all ten dimensions. A maximum above 85 makes the target impossible. Record the conflict and request a rubric decision before continuing that comparison.
   - **(b) Directives shipped** — cite implementation for every `_competitor_directives.md` entry, match or surpass competitors’ AI features and ship ≥3 `_competitor_gaps.md` entries.
-  - **(c) AI-vision head-to-head** — score ≥8/10 and beat each competitor’s same-route screenshot at six viewports.
-  - **(d)** The `supreme-polish.md` 100-ideas audit finds no actionable improvement.
-  - **(e)** Self-critique rejects every remaining candidate.
-  - **(f)** Brian says "ship it."
+  - **(c) AI-vision head-to-head** — score ≥9/10 and beat each competitor’s same-route screenshot at six viewports.
+  - **(d)** Resolve actionable quality findings, including any explicitly requested polish audit.
+  - **(e)** Record the disposition of remaining candidates and any unresolved blockers.
+  - **(f)** Verify release authority for the target and scope. Honor existing authorization without requiring another approval phrase.
 - Log every iteration in `_competitor_loop_log.ndjson` with our score, competitor maximum per dimension and gate verdict.
 
 ## Phase 7 — Token Discipline
 
 - Preserve the deterministic skill order in `prompt-cache.md`. Give subagents 100–300 words per brief.
 - For site content drafts, check current Workers AI quota and pricing for multimodal `@cf/meta/llama-4-scout-17b-16e-instruct` before use.
-- Follow `agent-provider-policy.md` and `model-routing.md` for architecture, build, route polish, visual review, formatting, changelogs and completeness checks. Apply configured Sonnet build and Haiku support tiers only where assigned.
+- Follow `agent-provider-policy.md` and `model-routing.md` for provider selection.
 - Estimate costs from current rates, usage and entitlements. Avoid speculative builds.
 
 ## Phase 8 — Christ-like Ethos
@@ -169,8 +169,8 @@ Dispatch 3–7 independent page assignments together per `monitor-orchestration.
 
 Run Phases -1 and -0.5 first. Apply Phases 7 and 8 throughout. Dispatch independent work in parallel within each stage.
 
-1. Research in Phase 0 with 3–5 agents. Assign one owner to clone and augment the template in Phase 1.
-2. Enrich and replace sections in Phases 2–3 with 5–7 agents per page. Assign 3–5 agents to Phase 4 candidates.
-3. Verify with at least five auditors in Phase 5 per `verification-loop.md`. Repeat Phase 6 until every gate passes.
+1. Parallelize permitted research. Assign one owner to the template change.
+2. Keep each change with its owner through implementation, review fixes and verification.
+3. Verify all Phase 5 lenses per `verification-loop.md`. Repeat Phase 6 for actionable findings. Report unresolved gates without claiming success.
 
-Require all 62 checks in `website-completeness-checklist.md`. Deploy and verify live end-to-end journeys per `verification-loop.md` before declaring completion.
+Require all 62 checks in `website-completeness-checklist.md`. For authorized releases, deploy, purge and verify live journeys per `verification-loop.md` before declaring completion.

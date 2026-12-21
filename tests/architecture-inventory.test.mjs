@@ -235,8 +235,9 @@ test('compare installed manifests and reviewed inputs against local Git objects'
     const actual = digest(blob(main, directory + file));
     const claimed = sources[key + 'Digest'];
     assert.notEqual(actual, claimed);
-    t.diagnostic(file + ' unverified at ' + main + '. Stored ' + actual + ', claimed ' + claimed);
+    t.diagnostic(file + ' differs from reviewed Git bytes at ' + main + '. Stored ' + actual + ', claimed ' + claimed);
   }
+  compareRecovery(blob, main, candidate, directory);
   const ledger = JSON.parse(blob(candidate, directory + 'delivery-trace.json'));
   assert.equal(ledger.sourceRevision, main);
   assert.equal(ledger.records.filter(row =>
@@ -246,3 +247,93 @@ test('compare installed manifests and reviewed inputs against local Git objects'
   assert.deepEqual(ledger.records.filter(row => row.integration.status === 'pending').map(row => row.task.id).sort(),
     [...review.traceReview.pendingTaskIds].sort());
 });
+
+function reconstruct(source, edits, claimed) {
+  const lines = source.toString('utf8').split('\n');
+  let boundary = lines.length;
+  for (const [start, count, text] of [...edits].reverse()) {
+    assert.ok(Number.isSafeInteger(start) && start >= 0);
+    assert.ok(Number.isSafeInteger(count) && count >= 0 && start + count <= boundary);
+    lines.splice(start, count, ...(text === '' ? [] : text.split('\n')));
+    boundary = start;
+  }
+  const bytes = Buffer.from(lines.join('\n'));
+  assert.equal(digest(bytes), claimed);
+  return bytes;
+}
+
+test('recovery rejects an extra newline even when the JSON value is identical', () => {
+  const bytes = Buffer.from('{}\n');
+  assert.throws(() => reconstruct(bytes, [[0, 1, '{}\n']], digest(bytes)), assert.AssertionError);
+  assert.throws(() => reconstruct(bytes, [[10, 0, '']], digest(bytes)), assert.AssertionError);
+});
+
+function compareRecovery(blob, main, candidate, directory) {
+  const edits = JSON.parse(readFileSync(join(root, 'tests/fixtures/recovered-review.json'), 'utf8'));
+  const schema = 'task-10.3-evaluation.schema.json';
+  const repair = evidence('10.4-findings-remediation');
+  const claims = [
+    ['schema', 'evidence/' + schema, 'sha256:' + repair.evidenceRelocation.files.find(f => f.path === schema).sha256],
+    ['remediation', 'evidence/task-10.4-findings-remediation.json', review.sources.remediationDigest],
+    ['deliveryTrace', 'delivery-trace.json', review.sources.deliveryTraceDigest],
+  ];
+  for (const [key, file, claimed] of claims) {
+    const original = blob(candidate, directory + file);
+    const integrated = blob(main, directory + file);
+    const trace = key === 'deliveryTrace';
+    const source = trace ? JSON.stringify(JSON.parse(original), null, 2) + '\n' : original;
+    const bytes = reconstruct(source, edits[key], claimed);
+    if (process.env.REVIEW_INPUT_DIR) {
+      assert.ok(bytes.equals(readFileSync(join(process.env.REVIEW_INPUT_DIR, file))), file);
+    }
+    assert.notEqual(digest(integrated), claimed);
+    assert.notEqual(digest(original), claimed);
+    if (trace) {
+      checkTraceChanges(JSON.parse(bytes), JSON.parse(original));
+    } else {
+      assert.deepEqual(JSON.parse(bytes), JSON.parse(original));
+      assert.deepEqual(JSON.parse(bytes), JSON.parse(integrated));
+    }
+  }
+}
+
+function checkTraceChanges(recovered, candidate) {
+  const { records, ...header } = recovered;
+  const { records: newer, ...nextHeader } = candidate;
+  assert.deepEqual(header, nextHeader);
+  assert.equal(records.length, newer.length);
+  let changed = 0;
+  let receipts = 0;
+  for (const [i, row] of records.entries()) {
+    const next = newer[i];
+    assert.equal(row.task.id, next.task.id);
+    if (row.task.id === 'TASK-10.4') {
+      assert.equal(row.implementation.state, 'proposed');
+      assert.equal(row.verification.status, 'unverified');
+      assert.deepEqual(row.verification.receipts, []);
+      assert.equal(row.blockers[0].status, 'active');
+      assert.equal(next.verification.status, 'pass');
+      assert.deepEqual(next.blockers, []);
+    } else if (row.task.id === 'TASK-10.5') {
+      assert.equal(row.blockers[0].reason, 'Independent review has not passed.');
+      for (const key of ['reason', 'nextAction']) {
+        assert.notEqual(row.blockers[0][key], next.blockers[0][key]);
+        row.blockers[0][key] = next.blockers[0][key];
+      }
+      assert.deepEqual(row, next);
+    } else {
+      let differences = 0;
+      for (const [j, entry] of row.verification.receipts.entries()) {
+        const current = next.verification.receipts[j].evidenceDigest;
+        if (entry.evidenceDigest !== current) {
+          differences++;
+          entry.evidenceDigest = current;
+        }
+      }
+      if (differences) changed++;
+      receipts += differences;
+      assert.deepEqual(row, next);
+    }
+  }
+  assert.deepEqual([changed, receipts], [20, 26]);
+}

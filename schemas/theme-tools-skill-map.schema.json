@@ -7,6 +7,13 @@
     "defaultContract": { "const": "rules/theme-tools-skill-integration.md" },
     "skills": {
       "type": "object",
+      "required": [
+        "05-architecture-and-stack",
+        "06-build-and-slice-loop",
+        "10-experience-and-design-system",
+        "15-site-generation"
+      ],
+      "propertyNames": { "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
       "additionalProperties": {
         "type": "object",
         "required": ["packages", "consumerOwns", "contributeWhen"],
@@ -14,14 +21,26 @@
           "packages": {
             "type": "array",
             "minItems": 1,
-            "items": { "type": "string", "pattern": "^@theme(-tools|\\.tools)/" }
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^@theme(?:-tools/(?:ui|themes|testing|shared-utils)|\\.tools/(?!(?:ui|themes|testing|shared-utils)$)[a-z0-9]+(?:-[a-z0-9]+)*)$"
+            }
           },
-          "consumerOwns": { "type": "array", "minItems": 1, "items": { "type": "string" } },
-          "contributeWhen": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+          "consumerOwns": { "$ref": "#/$defs/guidance" },
+          "contributeWhen": { "$ref": "#/$defs/guidance" }
         },
         "additionalProperties": false
       }
     }
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "guidance": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^\\S(?:[\\s\\S]*\\S)?$" }
+    }
+  }
 }

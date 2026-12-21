@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { rmSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import test from 'node:test';
+import test, { type TestContext } from 'node:test';
 
 import { hydratePrompt } from '../bin/prompt-hydrator.ts';
 import { validateSchemaInstance } from '../bin/validate-schema-instance.ts';
@@ -10,8 +11,12 @@ import { validateSchemaInstance } from '../bin/validate-schema-instance.ts';
 const root = join(import.meta.dirname, '..');
 const fixture = JSON.parse(readFileSync(join(root, 'fixtures', 'prompt-hydration', 'operational-contract', 'theme-tools-routing.json'), 'utf8'));
 
-function checkout(): string {
+const mapBytes = readFileSync(join(root, 'config', 'theme-tools-skill-map.json'));
+const mapSchema = JSON.parse(readFileSync(join(root, 'schemas', 'theme-tools-skill-map.schema.json'), 'utf8'));
+
+function checkout(t: TestContext): string {
   const path = mkdtempSync(join(tmpdir(), 'theme-tools-routing-'));
+  t.after(() => rmSync(path, { recursive: true, force: true }));
   mkdirSync(join(path, 'src'), { recursive: true });
   writeFileSync(join(path, 'AGENTS.md'), '# Fixture\nUse canonical shared ownership.\n');
   writeFileSync(join(path, 'package.json'), '{"dependencies":{}}\n');
@@ -19,39 +24,82 @@ function checkout(): string {
   return path;
 }
 
-test('reusable capability signals route through the canonical theme.tools map and emit a shared-owner edge', async () => {
-  const hydrated = await hydratePrompt({ prompt: fixture.reusable.prompt, checkout: checkout(), now: '2026-11-25T00:00:00.000Z' });
+test('reusable capability signals route through the canonical theme.tools map and emit a shared-owner edge', async t => {
+  const hydrated = await hydratePrompt({ prompt: fixture.reusable.prompt, checkout: checkout(t), now: '2026-11-25T00:00:00.000Z' });
   assert.equal(hydrated.sharedOwnership.disposition, 'theme-tools-first');
   assert.deepEqual(hydrated.sharedOwnership.capabilityKinds, fixture.reusable.expectedKinds);
   assert.deepEqual([...hydrated.sharedOwnership.routeSkillIds].sort(), [...fixture.reusable.expectedRoutes].sort());
   for (const packageName of fixture.reusable.expectedPackages) assert.ok(hydrated.sharedOwnership.candidatePackages.includes(packageName), `missing mapped package ${packageName}`);
   assert.equal(hydrated.sharedOwnership.mappingPath, 'config/theme-tools-skill-map.json');
-  assert.equal(hydrated.sharedOwnership.mappingVersion, 1);
-  assert.match(hydrated.sharedOwnership.mappingDigest, /^sha256:[a-f0-9]{64}$/);
-  assert.deepEqual(hydrated.sharedOwnership.traceEdge, {
+  const map = JSON.parse(mapBytes.toString('utf8'));
+  assert.equal(hydrated.sharedOwnership.mappingVersion, map.version);
+  const routes = fixture.reusable.expectedRoutes.map((id: string) => map.skills[id]);
+  for (const field of ['packages', 'consumerOwns'] as const) {
+    const expected = [...new Set(routes.flatMap((route: Record<string, string[]>) => route[field]))].sort();
+    const output = field === 'packages' ? 'candidatePackages' : 'consumerOwns';
+    assert.deepEqual(hydrated.sharedOwnership[output], expected);
+  }
+  assert.equal(hydrated.sharedOwnership.mappingDigest, 'sha256:' + createHash('sha256').update(mapBytes).digest('hex'));
+  const request = hydrated.evidence.filter(row => row.kind === 'explicit' && row.provenance === 'user:verbatim-request');
+  assert.equal(request.length, 1);
+  const edge = hydrated.sharedOwnership.traceEdge;
+  assert.ok(edge.evidenceIds.includes(request[0].id));
+  for (const id of edge.evidenceIds) assert.ok(hydrated.evidence.some(row => row.id === id));
+  const { evidenceIds, ...edgeFields } = edge;
+  assert.equal(new Set(evidenceIds).size, evidenceIds.length);
+  assert.deepEqual(edgeFields, {
     from: `hydration:${hydrated.hydrationId}`,
     to: 'repository:theme.tools',
     relation: 'shared-owner',
     status: 'pending-catalog-resolution',
-    evidenceIds: hydrated.sharedOwnership.traceEdge.evidenceIds,
   });
-  assert.ok(hydrated.sharedOwnership.traceEdge.evidenceIds.length);
   assert.equal(hydrated.coverageMatrix.find((row) => row.dimension === 'shared-ownership')?.applicability, 'applicable');
 });
 
-test('explicit product-specific composition stays in the consumer repository', async () => {
-  const hydrated = await hydratePrompt({ prompt: fixture.local.prompt, checkout: checkout(), now: '2026-11-25T00:00:00.000Z' });
+test('explicit product-specific composition stays in the consumer repository', async t => {
+  const hydrated = await hydratePrompt({ prompt: fixture.local.prompt, checkout: checkout(t), now: '2026-11-25T00:00:00.000Z' });
   assert.equal(hydrated.sharedOwnership.disposition, 'consumer-local');
   assert.deepEqual(hydrated.sharedOwnership.capabilityKinds, []);
   assert.deepEqual(hydrated.sharedOwnership.routeSkillIds, []);
   assert.deepEqual(hydrated.sharedOwnership.candidatePackages, []);
+  assert.equal(hydrated.sharedOwnership.traceEdge.status, 'local-composition');
   assert.equal(hydrated.sharedOwnership.traceEdge.to, fixture.local.expectedOwner);
   assert.equal(hydrated.sharedOwnership.traceEdge.relation, 'product-owner');
   assert.equal(hydrated.coverageMatrix.find((row) => row.dimension === 'shared-ownership')?.applicability, 'inapplicable');
 });
 
-test('theme.tools ownership output remains schema-valid', async () => {
-  const hydrated = await hydratePrompt({ prompt: fixture.reusable.prompt, checkout: checkout(), now: '2026-11-25T00:00:00.000Z' });
+test('theme.tools ownership output remains schema-valid', async t => {
+  const hydrated = await hydratePrompt({ prompt: fixture.reusable.prompt, checkout: checkout(t), now: '2026-11-25T00:00:00.000Z' });
   const schema = JSON.parse(readFileSync(join(root, 'schemas', 'hydrated-prompt.schema.json'), 'utf8'));
   assert.deepEqual(validateSchemaInstance(schema, hydrated), []);
+});
+
+test('the routing map schema rejects missing hydration routes and malformed identifiers', () => {
+  const map = JSON.parse(mapBytes.toString('utf8'));
+  assert.deepEqual(validateSchemaInstance(mapSchema, map), []);
+  for (const id of fixture.reusable.expectedRoutes) {
+    const copy = structuredClone(map);
+    delete copy.skills[id];
+    assert.ok(validateSchemaInstance(mapSchema, copy).some(issue => issue.includes(id)), id);
+  }
+  for (const key of ['', '../skill', 'bad route', 'a--b']) {
+    const copy = structuredClone(map);
+    copy.skills[key] = map.skills.paperclip;
+    assert.ok(validateSchemaInstance(mapSchema, copy).length, key);
+  }
+});
+
+test('the routing map schema rejects ambiguous packages and empty or duplicate guidance', () => {
+  const map = JSON.parse(mapBytes.toString('utf8'));
+  const id = fixture.reusable.expectedRoutes[0];
+  for (const field of ['packages', 'consumerOwns', 'contributeWhen']) {
+    const bad = field === 'packages'
+      ? ['@theme.tools/', '@theme.tools/sdk/internal', '@theme-tools/sdk', '@theme.tools/ui', '@theme.tools/a--b']
+      : ['', ' ', ' leading', 'trailing '];
+    for (const value of [...bad, map.skills[id][field][0]]) {
+      const copy = structuredClone(map);
+      copy.skills[id][field].push(value);
+      assert.ok(validateSchemaInstance(mapSchema, copy).some(issue => issue.includes(field)), field + ': ' + value);
+    }
+  }
 });
