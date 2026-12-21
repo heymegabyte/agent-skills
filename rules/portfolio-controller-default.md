@@ -2,7 +2,10 @@
 name: "portfolio-controller-default"
 priority: 3
 pack: "core"
-triggers: []
+description: Use when mapping portfolio projects to existing controlling companies.
+triggers:
+  - "default controlling company"
+  - "portfolio controller mapping"
 ---
 
 # Portfolio controller default

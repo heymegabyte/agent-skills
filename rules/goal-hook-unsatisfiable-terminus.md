@@ -1,7 +1,10 @@
 ---
 name: "goal-hook-unsatisfiable-terminus"
 priority: 3
-triggers: []
+description: Use when a goal repeatedly waits for operator-only access or authorization.
+triggers:
+  - "goal hook keeps firing"
+  - "credential-blocked goal"
 pack: "core"
 ---
 

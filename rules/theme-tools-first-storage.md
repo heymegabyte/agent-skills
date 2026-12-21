@@ -1,7 +1,10 @@
 ---
 name: "theme-tools-first-storage"
 priority: 3
-triggers: []
+description: Use when placing reusable code or updating published theme.tools dependencies.
+triggers:
+  - "where to store reusable code"
+  - "track published package versions"
 pack: "core"
 ---
 
@@ -22,10 +25,10 @@ version so they stay current. (Brian directive 2026-12-14, re-affirmed; the oper
   adapter, engine, or utility that a second site/app could reuse belongs in a `@theme.tools/*` package —
   not re-implemented per repo. Consumer repos are thin structural shells composing domain-specific glue
   (routes, bindings, content, config) around the shared packages (`[[one-canonical-seam]]`).
-- **Consumers track the LATEST published version.** Sites/apps depend on the current published
-  `@theme.tools/*` release (a normal semver range that resolves to latest), NOT a pinned-forever
-  version, a `file:` vendor path, or a copied source tree — so every consumer stays current as
-  theme.tools is continuously updated. Re-verify the consumer on each bump (`[[complete-saas-before-first-review]]` § consumer propagation).
+- **Consumers track the latest published release.** Compare the configured registry’s `latest` tag with the
+  installed version. A semver range and a lockfile can retain an older release.
+- Update the dependency range and lockfile together when needed. Review breaking changes, rebuild and verify
+  affected consumers before rollout. Avoid copied sources and local tarballs. See `[[complete-saas-before-first-review]]`.
 - **Always delegate DeepSeek-able throughput work to OpenCode.** Any bounded, well-specified
   implementation unit (mechanical extraction, packaging to conventions, tests, migrations, docs,
   refactors) routes to OpenCode+DeepSeek whenever it can reduce premium-model token usage — preserve

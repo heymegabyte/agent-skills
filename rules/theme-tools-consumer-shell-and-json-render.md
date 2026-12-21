@@ -2,7 +2,10 @@
 name: "theme-tools-consumer-shell-and-json-render"
 priority: 3
 pack: "core"
-triggers: []
+description: Use when composing a consumer shell from theme.tools components and a json-render catalog.
+triggers:
+  - "compose a thin consumer shell"
+  - "json-render consumer shell"
 ---
 
 # theme.tools Consumer-Shell & json-render Mandate

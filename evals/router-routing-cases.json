@@ -292,6 +292,72 @@
       "prompt": "Run the mock MCP eval for the new provider fixture.",
       "required_trigger_matches": ["rules/eval-mock-mode-discipline"],
       "forbidden_trigger_matches": ["rules/internal-skill-discovery"]
+    },
+    {
+      "id": "discover-distrokid-release-automation-0",
+      "prompt": "upload to DistroKid.",
+      "required_trigger_matches": ["rules/distrokid-release-automation"]
+    },
+    {
+      "id": "discover-distrokid-release-automation-1",
+      "prompt": "DistroKid songwriter credits.",
+      "required_trigger_matches": ["rules/distrokid-release-automation"]
+    },
+    {
+      "id": "discover-distrokid-release-automation-2",
+      "prompt": "DistroKid album submission.",
+      "required_trigger_matches": ["rules/distrokid-release-automation"]
+    },
+    {
+      "id": "discover-goal-hook-unsatisfiable-terminus-0",
+      "prompt": "goal hook keeps firing.",
+      "required_trigger_matches": ["rules/goal-hook-unsatisfiable-terminus"]
+    },
+    {
+      "id": "discover-goal-hook-unsatisfiable-terminus-1",
+      "prompt": "credential-blocked goal.",
+      "required_trigger_matches": ["rules/goal-hook-unsatisfiable-terminus"]
+    },
+    {
+      "id": "discover-portfolio-controller-default-0",
+      "prompt": "default controlling company.",
+      "required_trigger_matches": ["rules/portfolio-controller-default"]
+    },
+    {
+      "id": "discover-portfolio-controller-default-1",
+      "prompt": "portfolio controller mapping.",
+      "required_trigger_matches": ["rules/portfolio-controller-default"]
+    },
+    {
+      "id": "discover-theme-tools-consumer-shell-and-json-render-0",
+      "prompt": "compose a thin consumer shell.",
+      "required_trigger_matches": ["rules/theme-tools-consumer-shell-and-json-render"]
+    },
+    {
+      "id": "discover-theme-tools-consumer-shell-and-json-render-1",
+      "prompt": "json-render consumer shell.",
+      "required_trigger_matches": ["rules/theme-tools-consumer-shell-and-json-render"]
+    },
+    {
+      "id": "discover-theme-tools-first-storage-0",
+      "prompt": "where to store reusable code.",
+      "required_trigger_matches": ["rules/theme-tools-first-storage"]
+    },
+    {
+      "id": "discover-theme-tools-first-storage-1",
+      "prompt": "track published package versions.",
+      "required_trigger_matches": ["rules/theme-tools-first-storage"]
+    },
+    {
+      "id": "ordinary-catalog-terms",
+      "prompt": "Describe a portfolio of album art for the new package.",
+      "forbidden_trigger_matches": [
+        "rules/distrokid-release-automation",
+        "rules/goal-hook-unsatisfiable-terminus",
+        "rules/portfolio-controller-default",
+        "rules/theme-tools-consumer-shell-and-json-render",
+        "rules/theme-tools-first-storage"
+      ]
     }
   ]
 }
