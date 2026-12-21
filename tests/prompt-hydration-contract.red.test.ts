@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test, { type TestContext } from 'node:test';
 
-import { invokeIndependentBriefs, planConferenceCapabilities, type ModelFamily } from '../bin/evidence-gated-deliberation.ts';
+import { evaluateSaturation, inventoryRepository, invokeIndependentBriefs, planConferenceCapabilities, type ModelFamily } from '../bin/evidence-gated-deliberation.ts';
 import { assumptionsPermitProgress, createRunState, verifyRunState } from '../bin/orchestration-run-state.ts';
 import { hydratePrompt, type HydratedPrompt, type HydrationResearchReceiptInput } from '../bin/prompt-hydrator.ts';
 import { validateSchemaInstance } from '../bin/validate-schema-instance.ts';
@@ -238,8 +238,8 @@ test('receipt selection enforces the clock boundary and canonical repository sco
   await assert.rejects(timed('2026-11-31T00:00:00.000Z'), /Invalid research receipt date/);
 });
 
-test('conference degrades honestly to one available provider instead of requiring a fabricated triad', async () => {
-  const saturation = { ready: true, dispositions: [], blockers: [], digest: 'fixture-ready' };
+test('conference degrades honestly to one available provider instead of requiring a fabricated triad', async (t) => {
+  const saturation = evaluateSaturation(inventoryRepository(checkout(t)), [], ['repository-instructions']);
   const calls: ModelFamily[] = [];
   const capabilityPlan = planConferenceCapabilities(
     [{ family: 'codex', available: true, slots: 1, evidence: 'fixture:codex-subscription-authenticated' }],

@@ -42,7 +42,7 @@ export interface ResearchConflictDisposition { conflict: string; resolution: str
 export type ResearchRail = (request: ResearchRequest) => Promise<{ rail: string; sessionId?: string; findings: ResearchFinding[]; conflicts?: string[]; cacheHit?: boolean }>;
 
 export interface SaturationDisposition { domain: EvidenceDomain; status: 'satisfied' | 'irrelevant' | 'externally-blocked' | 'missing'; evidence: string[]; reason?: string; }
-export interface SaturationResult { ready: boolean; dispositions: SaturationDisposition[]; blockers: string[]; digest: string; }
+export interface SaturationResult { conflictDispositions?: ResearchConflictDisposition[]; ready: boolean; dispositions: SaturationDisposition[]; blockers: string[]; digest: string; }
 
 export interface StructuredBrief {
   family: ModelFamily; summary: string; recommendations: string[]; risks: string[];
@@ -132,7 +132,7 @@ export interface FixedPointResult { converged: boolean; rounds: Array<{ index: n
 const digest = (value: unknown) => createHash('sha256').update(typeof value === 'string' ? value : JSON.stringify(value)).digest('hex');
 const fileDigest = (path: string) => createHash('sha256').update(readFileSync(path)).digest('hex');
 const hasText = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
-const textList = (value: unknown): value is string[] => Array.isArray(value) && value.every(hasText);
+const textList = (value: unknown): value is string[] => Array.isArray(value) && Array.from(value).every(hasText);
 const hasEvidence = (value: unknown): value is string[] => textList(value) && value.length > 0;
 export function hasProviderIdentity(receipt: { launcher: unknown; sessionId?: unknown }): boolean {
   return typeof receipt?.launcher === 'string' && /^approved:\S+$/.test(receipt.launcher)
@@ -187,6 +187,36 @@ export function inventoryRepository(checkout: string, sourceRevision = 'working-
   return { checkout: root, sourceRevision, entries, sharedServices };
 }
 
+function validRequest(request: ResearchRequest): boolean {
+  return ['primary-sources', 'competitors-substitutes'].includes(request?.domain) && hasText(request.query)
+    && Number.isSafeInteger(request.budget) && request.budget > 0 && (request.topic === undefined || hasText(request.topic));
+}
+
+const validRail = (rail: unknown) => hasText(rail) && /^approved:[a-z0-9][a-z0-9-]{1,63}$/i.test(rail);
+
+function validResearchDate(value: string, allowDay = false): boolean {
+  if (!hasText(value) || !Number.isFinite(Date.parse(value))) return false;
+  const day = value.slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || new Date(day).toISOString().slice(0, 10) !== day) return false;
+  return (allowDay && value === day)
+    || /^T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(value.slice(10));
+}
+
+function normalizeFinding(finding: ResearchFinding, domain: ResearchRequest['domain']): ResearchFinding {
+  if (!hasText(finding?.url) || !hasText(finding.title) || !hasText(finding.excerpt)
+    || !validResearchDate(finding.observedAt)) throw new Error('Invalid research finding');
+  if (finding.publishedAt !== undefined && !validResearchDate(finding.publishedAt, true)) {
+    throw new Error('Invalid publication date');
+  }
+  let url: URL;
+  try { url = new URL(finding.url); } catch { throw new Error('Invalid research URL'); }
+  if (url.protocol !== 'https:' || url.username || url.password) throw new Error('Untrusted research URL');
+  url.hash = '';
+  const allowed = domain === 'primary-sources' ? ['primary'] : ['competitor', 'substitute'];
+  if (!allowed.includes(finding.sourceType)) throw new Error(`Source type cannot satisfy ${domain}`);
+  return { ...finding, url: url.href };
+}
+
 export async function executeResearch(requests: ResearchRequest[], rail: ResearchRail, now?: number, freshnessMs = 30 * 86400_000, approvedRails?: ReadonlySet<string>, concurrency = 4): Promise<ResearchReceipt[]> {
   if (!Number.isSafeInteger(concurrency) || concurrency < 1) throw new Error('Research concurrency must be a positive integer');
   if ((now !== undefined && !Number.isFinite(now)) || !Number.isSafeInteger(freshnessMs) || freshnessMs < 0) {
@@ -194,36 +224,30 @@ export async function executeResearch(requests: ResearchRequest[], rail: Researc
   }
   const pending = structuredClone(requests);
   const allowedRails = approvedRails && new Set(approvedRails);
-  if (pending.some((request) => !['primary-sources', 'competitors-substitutes'].includes(request.domain) || !hasText(request.query) || !Number.isSafeInteger(request.budget) || request.budget < 1)) {
+  if (!Array.isArray(pending) || !Array.from(pending).every(validRequest)) {
     throw new Error('Research requires a non-empty query and positive budget');
   }
   const fetchReceipt = async (request: ResearchRequest): Promise<ResearchReceipt> => {
     const result = structuredClone(await rail(structuredClone(request)));
     const receiptTime = now ?? Date.now();
-    if (!/^approved:[a-z0-9][a-z0-9-]{1,63}$/i.test(result.rail) || (allowedRails && !allowedRails.has(result.rail))) throw new Error(`Unapproved research rail: ${result.rail}`);
+    if (!validRail(result?.rail) || (allowedRails && !allowedRails.has(result.rail))) throw new Error('Unapproved research rail');
+    if (!Array.isArray(result.findings)) throw new Error('Invalid research findings');
+    if (result.conflicts !== undefined && !textList(result.conflicts)) throw new Error('Invalid research conflicts');
     if (result.cacheHit !== undefined && typeof result.cacheHit !== 'boolean') throw new Error('Invalid research cache status');
     if (result.sessionId !== undefined && !hasText(result.sessionId)) throw new Error('Invalid research session identity');
     const byUrl = new Map<string, ResearchFinding>();
     for (const finding of result.findings) {
-      if (!hasText(finding.url) || !hasText(finding.observedAt) || !hasText(finding.title) || !hasText(finding.excerpt)) throw new Error('Invalid research finding');
-      if (finding.publishedAt !== undefined && !hasText(finding.publishedAt)) throw new Error('Invalid publication date');
-      let url: URL; try { url = new URL(finding.url); } catch { throw new Error(`Invalid research URL: ${finding.url}`); }
-      if (url.protocol !== 'https:' || url.username || url.password) throw new Error(`Untrusted research URL: ${finding.url}`);
-      url.hash = ''; const normalizedUrl = url.toString();
-      const observedAt = Date.parse(finding.observedAt);
-      const publishedAt = finding.publishedAt ? Date.parse(finding.publishedAt) : undefined;
-      if (Number.isNaN(observedAt) || observedAt > receiptTime + 5 * 60_000) throw new Error(`Invalid research finding: ${finding.url}`);
-      if (publishedAt !== undefined && (Number.isNaN(publishedAt) || publishedAt > receiptTime + 5 * 60_000)) throw new Error(`Invalid publication date: ${finding.url}`);
-      const allowedTypes = request.domain === 'primary-sources' ? new Set(['primary']) : new Set(['competitor', 'substitute']);
-      if (!allowedTypes.has(finding.sourceType)) throw new Error(`Source type ${finding.sourceType} cannot satisfy ${request.domain}`);
-      const normalized = { ...finding, url: normalizedUrl };
+      const normalized = normalizeFinding(finding, request.domain);
+      const normalizedUrl = normalized.url;
+      if (Date.parse(finding.observedAt) > receiptTime + 5 * 60_000) throw new Error('Invalid research finding');
+      if (finding.publishedAt && Date.parse(finding.publishedAt) > receiptTime + 5 * 60_000) throw new Error('Invalid publication date');
       const prior = byUrl.get(normalizedUrl);
-      if (prior && (prior.excerpt !== normalized.excerpt || prior.sourceType !== normalized.sourceType)) throw new Error(`Conflicting duplicate research evidence: ${normalizedUrl}`);
+      if (prior && (prior.excerpt !== normalized.excerpt || prior.sourceType !== normalized.sourceType)) throw new Error('Conflicting duplicate research evidence');
       byUrl.set(normalizedUrl, normalized);
     }
     const findings = [...byUrl.values()].slice(0, request.budget);
     const stale = findings.filter((finding) => receiptTime - Date.parse(finding.observedAt) > freshnessMs || Date.parse(finding.observedAt) > receiptTime);
-    if (!findings.length || stale.length) throw new Error(stale.length ? `Stale research evidence: ${stale.map((f) => f.url).join(', ')}` : `Research returned no cited evidence for ${request.domain}`);
+    if (!findings.length || stale.length) throw new Error(stale.length ? 'Stale research evidence' : `Research returned no cited evidence for ${request.domain}`);
     const conflicts = [...new Set((result.conflicts ?? []).map((conflict) => conflict.trim()).filter(Boolean))];
     const cache = { hit: result.cacheHit ?? false, key: digest(request), freshnessMs };
     const coverage = { requestedDomain: request.domain, citedSources: findings.length, budget: request.budget, satisfied: findings.length > 0 };
@@ -238,21 +262,66 @@ export async function executeResearch(requests: ResearchRequest[], rail: Researc
       receipts.push(result.value);
     }
   }
+  const overlap = alternativeOverlap(receipts);
+  if (overlap) throw new Error(overlap);
+  return receipts;
+}
+
+function alternativeOverlap(receipts: ResearchReceipt[]): string | undefined {
   const primaryUrls = new Set(receipts.filter(({ request }) => request.domain === 'primary-sources')
     .flatMap(({ findings }) => findings.map(({ url }) => url)));
   for (const { request, findings } of receipts) {
     if (request.domain === 'competitors-substitutes' && !findings.some(({ url }) => !primaryUrls.has(url))) {
-      throw new Error(`Alternative research requires at least one distinct source for: ${request.query}`);
+      return 'Alternative research requires at least one distinct source per query';
     }
   }
-  return receipts;
+}
+
+function consistentReceipt(value: ResearchReceipt): boolean {
+  try {
+    const { digest: recorded, ...receipt } = value;
+    const { request, findings, coverage, cache } = receipt;
+    if (!validRequest(request) || !validRail(receipt.rail) || !textList(receipt.conflicts)
+      || (receipt.sessionId !== undefined && !hasText(receipt.sessionId))
+      || !Array.isArray(findings) || !findings.length || findings.length > request.budget
+      || coverage.satisfied !== true || coverage.requestedDomain !== request.domain
+      || coverage.citedSources !== findings.length || coverage.budget !== request.budget
+      || cache.key !== digest(request) || typeof cache.hit !== 'boolean'
+      || !Number.isSafeInteger(cache.freshnessMs) || cache.freshnessMs < 0 || recorded !== digest(receipt)) return false;
+    const urls = new Set<string>();
+    for (const finding of findings) {
+      const { url } = normalizeFinding(finding, request.domain);
+      if (url !== finding.url || urls.has(url)) return false;
+      urls.add(url);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function resolveResearchConflicts(receipts: ResearchReceipt[], decisions: ResearchConflictDisposition[]) {
+  const conflicts = new Set(receipts.flatMap(receipt => receipt.conflicts));
+  const accepted: ResearchConflictDisposition[] = [];
+  const blockers: string[] = [];
+  for (const conflict of conflicts) {
+    const matches = decisions.filter(row => row?.conflict === conflict);
+    const decision = matches[0];
+    const sources = receipts.filter(receipt => receipt.conflicts.includes(conflict))
+      .map(receipt => new Set([receipt.digest, ...receipt.findings.map(finding => finding.url)]));
+    if (matches.length !== 1 || !hasText(decision.resolution) || !hasEvidence(decision.evidence)
+      || !sources.every(group => decision.evidence.some(id => group.has(id)))
+      || !decision.evidence.every(id => sources.some(group => group.has(id)))) {
+      blockers.push(`unresolved research conflict: ${conflict}`);
+    } else {
+      accepted.push({ conflict, resolution: decision.resolution, evidence: [...decision.evidence] });
+    }
+  }
+  return { accepted, blockers };
 }
 
 export function evaluateSaturation(inventory: EstateInventory, research: ResearchReceipt[], required: EvidenceDomain[], dispositions: Partial<Record<EvidenceDomain, { status: 'irrelevant' | 'externally-blocked'; reason: string; independentPrerequisitesComplete?: boolean }>> = {}, conflictDispositions: ResearchConflictDisposition[] = []): SaturationResult {
-  const checked = research.filter(({ digest: recorded, ...receipt }) =>
-    recorded === digest(receipt) && receipt.coverage.satisfied === true &&
-    receipt.coverage.requestedDomain === receipt.request.domain && receipt.findings.length > 0 &&
-    receipt.coverage.citedSources === receipt.findings.length && receipt.findings.length <= receipt.request.budget);
+  const checked = research.filter(consistentReceipt);
   const rows = required.map((domain): SaturationDisposition => {
     const evidence = domain === 'primary-sources' || domain === 'competitors-substitutes'
       ? checked.filter((r) => r.request.domain === domain).map((r) => r.digest)
@@ -265,11 +334,13 @@ export function evaluateSaturation(inventory: EstateInventory, research: Researc
     if (explicit && hasText(explicit.reason) && (explicit.status === 'irrelevant' || explicit.status === 'externally-blocked')) return { domain, status: explicit.status, evidence: [], reason: explicit.reason };
     return { domain, status: 'missing', evidence: [], reason: `No current evidence for ${domain}` };
   });
-  const resolvedConflicts = new Set(conflictDispositions.filter((row) => hasText(row.resolution) && hasEvidence(row.evidence)).map((row) => row.conflict));
-  const conflictBlockers = research.flatMap((receipt) => receipt.conflicts).filter((conflict) => !resolvedConflicts.has(conflict)).map((conflict) => `unresolved research conflict: ${conflict}`);
+  const { accepted, blockers: conflictBlockers } = resolveResearchConflicts(checked, conflictDispositions);
   const blockers = [...rows.filter((row) => row.status === 'missing' || row.status === 'externally-blocked').map((row) => `${row.domain}: ${row.reason}`), ...conflictBlockers];
+  const overlap = alternativeOverlap(checked);
+  if (overlap) blockers.push(overlap);
   if (checked.length !== research.length) blockers.push('Research receipt digest or coverage is inconsistent');
-  const base = { ready: blockers.length === 0, dispositions: rows, blockers };
+  if (!hasEvidence(required)) blockers.push('At least one evidence domain is required');
+  const base = { ready: blockers.length === 0, dispositions: rows, blockers, ...(accepted.length && { conflictDispositions: accepted }) };
   return { ...base, digest: digest(base) };
 }
 
@@ -356,6 +427,8 @@ export async function invokeIndependentBriefs(
   now = new Date().toISOString(),
   capabilityPlan?: ConferenceCapabilityPlan,
 ): Promise<{ briefs: StructuredBrief[]; receipts: ProviderReceipt[]; execution: { mode: ConferenceExecutionMode; independent: boolean; limitation?: string; assignments: ConferenceRoleAssignment[] } }> {
+  const { digest: recorded, ...gate } = saturation;
+  if (recorded !== digest(gate)) throw new Error('Conference blocked by inconsistent saturation gate digest');
   if (saturation.ready !== true || saturation.blockers.length) throw new Error(`Conference blocked by saturation gate: ${saturation.blockers.join('; ')}`);
   const bundle = JSON.stringify({ saturation, evidenceBundle });
   const plan = capabilityPlan ?? planConferenceCapabilities(

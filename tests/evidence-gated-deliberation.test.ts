@@ -460,3 +460,89 @@ test('conference exchanges retain only schema fields for decisions and alternati
   const schema = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'schemas', 'architecture-conference.schema.json'), 'utf8'));
   assert.deepEqual(validateSchemaInstance(schema, resolution), []);
 });
+
+test('each conflict decision must cover exactly the reporting sources and survive replay', async () => {
+  const inventory = inventoryRepository(fixture());
+  const conflict = 'retention mismatch';
+  const research = await executeResearch(['a', 'b', 'other'].map(query => ({
+    domain: 'primary-sources' as const, query, budget: 1,
+  })), async ({ query }) => ({
+    rail: 'approved:browser', conflicts: query === 'other' ? [] : [conflict],
+    findings: [{ url: `https://example.test/${query}`, title: query, observedAt: new Date().toISOString(), excerpt: query, sourceType: 'primary' }],
+  }));
+  const check = (...decisions: Array<{ conflict: string; resolution: string; evidence: string[] }>) =>
+    evaluateSaturation(inventory, research, ['primary-sources'], {}, decisions);
+  const evidence = [research[0].digest, research[1].findings[0].url];
+  const decision = { conflict, resolution: 'Follow the dated specification', evidence };
+  for (const citations of [['unknown'], [research[2].digest], evidence.slice(1), [...evidence, 'unverified']]) {
+    assert.equal(check({ ...decision, evidence: citations }).ready, false);
+  }
+  assert.equal(check(decision, { ...decision, resolution: 'Opposite conclusion' }).ready, false);
+  const result = check(decision);
+  assert.equal(result.ready, true);
+  assert.notEqual(result.digest, check({ ...decision, resolution: 'Apply the exception' }).digest);
+  evidence.length = 0;
+  assert.equal(result.conflictDispositions?.[0].evidence.length, 2);
+  result.conflictDispositions![0].resolution = 'Edited';
+  let calls = 0;
+  await assert.rejects(invokeIndependentBriefs(result, {}, async () => {
+    calls++;
+    throw new Error('unexpected provider');
+  }), /saturation gate/);
+  assert.equal(calls, 0);
+});
+
+test('empty requirements and contradictory receipt metadata cannot prove coverage', async () => {
+  const inventory = inventoryRepository(fixture());
+  assert.equal(evaluateSaturation(inventory, [], []).ready, false);
+  const [receipt] = await executeResearch([{ domain: 'primary-sources', query: 'docs', budget: 2 }], async () => ({
+    rail: 'approved:browser', findings: [{ url: 'https://example.test/d', title: 'docs', observedAt: new Date().toISOString(), excerpt: 'docs', sourceType: 'primary' }],
+  }));
+  const { digest: original, ...base } = receipt;
+  const { createHash } = await import('node:crypto');
+  for (const invalid of [
+    { ...base, coverage: { ...base.coverage, budget: 1 } },
+    { ...base, cache: { ...base.cache, key: 'wrong' } },
+    { ...base, findings: [{ ...base.findings[0], sourceType: 'competitor' as const }] },
+    { ...base, findings: [...base.findings, ...base.findings], coverage: { ...base.coverage, citedSources: 2 } },
+  ]) {
+    const digest = createHash('sha256').update(JSON.stringify(invalid)).digest('hex');
+    assert.notEqual(digest, original);
+    assert.equal(evaluateSaturation(inventory, [{ ...invalid, digest }], ['primary-sources']).ready, false);
+  }
+});
+
+test('research rejects coercible rail names and malformed conflicts without leaking URL credentials', async () => {
+  const request = { domain: 'primary-sources' as const, query: 'docs', budget: 1 };
+  const finding = { url: 'https://example.test/', title: 'docs', observedAt: new Date().toISOString(), excerpt: 'docs', sourceType: 'primary' as const };
+  const collect = (overrides: object) => executeResearch([request], async () => ({ rail: 'approved:browser', findings: [finding], ...overrides }));
+  await assert.rejects(collect({ rail: ['approved:browser'] }), /Unapproved/);
+  await assert.rejects(collect({ conflicts: [' '] }), /conflict/);
+  await assert.rejects(collect({ findings: [{ ...finding, url: 'https://user:private@example.test/' }] }),
+    (error: Error) => error.message.includes('Untrusted') && !error.message.includes('private'));
+});
+
+test('combining separately collected research still requires a distinct alternative source', async () => {
+  const collect = (domain: 'primary-sources' | 'competitors-substitutes') =>
+    executeResearch([{ domain, query: 'comparison', budget: 1 }], async () => ({
+      rail: 'approved:browser', findings: [{
+        url: 'https://example.test/shared', title: 'Source', excerpt: 'Observed', observedAt: new Date().toISOString(),
+        sourceType: domain === 'primary-sources' ? 'primary' : 'substitute',
+      }],
+    }));
+  const research = [...await collect('primary-sources'), ...await collect('competitors-substitutes')];
+  assert.equal(evaluateSaturation(inventoryRepository(fixture()), research, ['primary-sources', 'competitors-substitutes']).ready, false);
+});
+
+test('research dates reject calendar rollover and local times but allow publication days and offsets', async () => {
+  const collect = (observedAt: string, publishedAt = '2024-02-29') => executeResearch([
+    { domain: 'primary-sources', query: 'docs', budget: 1 },
+  ], async () => ({
+    rail: 'approved:browser',
+    findings: [{ url: 'https://example.test/', title: 'docs', observedAt, publishedAt, excerpt: 'docs', sourceType: 'primary' }],
+  }), Date.parse('2026-03-03T00:00:00Z'));
+  await assert.rejects(collect('2026-02-29T12:00:00Z'), /Invalid research finding/);
+  await assert.rejects(collect('2026-03-01T12:00:00'), /Invalid research finding/);
+  await assert.rejects(collect('2026-03-01T12:00:00Z', '2025-02-29'), /Invalid publication date/);
+  assert.equal((await collect('2026-03-01T00:01:00+05:30'))[0].coverage.satisfied, true);
+});
