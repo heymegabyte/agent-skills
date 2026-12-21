@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-06-29
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "pii-handling-discipline"
 priority: 2
@@ -25,93 +25,36 @@ paths:
 
 # PII Handling Discipline
 
-PII is **never** stored plaintext in audit logs, event logs, or security event tables. Every audit row references PII via SHA-256 hash — never by raw value.
+## Minimize audit records
 
-## Core Principles
+- Define the event purpose and an allowlist of columns before collecting identifiers. Exclude raw requests, credentials, free text and direct identifiers from logs.
+- Prefer a request ID when no lookup by person is required. Restrict access to IDs, timestamps, IP data, browser details and provider references that could identify someone.
+- Treat linkable hashes as personal data. Removing a profile does not establish anonymity. Apply the [GDPR identifiability test](https://gdpr-info.eu/recitals/no-26/) in context.
+- Use a separate, access-controlled operational store for data needed to deliver a service. Keep credentials and session tokens out of analytics and audit metadata.
 
-- **Audit rows are not subject-of-record** — `deletion_audit`, `login_attempts`, `security_events` are legal evidence; the user has rights over their profile row, not the audit row.
-- **Hash-then-store** — hash PII before inserting any audit or event row.
-- **Irreversibility is the feature** — SHA-256 of lowercase email + per-record salt cannot be reversed without both the salt and original value.
-- **Plaintext belongs only in active subject-of-record rows** (`users`, `sessions`) — those are deleted on RTBF request. Audit logs survive deletion.
+## Structured events
 
-## Surfaces Requiring Hashed PII
+| Surface | Minimum useful evidence |
+| --- | --- |
+| Login attempts and failed authentication | Timestamp and outcome. Add an approved identifier only for a justified correlation need. |
+| API key creation and admin actions | Operation, principal reference and result. Omit credentials. |
+| Payments and webhook delivery | Provider event reference and processing outcome. Omit card details and destination addresses. |
+| Security events | Category and severity. Collect a pseudonymous network identifier only if necessary. |
+| Deletion requests | Request ID, timestamps, state and verified operation outcomes. Keep contact details separate. |
 
-| Table / surface | PII to hash |
-|---|---|
-| `login_attempts` | email → `email_sha256` |
-| `api_key_creation_events` | creator email → `email_sha256` |
-| `payment_events` | customer email → `email_sha256`; card last4 OK plaintext |
-| `deletion_audit` | requester email → `email_sha256` |
-| `security_events` | email, IP address → `email_sha256`, `ip_sha256` |
-| `webhook_delivery_log` | destination email (if present) → `email_sha256` |
-| `admin_action_log` | acting admin email → `email_sha256` |
-| `failed_auth_log` | attempted email → `email_sha256` |
+## D1 and TypeScript
 
-IP addresses are PII under GDPR — hash them too.
+- Use [the utility](../template/utils/scrub-pii.ts) for approved legacy SHA-256 columns. Its digests are deterministic and unsalted. Apply access controls and retention to them.
+- The local email policy trims and lowercases addresses. Verify that the account system treats those variants as equivalent before adopting this convention.
+- IP normalization trims and lowercases text. Equivalent IPv6 spellings may still differ. Validate addresses before processing.
+- Pass a fresh, flat allowlisted object and explicit field list to `await scrubPii(row, fields)`. Unlisted data passes through, including nested objects. Never spread a raw request into an audit record.
+- Selected nullish values are omitted. Unsupported types, blank values and conflicting columns reject the operation. Reject the event or report a fixed diagnostic without logging the input.
+- Free-text masking recognizes common formats only. Prefer controlled event names and reason codes over attempting to sanitize arbitrary messages.
+- Follow the [audit examples](../reference/pii-handling-discipline.md) for D1 bindings, review checks and retention.
 
-## D1 Schema Patterns
+## Erasure and retention
 
-- Audit/event table columns MUST be named `email_sha256` (TEXT NOT NULL) and `ip_sha256` (TEXT, nullable).
-- Never use `email`, `user_email`, or `customer_email` as column names in any audit or event table.
-- `metadata` JSON columns MUST be scrubbed of all PII keys before insert.
-
-See `reference/pii-handling-discipline.md` for full SQL table definitions and the TypeScript utility.
-
-## Hashing Implementation
-
-- Use the shared utility at `src/worker/lib/pii.ts` — never inline hash logic at call sites.
-- `hashEmail(email)` lowercases + trims before hashing; ensures `User@Example.com` and `user@example.com` produce identical hashes.
-- `hashIp(ip)` hashes IPv4 or IPv6 as-is after trimming.
-- `scrubPii(obj)` strips keys: `email`, `user_email`, `customer_email`, `phone`, `address`, `ip`, `ip_address`, `remote_ip`, `name`, `full_name`, `ssn`, `dob`.
-- All functions use Web Crypto (`crypto.subtle.digest`) — no Node.js import required; CF Workers compatible.
-
-See `reference/pii-handling-discipline.md` for the full implementation and a login handler usage example.
-
-## Where Plaintext Is Allowed
-
-Plaintext PII belongs only in **active subject-of-record rows** deleted in full on right-to-deletion.
-
-| Table | PII column | Reason |
-|---|---|---|
-| `users` | `email TEXT NOT NULL` | Subject of record; deleted on RTBF |
-| `sessions` | — (joins to users) | Session token, not PII; user row is the identity |
-| `billing` | `stripe_customer_id` only | Opaque ID; actual PII stored at Stripe |
-| `oauth_accounts` | `provider_user_id` | Opaque ID; not PII |
-| Amazon SES / PostHog API calls | email in transit | Never persisted in D1 |
-
-Never store plaintext email in any table that survives a deletion cascade — `deletion_audit` is updated last, not deleted, because it uses a hash.
-
-## Right-to-Deletion Compatibility
-
-- A SHA-256 hash is not personal data under GDPR Art. 17 — it cannot be reverse-engineered once the `users` row is deleted.
-- Audit rows **may persist** after deletion, satisfying Art. 5(2) accountability while complying with Art. 17.
-- No special deletion step needed for audit tables.
-
-## Audit Log Retention
-
-- Retain hashed audit rows for **3 years** per GDPR Art. 5(2) and EU privacy claim statute of limitations.
-- Wire a monthly CF Cron Trigger that deletes rows older than 3 years from `login_attempts`, `security_events`, `payment_events`, and `deletion_audit`.
-
-See `reference/pii-handling-discipline.md` for the cron SQL.
-
-## Drift Detection
-
-- `grep -rn 'email.*TEXT' drizzle/` — audit/event tables must use `email_sha256`, not `email`; active tables (`users`) expect `email TEXT`.
-- `grep -rn "\.bind(email," src/worker/` in INSERT/UPDATE context on audit tables — likely inserting plaintext; replace with `await hashEmail(email)`.
-- New event/audit tables added without `email_sha256` pattern = drift; fix in-turn per `drift-detection`.
-
-## Anti-Patterns
-
-- `email TEXT NOT NULL` in an audit or event table.
-- Hashing without lowercasing first — `User@Example.com` and `user@example.com` produce different hashes, creating duplicate audit identities.
-- `btoa(email)` or base64 encoding — encoding, not hashing; trivially reversible.
-- Storing IP address as plaintext in any table.
-- JSON `metadata` column containing raw email fields — scrub before inserting.
-
-## Cross-links
-
-- `[[compliance]]` — deletion cascade; audit tables survive because they use hashes
-- `[[email-deliverability-implementation]]` — email in transit (Amazon SES API calls); never persisted
-- `[[secret-provisioning]]` — `POSTHOG_PERSONAL_API_KEY`, `AWS_SES_*` env setup
-- `[[data-residency-by-default]]` — D1 read-replica placement for EU compliance
-- `[[zod-everywhere]]` — validate audit insert payloads at the boundary; schema enforces no `email` field
+- Document purpose, lawful basis, owner, deletion trigger and any applicable exception for each class of data. Review service providers, replicas, exports and backups.
+- [GDPR Article 5](https://gdpr-info.eu/art-5-gdpr/) requires storage limitation and accountability. Set a justified schedule for each record class. A single period cannot cover every purpose.
+- Evaluate linkable audit data during [erasure review](https://gdpr-info.eu/art-17-gdpr/). Preserve only necessary records under a documented basis, restrict their use and revisit holds.
+- Test expiry, missing evidence and recovery from backup. Follow [the deletion workflow](../reference/right-to-deletion.md) and [compliance guidance](compliance.md).

@@ -35,7 +35,7 @@ OpenSpec `proposal.md`, `design.md`, `tasks.md`, and `specs/` SHALL be authored 
 
 ### Requirement: Langfuse Always-On with Graceful Timeout Fallback
 
-All LLM/agent/Worker surfaces SHALL trace to Langfuse with a bounded timeout (`<=3000ms`, default `2500ms`) and fail open gracefully when Langfuse is unreachable.
+All LLM/agent/Worker surfaces SHALL trace to Langfuse with a bounded timeout of at most `2500ms` (also the default) and fail open gracefully when Langfuse is unreachable.
 
 #### Scenario: Telemetry outage
 

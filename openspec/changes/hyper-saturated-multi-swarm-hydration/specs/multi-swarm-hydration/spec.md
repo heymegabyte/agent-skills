@@ -8,20 +8,21 @@ Expose missing product capabilities during prompt intake and engage relevant spe
 
 ### Requirement: Automatic UserPromptSubmit Hyper-Saturation & Product Gap Audit
 
-The prompt hydration system SHALL intercept every submitted prompt, audit the repository for missing or incomplete foundational surfaces (including Settings, Extensible Plugin Catalog, `@theme.tools` 28-library bindings, Cloudflare Worker/domain config, 100% unit coverage, and Cloudflare Browser Run E2E suites), and fold them into the hydrated execution brief.
+Where supported, prompt intake SHALL evaluate materiality before running product checks. Review only relevant surfaces for focused requests. A greenfield SaaS or explicit product audit can include settings, plugins, shared packages, Cloudflare configuration, coverage and browser journeys.
 
-#### Scenario: Missing Settings and Plugin Catalog are auto-detected on hydration
+#### Scenario: A material request asks for settings and plugins
 
-- **GIVEN** a project checkout without a completed Settings surface or plugin catalog
-- **WHEN** a user submits a feature request through `bin/prompt-hydrator.ts`
-- **THEN** `productAudit.missingOrIncompleteSurfaces` includes `Settings & Preferences` and `Extensible Plugin Catalog` routed to `throughput-opencode-deepseek` worker swarms.
+- **GIVEN** a checkout with no conventional markers for either feature
+- **WHEN** the hydrator creates its product audit
+- **THEN** identify both surfaces for review and record the proposed owner
+- **AND** verify alternative locations and actual behavior before claiming a feature is absent
 
 ### Requirement: Right-Sized Collaborative SCRUM Deliberation Quorum
 
-The system SHALL convene a right-sized collaborative SCRUM deliberation meeting (`bin/scrum-deliberation-quorum.ts`) comprising only the specialist agents required for the prompt's active domains across `claude`, `codex`, and `gemini`, emitting consensus decisions, a dissent register, and a parallel OpenSpec task DAG (`task-graph.json`) with >=70% `opencode` (DeepSeek) offload.
+The planner SHALL propose relevant specialists and dependent tasks, mark the plan as advisory and calculate the proposed offload share from actual task classifications.
 
-#### Scenario: Right-sized SCRUM quorum excludes unrelated specialists
+#### Scenario: A narrow task needs frontier review
 
-- **GIVEN** a feature prompt submitted to `conveneScrumQuorum`
-- **WHEN** the quorum is assembled from the 28-agent roster
-- **THEN** between 4 and 7 relevant specialists are selected across `claude`, `codex`, and `gemini`, at least 21 unrelated agents are excluded, and the resulting DAG offloads >=70% of tasks to `opencode-deepseek`.
+- **WHEN** the proposed share of throughput work falls below a target
+- **THEN** preserve the required review and report the calculated share without adding unrelated tasks
+- **AND** require separate evidence for actual deliberation, dissent, leases and dispatch

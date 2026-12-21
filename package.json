@@ -256,6 +256,9 @@
     "!**/.env.*",
     "!**/.dev.vars",
     "!**/.dev.vars.*",
+    "template/utils/scrub-pii.ts",
+    "reference/pii-handling-discipline.md",
+    "reference/right-to-deletion.md",
     "!**/__pycache__/**",
     "!**/*.py[co]"
   ],
