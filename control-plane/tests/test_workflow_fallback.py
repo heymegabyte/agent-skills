@@ -217,3 +217,31 @@ class WorkflowFallbackTests(unittest.TestCase):
             result = self.invoke(root, "direct_agent_loop", "fixture")
             self.assertEqual(result.returncode, 1)
             self.assertEqual(journal.read_bytes(), oversized)
+
+    def test_directory_is_locked_before_first_journal_open(self):
+        import fcntl
+        import runpy
+        from unittest.mock import patch
+
+        publish = runpy.run_path(str(SCRIPT))["append_event"]
+        real_open = os.open
+        with TemporaryDirectory() as root:
+            directory = Path(root) / ".ruflo"
+            directory.mkdir(mode=0o700)
+            probe = real_open(directory, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                checked = []
+
+                def inspect(path, *args, **kwargs):
+                    if path == "fallbacks.jsonl":
+                        with self.assertRaises(BlockingIOError):
+                            fcntl.flock(probe, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        checked.append(path)
+                    return real_open(path, *args, **kwargs)
+
+                with patch.object(os, "open", side_effect=inspect):
+                    publish(Path(root), b'{"banner":"fixture"}\n')
+                self.assertEqual(checked, ["fallbacks.jsonl"])
+                fcntl.flock(probe, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            finally:
+                os.close(probe)

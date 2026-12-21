@@ -49,6 +49,8 @@ def append_event(workspace, payload):
         directory_info = os.fstat(directory_fd)
         if directory_info.st_uid != os.getuid() or directory_info.st_mode & 0o022:
             raise ValueError("fallback directory must be owned by the caller and protected from other writers")
+        # Concurrent first opens can race before the journal has an inode to lock.
+        fcntl.flock(directory_fd, fcntl.LOCK_EX)
         descriptor = os.open(
             "fallbacks.jsonl",
             os.O_CREAT | os.O_APPEND | os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK,
