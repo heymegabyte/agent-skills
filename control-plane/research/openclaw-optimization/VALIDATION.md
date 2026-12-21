@@ -19,7 +19,17 @@ First live workflow verification:
 - [megabyte.space / Claude](https://github.com/heymegabyte/megabyte.space/actions/runs/38002669136): success; submodule worktree retained without a false cleanup failure.
 - [projectsites.dev / Codex](https://github.com/heymegabyte/projectsites.dev/actions/runs/38002666704): native execution exited zero, but completion validation rejected an unknown deployment URL represented as JSON null. Fixed by normalizing null deployment fields to empty unknown values, with a regression assertion. Invalid object/list types and unsafe URLs still fail. Compute evidence is now collected before validating the completion report.
 
-Runner security audit: leaking bulk-export hooks removed from all three workers, idle runners restarted, runner-ops source repaired. Five new tests cover hook preservation/removal and private CLI broker transport. See incident-containment.json for bounded non-secret scan metadata. Provider credential rotation remains outstanding.
+Runner security audit: leaking bulk-export hooks removed from all three workers, idle runners restarted, runner-ops source repaired. Five new tests cover hook preservation/removal and private CLI broker transport. See the [containment record](incident-containment.json) for the bounded scan. Provider credential rotation remains outstanding.
+
+The [October report](_ideas.md#incident-root-cause-and-expanded-containment) describes seven approved repositories. Of 99 considered runs, the primary host record lists 22 distinct runs across six repositories.
+
+- 15 runs had reported log deletions after exposure.
+- 6 runs had unavailable logs. Their exposure and deletion status remain unknown.
+- 1 run had zero matching headers in the targeted scan.
+
+The other 77 considered runs have no individual result here. Earlier deletions mentioned in the report fall outside these totals. The four later rollout checks below form a separate group. Log deletion cannot revoke a credential or account for copies already made. Follow [GitHub incident guidance](https://docs.github.com/en/actions/reference/security/secure-use) and retain rotation evidence separately.
+
+Run `python3 control-plane/verify_research.py` from the repository root to check the archived files offline. A passing check confirms consistency with the historical records. It cannot establish current account or runner state.
 
 Packaged runtime discovery: OpenClaw captures plugin files outside the git checkout. Adapter revision can therefore be unknown even while code is correct; adapterSha256 now identifies the exact executing snapshot. The direct DeepSeek wrapper is resolved from the machine profile's canonical skills checkout, with a captured-plugin regression test. Source checkout HEAD alone is not proof of captured adapter identity.
 
