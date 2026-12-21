@@ -121,3 +121,5 @@ Rules of thumb: **money, legal terms, identity (new account), and nameservers ar
 - `13-observability-and-growth` — Sentry/PostHog provisioning via `bin/provision-analytics.sh`
 - `bitwarden`, `stripe`, `resend`, `github`, `square`, `twilio`, `posthog` — vendor API skills
 - `rules/secret-provisioning.md`, `rules/secret-auto-provisioning.md`, `rules/agent-provider-policy.md`
+
+For material work, follow [the parallel delivery workflow](../../rules/parallel-multi-swarm-orchestration.md).

@@ -92,3 +92,5 @@ The OpenClaw Fleet CLI plugin (`control-plane/openclaw-fleet/cli.py`) inspects e
    - Automatically executes on `claude-deepseek` / `codex-deepseek` / `deepseek` / `ollama` (`hybrid-coder`).
 3. **Frontier OpenSpec & Architecture Tasks (`openspec/changes/`, `proposal.md`, `design.md`, `tasks.md`, `specs/`, `ADR-`, `STRIDE`)**:
    - Enforces Frontier execution (`claude`, `codex`, `gemini`) first, with full PACE fallback continuity.
+
+For material work, follow [the parallel delivery workflow](../../../rules/parallel-multi-swarm-orchestration.md).
