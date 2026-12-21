@@ -1,0 +1,22 @@
+---
+name: "portfolio-controller-default"
+priority: 3
+pack: "core"
+triggers: []
+---
+
+# Portfolio controller default
+
+- The owner designated Megabyte LLC as the default for heymegabyte on December 13, 2026. Reuse its Megabyte Labs Paperclip company.
+- Preserve post.vision under Post Vision LLC, dial.engineer under Dial Engineer LLC and radiant.website under Radiant Website LLC.
+- Keep status.charity under Megabyte LLC (Megabyte Labs). Check Stripe legal business names for separate entities before other placements.
+- Keep nimble.news, bestwebapps.net and publish.engineer with Megabyte LLC. Leave nyfoldingbox.com untouched.
+- Use OnePrompt, LLC for oneprompt.site and Inbox Vision LLC for inbox.vision and inboxl.ink. Exclude archived Megabyte Labs projects from active assignments.
+- Use Brick Labor LLC for bricklabor.com and Template Company LLC for template.company.
+- Use Browse Company LLC for browse.company, browse.computer and browse.tools.
+- Use Desktop Company LLC for deskl.ink, desktop.company, desktop.tools and desktop.management. Keep mail.desktop.tools separate pending review.
+- Default new Stripe accounts to United States unless explicitly overridden or contradicted. Reuse the shared Stripe skill for duplicate checks and onboarding.
+- Four separate Stripe accounts were created on December 14 UTC. Check swarml.ink/docs/evidence/portfolio-ownership-2026-12-14.md before onboarding again.
+- Brick Labor LLC has two Stripe entries. The new account ends in nzTI and its sandbox ends in LvQE. The older N0CF account lists Megabyte LLC.
+- Flag standalone brand opportunities separately. Never infer a new legal entity, grant access or transfer assets from a brand label.
+- Keep customer OAuth clients separate from Paperclip repository grants and host automation identities. See swarml.ink/docs/evidence/post-vision-ownership.md.

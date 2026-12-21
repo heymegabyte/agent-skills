@@ -104,4 +104,6 @@ members:
   - rules/greenfield-saas-prompt-hydration
   - rules/theme-tools-skill-integration
   - rules/theme-tools-first-storage
+  - rules/theme-tools-consumer-shell-and-json-render
+  - rules/portfolio-controller-default
   - rules/album-release-press-and-promo

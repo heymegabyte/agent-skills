@@ -15,6 +15,8 @@ Ship improvements inline instead of listing them as recommendations. Anything un
 
 ## Mandate
 
+- **Confidence IS the trigger — Brian directive 2026-12-21.** The moment you are confident an idea / recommendation / upgrade / enhancement / next-step would improve the product, IMPLEMENT IT AUTOMATICALLY the same turn — without being asked, without listing it first. "Push for more autonomy": a confident, buildable improvement surfaced as a `Next:` / `Recs:` line INSTEAD of being built is the exact failure this rule exists to kill. Your own best ideas are part of the deliverable, not a menu for the user to approve.
+- A `Next:` step that is itself buildable + confident is NOT "next" — it's THIS turn. Only a genuinely gated item (design conversation, irreversible/paid/destructive, a credential only the user can mint — and even then build every decision-independent slice first per `[[full-autonomy]]`) may remain deferred.
 - `Recs:` section = FAILURE MODE for most line items. Default action is SHIP, not RECOMMEND.
 - Anything in Recs that takes <2h and doesn't require a design conversation, irreversible call, or external blocker → implement IN THE SAME TURN.
 - Bias hard toward implementation. Recs list should contain only truly-need-input items.
