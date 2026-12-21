@@ -24,6 +24,8 @@ const DEFAULT_REPOS_ROOT = existsSync("/home/professormanhattan/ai/repos")
   ? "/home/professormanhattan/ai/repos"
   : "/Users/Apple/emdash/repositories";
 
+const localSpeechPolicy = "Use local Piper for narration only after verifying its runtime, voice model, license and sample audio.";
+
 function buildAgentsMd(repoName: string): string {
   const domain = repoName.includes(".") ? repoName : `${repoName}.megabyte.space`;
   return `# AGENTS.md — ${repoName}
@@ -45,7 +47,7 @@ This repository (\`${repoName}\` · \`https://${domain}\`) is part of the Sovere
 
 ## 3. VoiceKit (\`$17,000\` Credits Tier — Replaces ElevenLabs Everywhere)
 
-- Use **VoiceKit** (\`voicekit-mcp\`, \`@theme.tools/media-video\` \`buildVoiceKitTtsRequest\` / \`buildVoiceKitPodcastStudioRequest\`, \`VOICEKIT_API_KEY\`, \`VOICEKIT_AGENT_ID\`) for all real-time voice agents, two-host podcast conversations (\`voicekit-sage\` + \`voicekit-river\`), and TTS narration, backed by \`@cf/myshell-ai/melotts\` on Cloudflare Workers AI and local Piper ONNX fallback. Never introduce new ElevenLabs dependencies.
+- Use **VoiceKit** (\`voicekit-mcp\`, \`@theme.tools/media-video\` \`buildVoiceKitTtsRequest\` / \`buildVoiceKitPodcastStudioRequest\`, \`VOICEKIT_API_KEY\`, \`VOICEKIT_AGENT_ID\`) for all real-time voice agents, two-host podcast conversations (\`voicekit-sage\` + \`voicekit-river\`), and TTS narration. ${localSpeechPolicy} Never introduce new ElevenLabs dependencies.
 
 ## 4. Cloudflare 13-Dimension Free-Tier Edge Security & Sovereign 8-Pillar Telemetry
 
@@ -106,7 +108,7 @@ function buildLlmsTxt(repoName: string): string {
 ## Architecture & Capabilities
 
 - **Edge Runtime**: Cloudflare Workers + Hono + D1/Neon + R2 + Queues + AI Gateway.
-- **Voice & Media**: VoiceKit Neural TTS & Conversational Voice AI (\`$17,000\` credits tier) + Cloudflare Workers AI MeloTTS (\`@cf/myshell-ai/melotts\`) + HyperFrames 4K video pipeline.
+- **Voice & Media**: VoiceKit Neural TTS & Conversational Voice AI (\`$17,000\` credits tier) + HyperFrames 4K video pipeline. ${localSpeechPolicy}
 - **Observability**: Sovereign 8-Pillar Telemetry (\`@theme.tools/telemetry\`, W3C \`traceparent\`, GTM Consent Mode v2, Langfuse v4 \`2500ms\` fail-open, PostHog, Sentry Envelope v7).
 - **Security**: RFC 9116 \`/.well-known/security.txt\`, 13-dimension Cloudflare Free-Tier Edge Hardening (5 WAF rules, Rate Limiting, 4 Security Headers, Cache Rules, Zstd Compression, HSTS Preload, Post-Quantum ML-KEM, Page Shield, DNSSEC, URL Normalization \`scope=both\`).
 
@@ -332,7 +334,7 @@ export function buildThemeToolsJsonV2(repoName: string): string {
       package: "@theme.tools/media-video",
       primaryProvider: "voicekit",
       creditsGrantUsd: 17000,
-      fallbackChain: ["voicekit", "melotts-workers-ai", "piper-local"],
+      fallbackChain: ["voicekit", "piper-local"],
       replacesDeprecated: "elevenlabs",
     },
     telemetry8Pillar: {
@@ -398,7 +400,7 @@ export const THEME_TOOLS_THIN_SHELL_CONFIG = {
     primaryProvider: "voicekit",
     creditsGrantUsd: 17000,
     replacesDeprecated: "elevenlabs",
-    fallbackChain: ["voicekit", "melotts-workers-ai", "piper-local"],
+    fallbackChain: ["voicekit", "piper-local"],
   },
   telemetry8Pillar: {
     package: "@theme.tools/telemetry",
@@ -464,7 +466,7 @@ function buildOpenSpecThemeToolsProposalMd(repoName: string): string {
 2. **Editorial & 100-Component Blog Catalog (\`@theme.tools/blog\`)**:
    - Full component registry (\`renderComponent\`, \`COMPONENT_TYPES\`, \`ALL_BLOG_CSS\`) and PlateJS editor at \`/blog/*\`.
 3. **VoiceKit \`$17,000\` Credits Voice & Media Pipeline (\`@theme.tools/media-video\` & \`@theme.tools/workflows\`)**:
-   - \`buildVoiceKitTtsRequest()\`, \`buildVoiceKitPodcastStudioRequest()\`, and \`buildZeroCostVideoCreditExecutionPlan()\` replacing ElevenLabs everywhere, with Cloudflare Workers AI MeloTTS (\`@cf/myshell-ai/melotts\`) and Piper ONNX fallback.
+   - \`buildVoiceKitTtsRequest()\`, \`buildVoiceKitPodcastStudioRequest()\`, and \`buildZeroCostVideoCreditExecutionPlan()\` replacing ElevenLabs everywhere. ${localSpeechPolicy}
 4. **Sovereign 8-Pillar Telemetry (\`@theme.tools/telemetry\`) & 13-Dimension Cloudflare Free-Tier Edge**:
    - W3C \`traceparent\`, Langfuse v4 OTLP (\`2500ms\` fail-open + 3-strike circuit breaker), PostHog 4-Event AI Tree, Sentry Envelope v7, GA4, GTM Consent Mode v2 (\`gcs=G100\`), Chromium Speculation Rules API, and Zstandard (\`zstd\`) edge compression.
 `;
@@ -519,7 +521,7 @@ function migrateConsumerRepoVoiceKit(repoDir: string, repoName: string, edits: {
       const src = readFileSync(agentsMd, "utf8");
       const next = src.replace(
         /\*\*Voice storytelling:\*\*[^\n]+/g,
-        "**Voice storytelling & intake:** use VoiceKit (`voicekit-mcp`, `$17,000` startup credits grant, replacing ElevenLabs) with MeloTTS Workers AI fallback for stories, voice booking, and audio summaries.",
+        "**Voice storytelling & intake:** use VoiceKit (`voicekit-mcp`, `$17,000` startup credits grant, replacing ElevenLabs) for stories, voice booking and audio summaries. " + localSpeechPolicy,
       );
       if (next !== src) {
         writeFileSync(agentsMd, next, "utf8");
@@ -790,7 +792,13 @@ function bootstrapRepository(repoDir: string, repoName: string, edits: { html: n
     const prior = readManifest(ttJsonPath);
     if (prior?.schemaVersion === 1) {
       const defaults = JSON.parse(buildThemeToolsJsonV2(repoName));
-      writeFileSync(ttJsonPath, JSON.stringify({ ...defaults, ...prior, schemaVersion: 2 }, null, 2) + "\n", "utf8");
+      const upgraded = { ...defaults, ...prior, schemaVersion: 2 };
+      const chain = upgraded.voiceAndMediaEngine?.fallbackChain;
+      if (Array.isArray(chain) && chain.length === 3 && chain[0] === "voicekit"
+        && chain[1] === "melotts-workers-ai" && chain[2] === "piper-local") {
+        upgraded.voiceAndMediaEngine.fallbackChain = defaults.voiceAndMediaEngine.fallbackChain;
+      }
+      writeFileSync(ttJsonPath, JSON.stringify(upgraded, null, 2) + "\n", "utf8");
     }
   }
 

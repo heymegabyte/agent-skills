@@ -373,7 +373,7 @@ export function evaluateVoiceKitCreditRunway(input: {
   readonly estimatedRemainingVoiceHours: number | null;
   readonly balanceVerified: false;
   readonly alertStatus: "unknown" | "healthy" | "warning_80pct" | "critical_95pct";
-  readonly providerChain: readonly ["voicekit", "melotts-workers-ai", "piper-local"];
+  readonly providerChain: readonly ["voicekit", "piper-local"];
 } {
   if (input.totalGrantUsd !== undefined && (!Number.isFinite(input.totalGrantUsd) || input.totalGrantUsd <= 0))
     throw new RangeError("Expected a positive grant");
@@ -404,7 +404,7 @@ export function evaluateVoiceKitCreditRunway(input: {
     utilizationPct,
     estimatedRemainingVoiceHours,
     alertStatus,
-    providerChain: ["voicekit", "melotts-workers-ai", "piper-local"],
+    providerChain: ["voicekit", "piper-local"],
   };
 }
 
@@ -1436,8 +1436,8 @@ export function runTelemetryContractChecks(): {
       passed:
         evaluateVoiceKitCreditRunway({ totalGrantUsd: 17000, consumedUsd: 0 }).remainingUsd === 17000 &&
         evaluateVoiceKitCreditRunway().elevenlabsEnabled === false &&
-        evaluateVoiceKitCreditRunway().providerChain[0] === "voicekit",
-      detail: "Synthetic zero-spend calculation and configured voice provider order",
+        evaluateVoiceKitCreditRunway().providerChain.join(",") === "voicekit,piper-local",
+      detail: "Synthetic zero-spend calculation and configured order only. Verify local Piper before use.",
     },
     {
       id: "cloudflare-free-tier-5-waf-ratelimit-headers-contract",

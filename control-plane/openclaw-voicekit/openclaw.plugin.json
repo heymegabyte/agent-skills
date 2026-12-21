@@ -15,6 +15,7 @@
       },
       "creditsTierUsd": {
         "type": "number",
+        "description": "Planning reference only. Verify current balance and eligibility before paid use.",
         "minimum": 0,
         "default": 17000
       },
@@ -28,10 +29,11 @@
       },
       "fallbackChain": {
         "type": "array",
+        "description": "Planning order only. Verify VoiceKit access and check local Piper installation and voice licensing before use.",
         "items": {
           "type": "string"
         },
-        "default": ["voicekit", "melotts-workers-ai", "piper-local"]
+        "default": ["voicekit", "piper-local"]
       }
     }
   }

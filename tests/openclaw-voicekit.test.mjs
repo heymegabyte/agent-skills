@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { validateSchemaInstance } from '../bin/validate-schema-instance.ts';
 
 const root = new URL('../control-plane/openclaw-voicekit/', import.meta.url);
 const read = name => JSON.parse(readFileSync(new URL(name, root), 'utf8'));
@@ -28,7 +29,7 @@ test('the runtime and manifest agree on strict fleet configuration and planning 
     creditsTierUsd: 17000,
     defaultVoiceHostA: 'voicekit-sage',
     defaultVoiceHostB: 'voicekit-river',
-    fallbackChain: ['voicekit', 'melotts-workers-ai', 'piper-local'],
+    fallbackChain: ['voicekit', 'piper-local'],
   });
 });
 
@@ -40,4 +41,16 @@ test('offline registration never accesses a provider API, even if the SDK would 
   } });
   plugin.register(api);
   assert.deepEqual(reads, []);
+});
+
+test('planning defaults are valid without implying a live balance or available voices', () => {
+  const schema = manifest.configSchema;
+  const defaults = Object.fromEntries(Object.entries(schema.properties).map(([key, value]) => [key, value.default]));
+  assert.deepEqual(validateSchemaInstance(schema, defaults), []);
+  assert.match(schema.properties.creditsTierUsd.description, /balance/i);
+  assert.match(schema.properties.fallbackChain.description, /licen[cs]/i);
+  assert.deepEqual(validateSchemaInstance(schema, { fallbackChain: [] }), []);
+  assert.deepEqual(validateSchemaInstance(schema, { fallbackChain: ['custom-local'] }), []);
+  assert.ok(validateSchemaInstance(schema, { creditsTierUsd: -1 }).length);
+  assert.ok(validateSchemaInstance(schema, { apiKey: 'fixture' }).length);
 });

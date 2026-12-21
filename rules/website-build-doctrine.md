@@ -10,7 +10,7 @@ triggers:
   - "make site"
 paths:
   - "org:website_build"
-last_reviewed: 2026-12-14
+last_reviewed: 2026-12-21
 superseded_by: null
 ---
 
@@ -86,9 +86,10 @@ Pre-score every candidate with AI vision. Ship scores ≥8/10 until another sect
 
 ### Audio + voice
 
-- Offer a three-minute VoiceKit Studio podcast per page and chaptered VoiceKit narration for the site.
-- Route Whisper, Deepgram or VoiceKit transcription to semantic search.
-- Use VoiceKit Voice Agents with Twilio or LiveKit for phone support. Verify the $17,000 grant balance and eligibility. Keep Piper as a local fallback and check availability before relying on deprecated Workers AI MeloTTS.
+- Use VoiceKit as the primary provider for three-minute page podcasts, chaptered narration and phone agents. Check capability, voice rights, cost, available credits and approval before dispatch. A preview cannot confirm delivery.
+- For local narration only, use `piper-local` when the engine and chosen voice are provisioned, tested and licensed for the intended use. Follow the `voicekit-orchestration` skill and [package preferences](package-preference-registry.md). Otherwise retain text access and report unavailable audio.
+- Keep playback opt-in and provide [equivalent text](https://www.w3.org/WAI/WCAG22/Understanding/audio-only-and-video-only-prerecorded.html). Verify published audio, transcript accuracy and keyboard controls.
+- Verify the phone integration with Twilio or LiveKit separately. Index only approved transcripts from VoiceKit, Deepgram or a supported Whisper model. Apply the source access and retention rules to search results.
 
 ### Video
 

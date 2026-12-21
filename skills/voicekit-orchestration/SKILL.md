@@ -2,43 +2,41 @@
 name: voicekit-orchestration
 description: "Use when planning VoiceKit speech synthesis, podcast conversations or voice agents, checking usage evidence or distinguishing local request previews from confirmed delivery."
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 # VoiceKit voice agents, podcast conversations and synthesis
 
-## Core Directive (Replaces ElevenLabs Everywhere)
+## Choose the voice route
 
-- Use VoiceKit as the primary hosted voice platform. The configured $17,000 grant is a planning assumption. Check current usage and expiry with the account owner.
-- **Never use ElevenLabs (`elevenlabs` is disabled in OpenClaw and deprecated across `agent-skills` and `@theme.tools`)**.
-- **Canonical Audio & Voice Provider Chain**:
-  1. **VoiceKit** for hosted voice agents, conversations and speech. Verify the provider contract before dispatch.
-  2. **MeloTTS on Cloudflare Workers AI (`@cf/myshell-ai/melotts`, MIT)** — Zero-infrastructure edge-native OSS TTS (`env.AI.run`) cached in Cloudflare R2 for high-volume page-audio narration on Cloudflare Workers.
-  3. **Piper (`rhasspy/piper`, MIT)** — Self-hosted container OSS TTS fallback for offline/local workstation synthesis.
+1. Use **VoiceKit** as the primary hosted provider for voice agents, podcast conversations and narration. Verify the authorized account, supported operation, voices, region, cost and spending approval. Keep ElevenLabs disabled.
+2. For speech synthesis only, use **`piper-local`** when the local engine and selected voice are provisioned, tested and licensed for the intended use. Confirm that the model, matching configuration and language are available on the target host.
+3. If any local prerequisite is uncertain, keep the accessible text or transcript available and report the unavailable audio. Never switch hosted providers automatically. Local narration cannot replace phone service, transcription or hosted podcast orchestration.
 
-## MCP Tools (`voicekit-mcp` via `paperclip-mcp-stdio-runner.mjs`)
+Check the installed [Piper engine license](https://github.com/OHF-Voice/piper1-gpl) and each voice's [MODEL_CARD](https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/VOICES.md) separately, including dataset and distribution terms. Verify a short synthetic sample before relying on the local route. Discard stale fallback entries for [retired Workers AI models](https://developers.cloudflare.com/changelog/post/2026-11-05-planned-model-deprecations/).
 
-- `voicekit_credits_status` reports configuration. Treat a null remaining balance as unknown.
-- `voicekit_synthesize_speech` previews voice, format, character count and fallback settings.
-- `voicekit_create_podcast_conversation` previews host settings, source length and callback destination.
-- `voicekit_deploy_voice_agent` previews webhook and tool URLs. Require a provider receipt and readback for any delivery claim.
+## Interpret the MCP previews
 
-## Environment & Secret Keys
+The `voicekit-mcp` tools in `paperclip-mcp-stdio-runner.mjs` return request previews. An `ok` result with `modeOfOperation: "preview"` and `delivered: false` cannot establish delivery.
 
-- `VOICEKIT_API_KEY`: API key resolved via Infisical / `get-secret VOICEKIT_API_KEY`.
-- `VOICEKIT_AGENT_ID`: Real-time conversational intake agent ID for `@theme.tools/workflows` (`voice-ai-intake`).
-- `VOICEKIT_TOOL_BEARER`: Bearer secret authenticating VoiceKit server-side tool webhooks (`/webhook/voicekit`, `/tools/capture-intent`, `/tools/book`, `/tools/schedule-callback`).
-- `VOICEKIT_VOICE_HOST_A`: Default primary host voice (`sage`).
-- `VOICEKIT_VOICE_HOST_B`: Default co-host voice (`river`).
+- `voicekit_credits_status` reports configuration. Treat `remainingUsd: null` or `balanceVerified: false` as unknown. A configured grant does not establish spending authority.
+- `voicekit_synthesize_speech` previews a voice, format and input length. A fallback label alone cannot prove a local installation or voice license.
+- `voicekit_create_podcast_conversation` previews two host settings, input length and callback destination. Confirm voice IDs, rights and the authorized HTTPS destination before dispatch.
+- `voicekit_deploy_voice_agent` previews webhook and tool URLs. Compare them with the intended service and authenticated routes before any deployment.
 
-## `@theme.tools` Upstream Libraries & Paperclip Quotas Integration
+## Scope configuration and callbacks
 
-- **`@theme.tools/media-video`** (`packages/media-video/src/contracts.ts` & `core.ts`):
-  - `buildVoiceKitTtsRequest(input: VoiceKitSynthesisInput)` — Deterministic VoiceKit (`$17,000` credits tier) TTS request builder with Cloudflare Workers AI MeloTTS (`@cf/myshell-ai/melotts`) + local Piper ONNX fallback metadata.
-  - `buildVoiceKitPodcastStudioRequest(input: VoiceKitPodcastConversationInput)` — Deterministic VoiceKit Studio two-host conversational podcast builder (`voicekit-sage` + `voicekit-river`, `-16 LUFS`).
-- **`@theme.tools/workflows`** (`packages/workflows/src/field-service/worker/features/voice-ai-intake`):
-  - Real-time phone/Twilio/WebRTC intake (`POST /webhook/voicekit` + legacy alias `/webhook/elevenlabs`, `VOICEKIT_AGENT_ID`, `VOICEKIT_TOOL_BEARER`).
-- **`paperclip.fleet-usage-observatory`** (`/home/professormanhattan/paperclip-plugins/fleet-usage-observatory`):
-  - Reconcile usage with an authoritative wallet observation before budgeting work. A configured grant cannot establish the current balance.
+- Resolve `VOICEKIT_API_KEY` through the approved project broker and [server-side binding](https://developers.cloudflare.com/workers/configuration/secrets/). Keep values, recordings and private transcripts out of logs and prompts.
+- Bind `VOICEKIT_AGENT_ID` to the intended tenant and environment. Treat `VOICEKIT_VOICE_HOST_A` and `VOICEKIT_VOICE_HOST_B` as project settings. Verify the preview aliases `voicekit-sage` and `voicekit-river` before use.
+- Protect server-side tool requests with the approved `VOICEKIT_TOOL_BEARER` binding. Authenticate inbound callbacks separately per sender. For direct Twilio requests, [validate Twilio signatures](https://www.twilio.com/docs/usage/webhooks/webhooks-security).
+- Confirm recording and transcription permissions, retention and access rules. Deduplicate retries and require explicit confirmation for consequential actions such as booking.
+
+## Verify the adapter, usage and delivery
+
+- Check `buildVoiceKitTtsRequest` and `buildVoiceKitPodcastStudioRequest` against the installed `@theme.tools/media-video` version. Confirm the provider contract before dispatch. [VoiceKit calling documentation](https://docs.voicekit.com/intro) alone cannot establish a podcast endpoint or entitlement.
+- Match the `@theme.tools/workflows` intake route to the approved host. The local preview uses `/api/voice-ai-intake/webhook/voicekit` and `/api/voice-ai-intake/tool/` for booking, intent capture and callback scheduling.
+- Reconcile `paperclip.fleet-usage-observatory` estimates with an authoritative balance, expiry and pending charges before budgeting. Reconcile ambiguous attempts before retrying.
+- For hosted output, retain the provider receipt and verify final status. Play the resulting audio, check the transcript and confirm publication separately. For agents, verify deployed configuration and an authorized test interaction.
+- For local speech, record the engine and voice versions, rights review and playback result. Label the output as local. Keep preview, generated, deployed and published states distinct.
 
 ## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
 

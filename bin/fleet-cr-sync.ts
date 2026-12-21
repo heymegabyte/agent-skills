@@ -781,7 +781,7 @@ cr_normalize_account_alias() {
           creditsTierUsd: 17000,
           defaultVoiceHostA: 'voicekit-sage',
           defaultVoiceHostB: 'voicekit-river',
-          fallbackChain: ['voicekit', 'melotts-workers-ai', 'piper-local'],
+          fallbackChain: ['voicekit', 'piper-local'],
         },
       },
       fal: { enabled: true },
@@ -846,6 +846,18 @@ cr_normalize_account_alias() {
         ...pCfg,
         ...(oc.plugins.entries[pId] ?? {}),
       };
+    }
+    // Existing plugin config overrides defaults. Migrate only the previous generated order.
+    const voiceConfig = oc.plugins.entries.voicekit.config;
+    const chain = voiceConfig?.fallbackChain;
+    if (
+      Array.isArray(chain) &&
+      chain.length === 3 &&
+      chain[0] === 'voicekit' &&
+      chain[1] === 'melotts-workers-ai' &&
+      chain[2] === 'piper-local'
+    ) {
+      voiceConfig.fallbackChain = ['voicekit', 'piper-local'];
     }
     for (const pId of explicitlyDisabledPlugins) {
       oc.plugins.entries[pId] = {

@@ -390,3 +390,36 @@ test('consent switch combinations remain local previews', (t) => {
         assert.equal(consent[field], marketing ? 'granted' : 'denied');
     }
 });
+
+for (const [server, tool, args] of [
+  ['theme-tools-mcp', 'media_video_build_voicekit_tts_request', { text: 'fixture' }],
+  ['theme-tools-mcp', 'theme_tools_voicekit_credits_runway', { consumedUsd: 50 }],
+  ['voicekit-mcp', 'voicekit_credits_status', {}],
+  ['voicekit-mcp', 'voicekit_synthesize_speech', { text: 'fixture' }],
+]) {
+  test(tool + ' recommends only VoiceKit and locally verified Piper', (t) => {
+    const plan = preview(t, server, tool, args);
+    assert.equal(plan.primaryProvider ?? plan.provider, 'voicekit');
+    assert.doesNotMatch(JSON.stringify(plan), /melotts/i);
+    const fallback = {
+      provider: 'piper-local',
+      model: 'en_US-lessac-high.onnx',
+      requiresLocalVerification: true,
+      availabilityVerified: false,
+    };
+    if (tool === 'media_video_build_voicekit_tts_request') {
+      assert.deepEqual(plan.fallbackChain, [fallback]);
+      assert.equal(plan.endpointVerified, false);
+    } else {
+      assert.deepEqual(plan.fallback, fallback);
+    }
+    if (tool.includes('credits')) {
+      assert.deepEqual(plan.providerChain, ['voicekit', 'piper-local']);
+      assert.equal(plan.balanceVerified, false);
+      assert.equal(plan.remainingUsd, 'consumedUsd' in args ? 16950 : null);
+    } else {
+      assert.equal(plan.modeOfOperation, 'preview');
+      assert.equal(plan.delivered, false);
+    }
+  });
+}

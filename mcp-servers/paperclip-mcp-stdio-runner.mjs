@@ -15,6 +15,14 @@ import { createHash, randomUUID } from "node:crypto";
 import { promisify } from "node:util";
 import { pathToFileURL } from "node:url";
 
+// Planning only. The caller must verify the local runtime, model and voice configuration.
+const PIPER_FALLBACK = Object.freeze({
+  provider: "piper-local",
+  model: "en_US-lessac-high.onnx",
+  requiresLocalVerification: true,
+  availabilityVerified: false,
+});
+
 const SERVER_ID = (process.argv[2] ?? "").trim();
 if (!SERVER_ID) {
   process.stderr.write("Usage: paperclip-mcp-stdio-runner.mjs <server-id>\n");
@@ -2170,10 +2178,7 @@ function runThemeToolsMcpServer() {
                 output_format: String(args.outputFormat || "mp3_44100_128"),
                 speed: 1.0,
               },
-              fallbackChain: [
-                { provider: "melotts-workers-ai", model: "@cf/myshell-ai/melotts" },
-                { provider: "piper-local", model: "en_US-lessac-high.onnx" },
-              ],
+              fallbackChain: [PIPER_FALLBACK],
             }),
           },
         ],
@@ -2258,7 +2263,8 @@ function runThemeToolsMcpServer() {
               totalGrantUsd: 17000,
               consumedUsd: consumed,
               remainingUsd: remaining,
-              providerChain: ["voicekit", "melotts-workers-ai", "piper-local"],
+              providerChain: ["voicekit", PIPER_FALLBACK.provider],
+              fallback: PIPER_FALLBACK,
             }),
           },
         ],
@@ -2341,7 +2347,8 @@ function runVoiceKitMcpServer() {
               replacesDeprecatedProvider: "elevenlabs",
               elevenlabsPluginEnabled: false,
               defaultVoices: { hostA: "voicekit-sage", hostB: "voicekit-river" },
-              providerChain: ["voicekit", "melotts-workers-ai", "piper-local"],
+              providerChain: ["voicekit", PIPER_FALLBACK.provider],
+              fallback: PIPER_FALLBACK,
             }),
           },
         ],
@@ -2360,7 +2367,7 @@ function runVoiceKitMcpServer() {
               voiceId: args.voiceId ?? "voicekit-sage",
               format: args.format ?? "mp3",
               charCount: String(args.text ?? "").length,
-              fallback: { provider: "melotts-workers-ai", model: "@cf/myshell-ai/melotts" },
+              fallback: PIPER_FALLBACK,
             }),
           },
         ],
