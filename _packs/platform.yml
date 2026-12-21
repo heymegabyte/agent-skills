@@ -7,4 +7,3 @@ members:
   - rules/platform-content-media
   - rules/parallel-multi-swarm-orchestration
   - rules/oauth-client-provisioning
-  - rules/portfolio-controller-default

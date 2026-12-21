@@ -5,7 +5,14 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+
+// The fixture compiler emits CommonJS. Resolve from its output rather than the test package.
+function compiledClient(root) {
+  const load = createRequire(join(root, 'fixture.cjs'));
+  return load('./client.js');
+}
 
 const forge = fileURLToPath(new URL('./forge-skill-from-openapi.mjs', import.meta.url));
 const json = schema => ({ content: { 'application/json': { schema } } });
@@ -50,7 +57,7 @@ test('forge compiles local references, aliases and paths and respects base URL o
   const types = readFileSync(join(root, 'types.ts'), 'utf8');
   assert.match(types, /number \| null/);
   assert.doesNotMatch(types, /export type saveResponse = saveResponse/);
-  const { DemoClient } = await import(pathToFileURL(join(root, 'client.js')));
+  const { DemoClient } = compiledClient(root);
   const client = new DemoClient('', 'https://example.invalid/v1/');
   const calls = [];
   t.mock.method(globalThis, 'fetch', async (url, init) => {
@@ -90,7 +97,7 @@ test('every published alias resolves and every client operation preserves its HT
     assert.equal(digest(aliases), aliasesHash, name + ' alias drift');
     checks.push("import type * as " + name + " from './" + name + "/types.js';");
     for (const alias of aliases) checks.push('type Test' + checks.length + ' = Check<Valid<' + name + '.' + alias + '>>;');
-    const { default: exports } = await import(pathToFileURL(join(out, name, 'client.js')));
+    const exports = compiledClient(join(out, name));
     const [Client] = Object.values(exports);
     const client = new Client('', base);
     const keys = Object.getOwnPropertyNames(Client.prototype).filter(k => !['constructor', 'request'].includes(k));
@@ -220,7 +227,7 @@ test('forge preserves response alternatives, helper collisions and declared requ
     const head: Promise<undefined> = api.ping();
   `);
   execFileSync('tsc', ['--strict', '--target', 'es2022', '--module', 'commonjs', 'consumer.ts'], { cwd: root });
-  const { MediaClient } = await import(pathToFileURL(join(root, 'client.js')));
+  const { MediaClient } = compiledClient(root);
   const api = new MediaClient('', 'https://example.invalid');
   const calls = [];
   const replies = [

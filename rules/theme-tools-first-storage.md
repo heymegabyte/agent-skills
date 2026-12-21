@@ -1,3 +1,10 @@
+---
+name: "theme-tools-first-storage"
+priority: 3
+triggers: []
+pack: "core"
+---
+
 # theme.tools-First Code Storage — Store Most Code There, Consume Latest, Never Re-Ask
 
 `heymegabyte/theme.tools` is the estate's **owned, canonical home for most reusable code**. This is

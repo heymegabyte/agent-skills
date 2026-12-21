@@ -7,17 +7,18 @@
  *   node bin/forge-skill-from-openapi.mjs <openapi-url-or-path> <output-dir> \
  *     [--name <skill-name>] [--triggers <comma-separated>] [--base-url <url>]
  *
- * Zero npm-install required — uses only node:* built-ins + global fetch (Node 18+).
+ * Zero npm-install required — uses only node:* built-ins + global fetch (Node 24+).
  * YAML support: attempts to use `js-yaml` if installed; else rejects non-JSON specs.
  */
 
 import { modelDoc } from './lib/forge-model-docs.mjs';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
-import { resolve, join, dirname } from 'node:path';
+import { resolve, join, dirname, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
+import { isUtf8 } from 'node:buffer';
 import { parseArgs } from 'node:util';
 
 // ── helpers ──────────────────────────────────────────────────────────────────
@@ -62,7 +63,7 @@ function argumentsFor(argv) {
 
 /** Load and parse an OpenAPI spec from URL or file path */
 async function loadSpec(source) {
-  let raw;
+  let bytes;
 
   if (/^https?:\/\//.test(source)) {
     const res = await fetch(source, {
@@ -70,11 +71,14 @@ async function loadSpec(source) {
       headers: { 'User-Agent': 'forge-skill/1.0', Accept: 'application/json, application/yaml, */*' },
     });
     if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${source}`);
-    raw = await res.text();
+    bytes = Buffer.from(await res.arrayBuffer());
   } else {
     const filePath = resolve(process.cwd(), source);
-    raw = await readFile(filePath, 'utf8');
+    bytes = await readFile(filePath);
   }
+
+  if (!isUtf8(bytes)) throw new Error('Expected a UTF-8 OpenAPI document.');
+  const raw = bytes.toString('utf8');
 
   // Try JSON first
   const trimmed = raw.trimStart();
@@ -86,19 +90,40 @@ async function loadSpec(source) {
     }
   }
 
-  // Resolve optional YAML parsers lazily. Parsing errors must not masquerade as missing modules.
-  const volta = process.env.VOLTA_HOME ?? (process.env.HOME + '/.local/share/volta');
-  const require = createRequire(import.meta.url);
-  for (const candidate of [
-    () => 'js-yaml',
-    () => join(volta, 'tools/image/packages/js-yaml/lib/node_modules/js-yaml'),
-    () => join(execFileSync('npm', ['root', '-g'], { encoding: 'utf8', timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'] }).trim(), 'js-yaml'),
-  ]) {
-    let yaml;
-    try { yaml = require(candidate()); } catch { continue; }
-    return yaml.load(raw, { schema: yaml.JSON_SCHEMA });
-  }
+  const yaml = yamlParser();
+  if (typeof yaml?.load !== 'function' || !yaml.JSON_SCHEMA)
+    throw new Error('Expected js-yaml with load and JSON_SCHEMA exports.');
+  return yaml.load(raw, { schema: yaml.JSON_SCHEMA });
+}
 
+function yamlParser() {
+  const local = createRequire(import.meta.url);
+  try {
+    local.resolve('js-yaml');
+  } catch (error) {
+    // Only a missing optional dependency permits fallback. Never mask initialization errors.
+    if (error.code !== 'MODULE_NOT_FOUND' || error.path) throw error;
+    return globalYamlParser();
+  }
+  return local('js-yaml');
+}
+
+function globalYamlParser() {
+  const volta = process.env.VOLTA_HOME ??
+    (process.env.HOME && join(process.env.HOME, '.local/share/volta'));
+  const roots = [
+    () => volta && isAbsolute(volta) && join(volta, 'tools/image/packages/js-yaml/lib/node_modules'),
+    () => execFileSync('npm', ['root', '-g'], {
+      encoding: 'utf8', timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim(),
+  ];
+  for (const locate of roots) {
+    let root;
+    try { root = locate(); } catch { continue; }
+    if (!root || !isAbsolute(root) || !existsSync(join(root, 'js-yaml'))) continue;
+    const loadGlobal = createRequire(join(root, 'forge.cjs'));
+    return loadGlobal('./js-yaml');
+  }
   throw new Error(
     'Spec appears to be YAML but js-yaml is not available.\n' +
       'Either convert to JSON or: npm i -g js-yaml'

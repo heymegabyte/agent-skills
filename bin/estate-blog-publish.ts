@@ -869,10 +869,30 @@ export function buildEditorialWorkflowLedger(opts: { meta: RepoMetadata; slug: s
 type Renderer = (...args: unknown[]) => string;
 function theme() {
   const base = path.join(repositoriesRoot(), 'theme.tools', 'packages', 'blog');
-  const built = fs.existsSync(path.join(base, 'dist', 'site.js'));
-  const require = createRequire(import.meta.url);
-  function load(name: string): unknown {
-    return require(path.join(base, built ? 'dist' : 'src', name + (built ? '.js' : '.ts')));
+  const built = fs.lstatSync(path.join(base, 'dist', 'site.js'), { throwIfNoEntry: false }) !== undefined;
+  const requireBlog = createRequire(path.join(base, 'package.json'));
+  const entries = {
+    cms: () => built ? requireBlog('./dist/cms.js') : requireBlog('./src/cms.ts'),
+    markdown: () => built ? requireBlog('./dist/markdown.js') : requireBlog('./src/markdown.ts'),
+    media: () => built ? requireBlog('./dist/media.js') : requireBlog('./src/media.ts'),
+    'related-posts': () => built ? requireBlog('./dist/related-posts.js') : requireBlog('./src/related-posts.ts'),
+    schema: () => built ? requireBlog('./dist/schema.js') : requireBlog('./src/schema.ts'),
+    site: () => built ? requireBlog('./dist/site.js') : requireBlog('./src/site.ts'),
+    widgets: () => built ? requireBlog('./dist/widgets.js') : requireBlog('./src/widgets.ts'),
+  };
+  function load(name: keyof typeof entries): unknown {
+    const file = built ? `dist/${name}.js` : `src/${name}.ts`;
+    let renderer: unknown;
+    try {
+      // Node can resolve a directory index even when the requested path ends in .js.
+      if (!fs.statSync(path.join(base, file)).isFile()) throw Error('Expected a regular file');
+      renderer = entries[name]();
+    } catch (cause) {
+      throw new Error(`Cannot load blog renderer ${file}`, { cause });
+    }
+    if (name === 'site' && typeof (renderer as { escapeHtml?: unknown } | null)?.escapeHtml !== 'function')
+      throw new Error(`Invalid blog renderer ${file} export escapeHtml`);
+    return renderer;
   }
   return {
     get blogCms() {
@@ -927,9 +947,9 @@ function theme() {
   };
 }
 export function renderBibliographyWidgetHtml(sources: readonly CanonicalCitationSource[]): string {
+  if (sources.some((item) => !httpsUrl(item.canonicalUrl))) throw Error('Invalid citation URL');
   const { blogSite } = theme();
   const esc = blogSite.escapeHtml;
-  if (sources.some((item) => !httpsUrl(item.canonicalUrl))) throw Error('Invalid citation URL');
   const items = sources
     .map(
       (s) => `<li id="bib-source-${s.number}" class="tt-bib__item">

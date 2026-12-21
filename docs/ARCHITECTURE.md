@@ -14,12 +14,12 @@ Start with the [router](../_router.md). Use Node 24, Python 3 and PyYAML 6 to ru
 | [`angular`](../_packs/angular.yml) | Authorized maintenance of existing Angular applications | 1 |
 | [`backend`](../_packs/backend.yml) | CF Workers + Hono + D1 + Drizzle + Zod backend | 26 |
 | [`compliance`](../_packs/compliance.yml) | Data-subject rights + regulatory compliance (GDPR/CCPA) | 1 |
-| [`content`](../_packs/content.yml) | Copy + brand voice + citations + anti-slop | 7 |
-| [`core`](../_packs/core.yml) | Common policies, foundational skills and release checks | 99 |
+| [`content`](../_packs/content.yml) | Copy + brand voice + citations + anti-slop | 8 |
+| [`core`](../_packs/core.yml) | Common policies, foundational skills and release checks | 104 |
 | [`design`](../_packs/design.yml) | Cinematic visual + motion + WCAG 2.2 AA | 18 |
 | [`ecommerce`](../_packs/ecommerce.yml) | Medusa.js headless commerce | 3 |
 | [`frontend`](../_packs/frontend.yml) | React 19 + Vite + shared theme.tools UI | 14 |
-| [`infra`](../_packs/infra.yml) | Secrets + auth + deploy infrastructure | 22 |
+| [`infra`](../_packs/infra.yml) | Secrets + auth + deploy infrastructure | 23 |
 | [`media`](../_packs/media.yml) | Image/video/audio generation + optimization | 6 |
 | [`payments`](../_packs/payments.yml) | Stripe by default, Square on explicit request, and webhook discipline | 2 |
 | [`platform`](../_packs/platform.yml) | Shared Cloudflare agent, UI, identity, knowledge, publishing, media and connector contracts | 6 |
@@ -66,7 +66,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3 and PyYAML 6 to ru
 
 ## Rules
 
-220 distinct rules. A rule can appear in multiple packs.
+227 distinct rules. A rule can appear in multiple packs.
 
 ### ai
 
@@ -133,6 +133,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3 and PyYAML 6 to ru
 
 - [`citations`](../rules/citations.md)
 - [`copy-writing`](../rules/copy-writing.md)
+- [`distrokid-release-automation`](../rules/distrokid-release-automation.md)
 - [`forms-editors-content-supervisor`](../rules/forms-editors-content-supervisor.md)
 - [`image-quality`](../rules/image-quality.md)
 - [`timeline-authenticity`](../rules/timeline-authenticity.md)
@@ -143,10 +144,12 @@ Start with the [router](../_router.md). Use Node 24, Python 3 and PyYAML 6 to ru
 - [`agent-provider-policy`](../rules/agent-provider-policy.md)
 - [`agent-resilience-discipline`](../rules/agent-resilience-discipline.md)
 - [`agent-self-manages-context`](../rules/agent-self-manages-context.md)
+- [`album-release-press-and-promo`](../rules/album-release-press-and-promo.md)
 - [`always`](../rules/always.md)
 - [`audit-arc-maturity-ladder`](../rules/audit-arc-maturity-ladder.md)
 - [`auto-integrate-recs`](../rules/auto-integrate-recs.md)
 - [`automated-alert-hygiene-and-hysteresis`](../rules/automated-alert-hygiene-and-hysteresis.md)
+- [`autonomous-ceo-fleet-operations`](../rules/autonomous-ceo-fleet-operations.md)
 - [`autonomous-engineering`](../rules/autonomous-engineering.md)
 - [`autonomous-mission-policy`](../rules/autonomous-mission-policy.md)
 - [`backwards-compatibility-removal-cadence`](../rules/backwards-compatibility-removal-cadence.md)
@@ -177,6 +180,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3 and PyYAML 6 to ru
 - [`file-target-disambiguation`](../rules/file-target-disambiguation.md)
 - [`full-autonomy`](../rules/full-autonomy.md)
 - [`github-actions-manual-only`](../rules/github-actions-manual-only.md)
+- [`goal-hook-unsatisfiable-terminus`](../rules/goal-hook-unsatisfiable-terminus.md)
 - [`god-tier-engineering`](../rules/god-tier-engineering.md)
 - [`greenfield-saas-prompt-hydration`](../rules/greenfield-saas-prompt-hydration.md)
 - [`ideal-architecture-loop`](../rules/ideal-architecture-loop.md)
@@ -213,12 +217,14 @@ Start with the [router](../_router.md). Use Node 24, Python 3 and PyYAML 6 to ru
 - [`split-work-into-ledger`](../rules/split-work-into-ledger.md)
 - [`sso-auth-standard`](../rules/sso-auth-standard.md)
 - [`state-is-the-enemy`](../rules/state-is-the-enemy.md)
+- [`structural-code-tools-mastery`](../rules/structural-code-tools-mastery.md)
 - [`structured-logging`](../rules/structured-logging.md)
 - [`style-guide-driven-decisions`](../rules/style-guide-driven-decisions.md)
 - [`subtraction-first`](../rules/subtraction-first.md)
 - [`supply-chain-integrity`](../rules/supply-chain-integrity.md)
 - [`supremacy-wars`](../rules/supremacy-wars.md)
 - [`sync-ui-async-backing`](../rules/sync-ui-async-backing.md)
+- [`theme-tools-first-storage`](../rules/theme-tools-first-storage.md)
 - [`theme-tools-skill-integration`](../rules/theme-tools-skill-integration.md)
 - [`todos-are-roadmap`](../rules/todos-are-roadmap.md)
 - [`total-convergence-and-openspec-handoff`](../rules/total-convergence-and-openspec-handoff.md)
@@ -273,6 +279,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3 and PyYAML 6 to ru
 
 - [`automated-alert-hygiene-and-hysteresis`](../rules/automated-alert-hygiene-and-hysteresis.md)
 - [`browser-automation-routing`](../rules/browser-automation-routing.md)
+- [`browser-profile-unblocks-gated-actions`](../rules/browser-profile-unblocks-gated-actions.md)
 - [`cloudflare-native-provisioning`](../rules/cloudflare-native-provisioning.md)
 - [`computer-use-safety`](../rules/computer-use-safety.md)
 - [`docker-slim-all-containers`](../rules/docker-slim-all-containers.md)
@@ -475,7 +482,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3 and PyYAML 6 to ru
 
 ## Validators and tools
 
-219 top-level JavaScript, TypeScript, shell, Python and extensionless Emdash scripts in `bin/`. This includes tests and helpers.
+222 top-level JavaScript, TypeScript, shell, Python and extensionless Emdash scripts in `bin/`. This includes tests and helpers.
 
 - [`__init__.py`](../bin/__init__.py)
 - [`agent-mcp-map.mjs`](../bin/agent-mcp-map.mjs)
@@ -530,6 +537,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3 and PyYAML 6 to ru
 - [`check-route-health.mjs`](../bin/check-route-health.mjs)
 - [`check-route-phrasing.mjs`](../bin/check-route-phrasing.mjs)
 - [`check-route-phrasing.py`](../bin/check-route-phrasing.py)
+- [`check-semgrep-rules.sh`](../bin/check-semgrep-rules.sh)
 - [`check-skill-length.mjs`](../bin/check-skill-length.mjs)
 - [`check-skill-pack-claim.sh`](../bin/check-skill-pack-claim.sh)
 - [`check-skill-required-fields.sh`](../bin/check-skill-required-fields.sh)
@@ -561,6 +569,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3 and PyYAML 6 to ru
 - [`context-worktree.ts`](../bin/context-worktree.ts)
 - [`control-plane-contracts.ts`](../bin/control-plane-contracts.ts)
 - [`control-plane-doctor.ts`](../bin/control-plane-doctor.ts)
+- [`deep-check-knip-jscpd.sh`](../bin/deep-check-knip-jscpd.sh)
 - [`deepseek-cost-model.py`](../bin/deepseek-cost-model.py)
 - [`deepseek-routing.sh`](../bin/deepseek-routing.sh)
 - [`doctor.mjs`](../bin/doctor.mjs)
@@ -640,6 +649,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3 and PyYAML 6 to ru
 - [`provider-capability.sh`](../bin/provider-capability.sh)
 - [`provider-readiness.ts`](../bin/provider-readiness.ts)
 - [`provision-analytics.sh`](../bin/provision-analytics.sh)
+- [`provision-exa.sh`](../bin/provision-exa.sh)
 - [`provision-oauth.sh`](../bin/provision-oauth.sh)
 - [`publish-agent-skills-to-ai-search.mjs`](../bin/publish-agent-skills-to-ai-search.mjs)
 - [`purge-disabled-plugin-caches.sh`](../bin/purge-disabled-plugin-caches.sh)

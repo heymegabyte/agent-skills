@@ -1,3 +1,10 @@
+---
+name: "distrokid-release-automation"
+priority: 3
+triggers: []
+pack: "content"
+---
+
 # DistroKid Release Automation — Full Auto-Fill, Endorsements, Producer/Sampler, Submit
 
 How to automate a DistroKid upload/release end-to-end at `distrokid.com/new/` (Brian directive 2026-12-14).

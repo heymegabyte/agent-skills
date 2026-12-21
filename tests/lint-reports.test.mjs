@@ -23,13 +23,13 @@ function run(t, reports = [], args = ['--json'], hard = false) {
     tool(name, 'printf "%s|%s\\n" "' + name + '" "$*" >> "$LOG"');
   }
   tool('bash', `case "$1" in
-    */check-pricing.sh|*/check-skill-required-fields.sh|*/check-skill-pack-claim.sh)
+    */check-pricing.sh|*/check-skill-required-fields.sh|*/check-skill-pack-claim.sh|*/check-semgrep-rules.sh)
       printf "advisory\\n" >> "$LOG"
       exec /bin/bash "$@" ;;
     scripts/validate-skills.sh)
       if [ "$HARD" = 1 ]; then printf '%s' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa☃'; exit 1; fi ;;
     esac`);
-  ['pricing', 'skill-required-fields', 'skill-pack-claim'].forEach((name, i) => {
+  ['pricing', 'skill-required-fields', 'skill-pack-claim', 'semgrep-rules'].forEach((name, i) => {
     const [output, status] = reports[i] ?? [envelope(0), 0];
     writeFileSync(join(root, 'bin/check-' + name + '.sh'), "printf '%s' '" + output + "'\nexit " + status);
   });
@@ -49,7 +49,7 @@ test('lint reads real summary values and discovers both workflow extensions', t 
   const result = run(t, [[drift, 1], [envelope(1), 1]]);
   assert.equal(result.status, 0);
   const report = JSON.parse(result.stdout);
-  assert.deepEqual(report.info.map(x => x.status), ['drift', 'drift', 'clean']);
+  assert.deepEqual(report.info.map(x => x.status), ['drift', 'drift', 'clean', 'clean']);
   assert.equal(report.summary.info_drift, 2);
   assert.ok(result.stdout.includes(drift));
   assert.equal(report.gates.length, 27);
@@ -68,10 +68,10 @@ test('missing, malformed and contradictory evidence never looks clean', t => {
     [[envelope(0, { v: 0 }).replace('"v": 0', '"v": NaN'), 0],
       [envelope(0).replace('"exit": 0', '"exit":1,"exit":0'), 0], [envelope(2), 2]],
   ]) {
-    const result = run(t, cases);
+    const result = run(t, [...cases, [envelope(0), 1]]);
     assert.equal(result.status, 0);
     const report = JSON.parse(result.stdout);
-    assert.equal(report.summary.info_drift, 3);
+    assert.equal(report.summary.info_drift, 4);
     assert.ok(report.info.every(x => x.status === 'fail'));
     assert.equal(report.info[0].payload, null);
   }
@@ -82,7 +82,7 @@ test('quiet mode reports advisory errors and executes each check once', t => {
   assert.equal(result.stdout, '');
   assert.match(result.stderr, /pricing.*fail/);
   assert.doesNotMatch(result.stderr, /sections clean/);
-  assert.equal(result.calls.filter(x => x === 'advisory').length, 3);
+  assert.equal(result.calls.filter(x => x === 'advisory').length, 4);
 });
 
 test('gate failure keeps UTF-8 and machine exit intact', t => {

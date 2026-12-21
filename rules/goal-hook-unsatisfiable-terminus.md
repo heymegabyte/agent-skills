@@ -1,12 +1,17 @@
+---
+name: "goal-hook-unsatisfiable-terminus"
+priority: 3
+triggers: []
+pack: "core"
+---
+
 # Goal-Hook Unsatisfiable Terminus — Don't Infinite-Loop a Credential-Gated `/goal`
 
-A session `/goal` sets a NATIVE Claude Code Stop hook that blocks stopping until its condition holds
-(harness-evaluated against the transcript). The agent CANNOT edit its evaluator or mechanically force
-it to clear. When the condition enumerates outcomes that are credential/approval-gated — things only
-the operator can unblock (vendor API keys, admin-minted registry tokens, CAN-SPAM/TCPA or other legal
-authorization) — the hook re-fires forever: the agent has done all it can, but the condition never
-"holds." That is a defect-by-construction (unsatisfiable-by-the-agent loop); every re-fire burns
-premium-model tokens for zero progress, against the token-economy directive.
+Claude Code evaluates the native Stop hook for a session `/goal` against the transcript.
+The agent cannot edit the evaluator or force the goal to clear. A goal that requires
+operator-only credentials or approval can keep firing after the agent exhausts its options.
+Examples include vendor API keys, admin-issued registry tokens and legal authorization.
+Each retry then consumes tokens without advancing the goal.
 
 Cross-links: `[[kill-switch-covenant]]` · `[[loop-driven-development]]` · `[[improvement-audit]]` · `[[always]]` · `[[full-autonomy]]` · `[[agent-provider-policy]]` · `[[emdash-fleet]]`
 
