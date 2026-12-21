@@ -8,10 +8,8 @@ const read = path => JSON.parse(readFileSync(new URL(path, root), 'utf8'));
 const schema = read('.claude-plugin/plugin.schema.json');
 const plugin = read('.claude-plugin/plugin.json');
 
-test('shipped Claude manifest agrees with marketplace and package metadata', () => {
+test('shipped Claude manifest agrees with package metadata', () => {
   assert.deepEqual(validateSchemaInstance(schema, plugin), []);
-  const entries = read('.claude-plugin/marketplace.json').plugins.filter(entry => entry.name === plugin.name);
-  assert.equal(entries.length, 1);
   assert.equal(plugin.version, read('package.json').version);
   assert.equal(read('package.json').license, 'SEE LICENSE IN LICENSE');
   assert.equal(readFileSync(new URL('LICENSE', root), 'utf8').split('\n')[0], 'The ' + plugin.license + ' License');
@@ -49,4 +47,50 @@ test('output style array is required by the package inventory', () => {
 test('single-character names and legitimate additional component paths remain valid', () => {
   const copy = { ...plugin, name: 'x', version: '0.0.0', agents: ['./agents/one.md'], skills: ['./nested/foo-bar'] };
   assert.deepEqual(validateSchemaInstance(schema, copy), []);
+});
+
+const marketplaceSchema = read('.claude-plugin/marketplace.schema.json');
+const marketplace = read('.claude-plugin/marketplace.json');
+const [entry] = marketplace.plugins;
+const checkMarketplace = overrides => validateSchemaInstance(marketplaceSchema, { ...marketplace, ...overrides });
+
+test('local marketplace publishes the root plugin and its release description', () => {
+  assert.deepEqual(checkMarketplace({}), []);
+  assert.deepEqual(checkMarketplace({ owner: { name: 'Owner', email: 'owner@example.org' } }), []);
+  assert.equal(marketplace.plugins.length, 1);
+  assert.equal(entry.name, plugin.name);
+  assert.equal(entry.description, plugin.description);
+  assert.equal(entry.source, './');
+});
+
+test('marketplace and plugin names use the release profile', () => {
+  for (const name of ['x', 'a-b', '1'.repeat(64), '', '  ', 'a--b', '-a', 'a-', 'A', 'x'.repeat(65)]) {
+    const valid = !validateSchemaInstance(schema, { ...plugin, name }).length;
+    assert.equal(!checkMarketplace({ name }).length, valid, name);
+    assert.equal(!checkMarketplace({ plugins: [{ ...entry, name }] }).length, valid, name);
+  }
+});
+
+test('marketplace has one root entry and rejects malformed publication data', () => {
+  const invalid = [
+    [{ plugins: [] }, '$.plugins: minItems'],
+    [{ plugins: [entry, { ...entry, name: 'other' }] }, '$.plugins: maxItems'],
+    [{ owner: { name: 'Owner', email: 'invalid' } }, '$.owner.email'],
+    [{ owner: { name: '  ' } }, '$.owner.name'],
+    [{ owner: { name: 'Owner', typo: true } }, '$.owner.typo'],
+    [{ metadata: { descripton: 'misspelled' } }, '$.metadata.descripton'],
+    [{ metadata: { description: '  ' } }, '$.metadata.description'],
+  ];
+  for (const [overrides, path] of invalid) {
+    assert.ok(checkMarketplace(overrides).some(error => error.startsWith(path)), path);
+  }
+});
+
+test('marketplace entry guards its source, description and allowed keys', () => {
+  for (const [field, value] of [['source', '../'], ['source', './other'], ['description', ' '.repeat(16)],
+    ['description', 'x'.repeat(1025)], ['descripton', 'typo']]) {
+    const errors = checkMarketplace({ plugins: [{ ...entry, [field]: value }] });
+    assert.ok(errors.some(error => error.startsWith('$.plugins[0].' + field)), field);
+  }
+  assert.ok(checkMarketplace({ plugins: [{ name: entry.name, source: './' }] }).includes('$.plugins[0].description: required'));
 });

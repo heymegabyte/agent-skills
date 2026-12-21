@@ -1,16 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://agent.megabyte.space/schemas/marketplace.schema.json",
-  "title": "Claude Code Marketplace Manifest",
-  "description": "Validates the local Claude Code marketplace and its root plugin entry.",
+  "title": "Agent Skills root marketplace release profile",
+  "description": "Local release checks for the single plugin published from the repository root.",
   "type": "object",
   "required": ["name", "owner", "plugins"],
   "additionalProperties": false,
   "properties": {
     "name": {
-      "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9-]*[a-z0-9]$",
-      "maxLength": 64
+      "$ref": "#/$defs/name"
     },
     "owner": {
       "type": "object",
@@ -18,15 +16,23 @@
       "properties": {
         "name": {
           "type": "string",
-          "minLength": 1
+          "pattern": "\\S"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "pattern": "^[^\\s@]+@[^\\s@]+$"
         }
-      }
+      },
+      "additionalProperties": false
     },
     "metadata": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "description": {
-          "type": "string"
+          "type": "string",
+          "pattern": "\\S"
         }
       }
     },
@@ -35,20 +41,35 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["name", "source"],
+        "required": ["name", "source", "description"],
         "properties": {
           "name": {
-            "type": "string",
-            "minLength": 1
+            "$ref": "#/$defs/name"
           },
           "source": {
             "const": "./"
           },
           "description": {
-            "type": "string"
+            "$ref": "#/$defs/description"
           }
-        }
-      }
+        },
+        "additionalProperties": false
+      },
+      "maxItems": 1
+    }
+  },
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "^(?=[a-z0-9-]{1,64}$)[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "maxLength": 64,
+      "description": "Lowercase alphanumeric words separated by single hyphens."
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1024,
+      "minLength": 10,
+      "pattern": "^(?=[\\s\\S]*\\S)[\\s\\S]{10,1024}$"
     }
   }
 }
