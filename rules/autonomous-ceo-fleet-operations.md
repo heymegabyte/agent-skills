@@ -2,9 +2,20 @@
 name: autonomous-ceo-fleet-operations
 description: "Use when operating the Paperclip company CEO agents — audit the portfolio, drive unfinished projects to completion across the compute pool, verify convergence with the three-lens gate, and shift finished projects to maintenance."
 last_reviewed: 2026-12-20
-priority: 1
+priority: 2
 pack: core
-triggers: []
+triggers:
+  - "ceo"
+  - "fleet"
+  - "paperclip"
+  - "portfolio"
+  - "swarml"
+  - "converge"
+  - "convergence"
+  - "control plane"
+  - "maintenance mode"
+  - "chatops"
+  - "heartbeat"
 paths: ["*"]
 ---
 

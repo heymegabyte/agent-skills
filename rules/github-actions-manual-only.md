@@ -1,7 +1,7 @@
 ---
 name: github-actions-manual-only
 description: Use when choosing a CI runner or checking an authorized one-off workflow_dispatch against the manual-only policy.
-priority: 1
+priority: 2
 pack: core
 triggers:
   - "GitHub Actions"

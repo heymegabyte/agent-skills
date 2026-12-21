@@ -48,5 +48,8 @@
     "template/**",
     // Forge-generated API skills (commands/types from OpenAPI) — regenerated, not hand-authored
     "skills/**",
+    // OpenSpec change DRAFTS are transient WIP, gated structurally by `openspec validate --strict`
+    // (not prose markdown-lint); canonical archived specs under openspec/specs/** stay linted.
+    "openspec/changes/**",
   ],
 }
