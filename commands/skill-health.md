@@ -13,10 +13,10 @@ Run the full skill health suite against the plugin's SKILL.md files.
 
 ## Checks
 
-1. **Quality scores** — `node bin/skill-quality-scores.mjs [--threshold <12>]` — flag skills scoring ≤12/18.
+1. **Quality scores** — `node bin/skill-quality-scores.mjs --threshold 13 [--pack $ARGUMENTS]` — flag totals of 12 or less. Numbered skills can score 23 points. Named extensions can score 20 because packs do not apply.
    - Missing descriptions → un-triggerable, add a description.
    - Missing budgets → no token accountability, add `<!-- budget: ~N -->`.
-   - Missing pack membership → orphan, add `pack:` to frontmatter or add to `_packs/*.yml`.
+   - For an orphaned numbered skill, update the pack member list and align its frontmatter claim.
 
 2. **Token budgets** — `node bin/skill-token-budget.mjs [--pack $ARGUMENTS]` — total budget and slot-level breakdown.
    - Unstamped skills (no `<!-- budget: ~N -->`) — estimate their size, stamp them.
@@ -35,6 +35,6 @@ Run the full skill health suite against the plugin's SKILL.md files.
 
 For each finding, produce one bullet with skill · problem · fix path.
 
-**Verification** — re-run `/skill-health` after applying fixes; zero findings = pass.
+**Verification** — re-run `/skill-health` after applying fixes; check each flagged gap against the skill purpose. Scores are review hints.
 
 **Can update** `_packs/*.yml`, SKILL.md frontmatter, or skill body (add budget markers, descriptions, pack assignment).
