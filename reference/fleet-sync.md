@@ -36,6 +36,19 @@ Its three exports must enforce the site's native authorization and conditional u
    with method, API path and optional body. It checks current assignments and reads back installation.
    Verify version pins from native persisted state. Return a new revision on the next read.
 
+## Skill selection checks
+
+- Bind exactly one profile per specialist. The planner rejects duplicate profile files and reuse of
+  another specialist's reserved ID. The owner must verify all remaining bindings in the target company.
+- Pass a dense array of canonical keys or exact `{ key, versionId }` pairs. Keep existing pins.
+  The helper copies this selection before the first read and gives the transport a separate write copy.
+- If the native snapshot includes `desiredSkillEntries`, supply every selected key exactly once.
+  Use a null version for unpinned keys. Conflicts require a new review before another write.
+- A keys-only snapshot cannot prove the selected versions. Check persisted pins under the same lock
+  before and after sync. A successful helper call alone establishes only the attachment state.
+- Unrelated external skills stay outside the managed selection. Duplicate entries or an explicitly
+  unmanaged desired entry prevent verification. Investigate the adapter state before retrying.
+
 ## Operator sequence
 
 - Supply each option once. The CLI checks target membership and the 64-character lowercase

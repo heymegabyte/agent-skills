@@ -758,6 +758,8 @@ const digest = (value) => createHash('sha256').update(JSON.stringify(value)).dig
 
 export function validateRoster(agents, projects) {
   const names = new Map();
+  const profiles = new Set();
+  const bindings = new Set();
   const ids = new Set();
   for (const agent of [...agents, ...projects]) {
     const { openclawId: id, openclawName, emoji, model, fallbacks } = agent;
@@ -775,9 +777,18 @@ export function validateRoster(agents, projects) {
     requireState(text(agent.name) && !names.has(agent.name.toLowerCase()), 'Duplicate role');
     names.set(agent.name.toLowerCase(), agent);
     requireState(
-      /^[a-z0-9-]+\.md$/.test(agent.file) && text(agent.capabilities) && text(agent.title),
-      'Invalid agent profile',
+      text(agent.file) && /^[a-z0-9-]+\.md$/.test(agent.file) && !profiles.has(agent.file) &&
+        text(agent.capabilities) && text(agent.title),
+      'Invalid or repeated agent profile',
     );
+    profiles.add(agent.file);
+    if (agent.existingId !== undefined) {
+      requireState(
+        text(agent.existingId) && !bindings.has(agent.existingId.toLowerCase()),
+        'Invalid or repeated agent binding',
+      );
+      bindings.add(agent.existingId.toLowerCase());
+    }
   }
   for (const agent of agents) {
     const chain = new Set();
@@ -870,7 +881,7 @@ function skillKeys(snapshot) {
     snapshot.supported === true &&
       snapshot.mode === 'persistent' &&
       Array.isArray(snapshot.desiredSkills) &&
-      snapshot.desiredSkills.every(text) &&
+      Array.from(snapshot.desiredSkills).every(text) &&
       new Set(snapshot.desiredSkills).size === snapshot.desiredSkills.length &&
       Array.isArray(snapshot.entries) &&
       Array.isArray(snapshot.warnings) &&
@@ -878,10 +889,31 @@ function skillKeys(snapshot) {
     'Unsupported or incomplete skill snapshot',
   );
   requireState(
-    snapshot.entries.every((e) => text(e?.key) && (!e.desired || snapshot.desiredSkills.includes(e.key))),
+    Array.from(snapshot.entries).every((e) =>
+      text(e?.key) && typeof e.desired === 'boolean' &&
+      (!e.desired || (snapshot.desiredSkills.includes(e.key) &&
+        (e.managed === undefined || e.managed === true))),
+    ) && new Set(snapshot.entries.map((entry) => entry.key)).size === snapshot.entries.length,
     'Inconsistent attachment state',
   );
   return [...snapshot.desiredSkills].sort();
+}
+
+// Older hosts expose only keys. The owner must still verify persisted pins under its lock.
+function checkNativeVersions(snapshot, versions) {
+  const details = snapshot.desiredSkillEntries;
+  if (details === undefined) return;
+  requireState(
+    Array.isArray(details) && details.length === snapshot.desiredSkills.length,
+    'Incomplete native version selections',
+  );
+  const remaining = new Set(snapshot.desiredSkills);
+  for (const entry of details) {
+    requireState(
+      remaining.delete(entry?.key) && entry.versionId === (versions.get(entry.key) ?? null),
+      'Conflicting native version selection',
+    );
+  }
 }
 
 export function resolveAssignments(slugs, { catalog, snapshot, pins }) {
@@ -898,6 +930,7 @@ export function resolveAssignments(slugs, { catalog, snapshot, pins }) {
     requireState(keys.has(key) && text(versionId) && !versions.has(key), 'Invalid version pin');
     versions.set(key, versionId);
   }
+  checkNativeVersions(snapshot, versions);
   for (const slug of slugs) {
     const matches = catalog.filter((item) => item.slug === slug);
     requireState(matches.length === 1, 'Missing or ambiguous company skill: ' + slug);
@@ -927,22 +960,33 @@ export async function syncAgentSkills(request, agentId, desiredSkills) {
     'Invalid skill sync target',
   );
   const path = '/api/agents/' + agentId + '/skills';
-  const keys = desiredSkills.map((s) => (typeof s === 'string' ? s : s?.key));
-  requireState(
-    keys.every(text) &&
-      new Set(keys).size === keys.length &&
-      desiredSkills.every((s) => typeof s === 'string' || text(s.versionId)),
-    'Invalid skill selection',
-  );
+  const versions = new Map();
+  const selection = Array.from(desiredSkills, (item) => {
+    if (typeof item === 'string') {
+      requireState(text(item), 'Invalid skill selection');
+      return item;
+    }
+    const { key, versionId } = item ?? {};
+    requireState(
+      text(key) && text(versionId) && isDeepStrictEqual(item, { key, versionId }),
+      'Invalid skill selection',
+    );
+    versions.set(key, versionId);
+    return { key, versionId };
+  });
+  const keys = new Set(selection.map((item) => typeof item === 'string' ? item : item.key));
+  requireState(keys.size === selection.length, 'Duplicate skill selection');
   const before = await request('GET', path);
   requireState(
-    skillKeys(before).every((key) => keys.includes(key)),
+    skillKeys(before).every((key) => keys.has(key)),
     'Concurrent skill change',
   );
-  if (installed(before, desiredSkills)) return before;
-  await request('POST', path + '/sync', { desiredSkills });
+  checkNativeVersions(before, versions);
+  if (installed(before, selection)) return before;
+  await request('POST', path + '/sync', { desiredSkills: structuredClone(selection) });
   const result = await request('GET', path);
-  requireState(installed(result, desiredSkills), 'Unverified skill installation');
+  requireState(installed(result, selection), 'Unverified skill installation');
+  checkNativeVersions(result, versions);
   return result;
 }
 
@@ -958,7 +1002,11 @@ function projectTarget(plan, target, state) {
   if (agent) {
     requireState(
       text(state.agentId) &&
+        /^[a-zA-Z0-9_-]+$/.test(state.agentId) &&
         (!agent.existingId || agent.existingId === state.agentId) &&
+        !plan.agents.some((other) =>
+          other !== agent && other.existingId?.toLowerCase() === state.agentId.toLowerCase(),
+        ) &&
         state.status === 'idle' &&
         state.adapterType === 'openclaw_gateway',
       'Agent is unavailable or not bound to this profile',

@@ -279,3 +279,111 @@ test('fleet CLI validates options and runtime before evaluating owner code', (t)
   assert.doesNotMatch(result.stderr, /private fixture error/);
   assert.equal(readFileSync(marker, 'utf8'), 'init ceo');
 });
+
+test('sync owns the selected keys and pins before awaiting the first read', async () => {
+  const selected = [{ key: 'retained', versionId: 'v1' }, 'new'];
+  const expected = structuredClone(selected);
+  let sent;
+  const pending = syncAgentSkills(async (method, path, body) => {
+    if (method === 'POST') sent = body.desiredSkills;
+    return snapshot(sent ? expected.map(keyOf) : ['retained']);
+  }, 'agent', selected);
+  selected[0].versionId = 'v2';
+  selected.shift();
+  await pending;
+  assert.deepEqual(sent, expected);
+});
+
+test('editing the POST payload cannot change the expected installation', async () => {
+  const wanted = ['original', 'extra'];
+  let written = false;
+  await assert.rejects(syncAgentSkills(async (method, path, body) => {
+    if (method === 'POST') {
+      written = true;
+      body.desiredSkills.pop();
+    }
+    return snapshot(['original']);
+  }, 'agent', wanted), /Unverified/);
+  assert.ok(written);
+  assert.deepEqual(wanted, ['original', 'extra']);
+});
+
+test('malformed and sparse selections stop before any request', async () => {
+  let calls = 0;
+  for (const bad of [Array(1), ['a', , 'b'], [{ key: 'a', versionId: 'v1', extra: true }]]) {
+    await assert.rejects(syncAgentSkills(async () => {
+      calls++;
+      return snapshot([]);
+    }, 'agent', bad));
+  }
+  assert.equal(calls, 0);
+});
+
+test('native version detail must match owner pins and retained selections', async () => {
+  for (const versionId of ['v2', null]) {
+    const { state } = fixture();
+    const [pin] = state.pins;
+    state.snapshot.desiredSkillEntries = [{ ...pin, versionId }];
+    assert.throws(() => resolveAssignments(ceo.slugs, state), /version/);
+    const calls = [];
+    await assert.rejects(syncAgentSkills(async method => {
+      calls.push(method);
+      return state.snapshot;
+    }, 'agent', [pin, 'extra']), /version/);
+    assert.deepEqual(calls, ['GET']);
+  }
+});
+
+test('duplicate, incomplete and contradictory native details stop sync', async () => {
+  const entry = { key: 'old', versionId: null };
+  for (const detail of [[], [entry, entry], [{ key: 'other', versionId: null }], [{ key: 'old' }], null]) {
+    await assert.rejects(syncAgentSkills(async () => ({
+      ...snapshot(['old']), desiredSkillEntries: detail,
+    }), 'agent', ['old']));
+  }
+});
+
+test('post-write verification checks explicit pins and managed installation', async () => {
+  const pin = { key: 'new', versionId: 'v1' };
+  for (const fault of ['version', 'managed', 'duplicate', 'none']) {
+    let posted = false;
+    const send = async method => {
+      if (method === 'POST') posted = true;
+      if (!posted) return snapshot([]);
+      const result = snapshot(['new']);
+      result.desiredSkillEntries = [{ ...pin }];
+      if (fault === 'version') result.desiredSkillEntries[0].versionId = 'v2';
+      if (fault === 'managed') result.entries[0].managed = false;
+      if (fault === 'duplicate') result.entries.push({ ...result.entries[0] });
+      return result;
+    };
+    const operation = syncAgentSkills(send, 'agent', [pin]);
+    if (fault === 'none') await operation;
+    else await assert.rejects(operation);
+    assert.ok(posted);
+  }
+});
+
+test('a role cannot claim another specialist binding or reuse its profile', async () => {
+  const reserved = plan.agents.find(a => a.existingId);
+  const owner = fixture();
+  owner.state.agentId = reserved.existingId.toUpperCase();
+  await assert.rejects(reconcileTarget(owner, 'ceo'), /bound/);
+  assert.deepEqual(owner.writes, []);
+  const second = { ...plan.agents[1], supervisorRole: 'CEO' };
+  assert.throws(() => validateRoster([ceo, { ...second, file: ceo.file }], []), /profile/);
+  assert.throws(() => validateRoster([
+    { ...ceo, existingId: 'same' }, { ...second, existingId: 'SAME' },
+  ], []), /binding/);
+});
+
+test('unmanaged unrelated entries remain outside the requested skill set', async () => {
+  const current = snapshot(['retained']);
+  current.desiredSkillEntries = [{ key: 'retained', versionId: null }];
+  current.entries.push({ key: 'external', desired: false, managed: false, state: 'external' });
+  const result = await syncAgentSkills(async method => {
+    assert.equal(method, 'GET');
+    return current;
+  }, 'agent', ['retained']);
+  assert.equal(result, current);
+});
