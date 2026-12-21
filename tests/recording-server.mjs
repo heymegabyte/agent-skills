@@ -11,11 +11,17 @@ export function recordingServer(source, helpers = {}, reply = () => Response.jso
   class Server {
     setRequestHandler(kind, fn) { handlers.set(kind, fn); }
   }
+  class McpError extends Error {
+    constructor(code, message) {
+      super(`MCP error ${code}: ${message}`);
+      this.code = code;
+    }
+  }
   const code = source.split(/^async function main\(/m)[0].replace(/^import .*$/gm, '').replace(/^export const /gm, 'const ');
   const schemas = [...source.matchAll(/^export const (\w+InputSchema) =/gm)].map(m => m[1]);
   const parsers = runInNewContext(stripTypeScriptTypes(code) + '\n;({' + schemas.join(',') + '})', {
     ...(source.includes("from './mcp-error-response.js'") ? responseHelpers : {}),
-    AbortSignal, ...helpers, z, Server, CallToolRequestSchema: 'call', ListToolsRequestSchema: 'list',
+    McpError, ErrorCode: { InvalidParams: -32602 }, AbortSignal, ...helpers, z, Server, CallToolRequestSchema: 'call', ListToolsRequestSchema: 'list',
     URL, URLSearchParams, FormData, Blob, File, atob, btoa, Buffer, AbortController, TextEncoder, TextDecoder, process: { env: { POSTHOG_PERSONAL_API_KEY: 'fixture-posthog', POSTHOG_PROJECT_ID: 'project', POSTHOG_ENVIRONMENT_ID: 'environment', ...env } },
     setTimeout: () => 1, clearTimeout: () => {},
     fetch: async (url, init) => {

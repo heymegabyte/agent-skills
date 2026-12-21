@@ -5,7 +5,7 @@
 
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { CallToolRequestSchema, ErrorCode, ListToolsRequestSchema, McpError } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 
 // ── Hardening constants ───────────────────────────────────────────────────────
@@ -256,8 +256,7 @@ const server = new Server(
 
 // ── ListTools ─────────────────────────────────────────────────────────────────
 
-server.setRequestHandler(ListToolsRequestSchema, async () => ({
-  tools: [
+const TOOL_DEFINITIONS: import('@modelcontextprotocol/sdk/types.js').Tool[] = [
     {
       name: 'environments_dashboards_list',
       description:
@@ -502,12 +501,20 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         required: ['id'],
       },
     },
-  ],
+  ];
+const toolNames = new Set(TOOL_DEFINITIONS.map(tool => tool.name));
+server.setRequestHandler(ListToolsRequestSchema, async () => ({
+  tools: TOOL_DEFINITIONS.map(tool => ({
+    name: tool.name,
+    description: tool.description,
+    inputSchema: tool.inputSchema,
+  })),
 }));
 
 // ── CallTool ──────────────────────────────────────────────────────────────────
 
 server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
+  if (!toolNames.has(request.params.name)) throw new McpError(ErrorCode.InvalidParams, 'Unknown tool');
   const rawArgs = request.params.arguments ?? {};
   if (Buffer.byteLength(JSON.stringify(rawArgs)) > MAX_ARGS_BYTES)
     return failure('ARGS_TOO_LARGE', 'Arguments exceed 64 KiB');
@@ -718,7 +725,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
       return doFetch(url, { method: 'PATCH', headers: authHeader, body: JSON.stringify(bodyPayload) });
     }
 
-    return failure('INVALID_ARGUMENTS', 'Unknown tool');
+    return failure('INTERNAL_ERROR', 'Tool handler unavailable');
   } catch {
     return failure('INVALID_ARGUMENTS', 'Invalid tool arguments');
   }
@@ -732,7 +739,7 @@ async function main() {
   process.stderr.write('posthog-hardened-mcp MCP server running on stdio\n');
 }
 
-main().catch((err) => {
-  process.stderr.write(`Fatal: ${err instanceof Error ? err.message : String(err)}\n`);
+main().catch(() => {
+  process.stderr.write('MCP server startup failed.\n');
   process.exit(1);
 });

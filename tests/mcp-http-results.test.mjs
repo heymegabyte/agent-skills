@@ -107,10 +107,10 @@ for (const variant of ['-mcp', '-hardened-mcp']) {
     ]);
     for (const name of ['list_items', 'get_item', 'edit_item', 'delete_item', 'create_item']) {
       const args = name === 'list_items' || name === 'create_item' ? {} : { id: 'fixture' };
-      const result = await server.call({ params: { name, arguments: args } });
+      await assert.rejects(server.call({ params: { name, arguments: args } }), {
+        code: -32602, message: 'MCP error -32602: Unknown tool',
+      });
       assert.equal(server.requests.length, 0, name);
-      assert.equal(result.isError, true);
-      assert.equal(result.content[0].text, 'Unknown tool: ' + name);
     }
   });
 }

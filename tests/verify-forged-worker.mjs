@@ -51,6 +51,11 @@ try {
   assert.equal((await call('listItems', { ...env, MCP_SECRET: ' ' })).status, 503);
   assert.equal((await call('listItems', env, { Origin: 'https://other.invalid' })).status, 403);
   assert.equal((await call('listItems', env, { Authorization: 'Bearer wrong' })).status, 401);
+  const missing = await (await call('private-marker', env)).json();
+  assert.equal(missing.error.code, -32602);
+  assert.ok(!('result' in missing));
+  assert.doesNotMatch(JSON.stringify(missing), /private-marker/);
+  assert.equal(calls.length, 0);
   const blocked = await (await call('archive', { ...env, ALLOW_DESTRUCTIVE: 'false' })).json();
   assert.equal(blocked.result.isError, true);
   assert.equal(JSON.parse(blocked.result.content[0].text).code, 'DESTRUCTIVE_BLOCKED');
