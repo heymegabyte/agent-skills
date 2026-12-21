@@ -1,6 +1,6 @@
 ---
 name: hyperframes
-description: Read first to make, edit, animate or render any video with HyperFrames (HTML rendered to video), including launch films, explainers, music videos, charts, maps, vertical clips, title cards, captions and overlays. Holds the render contract, the work loop and what each kind of video needs.
+description: "Use when planning, creating, editing, animating or rendering HTML video with HyperFrames, including launch films, explainers and music videos. Start here for the composition and render contract."
 ---
 
 **Resources.** This copy contains guidance only. Read the pinned links on demand. With an official plugin, set `HF_SKILLS` to the absolute path of its bundled `skills` directory and follow its [launcher rules](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/skills/hyperframes/references/plugin-installation.md). Report missing plugin files to the plugin manager instead of mixing versions.

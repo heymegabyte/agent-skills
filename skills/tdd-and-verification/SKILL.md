@@ -2,7 +2,7 @@
 name: "tdd-and-verification"
 version: "3.0.0"
 updated: "2026-11-04"
-description: "Canonical Test-Driven Development (Red-Green-Refactor), legacy characterization-first retrofit, Nx selective impact execution, 300-second CI gate, Cloudflare Browser Run parallel CDP orchestration, and 15-family (450-item) verification policy."
+description: "Use when applying test-driven development (TDD), adding characterization tests to legacy code, selecting affected Nx projects or verifying changes with CI, Playwright or Cloudflare Browser Run."
 provenance:
   absorbed_from:
     - "obra/superpowers test-driven-development & verification-before-completion (adapted to preserve existing code and support legacy characterization)"

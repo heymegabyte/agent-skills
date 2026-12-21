@@ -1,6 +1,6 @@
 ---
 name: cloudflare-edge-hardening
-description: Enforce and audit all 10 Free-Tier Cloudflare Edge Security & Speed dimensions across all 59 active zones and 4 AI Gateways via cloudflare-free-tier-hardener.ts and cloudflare-mcp.
+description: "Use when auditing or configuring Cloudflare zone security, WAF rules, caching, compression or AI Gateway settings with cloudflare-free-tier-hardener.ts or Cloudflare MCP."
 metadata:
   version: "1.1.0"
 ---

@@ -1,6 +1,6 @@
 ---
 name: theme-tools-streamlined-migration
-description: Upgrade and converge any repository into a streamlined @theme.tools v2 thin-shell consumer across all 28 canonical @theme.tools/* packages, screen/section/component bindings, VoiceKit ($17,000 credits), 13-dimension Cloudflare Free-Tier edge hardening, and Sovereign 8-Pillar Telemetry.
+description: "Use when migrating a repository to a theme.tools consumer, extracting shared React components, aligning Vite and Cloudflare Workers configuration or checking telemetry and edge hardening."
 metadata:
   version: "2.0.0"
 ---

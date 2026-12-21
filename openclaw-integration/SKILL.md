@@ -1,6 +1,6 @@
 ---
 name: openclaw-integration
-description: Diagnose the persistent OpenClaw fleet. Use when checking native CLI routing, skill loading, run evidence or context recovery. For product implementation load the relevant product skills.
+description: "Use when diagnosing the persistent OpenClaw fleet, native CLI routing, skill loading, run evidence or context recovery. For product implementation load the relevant product skills."
 metadata:
   version: "1.0.0"
 priority: 3

@@ -1,6 +1,6 @@
 ---
 name: mcp-estate-control-plane
-description: Manage Megabyte MCP inventory, Cloudflare portals and LiteLLM access profiles. Use when routing, auditing or migrating MCP servers and client configurations through mcp.megabyte.space. For OpenClaw worker diagnostics use openclaw-integration.
+description: "Use when checking the MCP inventory or routing and migrating MCP servers, client configurations, Cloudflare portals or LiteLLM access profiles through mcp.megabyte.space. For OpenClaw worker diagnostics use openclaw-integration."
 priority: 3
 triggers:
   - MCP estate

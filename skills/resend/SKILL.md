@@ -1,6 +1,6 @@
 ---
 name: resend
-description: "Resend API skill — auto-forged from OpenAPI 1.5.0. Resend is the email platform for developers."
+description: "Use when maintaining an existing Resend API integration, checking email or domain operations, or matching requests to the bundled TypeScript client."
 triggers: ["resend API", "working with Resend"]
 version: 1.0.0
 forged-from: openapi

@@ -1,6 +1,6 @@
 ---
 name: openai
-description: "OpenAI API API skill — auto-forged from OpenAPI 2.3.0. The OpenAI REST API. Please see https://platform.openai.com/docs/api-reference for more details."
+description: "Use when integrating the OpenAI REST API, choosing an operation from the local client or checking request schemas and response types against the bundled API index."
 triggers: ["openai API", "working with OpenAI API"]
 version: 1.0.0
 forged-from: openapi

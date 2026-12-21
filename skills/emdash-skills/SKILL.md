@@ -1,6 +1,6 @@
 ---
 name: emdash-skills
-description: Route tasks to installed Emdash lifecycle skills, delivery categories, specialist workflows and agent profiles.
+description: "Use when selecting installed Emdash lifecycle skills, delivery categories, specialist workflows or agent profiles for a project task."
 ---
 
 # Emdash Skills — Master Fleet Capability Catalog

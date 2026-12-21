@@ -1,6 +1,6 @@
 ---
 name: paperclip-operations
-description: Coordinate Paperclip CEO campaigns. Use when checking company routing, live agent capacity, issue sync, wake evidence or production handoff. For a formal stage verdict consult paperclip-stage-verdict.
+description: "Use when coordinating Paperclip CEO campaigns, checking company routing or live agent capacity, syncing issues, verifying wake evidence or preparing a production handoff. For formal stage verdicts use paperclip-stage-verdict."
 priority: 3
 version: "2.1.1"
 triggers:

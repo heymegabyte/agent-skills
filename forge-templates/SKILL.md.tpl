@@ -1,6 +1,6 @@
 ---
 name: {{SKILL_NAME}}
-description: "{{API_TITLE}} API skill — auto-forged from OpenAPI {{API_VERSION}}. {{API_DESCRIPTION}}"
+description: "Use when integrating {{SKILL_NAME}} or checking endpoint parameters, response types and client methods."
 triggers: [{{TRIGGERS}}]
 version: 1.0.0
 forged-from: openapi
@@ -32,14 +32,14 @@ const client = new {{CLIENT_CLASS_NAME}}Client(process.env.{{ENV_VAR_NAME}}_API_
 
 ## Auth pattern
 
-Set `{{ENV_VAR_NAME}}_API_TOKEN` before running any command.
-All generated curl examples use `-H "Authorization: Bearer $API_TOKEN"`.
+The TypeScript example reads `{{ENV_VAR_NAME}}_API_TOKEN`. The curl examples use `API_TOKEN`.
+Check the provider’s authentication scheme before using the Bearer examples.
 
 ## Maintenance
 
 - **Re-forge**: `node ~/.agentskills/bin/forge-skill-from-openapi.mjs {{SPEC_URL}} {{OUTPUT_DIR}} --name {{SKILL_NAME}}`
 - **Hand-edit**: add examples, tweak descriptions, add business-context to commands.
-- **Spec drift**: re-running forge overwrites generated files; custom edits survive if you rename the file.
+- Review changes in a fresh directory. Use `--overwrite` to replace changed generated files. Files outside the new output list remain in place.
 
 ## Source
 

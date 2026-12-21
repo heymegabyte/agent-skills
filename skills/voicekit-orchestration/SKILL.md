@@ -1,6 +1,6 @@
 ---
 name: voicekit-orchestration
-description: Plan VoiceKit speech synthesis, podcast conversations and voice agents. Check usage evidence and distinguish local request previews from confirmed delivery.
+description: "Use when planning VoiceKit speech synthesis, podcast conversations or voice agents, checking usage evidence or distinguishing local request previews from confirmed delivery."
 metadata:
   version: "1.0.0"
 ---

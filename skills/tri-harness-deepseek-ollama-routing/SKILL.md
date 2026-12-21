@@ -1,6 +1,6 @@
 ---
 name: tri-harness-deepseek-ollama-routing
-description: Route non-frontier, throughput-safe, and routine heartbeat work across all three CLI harnesses (Claude Code, OpenAI Codex, and OpenCode) onto DeepSeek (deepseek-v4-pro, deepseek-flash, deepseek-chat, deepseek-reasoner) and local Ollama (hybrid-coder, ollama-coder, workstation-ai, qwen2.5-coder:14b) via Claw Router (cr) and the LiteLLM Gateway (https://llm.megabyte.space).
+description: "Use when routing routine heartbeat work or bounded implementation tasks from Claude Code, Codex or OpenCode to DeepSeek or local Ollama through Claw Router (cr) and LiteLLM. Keep frontier reviews on qualified providers."
 ---
 
 # Tri-Harness DeepSeek & Ollama Offload (`claude` + `codex` + `opencode` via Claw Router & LiteLLM Gateway)

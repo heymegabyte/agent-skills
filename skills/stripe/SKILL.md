@@ -1,6 +1,6 @@
 ---
 name: stripe
-description: "Stripe account onboarding for independent LLCs, default country selection, duplicate prevention and Stripe REST API guidance."
+description: "Use when onboarding independent LLCs to Stripe, checking the account switcher for duplicates, selecting the account country or integrating Stripe REST API operations."
 triggers: ["stripe API", "working with Stripe API", "new Stripe account", "LLC onboarding", "Stripe account switcher"]
 version: 1.0.1
 forged-from: openapi

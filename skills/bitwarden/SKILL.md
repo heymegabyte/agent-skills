@@ -1,6 +1,6 @@
 ---
 name: bitwarden
-description: "Bitwarden Public API skill — auto-forged from OpenAPI 1.0.0. Bitwarden Public API for Organizations — manage members, collections, groups, events, and policies."
+description: "Use when integrating the Bitwarden Public API for organization members, collections, groups, events or policies, or checking organization token exchange requirements."
 triggers: ["bitwarden API", "working with Bitwarden Public API"]
 version: 1.0.0
 forged-from: openapi

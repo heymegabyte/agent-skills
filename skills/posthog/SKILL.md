@@ -1,6 +1,6 @@
 ---
 name: posthog
-description: "PostHog API API skill — auto-forged from OpenAPI 1.0.0. "
+description: "Use when integrating the PostHog API for product analytics, feature flags, experiments or insights, or looking up project and environment operations in the typed client."
 triggers: ["posthog API", "working with PostHog API"]
 version: 1.0.0
 forged-from: openapi

@@ -1,6 +1,6 @@
 ---
 name: paperclip
-description: Compatibility entry for the shared Paperclip company operations procedure.
+description: "Use when a request names the paperclip skill for company operations, issue coordination or agent handoffs. Follow the shared paperclip-operations procedure."
 version: "2.1.1"
 ---
 

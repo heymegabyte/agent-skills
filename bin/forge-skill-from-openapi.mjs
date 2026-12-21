@@ -661,14 +661,18 @@ function buildClientTs(methods, apiName, baseUrl, spec) {
 function buildSkillMd(spec, apiName, skillName, triggers, commands, baseUrl) {
   const title = spec.info?.title ?? titlify(apiName);
   const version = spec.info?.version ?? 'unknown';
-  const description = spec.info?.description ?? `Typed client and slash commands for ${title}.`;
-  const triggerList = triggers.length ? triggers.join(', ') : `${apiName} API, working with ${title}`;
+  const subject = [...title.replace(/\s+/g, ' ').trim()].slice(0, 160).join('') || apiName;
+  const context = (spec.info?.description ?? '').replace(/\s+/g, ' ').trim();
+  const purpose = 'Use when integrating ' + subject + ' or checking endpoint parameters, response types and client methods.';
+  const description = (purpose + ' ' + [...context].slice(0, 240).join('')).trim();
+  const triggerList = [...new Set(triggers.filter(Boolean))];
+  if (!triggerList.length) triggerList.push(apiName + ' API', 'working with ' + subject);
   const commandList = commands.map((c) => `- \`/${c.slug}\` — ${c.summary}`).join('\n');
 
   return `---
 name: ${JSON.stringify(skillName)}
-description: ${JSON.stringify(title + " API skill. " + description.slice(0, 120))}
-triggers: ${JSON.stringify(triggerList.split(',').map(t => t.trim()))}
+description: ${JSON.stringify(description)}
+triggers: ${JSON.stringify(triggerList)}
 version: 1.0.0
 forged-from: openapi
 api-title: ${JSON.stringify(title)}

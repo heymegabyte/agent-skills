@@ -1,6 +1,6 @@
 ---
 name: twilio
-description: "Twilio - Messaging API skill — auto-forged from OpenAPI 1.0.0. This is the public Twilio REST API."
+description: "Use when integrating Twilio Messaging APIs for messaging services, sender pools, alphanumeric senders or A2P brand registration, or checking the corresponding typed client operations."
 triggers: ["twilio API", "working with Twilio - Messaging"]
 version: 1.0.0
 forged-from: openapi

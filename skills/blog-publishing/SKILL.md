@@ -1,6 +1,6 @@
 ---
 name: "blog-publishing"
-description: "Shared research-driven editorial and blog publishing system for the Megabyte Labs ecosystem (@theme-tools/blog, ui.theme.tools, and adopting Cloudflare Workers sites). Activate when generating, researching, citing, illustrating, editing in Plate/Slate, or scheduling 2,000–3,000+ word reference articles with live DataForSEO v3 keyword intelligence, claim-level citations, 30 visual applications (E01–E30), and 3 daily publishing slots."
+description: "Use when researching, citing, illustrating, editing or scheduling long-form articles for Megabyte Labs and Cloudflare Workers sites using DataForSEO, Plate, Slate or the theme.tools blog package."
 triggers:
   - "blog-publishing"
   - "research blog"

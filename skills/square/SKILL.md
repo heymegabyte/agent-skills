@@ -1,6 +1,6 @@
 ---
 name: square
-description: "Square API skill — generated from Square API 2.0 using OpenAPI 3.0. Use Square APIs to manage and run business including payment, customer, product, inventory, and employee management."
+description: "Use when a project explicitly requests Square APIs for payments, customers, orders, inventory or catalog management, including Square version headers and typed client requests."
 triggers: ["square API", "working with Square"]
 version: 1.0.0
 forged-from: openapi

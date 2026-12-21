@@ -1,6 +1,6 @@
 ---
 name: github
-description: "GitHub v3 REST API API skill — auto-forged from OpenAPI 1.1.4. GitHub's v3 REST API."
+description: "Use when integrating the GitHub REST API for repositories, issues, pull requests, releases or workflows, or looking up typed operations and request parameters."
 triggers: ["github API", "working with GitHub v3 REST API"]
 version: 1.0.0
 forged-from: openapi

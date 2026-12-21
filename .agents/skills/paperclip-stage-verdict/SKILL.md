@@ -1,6 +1,6 @@
 ---
 name: "paperclip-stage-verdict"
-description: "Verify a formal Paperclip review or approval decision. Use when checking a stage verdict or when the active reviewer or approver must record a decision. Only the assigned participant may submit it."
+description: "Use when verifying a formal Paperclip stage verdict or recording a review or approval decision. Only the active, assigned reviewer or approver may submit the decision."
 metadata:
   source: "paperclip-stage-verdict/SKILL.md (heymegabyte/agent-skills)"
 ---
