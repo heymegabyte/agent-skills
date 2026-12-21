@@ -23,6 +23,18 @@
       "mode": "managed-block"
     },
     {
+      "id": "generated-codex",
+      "targetPath": "CODEX.md",
+      "mode": "managed-block",
+      "class": "generated"
+    },
+    {
+      "id": "generated-gemini",
+      "targetPath": "GEMINI.md",
+      "mode": "managed-block",
+      "class": "generated"
+    },
+    {
       "id": "installed-codex",
       "class": "installed",
       "targetPath": ".codex/AGENTS.md",
@@ -40,6 +52,13 @@
       "id": "installed-gemini",
       "class": "installed",
       "targetPath": ".gemini/GEMINI.md",
+      "mode": "managed-block",
+      "optional": true
+    },
+    {
+      "id": "installed-opencode",
+      "class": "installed",
+      "targetPath": ".config/opencode/AGENTS.md",
       "mode": "managed-block",
       "optional": true
     },

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -9,8 +9,9 @@ const helper = join(import.meta.dirname, '../bin/provision-oauth.sh');
 function fixture(t) {
   const dir = mkdtempSync(join(tmpdir(), 'oauth check '));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
+  symlinkSync(process.execPath, join(dir, 'node'));
   const tool = (name, code) => writeFileSync(join(dir, name), '#!/bin/bash\nset -eu\n' + code, { mode: 0o700 });
-  writeFileSync(join(dir, 'wrangler.toml'), 'name = "demo"\nAPP_URL = "https://demo.example"\n');
+  writeFileSync(join(dir, 'wrangler.toml'), '# pattern = "ignored.example/*"\nname = "demo"\nAPP_URL = "https://demo.example"\n');
   tool('curl', `
 url="\${!#}"
 case "$url" in
@@ -26,7 +27,20 @@ case "$MODE" in
   path) loc=https://accounts.google.com/unrelated ;;
   local) loc=https://demo.example/failure ;;
 esac
-loc="$loc?client_id=fixture&state=private-marker"
+params="client_id=fixture&state=private-marker&redirect_uri=https%3A%2F%2Fdemo.example%2Fapi%2Fauth%2F$provider%2Fcallback"
+case "$MODE" in
+  missing) params=state=private-marker ;;
+  blank) params=client_id=%20 ;;
+  duplicate) params="$params&client%5Fid=another" ;;
+  stale-id) params="\${params/fixture/other}" ;;
+  error) params="$params&error=denied" ;;
+  fragment) params="$params#extra" ;;
+  callback) params="$params.invalid" ;;
+  omitted) params=client_id=fixture ;;
+  github-default) [ "$provider" != github ] || params=client_id=fixture ;;
+  encoded) params="\${params/fixture/fixt%75re}" ;;
+esac
+loc="$loc?$params"
 case "$*" in
   *http_code*) printf '%s %s' "$STATUS" "$loc" ;;
   *) printf 'HTTP/1.1 %s Found\\r\\nLocation: %s\\r\\n' "$STATUS" "$loc" ;;
@@ -116,4 +130,30 @@ test('set accepts private stdin, checks both shared values and uses only the sel
   const denied = run(args, 'denied');
   assert.equal(denied.status, 1);
   assert.deepEqual(denied.calls, ['']);
+});
+
+test('authorization queries require an unambiguous client and a matching callback', t => {
+  const run = fixture(t);
+  for (const mode of ['missing', 'blank', 'duplicate', 'error', 'fragment', 'callback', 'omitted']) {
+    assert.equal(run(['verify'], mode).status, 1, mode);
+  }
+  assert.equal(run(['verify'], 'github-default').status, 0);
+  for (const args of [['wire'], ['set', 'google', '--id', 'fixture', '--secret-stdin']]) {
+    assert.equal(run(args, 'encoded').status, 0);
+    const stale = run(args, 'stale-id');
+    assert.equal(stale.status, 1);
+    assert.deepEqual(stale.calls, ['put GOOGLE_CLIENT_ID scoped', 'put GOOGLE_CLIENT_SECRET scoped', 'probe google']);
+  }
+});
+
+test('invalid hosts and command-line secrets stop before any Worker write', t => {
+  const run = fixture(t);
+  for (const host of ['demo..example', 'demo.-test', 'test-.example', 'a'.repeat(64) + '.example']) {
+    const result = run(['wire', '--domain', host]);
+    assert.equal(result.status, 1);
+    assert.deepEqual(result.calls, ['']);
+  }
+  const result = run(['set', 'google', '--id', 'fixture', '--secret', 'private-marker']);
+  assert.equal(result.status, 1);
+  assert.deepEqual(result.calls, ['']);
 });

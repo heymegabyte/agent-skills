@@ -5,7 +5,7 @@
 # Post Vision supports checklist only. Its native sync owns delivery.
 # Confirm the app's route contract, operator, consent brand and credential scope first.
 # See rules/oauth-client-provisioning.md for staged activation and full login checks.
-# A redirect probe verifies only the first hop. Each secret put can deploy a version.
+# Node.js and curl verify the first redirect only. Each secret put can deploy a version.
 # Never retry an ambiguous write without checking the serving version.
 # Use --wrangler-login to select local Wrangler authentication before the first write.
 #
@@ -50,7 +50,7 @@ resolveDomain() {
   local toml="$dir/wrangler.toml"
   if [ -f "$toml" ]; then
     local host
-    host="$(sed -nE 's/.*pattern[[:space:]]*=[[:space:]]*"(https?:\/\/)?([^/"]+).*/\2/p' "$toml" | sed -n '1p')"
+    host="$(sed -nE '/^[[:space:]]*#/d; s/^[^#]*pattern[[:space:]]*=[[:space:]]*"(https?:\/\/)?([^/"]+).*/\2/p' "$toml" | sed -n '1p')"
     if [ -z "$host" ]; then
       host="$(sed -nE 's/^[[:space:]]*APP_URL[[:space:]]*=[[:space:]]*"https?:\/\/([^/"]+).*/\1/p' "$toml" | sed -n '1p')"
     fi
@@ -154,14 +154,15 @@ cmdWire() {
   else
     warn "No shared GitHub creds (GITHUB_OAUTH_CLIENT_ID/_SECRET) in the broker."
   fi
+  [[ "$gid$gsec$hid$hsec" != *[[:space:]]* ]] || die "Invalid broker credential whitespace"
   if [ -n "$gid" ]; then
     (cd -- "$dir" && putWorkerSecret GOOGLE_CLIENT_ID "$gid" && putWorkerSecret GOOGLE_CLIENT_SECRET "$gsec") || die "Incomplete Google Worker provisioning"
-    providers+=(google)
+    providers+=(google "$gid")
     log "Check the Google redirect URI https://$domain/api/auth/google/callback"
   fi
   if [ -n "$hid" ]; then
     (cd -- "$dir" && putWorkerSecret GITHUB_CLIENT_ID "$hid" && putWorkerSecret GITHUB_CLIENT_SECRET "$hsec") || die "Incomplete GitHub Worker provisioning"
-    providers+=(github)
+    providers+=(github "$hid")
     log "Check the GitHub callback URL https://$domain/api/auth/github/callback"
   fi
   if [ "${#providers[@]}" -gt 0 ]; then
@@ -187,6 +188,7 @@ persistShared() (
 cmdSet() {
   local provider="$1" dir="$2" id="$3" secret="$4" shared="$5" domain="$6"
   [ -n "$id" ] && [ -n "$secret" ] || die "Supply --id and a secret using --secret-stdin"
+  [[ "$id" != *[[:space:]]* && "$secret" != *[[:space:]]* ]] || die "Invalid credential whitespace"
   section "Set $provider OAuth creds"
   ensureCfAuth
   local upper
@@ -197,15 +199,18 @@ cmdSet() {
   fi
   (cd -- "$dir" && putWorkerSecret "${upper}_CLIENT_ID" "$id" && putWorkerSecret "${upper}_CLIENT_SECRET" "$secret")
   log "Register redirect/callback → https://$domain/api/auth/${provider}/callback"
-  cmdVerify "$domain" "$provider"
+  cmdVerify "$domain" "$provider" "$id"
 }
 
 # Probe the first GET response without following redirects or logging state.
 cmdVerify() {
-  local domain="$1" p result endpoint rc=0
+  local domain="$1" p expected result endpoint rc=0
   shift
   section "Verify live sign-in endpoints — $domain"
-  for p in "$@"; do
+  while [ "$#" -gt 0 ]; do
+    p="$1"
+    expected="$2"
+    shift 2
     case "$p" in
       google) endpoint=https://accounts.google.com/o/oauth2/v2/auth ;;
       github) endpoint=https://github.com/login/oauth/authorize ;;
@@ -214,7 +219,19 @@ cmdVerify() {
     if ! result="$(curl -q --silent --max-time 15 --output /dev/null --write-out '%{http_code} %{redirect_url}' -A "$REAL_UA" "https://$domain/api/auth/$p?next=%2F")"; then
       warn "$p sign-in probe failed"
       rc=1
-    elif [[ "$result" == "302 $endpoint?"?* ]]; then
+    elif [[ "$result" == "302 $endpoint?"?* ]] && printf '%s\n%s' "$expected" "${result#302 }" | node -e '
+      const input = require("node:fs").readFileSync(0, "utf8");
+      const split = input.indexOf("\n");
+      const expected = input.slice(0, split);
+      const location = input.slice(split + 1);
+      const [provider, callback] = process.argv.slice(1);
+      if (/[\r\n#]/.test(location) || /%(?![a-f0-9]{2})/i.test(location)) process.exit(1);
+      const params = new URL(location).searchParams;
+      const keys = [...params.keys()];
+      const id = params.get("client_id");
+      if (new Set(keys).size !== keys.length || params.has("error") || !id || /\s/.test(id) || (expected && id !== expected)) process.exit(1);
+      if ((provider === "google" || params.has("redirect_uri")) && params.get("redirect_uri") !== callback) process.exit(1);
+    ' "$p" "https://$domain/api/auth/$p/callback" >/dev/null 2>&1; then
       ok "$p authorization redirect verified"
     else
       warn "$p did not return the expected authorization redirect"
@@ -265,9 +282,10 @@ main() {
   esac
   while [ $# -gt 0 ]; do
     case "$1" in
-      --dir | --domain | --id | --secret)
+      --dir | --domain | --id)
         [ "$#" -ge 2 ] && [ -n "$2" ] && [[ "$2" != --* ]] || die "Missing option value"
         ;;
+      --secret) die "Supply the secret through --secret-stdin" ;;
       --shared | --secret-stdin | --wrangler-login) ;;
       *) die "Unknown option" ;;
     esac
@@ -284,10 +302,6 @@ main() {
         ;;
       --id)
         id="$2"
-        shift 2
-        ;;
-      --secret)
-        secret="$2"
         shift 2
         ;;
       --shared)
@@ -321,7 +335,13 @@ main() {
   domain="$(resolveDomain "$dir" "$domain")"
   case "$cmd" in
     wire | set | verify | checklist)
-      [[ "$domain" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$ ]] || die "Expected a host name. Supply --domain explicitly."
+      local label='[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?'
+      [[ ${#domain} -le 253 && "$domain" =~ ^$label([.]$label)*$ ]] || die "Expected a host name. Supply --domain explicitly."
+      if [ "$cmd" != checklist ]; then
+        if ! command -v node >/dev/null || ! command -v curl >/dev/null; then
+          die "Verification needs Node.js and curl"
+        fi
+      fi
       ;;
   esac
   case "$cmd" in
@@ -334,7 +354,7 @@ main() {
       fi
       cmdSet "$provider" "$dir" "$id" "$secret" "$shared" "$domain"
       ;;
-    verify) cmdVerify "$domain" google github ;;
+    verify) cmdVerify "$domain" google "" github "" ;;
     checklist) cmdChecklist "$domain" ;;
     "" | -h | --help | help)
       grep -E '^#( |$)' "$0" | sed -E 's/^# ?//' | head -28 >&2
