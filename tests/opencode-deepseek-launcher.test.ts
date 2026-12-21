@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import test from 'node:test';
@@ -15,7 +15,7 @@ test('the launcher resolves the selected provider and never substitutes credenti
     '#!/bin/sh',
     'printf "broker:%s\\n" "$1" >&2',
     '[ "$1" = "$FIXTURE_PROVIDER" ] || exit 1',
-    'printf "%s" fixture-broker-key',
+    'printf "%s\\n" fixture-broker-key',
   ].join('\n'), { mode: 0o755 });
   writeFileSync(join(directory, 'opencode'), [
     '#!/bin/sh',
@@ -25,7 +25,7 @@ test('the launcher resolves the selected provider and never substitutes credenti
     'printf "%s\\n" "$@"',
     'if [ -n "${OPENCODE_CONFIG_CONTENT:-}" ]; then printf "%s\\n" "$OPENCODE_CONFIG_CONTENT"; fi',
   ].join('\n'), { mode: 0o755 });
-  const fixtureEnv = { PATH: [directory, '/usr/bin', '/bin'].join(delimiter) };
+  const fixtureEnv = { HOME: directory, PATH: [directory, '/usr/bin', '/bin'].join(delimiter) };
   const run = (args: string[], env: Record<string, string> = {}) =>
     spawnSync('/bin/bash', [launcher, ...args], { encoding: 'utf8', env: { ...fixtureEnv, ...env } });
 
@@ -86,6 +86,12 @@ test('the launcher resolves the selected provider and never substitutes credenti
   const plugins = overlay.plugin;
   assert.deepEqual(plugins.map((url: string) => url.split('/').at(-1)), ['rtk-opencode.mjs', 'context-opencode.mjs']);
 
+  const existingPlugin = run(['run', '-m', 'litellm/pro'], {
+    ...composedEnv, EMDASH_OPENCODE_GRAPH_CONFIG: '{"plugin":["existing"]}',
+  });
+  assert.equal(existingPlugin.status, 0);
+  assert.equal(JSON.parse(existingPlugin.stdout.trim().split('\n').at(-1)!).plugin[0], 'existing');
+
   const pure = run(['run', '--pure', '-m', 'litellm/deepseek-flash'], composedEnv);
   assert.equal(pure.status, 0);
   assert.match(pure.stderr, /pure mode disables RTK presentation; using raw output/);
@@ -120,4 +126,89 @@ test('the launcher resolves the selected provider and never substitutes credenti
   const help = run(['--help']);
   assert.equal(help.status, 0);
   assert.equal(help.stdout, 'help\n');
+});
+
+function isolated(t: test.TestContext) {
+  const home = mkdtempSync(join(tmpdir(), 'opencode fixture '));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const script = (name: string, body: string) =>
+    writeFileSync(join(home, name), '#!/bin/sh\n' + body + '\n', { mode: 0o755 });
+  script('get-secret', 'printf "private-marker"; exit 17');
+  script('opencode', [
+    'test -z "$OPENAI_API_KEY$ANTHROPIC_API_KEY$ANTHROPIC_AUTH_TOKEN$CODEX_API_KEY" || exit 41',
+    'if [ "$1" = debug ]; then',
+    '  test -z "$LITELLM_API_KEY$DEEPSEEK_API_KEY" || exit 42',
+    '  printf "%s" "$CONFIG"; exit 0',
+    'fi',
+    'printf "%s|%s" "${LITELLM_API_KEY:+gateway}" "${DEEPSEEK_API_KEY:+direct}"',
+    'exit "${STATUS:-0}"',
+  ].join('\n'));
+  const run = (args: string[], overrides: Record<string, string> = {}) =>
+    spawnSync('/bin/bash', [launcher, ...args], {
+      encoding: 'utf8', cwd: home, timeout: 10000,
+      env: { HOME: home, PATH: [home, '/usr/bin', '/bin'].join(delimiter), ...overrides },
+    });
+  return { home, run };
+}
+
+test('provider secrets stay out of probes, diagnostics and other routes', (t) => {
+  const { run, home } = isolated(t);
+  const env = {
+    OPENAI_API_KEY: 'fixture', ANTHROPIC_API_KEY: 'fixture', CODEX_API_KEY: 'fixture',
+    ANTHROPIC_AUTH_TOKEN: 'fixture', LITELLM_API_KEY: 'fixture', DEEPSEEK_API_KEY: 'fixture',
+  };
+  writeFileSync(join(home, 'json.py'), 'raise RuntimeError("wrong import")');
+  assert.equal(run(['--help'], env).stdout, '|');
+  assert.equal(run(['run'], { ...env, CONFIG: '{"model":"deepseek/chat"}' }).stdout, '|direct');
+  assert.equal(run(['models', 'litellm'], { ...env, CONFIG: '{"model":"deepseek/chat"}' }).stdout, 'gateway|');
+  assert.equal(run(['models', '--pure', '--log-level', 'WARN', 'deepseek'], env).stdout, '|direct');
+  const child = run(['run', '-m', 'litellm/pro'], { ...env, STATUS: '23' });
+  assert.equal(child.stdout, 'gateway|');
+  assert.equal(child.status, 23);
+});
+
+test('failed broker and malformed credentials cannot launch a child', (t) => {
+  const { run } = isolated(t);
+  for (const key of ['', '   ', 'first\nsecond']) {
+    const result = run(['run', '-m', 'deepseek/chat'], { DEEPSEEK_API_KEY: key });
+    assert.equal(result.status, 4);
+    assert.equal(result.stdout, '');
+    assert.doesNotMatch(result.stderr, /private-marker|first|second/);
+  }
+});
+
+test('ambiguous model selection fails before credential lookup', (t) => {
+  const { run } = isolated(t);
+  for (const args of [['run'], ['run', '-m'], ['run', '--model='], ['run', '-m', 'litellm/'],
+    ['run', '-m', 'deepseek/chat', '--model=litellm/pro'], ['models', 'other'], ['models', '--pure', 'other']]) {
+    const result = run(args, { CONFIG: '{"model":"other/private-marker"}', LITELLM_API_KEY: 'fixture' });
+    assert.equal(result.status, 2, args.join(' '));
+    assert.equal(result.stdout, '');
+    assert.doesNotMatch(result.stderr, /private-marker/);
+  }
+});
+
+test('private native DeepSeek auth suppresses injection only on the direct route', (t) => {
+  const { run, home } = isolated(t);
+  const data = join(home, 'profile');
+  mkdirSync(join(data, 'opencode'), { recursive: true });
+  writeFileSync(join(data, 'opencode/auth.json'), '{"deepseek":{"type":"api","key":"private-marker"}}', { mode: 0o600 });
+  const env = { XDG_DATA_HOME: data, LITELLM_API_KEY: 'fixture', DEEPSEEK_API_KEY: 'fixture' };
+  const direct = run(['run', '--model=deepseek/chat'], env);
+  assert.equal(direct.status, 0);
+  assert.equal(direct.stdout, '|');
+  assert.doesNotMatch(direct.stderr, /private-marker/);
+  assert.equal(run(['run', '--model=litellm/pro'], env).stdout, 'gateway|');
+  chmodSync(join(data, 'opencode/auth.json'), 0o644);
+  assert.equal(run(['run', '--model=deepseek/chat'], env).stdout, '|direct');
+  assert.equal(run(['run', '--model=deepseek/chat'], { XDG_DATA_HOME: data }).status, 4);
+});
+
+test('broker timeout cannot launch with partial output', (t) => {
+  const { home, run } = isolated(t);
+  writeFileSync(join(home, 'get-secret'), '#!/bin/sh\nprintf private-marker\nexec sleep 4\n');
+  const result = run(['run', '-m', 'litellm/pro']);
+  assert.equal(result.status, 4);
+  assert.equal(result.stdout, '');
+  assert.doesNotMatch(result.stderr, /private-marker/);
 });

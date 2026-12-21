@@ -138,16 +138,13 @@ When two or more independent throughput-safe slices exist, launch an **OpenCode 
 ### DeepSeek (ALLOWED — preferred inexpensive implementation provider)
 
 - DeepSeek API usage IS allowed, via OpenCode as the normal harness.
-- `get-secret DEEPSEEK_API_KEY` is the encrypted source of truth. CLI launches inject it only into
-  the OpenCode child. Desktop/GUI launches do not inherit shell env, so synchronize it into
-  OpenCode's native `~/.local/share/opencode/auth.json` entry with
-  `bin/opencode-deepseek-auth.sh sync`; require mode `0600` and preserve other provider entries.
-- Never commit, log, echo, paste into docs/source, or place the key in a committed `.env`. Never put
-  `"apiKey":"{env:DEEPSEEK_API_KEY}"` in the global OpenCode config when native auth is enabled:
-  a GUI launch resolves it to empty and shadows the working native credential.
-- Launch DeepSeek jobs through `bin/opencode-deepseek.sh`; it prefers native auth (no key in the
-  child environment), falls back to child-scoped `get-secret`, and scrubs ambient OpenAI/Anthropic
-  API keys to prevent accidental premium-provider fallback or billing.
+- Run `opencode auth login` to configure native credentials. Keep the OpenCode auth file private, owned by the account and mode `0600`.
+- Launch jobs through `bin/opencode-deepseek.sh` with an explicit `-m provider/model` or a supported configured model.
+- Direct DeepSeek uses a private native API entry when available. Otherwise the wrapper selects `DEEPSEEK_API_KEY` from the environment or `get-secret`.
+- LiteLLM uses `LITELLM_API_KEY` from the environment or broker. A failed model probe stops the launch.
+- The wrapper clears ambient OpenAI and Anthropic billing overrides. It only exports the selected provider key to the final process.
+- Never log or commit keys. Avoid an empty environment reference overriding working native authentication.
+- A local credential entry alone cannot establish live authorization or the billing account.
 
 ## Enforcement tooling (`bin/`)
 
@@ -156,8 +153,8 @@ When two or more independent throughput-safe slices exist, launch an **OpenCode 
 - OpenCode availability here means a matching model was listed. It establishes neither native authentication nor successful inference.
 - Claude, Codex and Antigravity status signals are local observations. A false signal can also mean a timeout, unsupported command or unrecognized response.
 - `agy login --status` checks Antigravity. A Gemini instruction file alone provides no login evidence for either Google client.
-- `opencode-deepseek-auth.sh status|sync` — inspect or atomically synchronize native OpenCode auth.
-- `opencode-deepseek-doctor.sh [--live]` — local checks by default; optional paid live inference.
+- `opencode auth list` shows configured providers. Inspect it locally and keep account details private.
+- `opencode models deepseek` lists model identifiers. This check does not run inference.
 - Launch Claude and Codex via `with-subscription-cli.sh`. It clears `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `OPENAI_API_KEY` and `CODEX_API_KEY` for the child.
 - The launcher also permits `agy --version` and `agy login --status` only. Check the effective account separately before relying on a billing method.
 - `check-required-keys.sh` reports legacy profile key presence, including `DEEPSEEK_API_KEY`, and warns on the four inherited overrides above.
