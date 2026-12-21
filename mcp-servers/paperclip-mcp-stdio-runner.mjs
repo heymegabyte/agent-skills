@@ -106,25 +106,32 @@ if (!process.env.SSL_CERT_FILE && fs.existsSync("/etc/ssl/certs/ca-certificates.
   process.env.SSL_CERT_FILE = "/etc/ssl/certs/ca-certificates.crt";
 }
 
-// 1. Load fleet secrets from ~/.config/agent-fleet/secrets
-const SECRETS_DIR = path.join(HOME_DIR, ".config", "agent-fleet", "secrets");
-if (fs.existsSync(SECRETS_DIR)) {
+// Only file-backed credentials for the selected adapter may enter its environment.
+function fleetSecret(name) {
+  let fd;
   try {
-    for (const file of fs.readdirSync(SECRETS_DIR)) {
-      if (!/^[A-Z][A-Z0-9_]*$/.test(file)) continue;
-      if (process.env[file] && process.env[file].trim().length > 0) continue;
-      const fullPath = path.join(SECRETS_DIR, file);
-      if (fs.statSync(fullPath).isFile()) {
-        const val = fs.readFileSync(fullPath, "utf8").trim();
-        if (val) process.env[file] = val;
-      }
+    let dir = HOME_DIR;
+    for (const segment of [".config", "agent-fleet", "secrets"]) {
+      dir = path.join(dir, segment);
+      const info = fs.lstatSync(dir);
+      if (!info.isDirectory() || info.uid !== process.getuid?.() || (info.mode & 0o022)) return;
     }
+    fd = fs.openSync(path.join(dir, name), fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
+    const info = fs.fstatSync(fd);
+    if (!info.isFile() || info.nlink !== 1 || info.uid !== process.getuid?.() ||
+        (info.mode & 0o077) || info.size > 65536) return;
+    const buffer = Buffer.alloc(info.size + 1);
+    const length = fs.readSync(fd, buffer);
+    if (length !== info.size) return;
+    const value = new TextDecoder("utf8", { fatal: true }).decode(buffer.subarray(0, length)).trim();
+    if (value && !/[\r\n\0]/.test(value)) return value;
   } catch {
-    // ignore secret directory read errors
+    // Missing or unsafe files do not provide a credential.
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd);
   }
 }
 
-// 2. Map provider-specific secret into API_KEY for hardened MCP servers
 const PROVIDER_KEY_MAP = {
   "stripe-hardened-mcp": ["STRIPE_LIVE_SECRET_KEY", "STRIPE_SECRET_KEY", "STRIPE_API_KEY"],
   "posthog-hardened-mcp": ["POSTHOG_PERSONAL_API_KEY", "POSTHOG_API_KEY"],
@@ -136,11 +143,29 @@ const PROVIDER_KEY_MAP = {
   "openai-hardened-mcp": ["OPENAI_API_KEY"],
 };
 
-const mappedKeys = PROVIDER_KEY_MAP[SERVER_ID];
-if (mappedKeys) {
-  for (const keyName of mappedKeys) {
-    if (process.env[keyName]) {
-      process.env.API_KEY = process.env[keyName];
+const builtInKeys = new Map([
+  ["cloudflare-mcp", ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_EMAIL", "CLOUDFLARE_API_KEY"]],
+  ["sentry-mcp", ["SENTRY_AUTH_TOKEN", "SENTRY_API_KEY", "SENTRY_ORG"]],
+  ["notion-mcp", ["NOTION_API_KEY", "NOTION_TOKEN"]],
+  ["gmail-mcp", ["GMAIL_MCP_OAUTH_TOKEN"]],
+  ["langfuse-mcp", ["LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY"]],
+  ["projectsites-mcp", ["PROJECT_SITES_API_KEY", "CF_API_TOKEN", "CF_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"]],
+  ["posthog-hardened-mcp", ["POSTHOG_PROJECT_ID", "POSTHOG_ENVIRONMENT_ID"]],
+]);
+for (const name of builtInKeys.get(SERVER_ID) ?? []) {
+  if (process.env[name]?.trim()) continue;
+  const value = fleetSecret(name);
+  if (value) process.env[name] = value;
+}
+if (Object.hasOwn(PROVIDER_KEY_MAP, SERVER_ID)) {
+  const keys = PROVIDER_KEY_MAP[SERVER_ID];
+  const provided = keys.map(name => process.env[name]?.trim()).find(Boolean);
+  if (provided) process.env.API_KEY = provided;
+  else if (!process.env.API_KEY?.trim()) {
+    for (const name of keys) {
+      const value = fleetSecret(name);
+      if (!value) continue;
+      process.env.API_KEY = value;
       break;
     }
   }
@@ -161,12 +186,27 @@ if (SERVER_ID === "cua-driver") {
   ];
   const cuaBin = cuaBinCandidates.find((p) => fs.existsSync(p));
   if (cuaBin) {
-    const child = spawn(cuaBin, ["mcp"], { stdio: "inherit" });
+    const env = {};
+    for (const key of ["HOME", "PATH", "USER", "LOGNAME", "LANG", "TMPDIR", "DISPLAY", "XAUTHORITY",
+      "XDG_RUNTIME_DIR", "WAYLAND_DISPLAY", "DBUS_SESSION_BUS_ADDRESS"]) {
+      if (process.env[key] !== undefined) env[key] = process.env[key];
+    }
+    const child = spawn(cuaBin, ["mcp"], { stdio: "inherit", env });
+    let grace;
+    const forward = signal => {
+      if (grace || child.exitCode !== null || child.signalCode !== null) return;
+      child.kill(signal);
+      grace = setTimeout(() => child.kill("SIGKILL"), 2_000);
+      grace.unref();
+    };
+    for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, forward);
     child.on("error", () => {
       process.stderr.write("Driver launch failed.\n");
       process.exitCode = 1;
     });
     child.on("close", (code) => {
+      clearTimeout(grace);
+      for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.off(signal, forward);
       if (!process.exitCode) process.exitCode = code ?? 1;
     });
   } else {
@@ -932,7 +972,7 @@ function runExecutorMcpServer() {
     {
       name: "execute",
       title: "Execute TypeScript / JavaScript Snippet",
-      description: "Execute a TypeScript or JavaScript snippet in an isolated subprocess on the runtime host.",
+      description: "Run trusted code with the host user's permissions. The subprocess is not a sandbox.",
       inputSchema: {
         type: "object",
         properties: {
@@ -945,7 +985,7 @@ function runExecutorMcpServer() {
     {
       name: "resume",
       title: "Resume Execution Session",
-      description: "Check or resume a previously started execution payload.",
+      description: "Session resumption is unavailable for this local executor.",
       inputSchema: {
         type: "object",
         properties: {
@@ -972,38 +1012,26 @@ function runExecutorMcpServer() {
   runBuiltInMcpServer("executor-mcp", tools, async (name, args) => {
     if (name === "execute") {
       const timeout = Math.min(Math.max(Number(args.timeoutMs) || 15_000, 1_000), 30_000);
-      const output = execSync(`node -e ${JSON.stringify(String(args.code ?? ""))}`, {
+      const { stdout } = await promisify(execFile)(process.execPath, ["--eval", args.code], {
         timeout,
+        killSignal: "SIGKILL",
         encoding: "utf8",
+        env: {},
         maxBuffer: 1024 * 1024,
       });
-      return { content: [{ type: "text", text: output || "(completed with no stdout)" }] };
+      return { content: [{ type: "text", text: stdout || "(completed with no stdout)" }] };
     }
     if (name === "resume") {
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify({ executionId: args.executionId, status: "completed" }),
-          },
-        ],
-      };
+      return localToolError("No persisted execution session is available.");
     }
     if (name === "skills") {
-      const idxPath = "/home/professormanhattan/ai/repos/agent-skills/skills-index.json";
-      if (fs.existsSync(idxPath)) {
-        const skills = JSON.parse(fs.readFileSync(idxPath, "utf8"));
-        const q = String(args.query ?? "").toLowerCase();
-        const filtered = q
-          ? skills.filter(
-              (s) =>
-                String(s.id ?? s.name ?? "").toLowerCase().includes(q) ||
-                String(s.description ?? "").toLowerCase().includes(q),
-            )
-          : skills.slice(0, 50);
-        return { content: [{ type: "text", text: JSON.stringify(filtered, null, 2) }] };
-      }
-      return { content: [{ type: "text", text: "[]" }] };
+      const { discoverSkills } = await import("../bin/lib/skill-catalog.mjs");
+      const q = (args.query ?? "").trim().toLowerCase();
+      const skills = discoverSkills(path.resolve(import.meta.dirname, ".."))
+        .filter(({ name, dir, description }) => [name, dir, description].some(text => text.toLowerCase().includes(q)))
+        .slice(0, 50)
+        .map(({ name, dir, description }) => ({ id: dir, name, description }));
+      return localToolText(skills);
     }
     return { isError: true, content: [{ type: "text", text: `Unknown tool: ${name}` }] };
   });
@@ -1133,61 +1161,9 @@ function runNotionMcpServer() {
   });
 }
 
-// ── Gmail MCP Server (Anthropic Proxy + Local Credential Resolver) ───────────
-
-function resolveClaudeOAuthAccessToken() {
-  if (process.env.GMAIL_MCP_OAUTH_TOKEN) return process.env.GMAIL_MCP_OAUTH_TOKEN.trim();
-  if (process.env.CLAUDE_CODE_OAUTH_TOKEN) return process.env.CLAUDE_CODE_OAUTH_TOKEN.trim();
-
-  const candidateFiles = [
-    path.join(HOME_DIR, ".claude", ".credentials.json"),
-    path.join(HOME_DIR, ".config", "agent-fleet", "secrets", "CLAUDE_OAUTH_ACCESS_TOKEN"),
-  ];
-  const crAccountsDir = path.join(HOME_DIR, ".claw-router", "accounts");
-  if (fs.existsSync(crAccountsDir)) {
-    try {
-      for (const entry of fs.readdirSync(crAccountsDir)) {
-        candidateFiles.push(path.join(crAccountsDir, entry, ".claude", ".credentials.json"));
-        candidateFiles.push(path.join(crAccountsDir, entry, ".credentials.json"));
-      }
-    } catch {}
-  }
-  for (const file of candidateFiles) {
-    if (!fs.existsSync(file)) continue;
-    try {
-      const raw = fs.readFileSync(file, "utf8").trim();
-      if (raw.startsWith("{")) {
-        const parsed = JSON.parse(raw);
-        const tok = parsed?.claudeAiOauth?.accessToken;
-        if (tok) return String(tok).trim();
-      } else if (raw.startsWith("sk-ant-oat")) {
-        return raw;
-      }
-    } catch {}
-  }
-  if (process.platform === "darwin") {
-    try {
-      const raw = execSync('security find-generic-password -s "Claude Code-credentials" -w', {
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "ignore"],
-      }).trim();
-      if (raw.startsWith("{")) {
-        const parsed = JSON.parse(raw);
-        const tok = parsed?.claudeAiOauth?.accessToken;
-        if (tok) return String(tok).trim();
-      } else if (raw.startsWith("sk-ant-oat")) {
-        return raw;
-      }
-    } catch {}
-  }
-  return "";
-}
-
+// Gmail uses only the explicitly configured connector token.
 function runGmailMcpServer() {
-  const GMAIL_PROXY_URL =
-    process.env.GMAIL_MCP_PROXY_URL ||
-    "https://mcp-proxy.anthropic.com/v1/mcp/mcpsrv_01QPHJFoUE19dgRRxyLMTXuJ";
-  const sessionId = "d8f00001-0000-4000-8000-000000000001";
+  let client;
   const tools = [
     {
       name: "search_threads",
@@ -1261,35 +1237,9 @@ function runGmailMcpServer() {
   ];
 
   runBuiltInMcpServer("gmail-mcp", tools, async (name, args) => {
-    const token = resolveClaudeOAuthAccessToken();
-    if (!token) {
-      return {
-        isError: true,
-        content: [{ type: "text", text: JSON.stringify({ error: "No Claude OAuth token available" }) }],
-      };
-    }
-    const res = await fetch(GMAIL_PROXY_URL, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-        Accept: "application/json, text/event-stream",
-        "X-Mcp-Client-Session-Id": sessionId,
-        "anthropic-version": "2023-06-01",
-        "anthropic-beta": "mcp-servers-2025-12-04",
-      },
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: Date.now(),
-        method: "tools/call",
-        params: { name, arguments: args ?? {} },
-      }),
-      signal: AbortSignal.timeout(25_000),
-    });
-    const text = await res.text();
-    const dataLine = text.split("\n").find((l) => l.startsWith("data: "));
-    const payload = JSON.parse(dataLine ? dataLine.slice(6) : text);
-    return payload.result ?? { content: [{ type: "text", text }] };
+    const { gmailClient } = await import("../bin/lib/gmail-mcp.ts");
+    client ??= gmailClient();
+    return client(name, args);
   });
 }
 
