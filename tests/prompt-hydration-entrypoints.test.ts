@@ -4,18 +4,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-
-const root = join(import.meta.dirname, '..');
-const manifest = JSON.parse(readFileSync(join(root, 'config', 'prompt-hydration-entrypoints.json'), 'utf8')) as {
-  stage: string;
-  governedHandoff: {
-    entrypoint: string;
-    flags: { adapters: string; input: string };
-    supportedHarnesses: string[];
-    activation: string;
-  };
-  entrypoints: Array<{ harness: string; support: string; nativePromptHook: boolean; command: string }>;
-};
+import { governedInput, manifest, root } from './prompt-hydration-fixtures.ts';
 
 test('entrypoint manifest reports one native hook and honest explicit wrappers', () => {
   assert.equal(manifest.stage, 'Prompt Hydration');
@@ -93,19 +82,6 @@ test('equivalent recursive maintenance is suppressed by native and wrapper entry
   assert.match(JSON.parse(hook.stdout).hookSpecificOutput.additionalContext, /suppressed an equivalent recursive maintenance invocation/);
 });
 
-
-function governedInput(prompt: string) {
-  return {
-    prompt, checkout: root, changeId: 'fixture', sourceRevision: 'abc1234',
-    trustedAuthoritySourceDigest: 'a'.repeat(64),
-    requiredEvidence: ['primary-sources', 'competitors-substitutes'],
-    approvedResearchRails: ['fixture:approved'],
-    specialists: ['codex', 'claude', 'gemini'].map(family => ({
-      family, id: family, expertise: ['product'], architectEligible: true,
-    })),
-  };
-}
-
 test('invalid governed requests never initialize the host or echo request fragments', t => {
   const directory = mkdtempSync(join(tmpdir(), 'host # % '));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
@@ -134,36 +110,6 @@ test('invalid governed requests never initialize the host or echo request fragme
     assert.equal(result.stdout, '');
     assert.doesNotMatch(result.stderr, /private-fragment|Cannot find module|SyntaxError/);
     assert.equal(existsSync(join(directory, 'loaded')), false, 'request ' + i);
-  }
-});
-
-test('governed wrapper hands the matching prompt to the trusted host and rejects mismatches', { timeout: 30000 }, () => {
-  const directory = mkdtempSync(join(tmpdir(), 'governed-wrapper-'));
-  try {
-    const prompt = 'Fix the mega menu title changing on hover';
-    const adapter = join(directory, 'host.mjs');
-    const input = join(directory, 'input.json');
-    writeFileSync(adapter, 'export function createPipelineAdapters(input) { throw Error("Trusted host received the request: " + input.prompt); }');
-    const { entrypoint, flags } = manifest.governedHandoff;
-    const run = (expectedPrompt: string, raw?: Buffer) => {
-      writeFileSync(input, raw ?? JSON.stringify(governedInput(expectedPrompt)));
-      return spawnSync(process.execPath, [join(root, entrypoint), '--harness', 'coordinator', flags.adapters, adapter, flags.input, input], {
-        cwd: root, input: JSON.stringify({ cwd: root, prompt }), encoding: 'utf8', timeout: 15000,
-      });
-    };
-    const malformed = run(prompt, Buffer.from('{"private-fragment":invalid}'));
-    assert.equal(malformed.status, 1);
-    assert.match(malformed.stderr, /UTF-8 pipeline JSON/);
-    assert.doesNotMatch(malformed.stderr, /private-fragment|Trusted host received/);
-    const mismatch = run('Other prompt');
-    assert.equal(mismatch.status, 1, mismatch.stderr);
-    assert.match(mismatch.stderr, /must match the hydrated prompt and checkout/);
-    assert.doesNotMatch(mismatch.stderr, /Trusted host received the request/);
-    const matched = run(prompt);
-    assert.equal(matched.status, 2, matched.stderr);
-    assert.match(matched.stderr, /Trusted host received the request: Fix the mega menu title changing on hover/);
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
   }
 });
 

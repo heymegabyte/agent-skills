@@ -303,9 +303,9 @@ test('native research retries an unobserved citation and accepts only the exact 
   const { createLocalCodexResearch } = await import('../bin/local-codex-deliberation.ts');
   const root = mkdtempSync(join(tempRoot, 'codex-native-research-'));
   try {
-    const executable = join(root, 'codex-fixture');
-    writeFileSync(executable, `#!/usr/bin/env bun
-const prompt = await Bun.stdin.text();
+    const executable = join(root, 'codex-fixture.cjs');
+    writeFileSync(executable, `#!/usr/bin/env node
+const prompt = require('node:fs').readFileSync(0, 'utf8');
 const retry = prompt.includes('previous selection was not present');
 const url = 'https://example.com/observed';
 const events = [

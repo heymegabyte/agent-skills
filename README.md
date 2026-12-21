@@ -316,6 +316,12 @@ Quote metadata values such as dates and booleans to keep them strings. Routing e
 Declare local Markdown guides as a YAML list under `submodules`. Use `[]` or omit the field when there are no guides.
 Run `node bin/gen-codex-skills.mjs` to refresh both mirror layouts and `npm run check:catalog` to verify release contents.
 
+### Prompt verification
+
+- Run `npm run check:hydration` from the source checkout for the offline prompt, routing and orchestration tests. The catalog check includes this command.
+- Use Node 24, Python 3 with PyYAML and ripgrep for full coverage. The tests use temporary projects and local provider fixtures.
+- Run `npm run check:governed-handoff` with Bun on PATH to exercise the wrapper’s host handoff. The fixture stops before any provider call.
+
 ## Generated API clients
 
 Run `npm run test:forge` with TypeScript and PyYAML installed. The suite compiles the eight standalone client snapshots, checks each exported model alias, and sends every method through a local Fetch mock.
