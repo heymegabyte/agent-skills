@@ -1,31 +1,29 @@
 #!/usr/bin/env bash
 # provision-oauth.sh — Automate OAuth sign-in provisioning for Cloudflare Worker projects.
 #
-# Reality (verified 2026): NEITHER Google NOR GitHub exposes a public API to CREATE a
-# "Sign in with …" web OAuth client. Google is Console-only under the Google Auth Platform
-# (`gcloud iam oauth-clients` is Workforce-Identity-Federation only; service accounts are
-# machine-to-machine, not user sign-in). GitHub OAuth Apps have no creation API either.
-#
-# So the client itself is minted ONCE. This tool automates EVERYTHING else — the repeatable,
-# boring, error-prone parts — so adding Google+GitHub sign-in to *any* project becomes one
-# command: it resolves the shared estate OAuth credentials from the secret broker, writes them
-# into the project's Worker secrets with wrangler, and verifies the live endpoints 302 to the
-# provider. Mint-once → reuse-everywhere is the estate pattern (one shared client, many
-# redirect URIs) because it eliminates per-project credential generation entirely.
+# For Workers with /api/auth/<provider> and /api/auth/<provider>/callback.
+# Confirm the app's route contract, operator, consent brand and credential scope first.
+# See rules/oauth-client-provisioning.md for staged activation and full login checks.
+# A redirect probe verifies only the first hop. Each secret put can deploy a version.
+# Never retry an ambiguous write without checking the serving version.
+# Use --wrangler-login to select local Wrangler authentication before the first write.
 #
 # Usage:
 #   provision-oauth.sh wire      [--dir <project>] [--domain <d>]   # shared estate creds → Worker secrets → verify
-#   provision-oauth.sh set <google|github> --id <X> --secret <Y> [--shared] [--dir <p>]
+#   provision-oauth.sh set <google|github> --id <X> --secret-stdin [--shared] [--dir <p>]
 #   provision-oauth.sh verify    [--dir <p>] [--domain <d>]         # curl the live /api/auth/* endpoints
 #   provision-oauth.sh checklist [--domain <d>]                     # print the ONE-TIME Console steps + redirect URIs
 #
 # Shared-estate secret names (in get-secret): GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET,
 #   GITHUB_OAUTH_CLIENT_ID, GITHUB_OAUTH_CLIENT_SECRET. Mapped → Worker secrets the apps expect:
 #   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET.
+set +x
 set -euo pipefail
 
-# shellcheck source=/dev/null
-source "${HOME}/.claude/hooks/style.sh" 2>/dev/null || true
+if [ -r "$HOME/.claude/hooks/style.sh" ]; then
+  # shellcheck source=/dev/null
+  source "$HOME/.claude/hooks/style.sh" 2>/dev/null || true
+fi
 GET_SECRET="${GET_SECRET:-${HOME}/.local/bin/get-secret}"
 REAL_UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36"
 
@@ -50,24 +48,23 @@ resolveDomain() {
   fi
   local toml="$dir/wrangler.toml"
   if [ -f "$toml" ]; then
-    local pat
-    pat="$(grep -oE 'pattern[[:space:]]*=[[:space:]]*"[^"]+"' "$toml" | head -1 | sed -E 's/.*"([^"]+)".*/\1/')"
-    [ -n "$pat" ] && {
-      printf '%s' "$pat"
+    local host
+    host="$(sed -nE 's/.*pattern[[:space:]]*=[[:space:]]*"(https?:\/\/)?([^/"]+).*/\2/p' "$toml" | sed -n '1p')"
+    if [ -z "$host" ]; then
+      host="$(sed -nE 's/^[[:space:]]*APP_URL[[:space:]]*=[[:space:]]*"https?:\/\/([^/"]+).*/\1/p' "$toml" | sed -n '1p')"
+    fi
+    if [ -n "$host" ]; then
+      printf '%s' "$host"
       return
-    }
-    local app
-    app="$(grep -oE 'APP_URL[[:space:]]*=[[:space:]]*"https?://[^"]+"' "$toml" | head -1 | sed -E 's#.*https?://([^/"]+).*#\1#')"
-    [ -n "$app" ] && {
-      printf '%s' "$app"
-      return
-    }
+    fi
   fi
   basename "$dir"
 }
 
 ensureCfAuth() {
-  if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] && secretExists CF_API_TOKEN; then
+  if [ "$wranglerLogin" = 1 ]; then
+    unset CLOUDFLARE_API_TOKEN CLOUDFLARE_API_KEY CLOUDFLARE_EMAIL CF_API_TOKEN CF_API_KEY CF_EMAIL
+  elif [ -z "${CLOUDFLARE_API_TOKEN:-}" ] && secretExists CF_API_TOKEN; then
     CLOUDFLARE_API_TOKEN="$(getSecret CF_API_TOKEN)"
     export CLOUDFLARE_API_TOKEN
   fi
@@ -75,7 +72,9 @@ ensureCfAuth() {
     CLOUDFLARE_ACCOUNT_ID="$(getSecret CLOUDFLARE_ACCOUNT_ID)"
     export CLOUDFLARE_ACCOUNT_ID
   fi
-  [ -n "${CLOUDFLARE_API_TOKEN:-}" ] || warn "No CF_API_TOKEN in the broker — 'wrangler secret put' may prompt for 'wrangler login'."
+  if [ "$wranglerLogin" = 0 ] && [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+    warn "No broker token selected. Wrangler will use its configured authentication."
+  fi
 }
 
 # putWorkerSecret <WORKER_SECRET_NAME> <value>  (value piped, never echoed)
@@ -86,20 +85,10 @@ putWorkerSecret() {
     return 1
   }
   if printf '%s' "$value" | npx wrangler secret put "$name" >/dev/null 2>&1; then
-    ok "Worker secret set: $name (${#value}-char value, not shown)"
+    ok "Worker secret set: $name"
     return 0
   fi
-  # The broker CLOUDFLARE_API_TOKEN is usually ZONE-scoped (no Workers Scripts:Edit) → a Worker
-  # secret put fails with "No access to the specified resource". wrangler's OWN OAuth login token
-  # (~/.wrangler/config/default.toml, from `wrangler login`) has full account scope, but the env
-  # token OVERRIDES it. Retry with the env token unset so wrangler falls back to its OAuth login.
-  if [ -n "${CLOUDFLARE_API_TOKEN:-}" ]; then
-    if printf '%s' "$value" | env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_API_KEY -u CLOUDFLARE_EMAIL npx wrangler secret put "$name" >/dev/null 2>&1; then
-      ok "Worker secret set: $name (via wrangler OAuth login — broker token was zone-scoped)"
-      return 0
-    fi
-  fi
-  die "Failed to set Worker secret $name (check CF auth + project dir; try 'npx wrangler login')."
+  die "Worker write unverified for $name. Check the active version and account before retrying."
 }
 
 # wire <dir> <domain> — map shared estate creds → the Worker secrets the apps expect.
@@ -107,110 +96,122 @@ cmdWire() {
   local dir="$1" domain="$2"
   section "Wire shared estate OAuth creds → $domain"
   ensureCfAuth
-  local gid gsec hid hsec wired=0
+  local gid="" gsec="" hid="" hsec=""
+  local -a providers=()
   if secretExists GOOGLE_OAUTH_CLIENT_ID && secretExists GOOGLE_OAUTH_CLIENT_SECRET; then
     gid="$(getSecret GOOGLE_OAUTH_CLIENT_ID)"
     gsec="$(getSecret GOOGLE_OAUTH_CLIENT_SECRET)"
-    (cd "$dir" && putWorkerSecret GOOGLE_CLIENT_ID "$gid" && putWorkerSecret GOOGLE_CLIENT_SECRET "$gsec") && wired=1
-    log "Add this Google redirect URI to the shared client → https://$domain/api/auth/google/callback"
+    [ -n "$gid" ] && [ -n "$gsec" ] || die "Empty Google credential"
   else
     warn "No shared Google creds (GOOGLE_OAUTH_CLIENT_ID/_SECRET) in the broker. Run: provision-oauth.sh checklist --domain $domain"
   fi
   if secretExists GITHUB_OAUTH_CLIENT_ID && secretExists GITHUB_OAUTH_CLIENT_SECRET; then
     hid="$(getSecret GITHUB_OAUTH_CLIENT_ID)"
     hsec="$(getSecret GITHUB_OAUTH_CLIENT_SECRET)"
-    (cd "$dir" && putWorkerSecret GITHUB_CLIENT_ID "$hid" && putWorkerSecret GITHUB_CLIENT_SECRET "$hsec") && wired=1
-    log "GitHub OAuth App callback URL → https://$domain/api/auth/github/callback"
+    [ -n "$hid" ] && [ -n "$hsec" ] || die "Empty GitHub credential"
   else
     warn "No shared GitHub creds (GITHUB_OAUTH_CLIENT_ID/_SECRET) in the broker."
   fi
-  if [ "$wired" = 1 ]; then
-    log "Secrets are live immediately — no redeploy needed."
-    cmdVerify "$dir" "$domain" || true
+  if [ -n "$gid" ]; then
+    (cd -- "$dir" && putWorkerSecret GOOGLE_CLIENT_ID "$gid" && putWorkerSecret GOOGLE_CLIENT_SECRET "$gsec") || die "Incomplete Google Worker provisioning"
+    providers+=(google)
+    log "Check the Google redirect URI https://$domain/api/auth/google/callback"
+  fi
+  if [ -n "$hid" ]; then
+    (cd -- "$dir" && putWorkerSecret GITHUB_CLIENT_ID "$hid" && putWorkerSecret GITHUB_CLIENT_SECRET "$hsec") || die "Incomplete GitHub Worker provisioning"
+    providers+=(github)
+    log "Check the GitHub callback URL https://$domain/api/auth/github/callback"
+  fi
+  if [ "${#providers[@]}" -gt 0 ]; then
+    cmdVerify "$domain" "${providers[@]}"
   else
-    die "Nothing wired — mint the shared estate client(s) once, then re-run. See: provision-oauth.sh checklist"
+    die "No complete broker pair found. Check credential scope and availability. See: provision-oauth.sh checklist"
   fi
 }
 
-# set <google|github> --id --secret [--shared] — persist + wire a specific client.
+# Keep credential values out of the broker process arguments.
+persistShared() (
+  local upper="$1" dir="$2" temp
+  umask 077
+  cd -- "$dir" || exit 1
+  temp="$(mktemp -d "${TMPDIR:-/tmp}/oauth.XXXXXXXX")" || exit 1
+  trap 'rm -rf -- "$temp"' EXIT
+  printf '%s' "$3" >"$temp/id" || exit 1
+  printf '%s' "$4" >"$temp/secret" || exit 1
+  infisical secrets set "${upper}_OAUTH_CLIENT_ID=@$temp/id" "${upper}_OAUTH_CLIENT_SECRET=@$temp/secret" --env prod >/dev/null 2>&1
+)
+
 cmdSet() {
   local provider="$1" dir="$2" id="$3" secret="$4" shared="$5" domain="$6"
-  [ -n "$id" ] && [ -n "$secret" ] || die "set requires --id and --secret"
+  [ -n "$id" ] && [ -n "$secret" ] || die "Supply --id and a secret using --secret-stdin"
   section "Set $provider OAuth creds"
   ensureCfAuth
   local upper
   upper="$(printf '%s' "$provider" | tr '[:lower:]' '[:upper:]')"
   if [ "$shared" = 1 ]; then
-    if command -v infisical >/dev/null 2>&1 \
-      && infisical secrets set "${upper}_OAUTH_CLIENT_ID=$id" "${upper}_OAUTH_CLIENT_SECRET=$secret" --env prod >/dev/null 2>&1; then
-      ok "Persisted shared estate creds to the broker (${upper}_OAUTH_CLIENT_ID/_SECRET)"
-    else
-      warn "Persist ${upper}_OAUTH_CLIENT_ID/_SECRET to the broker manually (infisical absent or write failed) for reuse."
-    fi
+    persistShared "$upper" "$dir" "$id" "$secret" || die "Shared broker write unverified. Check the selected project before retrying."
+    ok "Persisted shared credentials for $provider"
   fi
-  (cd "$dir" && putWorkerSecret "${upper}_CLIENT_ID" "$id" && putWorkerSecret "${upper}_CLIENT_SECRET" "$secret")
+  (cd -- "$dir" && putWorkerSecret "${upper}_CLIENT_ID" "$id" && putWorkerSecret "${upper}_CLIENT_SECRET" "$secret")
   log "Register redirect/callback → https://$domain/api/auth/${provider}/callback"
-  cmdVerify "$dir" "$domain"
+  cmdVerify "$domain" "$provider"
 }
 
-# verify <dir> <domain> — the live endpoints must 302 to the provider when configured.
+# Probe the first GET response without following redirects or logging state.
 cmdVerify() {
-  local dir="$1" domain="$2"
+  local domain="$1" p result endpoint rc=0
+  shift
   section "Verify live sign-in endpoints — $domain"
-  local base="https://$domain" loc rc=0
-  for p in google github; do
-    loc="$(curl -sI -A "$REAL_UA" "$base/api/auth/$p?next=%2F" | awk 'tolower($1)=="location:"{print $2}' | tr -d '\r' | head -1)"
-    case "$loc" in
-      *accounts.google.com* | *github.com/login/oauth*) ok "$p: 302 → provider (configured ✓)" ;;
-      *"$p"_unconfigured* | *unconfigured*)
-        warn "$p: 302 → *_unconfigured (secrets missing — wire them)"
-        rc=1
-        ;;
-      "")
-        warn "$p: no redirect (endpoint missing? check run_worker_first)"
-        rc=1
-        ;;
-      *)
-        warn "$p: 302 → $loc"
-        rc=1
-        ;;
+  for p in "$@"; do
+    case "$p" in
+      google) endpoint=https://accounts.google.com/o/oauth2/v2/auth ;;
+      github) endpoint=https://github.com/login/oauth/authorize ;;
+      *) die "Unsupported provider" ;;
     esac
+    if ! result="$(curl -q --silent --max-time 15 --output /dev/null --write-out '%{http_code} %{redirect_url}' -A "$REAL_UA" "https://$domain/api/auth/$p?next=%2F")"; then
+      warn "$p sign-in probe failed"
+      rc=1
+    elif [[ "$result" == "302 $endpoint?"?* ]]; then
+      ok "$p authorization redirect verified"
+    else
+      warn "$p did not return the expected authorization redirect"
+      rc=1
+    fi
   done
   return "$rc"
 }
 
 cmdChecklist() {
   local domain="$1"
-  section "One-time OAuth client creation (no API exists — Console/Settings only)"
+  section "OAuth client setup in the provider console"
   cat >&2 <<EOF
 
-GOOGLE  (per-brand branded consent, or create ONE shared estate client to reuse everywhere)
+GOOGLE  (use the approved project and consent brand)
   1. https://console.cloud.google.com/auth/clients   (Google Auth Platform → Clients → Create client)
   2. Application type: Web application
   3. Authorized redirect URI:  https://$domain/api/auth/google/callback
   4. Consent screen (Branding/Audience): app name + support email; scopes openid + email + profile
      (+ .../auth/drive.file if the app uses Google Drive). Publish or add yourself as a test user.
   5. Copy the Client ID + Client Secret (secret shown ONCE).
-  6. Persist as the SHARED estate client (reuse for every future project):
-       provision-oauth.sh set google --id <ID> --secret <SECRET> --shared --domain $domain
+  6. Supply the secret on stdin. Use --shared only for the approved broker project and consent brand:
+       provision-oauth.sh set google --id <ID> --secret-stdin --shared --domain $domain
      …or just wire THIS project:
-       provision-oauth.sh set google --id <ID> --secret <SECRET> --domain $domain
+       provision-oauth.sh set google --id <ID> --secret-stdin --domain $domain
 
 GITHUB
   1. https://github.com/settings/applications/new
   2. Homepage URL:            https://$domain
   3. Authorization callback:  https://$domain/api/auth/github/callback
   4. Register → copy Client ID → Generate a client secret.
-  5. provision-oauth.sh set github --id <ID> --secret <SECRET> [--shared] --domain $domain
+  5. provision-oauth.sh set github --id <ID> --secret-stdin [--shared] --domain $domain
 
-REUSE PATTERN: one shared Google client can hold MANY redirect URIs. Mint it ONCE, store with
---shared, then every new project is a single 'provision-oauth.sh wire' + adding its callback URI
-to the shared client (step 3). That removes per-project credential generation entirely.
+Confirm callback registration, account, environment and consent scope before reusing a client.
+A 302 only checks the first redirect. Test login and session issuance with an approved test account.
 EOF
 }
 
 main() {
-  local cmd="${1:-}"
+  local cmd="${1:-}" wranglerLogin=0 stdinSecret=0 seen=" "
   shift || true
   local dir="$PWD" domain="" id="" secret="" shared=0 provider=""
   # First positional after a subcommand may be the provider (for 'set').
@@ -220,6 +221,15 @@ main() {
     ;;
   esac
   while [ $# -gt 0 ]; do
+    case "$1" in
+      --dir | --domain | --id | --secret)
+        [ "$#" -ge 2 ] && [ -n "$2" ] && [[ "$2" != --* ]] || die "Missing option value"
+        ;;
+      --shared | --secret-stdin | --wrangler-login) ;;
+      *) die "Unknown option" ;;
+    esac
+    [[ "$seen" != *" $1 "* ]] || die "Duplicate option"
+    seen+="$1 "
     case "$1" in
       --dir)
         dir="$2"
@@ -241,18 +251,38 @@ main() {
         shared=1
         shift
         ;;
-      *) shift ;;
+      --secret-stdin)
+        stdinSecret=1
+        shift
+        ;;
+      --wrangler-login)
+        wranglerLogin=1
+        shift
+        ;;
     esac
   done
+  if [ "$cmd" != set ] && [[ "$seen" == *" --id "* || "$seen" == *" --secret"* || "$shared" = 1 ]]; then
+    die "Credential options require set"
+  fi
+  if [ "$stdinSecret" = 1 ]; then
+    [ -z "$secret" ] || die "Use one secret input"
+    IFS= read -rs secret || [ -n "$secret" ] || die "Missing secret on stdin"
+  fi
   [ -d "$dir" ] || die "project dir not found: $dir"
+  dir="$(CDPATH="" cd -- "$dir" && pwd -P)"
   domain="$(resolveDomain "$dir" "$domain")"
+  case "$cmd" in
+    wire | set | verify | checklist)
+      [[ "$domain" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$ ]] || die "Expected a host name. Supply --domain explicitly."
+      ;;
+  esac
   case "$cmd" in
     wire) cmdWire "$dir" "$domain" ;;
     set)
       [ "$provider" = google ] || [ "$provider" = github ] || die "set <google|github>"
       cmdSet "$provider" "$dir" "$id" "$secret" "$shared" "$domain"
       ;;
-    verify) cmdVerify "$dir" "$domain" ;;
+    verify) cmdVerify "$domain" google github ;;
     checklist) cmdChecklist "$domain" ;;
     "" | -h | --help | help)
       grep -E '^#( |$)' "$0" | sed -E 's/^# ?//' | head -28 >&2
