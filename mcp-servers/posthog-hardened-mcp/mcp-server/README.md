@@ -30,7 +30,7 @@ Configure `POSTHOG_PROJECT_ID` and `POSTHOG_ENVIRONMENT_ID` for your instance.
 - `feature_flags_list` — GET /api/projects/{project_id}/feature_flags/ — list feature flags.
 - `feature_flags_create` — POST /api/projects/{project_id}/feature_flags/ — create a feature flag.
 - `feature_flags_retrieve` — GET /api/projects/{project_id}/feature_flags/{id}/ — get a feature flag by ID.
-- `feature_flags_update` — PUT /api/projects/{project_id}/feature_flags/{id}/ — update a feature flag.
+- `feature_flags_update` — PATCH /api/projects/{project_id}/feature_flags/{id}/ — update a feature flag.
 
 ## Local verification
 

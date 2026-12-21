@@ -14,7 +14,7 @@ export function recordingServer(source, helpers = {}, reply = () => Response.jso
   const schemas = [...source.matchAll(/^export const (\w+InputSchema) =/gm)].map(m => m[1]);
   const parsers = runInNewContext(stripTypeScriptTypes(code) + '\n;({' + schemas.join(',') + '})', {
     ...helpers, AbortSignal, z, Server, CallToolRequestSchema: 'call', ListToolsRequestSchema: 'list',
-    URL, URLSearchParams, FormData, Blob, File, atob, Buffer, AbortController, TextEncoder, process: { env: { POSTHOG_PROJECT_ID: 'project', POSTHOG_ENVIRONMENT_ID: 'environment' } },
+    URL, URLSearchParams, FormData, Blob, File, atob, Buffer, AbortController, TextEncoder, TextDecoder, process: { env: { POSTHOG_PERSONAL_API_KEY: 'fixture-posthog', POSTHOG_PROJECT_ID: 'project', POSTHOG_ENVIRONMENT_ID: 'environment' } },
     setTimeout: () => 1, clearTimeout: () => {},
     fetch: async (url, init) => {
       requests.push(new Request(url, init));
