@@ -28,12 +28,23 @@ for arg in "$@"; do
   esac
 done
 
-SKILLS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$SKILLS_ROOT" || exit 1
+unset CDPATH
+SKILLS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)" || exit 2
+cd "$SKILLS_ROOT" || exit 2
 
 # shellcheck source=lib/emit-json.sh
-. "$SKILLS_ROOT/bin/lib/emit-json.sh"
+. "$SKILLS_ROOT/bin/lib/emit-json.sh" || exit 2
+for helper in json_escape emit_iso_ts emit_git_sha emit_meta_block; do
+  if ! declare -F "$helper" >/dev/null; then
+    printf 'Missing JSON helper %s\n' "$helper" >&2
+    exit 2
+  fi
+done
 
+if [ ! -f bin/lib/lint_report.py ] || [ ! -s bin/lib/lint_report.py ] || [ ! -r bin/lib/lint_report.py ] || ! command -v python3 >/dev/null; then
+  printf 'Lint reports require python3 and bin/lib/lint_report.py\n' >&2
+  exit 2
+fi
 SCRATCH=$(mktemp -d "${TMPDIR:-/tmp}/lint-all.XXXXXXXX") || exit 2
 trap 'rm -rf -- "$SCRATCH"' EXIT
 trap 'exit 129' HUP
@@ -276,6 +287,7 @@ INFO_NAMES=()
 INFO_STATUSES=()
 INFO_PAYLOADS=()
 INFO_DRIFT=0
+INFO_SKIP=0
 INFO_BUF="$SCRATCH/advisories"
 
 runInfoSection() {
@@ -283,10 +295,18 @@ runInfoSection() {
   local report="$SCRATCH/$label.json"
   bash "$SKILLS_ROOT/$script" --json >"$report" 2>>"$INFO_BUF" || code=$?
   status=$(python3 bin/lib/lint_report.py "$report" "$code" "$label" 2>>"$INFO_BUF") || status=fail
+  case "$status" in
+    clean | drift | skip | fail) ;;
+    *) status=fail ;;
+  esac
   if [ -f "$SCRATCH/$label.valid" ]; then
     payload=$(<"$report")
+  else
+    status=fail
   fi
-  if [ "$status" != clean ]; then
+  if [ "$status" = skip ]; then
+    INFO_SKIP=$((INFO_SKIP + 1))
+  elif [ "$status" != clean ]; then
     INFO_DRIFT=$((INFO_DRIFT + 1))
   fi
   INFO_NAMES+=("$label")
@@ -300,7 +320,7 @@ runInfoSection "skill-pack-claim" "bin/check-skill-pack-claim.sh"
 runInfoSection "semgrep-rules" "bin/check-semgrep-rules.sh"
 
 if [ "$JSON" = "0" ]; then
-  if [ "$QUIET" = "1" ] && [ "$INFO_DRIFT" = "0" ]; then
+  if [ "$QUIET" = "1" ] && [ "$INFO_DRIFT" = "0" ] && [ "$INFO_SKIP" = "0" ]; then
     printf '\n━━━ ℹ 4 audit sections clean (pricing · skill-required-fields · skill-pack-claim · semgrep-rules)\n' >&2
   else
     cat "$INFO_BUF" >&2
@@ -321,9 +341,9 @@ if [ "$JSON" = "0" ]; then
 fi
 
 if [ "$JSON" = "1" ]; then
-  META_TS=$(emit_iso_ts)
+  META_TS=$(emit_iso_ts) || exit 2
   META_GIT_SHA=$(emit_git_sha "$SKILLS_ROOT")
-  META_BLOCK=$(emit_meta_block "$SKILLS_ROOT" "$META_TS" "$META_GIT_SHA" "default")
+  META_BLOCK=$(emit_meta_block "$SKILLS_ROOT" "$META_TS" "$META_GIT_SHA" "default") || exit 2
   # Emit `info` block with embedded sub-envelopes (pass-69)
   INFO_JSON="["
   for i in "${!INFO_NAMES[@]}"; do
@@ -339,8 +359,8 @@ if [ "$JSON" = "1" ]; then
       "$(json_escape "${GATE_STATUSES[$i]}")" \
       "$(json_escape "${GATE_DETAILS[$i]}")"
   done
-  printf '],"info":%s,"summary":{"pass":%d,"fail":%d,"skip":%d,"info_drift":%d,"exit":%d}}\n' \
-    "$INFO_JSON" "$PASS" "$FAIL" "$SKIP" "$INFO_DRIFT" "$EXIT"
+  printf '],"info":%s,"summary":{"pass":%d,"fail":%d,"skip":%d,"info_drift":%d,"info_skip":%d,"exit":%d}}\n' \
+    "$INFO_JSON" "$PASS" "$FAIL" "$SKIP" "$INFO_DRIFT" "$INFO_SKIP" "$EXIT"
 fi
 
 exit "$EXIT"

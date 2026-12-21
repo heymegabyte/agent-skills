@@ -58,7 +58,8 @@ When one helper orchestrates others, aggregate sub-envelopes into an `info[]` ar
 ### Rules for composed envelopes
 
 - **Preserve valid output.** Validate the UTF-8 JSON object, metadata, payload and integer exit field before embedding. Use `null` for unusable evidence.
-- **Check both exits.** For lint advisories, matching process and summary exits of 0 mean `clean` and 1 means `drift`. Report malformed, contradictory or unexpected outcomes as `fail`.
+- **Check both exits.** For lint advisories, compare process and summary exits with the reported rows. Use `clean` for verified zero and `drift` for matching findings and exit 1. Report malformed, contradictory or unexpected outcomes as `fail`.
+- **Count skips separately.** An explicit Semgrep skip with zero exits and no findings adds one to `summary.info_skip`.
 - **Count affected sections.** Include both `drift` and `fail` in `summary.info_drift`. Advisory outcomes leave the blocking exit unchanged.
 - **No nesting beyond depth 2** — orchestrator → sub-scripts. Sub-scripts don't re-orchestrate.
 

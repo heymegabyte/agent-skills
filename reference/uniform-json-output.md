@@ -43,7 +43,7 @@ This older helper identifies the target with `project` and also reports `skills_
 
 ## Composed envelope shape
 
-This excerpt includes one blocking check and two advisories. Invalid evidence gets a null payload. The advisory failure contributes to `info_drift` and leaves the blocking exit at zero.
+This excerpt includes one blocking check and three advisories. Invalid evidence gets a null payload. The advisory failure contributes to `info_drift` and leaves the blocking exit at zero.
 
 ```json
 {
@@ -59,11 +59,22 @@ This excerpt includes one blocking check and two advisories. Invalid evidence ge
         "summary": {"total_skills": 1, "total_packs": 1, "drift_count": 0, "exit": 0}
       }
     },
-    {"name": "pricing", "status": "fail", "payload": null}
+    {"name": "pricing", "status": "fail", "payload": null},
+    {
+      "name": "semgrep-rules",
+      "status": "skip",
+      "payload": {
+        "meta": {"repo": "/example/skills", "generated_at": "2026-06-09T09:03:38Z", "git_sha": "5d3753c"},
+        "drift": [],
+        "summary": {"note": "Semgrep unavailable", "skipped": true, "exit": 0}
+      }
+    }
   ],
-  "summary": {"pass": 1, "fail": 0, "skip": 0, "info_drift": 1, "exit": 0}
+  "summary": {"pass": 1, "fail": 0, "skip": 0, "info_drift": 1, "info_skip": 1, "exit": 0}
 }
 ```
+
+A skipped advisory contributes only to `info_skip`. Blocking checks use `skip`. An available verifier that fails counts toward `info_drift`.
 
 ## `jq` recipes for composed envelopes
 

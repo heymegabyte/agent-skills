@@ -12,7 +12,7 @@ const envelope = (exit, extra = {}) => JSON.stringify({
   refs: [], drift: [], ...extra, summary: { exit },
 }, null, 2);
 
-function run(t, reports = [], args = ['--json'], hard = false) {
+function run(t, reports = [], args = ['--json'], hard = false, configure = () => {}) {
   const root = mkdtempSync(join(tmpdir(), 'lint report '));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   for (const dir of ['bin/lib', 'commands', 'scratch', '.github/workflows']) mkdirSync(join(root, dir), { recursive: true });
@@ -26,6 +26,7 @@ function run(t, reports = [], args = ['--json'], hard = false) {
     */check-pricing.sh|*/check-skill-required-fields.sh|*/check-skill-pack-claim.sh|*/check-semgrep-rules.sh)
       printf "advisory\\n" >> "$LOG"
       exec /bin/bash "$@" ;;
+    */theme-tools/verify.sh) exec /bin/bash "$@" ;;
     scripts/validate-skills.sh)
       if [ "$HARD" = 1 ]; then printf '%s' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa☃'; exit 1; fi ;;
     esac`);
@@ -34,6 +35,8 @@ function run(t, reports = [], args = ['--json'], hard = false) {
     writeFileSync(join(root, 'bin/check-' + name + '.sh'), "printf '%s' '" + output + "'\nexit " + status);
   });
   const log = join(root, 'calls');
+  writeFileSync(log, '');
+  configure(root, tool);
   const result = spawnSync('/bin/bash', ['bin/lint-all.sh', ...args], {
     cwd: root, env: { PATH: join(root, 'commands') + ':' + process.env.PATH, LOG: log,
       TMPDIR: join(root, 'scratch'), HOME: root, HARD: String(Number(hard)) },
@@ -45,8 +48,8 @@ function run(t, reports = [], args = ['--json'], hard = false) {
 }
 
 test('lint reads real summary values and discovers both workflow extensions', t => {
-  const drift = envelope(1, { nested: { exit: 0 } }).replace('"exit": 0', '"exit":0');
-  const result = run(t, [[drift, 1], [envelope(1), 1]]);
+  const drift = envelope(1, { refs: [{ status: 'stale' }], nested: { exit: 0 } }).replace('"exit": 0', '"exit":0');
+  const result = run(t, [[drift, 1], [envelope(1, { drift: [{ skill: 'fixture' }] }), 1]]);
   assert.equal(result.status, 0);
   const report = JSON.parse(result.stdout);
   assert.deepEqual(report.info.map(x => x.status), ['drift', 'drift', 'clean', 'clean']);
@@ -109,6 +112,91 @@ test('documented reports parse and balance their totals', () => {
   const [checks, recap, lint] = examples;
   assert.equal(checks.summary.pass, checks.checks.filter(c => c.status === 'pass').length);
   assert.equal(recap.total, recap.entries.length);
-  assert.equal(lint.summary.info_drift, lint.info.filter(c => c.status !== 'clean').length);
+  assert.equal(lint.summary.info_drift, lint.info.filter(c => ['fail', 'drift'].includes(c.status)).length);
+  assert.equal(lint.summary.info_skip, lint.info.filter(c => c.status === 'skip').length);
   assert.equal(lint.summary.pass, lint.gates.length);
+});
+
+test('missing report helpers stop before any gate runs', t => {
+  for (const helper of ['emit-json.sh', 'lint_report.py']) {
+    const result = run(t, [], ['--json'], false, root => rmSync(join(root, 'bin/lib', helper)));
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, '');
+    assert.deepEqual(result.calls, ['']);
+  }
+});
+
+test('contradictory payload counts cannot produce clean advisories', t => {
+  const result = run(t, [
+    [envelope(0, { refs: [{ status: 'stale' }] }), 0],
+    [envelope(0, { drift: [{ skill: 'sample' }] }), 0],
+    [envelope(0).replace('"exit": 0', '"drift_count": 1, "exit": 0'), 0],
+    [envelope(0, { drift: [{ status: 'drift' }] }), 0],
+  ]);
+  const report = JSON.parse(result.stdout);
+  assert.equal(result.status, 0);
+  assert.equal(report.summary.info_drift, 4);
+  assert.ok(report.info.every(entry => entry.status === 'fail'));
+});
+
+function semgrep(t, code, args = ['--json']) {
+  return run(t, [], args, false, (root, tool) => {
+    cpSync(source('bin/check-semgrep-rules.sh'), join(root, 'bin/check-semgrep-rules.sh'));
+    if (code === null) return;
+    tool('semgrep', 'exit 0');
+    const dir = join(root, 'semgrep-rules/theme-tools');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'verify.sh'), 'exit ' + code);
+  });
+}
+
+test('missing fixture kit stays visible in JSON and quiet output', t => {
+  const result = semgrep(t, null);
+  const report = JSON.parse(result.stdout);
+  assert.equal(result.status, 0);
+  assert.equal(report.info.at(-1).status, 'skip');
+  assert.equal(report.summary.info_skip, 1);
+  assert.equal(report.summary.info_drift, 0);
+  const human = semgrep(t, null, ['--quiet']);
+  assert.doesNotMatch(human.stderr, /4 audit sections clean/);
+  assert.match(human.stderr, /semgrep-rules skip/);
+});
+
+test('verifier failure after discovery never carries a success note', t => {
+  for (const code of [1, 2, 127]) {
+    const result = semgrep(t, code);
+    const report = JSON.parse(result.stdout);
+    assert.equal(result.status, 0);
+    const last = report.info.at(-1);
+    assert.equal(last.status, code === 1 ? 'drift' : 'fail');
+    assert.equal(report.summary.info_drift, 1);
+    assert.doesNotMatch(last.payload.summary.note, /all custom Semgrep rules validate/);
+    assert.match(last.payload.summary.note, new RegExp('exit ' + code));
+  }
+  const report = JSON.parse(semgrep(t, 0).stdout);
+  assert.equal(report.info.at(-1).status, 'clean');
+  assert.equal(report.summary.info_skip, 0);
+});
+
+test('empty report helpers cannot yield an empty successful report', t => {
+  for (const helper of ['emit-json.sh', 'lint_report.py']) {
+    const result = run(t, [], ['--json'], false, root => writeFileSync(join(root, 'bin/lib', helper), ''));
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, '');
+    assert.deepEqual(result.calls, ['']);
+  }
+});
+
+test('unannotated pricing remains advisory and skip flags cannot hide drift', t => {
+  const reports = [
+    [envelope(0, { refs: [{ status: 'unannotated' }] }), 0],
+    [envelope(0).replace('"exit": 0', '"non_compliant": false, "exit": 0'), 0],
+    [envelope(0).replace('"exit": 0', '"skipped": true, "exit": 0'), 0],
+    [envelope(0, { drift: [{ status: 'drift' }] }).replace('"exit": 0', '"skipped": true, "exit": 0'), 0],
+  ];
+  const result = run(t, reports);
+  const report = JSON.parse(result.stdout);
+  assert.deepEqual(report.info.map(x => x.status), ['clean', 'fail', 'fail', 'fail']);
+  assert.equal(report.summary.info_skip, 0);
+  assert.equal(report.summary.info_drift, 3);
 });
