@@ -2,10 +2,10 @@
 name: "content-seo"
 description: "Use when planning page copy, auditing SEO or preparing structured data for search. Covers metadata, discoverability, content quality and search presentation."
 triggers:
-  - "content"
-  - "copy"
+  - "content audit"
+  - "page copy"
   - "seo"
-  - "brand"
+  - "brand search"
   - "blog"
 priority: 2
 pack: "content"

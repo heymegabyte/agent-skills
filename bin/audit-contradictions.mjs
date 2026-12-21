@@ -104,6 +104,22 @@ function vendorChoice(text, policy, vendor) {
     new RegExp('\\b' + brand + '\\s+(?:is|are|must be)$').test(before);
 }
 
+// Resolve only explicit author assignments and single-tool exclusions.
+// Keep the full clause for actor checks even when the displayed excerpt is shorter.
+function authorScope(text, policy) {
+  const instruction = text.slice(policy.offset);
+  if (!policy.prohibited) {
+    if (/^must be authored by [*_]*(?:[\p{L}\p{N} .-]+\()?`[\w.-]+`/u.test(instruction)) {
+      return { assignment: text };
+    }
+    return;
+  }
+  const action = instruction.match(/^(?:never|do not|must not) ([a-z]+)\b/);
+  const tool = instruction.match(/\bwith `([\w.-]+)`(?: \(([\w .-]+)\))?[.!?*]*$/);
+  if (!action || !tool || /\bwith\b/.test(instruction.slice(0, tool.index))) return;
+  return { action: action[1], tool: tool[1], alias: tool[2] };
+}
+
 function analyze(file, line, text) {
   const lower = text.toLowerCase().replace(/https?:\/\/[^\s)]+/g, url => ' '.repeat(url.length));
   const policy = classify(lower);
@@ -124,7 +140,7 @@ function analyze(file, line, text) {
   const start = Math.max(0, policy.offset - 96);
   const end = Math.min(text.length, policy.end + 160);
   const excerpt = (start ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '');
-  return { file, line, text: excerpt, near, vendors, prohibited: policy.prohibited };
+  return { file, line, text: excerpt, near, vendors, scope: authorScope(lower, policy), prohibited: policy.prohibited };
 }
 
 function* policies(file) {
@@ -161,11 +177,29 @@ function* policies(file) {
     raw = clean + raw.slice(start);
     const text = raw.replace(/^(?:[\s*#+-]|\d+[.)]\s)+/, '').trim();
     if (/^(?:see(?: also)?|references?)\s*:/i.test(text)) continue;
+    const linePolicies = [];
     for (const clause of clauses(text)) {
       const policy = analyze(file, i + 1, clause);
-      if (policy) yield policy;
+      if (policy) linePolicies.push(policy);
+    }
+    const bans = linePolicies.filter(p => p.scope?.tool);
+    for (const policy of linePolicies) {
+      if (policy.scope?.assignment) policy.scope.bans = bans;
+      yield policy;
     }
   }
+}
+
+function corroborated(positive, negative, shared) {
+  const assignment = positive.scope?.assignment;
+  const ban = negative.scope;
+  if (!assignment || !ban?.tool || assignment.includes(ban.tool)
+    || (ban.alias && assignment.includes(ban.alias))) return false;
+  // Two independent subject terms must also occur in the local prohibition.
+  return positive.scope.bans.some(({ scope, near }) =>
+    scope.action === ban.action && scope.tool === ban.tool
+    && (!scope.alias || !assignment.includes(scope.alias))
+    && shared.filter(word => near.has(word)).length >= 2);
 }
 
 function compare(a, b) {
@@ -184,6 +218,7 @@ function compare(a, b) {
   const shared = [...a.near].filter(word => b.near.has(word));
   const sameTool = [...a.vendors].some(([group, name]) => b.vendors.get(group) === name);
   if (!vendorClash && !sameTool && shared.length < 2) return;
+  if (!vendorClash && !sameTool && corroborated(a.prohibited ? b : a, a.prohibited ? a : b, shared)) return;
   const specific = shared.some(word => /[-./_\d]/.test(word) || VENDOR_TOKENS.has(word));
   return {
     fileA: a.file, lineA: a.line, textA: a.text,

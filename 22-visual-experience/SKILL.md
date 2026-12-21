@@ -2,11 +2,11 @@
 name: "visual-experience"
 description: "Use when reviewing a page for visual quality, responsive composition or interaction states. Checks brand tokens, typography, images, motion and accessible contrast."
 triggers:
-  - "design"
-  - "ui"
+  - "design review"
+  - "ui review"
   - "visual"
-  - "motion"
-  - "theme"
+  - "motion review"
+  - "theme review"
 priority: 2
 pack: "design"
 stage: stable

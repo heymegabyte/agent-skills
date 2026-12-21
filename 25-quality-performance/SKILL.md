@@ -5,7 +5,7 @@ triggers:
   - "performance"
   - "accessibility"
   - "a11y"
-  - "test"
+  - "performance test"
   - "quality"
 priority: 2
 pack: "testing"

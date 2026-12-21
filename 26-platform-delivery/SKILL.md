@@ -2,11 +2,11 @@
 name: "platform-delivery"
 description: "Use when planning hosting, production delivery or rollback for a Cloudflare app. Defines platform requirements, deployment boundaries and live verification."
 triggers:
-  - "deploy"
-  - "cloudflare"
+  - "production deployment"
+  - "cloudflare hosting"
   - "hosting"
   - "ship"
-  - "rollback"
+  - "rollback plan"
 priority: 2
 pack: "infra"
 stage: stable

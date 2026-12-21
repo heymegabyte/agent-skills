@@ -2,10 +2,10 @@
 name: 'cf-integrations-reference'
 description: "Use when looking up Cloudflare integrations, AI services, payments, telemetry or site generation. Maps provider capabilities to shared platform patterns and supporting references."
 triggers:
-  - 'cloudflare'
+  - 'cloudflare services'
   - 'integration'
-  - 'media'
-  - 'analytics'
+  - 'media integration'
+  - 'analytics integration'
   - 'site generation'
   - 'vectorize'
   - 'durable object'

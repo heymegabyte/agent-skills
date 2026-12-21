@@ -3,7 +3,7 @@ name: "functional"
 description: "Use when checking whether forms, notifications and feature flags work through real user journeys. Defines expected behavior, completion states and recovery for app features."
 triggers:
   - "feature"
-  - "build"
+  - "user journey"
   - "form"
   - "functionality"
 priority: 2

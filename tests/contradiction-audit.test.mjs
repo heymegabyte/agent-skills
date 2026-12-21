@@ -218,3 +218,41 @@ test('all tool groups distinguish alternatives, prohibitions and double negative
     }
   }
 });
+
+test('a matching tool exclusion corroborates a distinct author on the same line', t => {
+  const ban = 'Never write release notes for `build-v2` with `quill` (Ink).';
+  const assignment = 'Release notes for `build-v2` MUST be authored by **Editor (`editor`)**.';
+  const repeat = 'NEVER write release notes with `quill`.';
+  for (const files of [
+    { 'a.md': ban, 'b.md': assignment + ' ' + repeat },
+    { 'a.md': assignment + ' ' + repeat, 'b.md': ban },
+  ]) assert.deepEqual(report(fixture(t, files)), []);
+});
+
+test('uncertain authors, overlapping tools and unrelated exclusions remain visible', t => {
+  const ban = 'Never write release notes for `build-v2` with `quill` (Ink).';
+  const subject = 'Release notes for `build-v2` must be authored by ';
+  const repeat = ' Never write release notes with `quill`.';
+  const lines = [
+    subject + '`editor` or `quill`.' + repeat,
+    subject + '`Ink`.' + repeat,
+    subject + 'the assigned team.' + repeat,
+    subject + '`editor`.',
+    subject + '`editor`.' + repeat.replace('quill', 'paper'),
+    subject + '`editor`.' + repeat.replace('release notes', 'project reports'),
+    subject + '`editor`.' + repeat.replace('write', 'delete'),
+    subject + '`editor`.' + repeat + ' Always write release notes for `build-v2` with `quill`.',
+  ];
+  const pairs = report(fixture(t, { 'a.md': ban, 'b.md': lines.join('\n') }));
+  assert.deepEqual(pairs.map(c => c.lineB).sort(), lines.map((_, i) => i + 1));
+  assert.ok(pairs.every(c => c.confidence === 'HIGH'));
+  assert.match(pairs.find(c => c.lineB === lines.length).textB, /Always write/);
+});
+
+test('an extra excluded author prevents a single-tool inference', t => {
+  const pairs = report(fixture(t, {
+    'a.md': 'Never write release notes with `editor` or with `quill`.',
+    'b.md': 'Release notes must be authored by `editor`. Never write release notes with `quill`.',
+  }));
+  assert.equal(pairs.length, 1);
+});
