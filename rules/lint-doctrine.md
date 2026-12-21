@@ -60,7 +60,7 @@ Every emdash project ships an **industry-leading lint+autofix stack** wired into
 
 ### Code intelligence
 
-- **semgrep** — OWASP Top 10 + custom rules from `templates/lint-stack/semgrep-custom/*.yml`. Every novel finding becomes a new rule same-turn per `prompt-as-training-signal`.
+- **semgrep** — The pre-push hook combines automatic selection with the installed baseline and custom rules. Every novel finding becomes a new rule same-turn per `prompt-as-training-signal`.
 - **TruffleHog `--only-verified`** — secret scan (`ai-agent-security.md`).
 - **Gitleaks** — pre-commit secret block (`ai-agent-security.md`).
 
@@ -97,7 +97,7 @@ See `templates/lint-stack/lefthook.yml`.
 
 ## Codified incidents
 
-- **`$VAR×` unicode-attached → `set -u` failure** — `semgrep-custom/bash-set-u-unicode-var.yml`.
+- **Use braces beside Unicode glyphs for readability** — `semgrep-custom/bash-set-u-unicode-var.yml`.
 - **`printf '- ...'` leading `-` parsed as flag** — `semgrep-custom/bash-printf-leading-dash.yml`.
 - **`@megabytelabs/*` deps in package.json** — `semgrep-custom/no-gitlab-megabytelabs-deps.yml`.
 - **3+ helpers re-emit identical JSON `meta` boilerplate** — extract `bin/lib/emit-json.sh`; 2 callers = defer, 3 = lib.

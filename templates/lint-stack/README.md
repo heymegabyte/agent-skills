@@ -32,6 +32,15 @@ Remove `--dry-run` to apply. See [the command guide](../../commands/install-lint
 | Commits | commitizen + `cz-emoji` (emoji-mandatory) | `.czrc` + `commitlint.config.cjs` | commit-msg |
 | Release | semantic-release + `semantic-release-gitmoji` | `release.config.cjs` | separate release |
 
+## Verify Semgrep locally
+
+- Run `python3 -B tests/semgrep-templates.test.py` in the source checkout with PyYAML and Semgrep installed. Without the engine, only the rule inventory runs.
+- The installer copies the baseline and custom rules into `.semgrep/`. Run `semgrep scan --strict --metrics=off --config .semgrep` in the target project to check local configuration.
+- The pre-push hook also requests `auto` rules and uses `--error`. A finding can block the push. Review the [CLI options](https://semgrep.dev/docs/cli-reference) before enabling remote selection.
+- The standalone `templates/semgrep-rules/emdash-base.yaml` includes an informational health-route match. Run it separately from the blocking hook.
+- Body checks flag direct JSON reads in inline asynchronous POST, PUT and PATCH handlers. They cannot prove validation coverage in named handlers or middleware.
+- The type rule checks explicit annotations and assertions. The credential rules identify possible literals and require human review. Keep source excerpts private.
+
 ## Mandate
 
 - Pre-commit fixers run in order. Review restaged files before committing, especially in partially staged worktrees.

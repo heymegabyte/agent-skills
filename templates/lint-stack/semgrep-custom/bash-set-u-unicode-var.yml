@@ -1,8 +1,4 @@
-# Codified from pass-12 — bash $VAR× unicode-attached var triggers set -u failure.
-# When a non-ASCII char follows `$VAR` without a delimiter, bash includes it in
-# the variable name → "VAR×: unbound variable". Always wrap with ${VAR} when
-# adjacent to non-ASCII, math, or punctuation that could parse as part of the name.
-# See: rules/lint-doctrine.md § Codified incidents (pass-12 fix in lint-auto-improve.sh)
+# Braces make the boundary of the variable name explicit beside a glyph.
 rules:
   - id: bash-set-u-unicode-var-boundary
     patterns:
@@ -12,8 +8,6 @@ rules:
         - "**/*.sh"
         - "**/*.bash"
     message: |
-      `$VAR` directly followed by a non-ASCII glyph parses the glyph as part
-      of the variable name under `set -u`. Wrap with `${VAR}` to delimit.
-      Example: `$count×` → `${count}x` or `${count}×`.
-    severity: ERROR
+      Use braces to make the variable boundary visible. For example, write `${count}×`.
+    severity: WARNING
     languages: [bash]

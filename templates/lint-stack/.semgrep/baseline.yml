@@ -1,4 +1,4 @@
-# semgrep baseline — wraps the upstream community ruleset + Brian's custom rules.
+# Local baseline. The pre-push hook also requests remote rules.
 # Run: semgrep --config=auto --config=./.semgrep
 # Self-improving: new findings → ~/.agentskills/templates/lint-stack/semgrep-custom/<topic>.yml
 rules:
@@ -9,35 +9,31 @@ rules:
         - "src/worker/**"
         - "workers/**"
     message: |
-      console.log in Worker code — use ctx.passThroughOnException + structured
-      logging via pino or Workers Tracing OTLP per auto-meta-work.md.
+      Use the Worker structured logger and redact sensitive fields.
     severity: WARNING
     languages: [typescript, javascript]
 
   - id: no-bare-any
-    pattern: ": any"
-    message: |
-      Bare `any` violates code-style.md. Use `unknown` and narrow with Zod.
+    pattern-regex: |-
+      (?s)(?://[^\r\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)(*SKIP)(*F)|(?:[:][ \t]*|\bas[ \t]+)any\b
+    message: "Use a concrete type or narrow unknown before use."
     severity: WARNING
     languages: [typescript]
+    paths:
+      exclude: ["**/*.d.ts"]
 
   - id: no-ts-ignore
-    pattern: "@ts-ignore"
-    message: |
-      @ts-ignore is banned per code-style.md. Fix the type instead.
+    pattern-regex: '(?m)^[ \t]*(?://+|/\*+)[ \t]*@ts-(?:ignore|nocheck)\b'
+    message: "Fix the type error instead of suppressing it."
     severity: ERROR
     languages: [typescript]
 
   - id: hardcoded-cf-token
-    patterns:
-      - pattern-either:
-          - pattern: 'CLOUDFLARE_API_TOKEN = "..."'
-          - pattern: 'process.env.CLOUDFLARE_API_TOKEN = "..."'
-    message: |
-      Hardcoded CF token — use wrangler secret put OR get-secret CLI per
-      secret-provisioning.md. Tokens live in chezmoi, never in source.
+    pattern-regex: |-
+      \bCLOUDFLARE_API_TOKEN[ \t]*=[ \t]*["'][a-zA-Z0-9_-]+["']
+    message: "Review literal Cloudflare credentials. Use a secret binding and redact logs."
     severity: ERROR
-    languages: [typescript, javascript, generic]
+    languages: [generic]
 
   - id: hardcoded-anthropic-key
     pattern-regex: "sk-ant-[A-Za-z0-9_-]{40,}"
@@ -45,16 +41,13 @@ rules:
       Hardcoded Anthropic API key. Move to env + redact in logs per
       ai-agent-security.md § Secret hygiene.
     severity: ERROR
+    languages: [generic]
 
   - id: no-sed-i-empty-arg-bsd
-    pattern-regex: "sed -i [^']"
+    pattern-regex: '\bsed[ \t]+-i(?:[ \t]|$)'
     paths:
-      include:
-        - "**/*.sh"
-        - "**/*.bash"
-    message: |
-      `sed -i <expr>` is BSD (macOS) — fails on Linux. Use `sed -i'' <expr>`
-      or perl -pi -e for cross-platform per code-style.md § Bash.
+      include: ["**/*.sh", "**/*.bash"]
+    message: "Bare sed -i handles suffixes differently on GNU and BSD. Use an explicit backup suffix such as -i.bak."
     severity: WARNING
     languages: [bash]
 
@@ -66,21 +59,20 @@ rules:
       include:
         - "**/*.service.ts"
     message: |
-      firstValueFrom/lastValueFrom in a service — keep the Observable per
-      rxjs-first-angular.md. Bridge to signal at template via toSignal().
+      Review conversion to a Promise. Bound the subscription when emission or completion is uncertain.
     severity: WARNING
     languages: [typescript]
 
   - id: missing-zod-on-api-body
     patterns:
-      - pattern: app.$METHOD($PATH, (c) => { ... })
-      - pattern-not: app.$METHOD($PATH, zValidator(...), (c) => { ... })
-    paths:
-      include:
-        - "**/routes/**"
-        - "**/handlers/**"
-    message: |
-      Hono route without zValidator. Every API boundary needs Zod per
-      zod-everywhere.md + hono-api.md.
+      - pattern-inside: |
+          $APP.$METHOD($PATH, ..., async ($CTX) => { ... })
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: "^(post|put|patch)$"
+      - pattern: $CTX.req.json(...)
+    message: "Use zValidator for JSON input and read the validated body with req.valid."
     severity: WARNING
     languages: [typescript]
+    paths:
+      include: ["**/routes/**", "**/handlers/**"]
