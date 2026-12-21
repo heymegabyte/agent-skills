@@ -145,7 +145,7 @@ test('freshly forged handlers preserve root values, queries, forms and uploads',
   assert.equal(await (await send('form', { value: ['a+b', '&'] })).text(), 'value=a%2Bb&value=%26');
   const upload = await send('upload', { file: { filename: 'demo.txt', base64: 'aGk=' } });
   assert.equal(await (await upload.formData()).get('file').text(), 'hi');
-  const hardened = forge('--harden');
+  const hardened = forge('--harden', '--overwrite');
   assert.deepEqual(JSON.parse(read(join(tmp, 'mcp-server/tsconfig.json'))).compilerOptions.types, ['node']);
   assert.doesNotMatch(read(join(tmp, 'mcp-server/src/audit-log.ts')), /D1Database|\bany\b/);
   for (const candidate of [source, hardened]) {

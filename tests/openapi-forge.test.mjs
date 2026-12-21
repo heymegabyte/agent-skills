@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -98,4 +98,135 @@ test('bad generation inputs fail before any output exists', t => {
 test('case-sensitive and inferred placeholders each get a separate shell variable', t => {
   const files = run(t, { paths: { '/pair/{id}/{ID}': { get: read } } });
   assert.ok(files.text('commands/get-pair-id-id.md').includes('/pair/${ID}/${ID_2}'));
+});
+
+function rerun(out, flags = [], status = 1, file = join(out, '..', 'input.json')) {
+  const result = spawnSync(process.execPath, [forge, file, out, ...flags], { encoding: 'utf8', timeout: 15000 });
+  assert.equal(result.status, status, result.stderr);
+  return result;
+}
+
+test('skill preflight preserves edits, identical files and unrelated output', t => {
+  const { out, text } = run(t, { paths: { '/one': { get: read } } });
+  const original = text('SKILL.md');
+  const command = join(out, 'commands/get-one.md');
+  const before = statSync(command, { bigint: true }).mtimeNs;
+  rerun(out, [], 0);
+  assert.equal(statSync(command, { bigint: true }).mtimeNs, before);
+  writeFileSync(join(out, 'SKILL.md'), 'edited');
+  writeFileSync(join(out, 'notes'), 'keep');
+  rmSync(command);
+  assert.match(rerun(out).stderr, /overwrite/i);
+  assert.equal(existsSync(command), false);
+  assert.equal(text('SKILL.md'), 'edited');
+  rerun(out, ['--overwrite'], 0);
+  assert.equal(text('SKILL.md'), original);
+  assert.equal(text('notes'), 'keep');
+});
+
+test('linked outputs are refused and replacing a regular file preserves hard links', t => {
+  const { out, text } = run(t, { paths: { '/one': { get: read } } });
+  const original = text('client.ts');
+  const client = join(out, 'client.ts');
+  const other = join(out, '..', 'external');
+  writeFileSync(other, 'untouched');
+  rmSync(client);
+  symlinkSync(other, client);
+  for (const options of [[], ['--overwrite']]) {
+    assert.match(rerun(out, options).stderr, /regular file/);
+    assert.equal(readFileSync(other, 'utf8'), 'untouched');
+  }
+  rmSync(client);
+  linkSync(other, client);
+  rerun(out, ['--overwrite'], 0);
+  assert.equal(text('client.ts'), original);
+  assert.equal(readFileSync(other, 'utf8'), 'untouched');
+});
+
+test('MCP conflicts and symlinked subdirectories stop before any write', t => {
+  for (const transport of ['stdio', 'http']) {
+    const flags = ['--target=mcp-server', '--transport=' + transport, '--harden'];
+    const { out, text } = run(t, { paths: { '/one': { get: read } } }, flags);
+    const src = join(out, 'mcp-server/src');
+    const index = join(src, 'index.ts');
+    const migration = 'mcp-server/migrations/0001_mcp_tool_calls.sql';
+    rmSync(index);
+    writeFileSync(join(out, migration), 'reviewed');
+    assert.match(rerun(out, flags).stderr, /overwrite/i);
+    assert.equal(existsSync(index), false);
+    assert.equal(text(migration), 'reviewed');
+    const elsewhere = join(out, 'other');
+    mkdirSync(elsewhere);
+    rmSync(src, { recursive: true });
+    symlinkSync(elsewhere, src, 'dir');
+    assert.match(rerun(out, [...flags, '--overwrite']).stderr, /directory/);
+    assert.equal(existsSync(join(elsewhere, 'index.ts')), false);
+  }
+});
+
+test('late client errors and repeated flags leave no output', t => {
+  const paths = { '/one': { get: read } };
+  assert.match(run(t, { paths, info: { title: 'Square', version: '1' }, 'x-fern-global-headers': [
+    { header: 'Square-Version', type: 'literal<"2026-02-29">' },
+  ] }, [], true), /Square-Version/);
+  assert.match(run(t, { paths }, ['--target=skill', '--target=mcp-server'], true), /Repeated/);
+});
+
+test('generator refuses to overwrite its own spec', t => {
+  const { out } = run(t, { paths: {} });
+  const input = join(out, 'types.ts');
+  const bytes = JSON.stringify({ ...base, paths: {} });
+  writeFileSync(input, bytes);
+  assert.match(rerun(out, ['--overwrite'], 1, input).stderr, /input/);
+  assert.equal(readFileSync(input, 'utf8'), bytes);
+});
+
+test('unsupported HTTP methods are disclosed without generating invalid fetch calls', t => {
+  const paths = { '/health': { trace: read, head: read, options: read, get: read } };
+  for (const flags of [[], ['--target=mcp-server']]) {
+    const { out } = run(t, { paths }, flags);
+    const result = rerun(out, flags, 0);
+    assert.match(result.stderr, /TRACE/);
+    if (flags.length) assert.match(result.stderr, /HEAD/);
+    else assert.doesNotMatch(result.stderr, /HEAD/);
+  }
+});
+
+test('maintenance instructions are portable and preserve the chosen scaffold', t => {
+  const spec = { paths: { '/one': { get: read } } };
+  const first = run(t, spec);
+  const second = run(t, spec);
+  assert.equal(first.text('SKILL.md'), second.text('SKILL.md'));
+  assert.match(first.text('SKILL.md'), /--overwrite/);
+  assert.doesNotMatch(first.text('SKILL.md'), /Generated \d{4}-\d{2}-\d{2}/);
+  const mcp = run(t, spec, ['--target=mcp-server', '--harden']);
+  assert.match(mcp.text('mcp-server/README.md'), /--transport stdio --harden/);
+  assert.match(mcp.text('mcp-server/README.md'), /--overwrite/);
+});
+
+test('generated audit wrapper filters sensitive arguments and preserves handler outcomes', async t => {
+  const { out } = run(t, { paths: { '/one': { get: read } } }, ['--target=mcp-server', '--harden']);
+  const cwd = join(out, 'mcp-server');
+  execFileSync('tsc', ['--target', 'es2022', '--module', 'nodenext', '--strict',
+    '--outDir', 'mcp-server/dist', 'mcp-server/src/audit-log.ts', 'mcp-server/src/scrub-pii.ts'], { cwd: out });
+  const { withAuditLog } = await import(pathToFileURL(join(cwd, 'dist/audit-log.js')));
+  const rows = [];
+  const env = { AUDIT_DB: { prepare: () => ({ bind: (...values) => ({ run: async () => rows.push(values) }) }) } };
+  const original = new Error('original');
+  const call = withAuditLog(async name => {
+    if (name === 'bad') throw original;
+    return 'ok';
+  }, env, 'fixture', 'user');
+  assert.equal(await call('read', { value: 1n }), 'ok');
+  await assert.rejects(call('bad', { value: 1n }), err => err === original);
+  for (const clientSecret of ['first', 'second']) {
+    assert.equal(await call('read', { clientSecret, nested: { accessToken: clientSecret } }), 'ok');
+  }
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0][1], rows[1][1]);
+  assert.equal(await call('read', { other: true }), 'ok');
+  assert.notEqual(rows[0][1], rows[2][1]);
+  env.AUDIT_DB.prepare = () => { throw new Error('database unavailable'); };
+  assert.equal(await call('read', {}), 'ok');
+  await assert.rejects(call('bad', {}), err => err === original);
 });

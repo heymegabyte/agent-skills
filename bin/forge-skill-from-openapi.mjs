@@ -21,6 +21,66 @@ import { execFileSync } from 'node:child_process';
 import { isUtf8 } from 'node:buffer';
 import { parseArgs } from 'node:util';
 
+import { lstat, stat, mkdtemp, rename, rm } from 'node:fs/promises';
+
+// The caller owns the output parent. Never follow a link at or below the selected root.
+async function inspectOutput(file) {
+  try { return await lstat(file); }
+  catch (error) {
+    if (error.code === 'ENOENT') return undefined;
+    throw error;
+  }
+}
+
+async function saveOutputs(files, root, source, overwrite) {
+  const input = /^https?:\/\//.test(source) ? null : await stat(source);
+  const directories = new Set([root]);
+  const pending = [];
+  for (const [file, text] of files) {
+    const parents = [];
+    for (let dir = dirname(file); dir !== root; dir = dirname(dir)) {
+      if (dir === dirname(dir)) throw new Error('Invalid output path');
+      parents.push(dir);
+    }
+    for (const parent of parents.reverse()) directories.add(parent);
+    pending.push({ file, bytes: Buffer.from(text, 'utf8') });
+  }
+  for (const dir of directories) {
+    const entry = await inspectOutput(dir);
+    if (entry && !entry.isDirectory()) throw new Error('Expected physical output directory: ' + dir);
+  }
+  const changes = [];
+  for (const { file, bytes } of pending) {
+    const prior = await inspectOutput(file);
+    if (prior) {
+      if (!prior.isFile()) throw new Error('Expected regular file: ' + file);
+      if (input && prior.dev === input.dev && prior.ino === input.ino) throw new Error('Cannot replace input spec');
+      if (prior.size === bytes.length && bytes.equals(await readFile(file))) continue;
+      if (!overwrite) throw new Error('Refusing to overwrite ' + file + '. Use a fresh directory or --overwrite.');
+    }
+    changes.push({ file, bytes, prior });
+  }
+  for (const dir of directories) await mkdir(dir, { recursive: true });
+  for (const { file, bytes, prior } of changes) {
+    if (!prior) {
+      await writeFile(file, bytes, { flag: 'wx' });
+      continue;
+    }
+    // Replace the directory entry, never truncate another name for the same inode.
+    const staging = await mkdtemp(join(dirname(file), '.forge-'));
+    try {
+      const next = join(staging, 'output');
+      await writeFile(next, bytes, { flag: 'wx', mode: prior.mode & 0o777 });
+      const current = await lstat(file);
+      if (current.dev !== prior.dev || current.ino !== prior.ino || current.ctimeMs !== prior.ctimeMs)
+        throw new Error('Output changed during generation: ' + file);
+      await rename(next, file);
+    } finally {
+      await rm(staging, { recursive: true, force: true });
+    }
+  }
+}
+
 // ── helpers ──────────────────────────────────────────────────────────────────
 
 function slugify(str) {
@@ -46,14 +106,16 @@ function tpl(template, vars) {
 }
 
 function argumentsFor(argv) {
-  const { positionals, values } = parseArgs({
-    args: argv, allowPositionals: true,
+  const { positionals, values, tokens } = parseArgs({
+    args: argv, allowPositionals: true, tokens: true,
     options: {
       name: { type: 'string' }, triggers: { type: 'string' }, 'base-url': { type: 'string' },
       target: { type: 'string', default: 'skill' }, transport: { type: 'string', default: 'stdio' },
-      harden: { type: 'boolean' },
+      harden: { type: 'boolean' }, overwrite: { type: 'boolean' },
     },
   });
+  const options = tokens.filter(token => token.kind === 'option').map(token => token.name);
+  if (new Set(options).size !== options.length) throw new Error('Repeated generator option');
   if (positionals.length !== 2 || positionals.some(arg => !arg.trim())) throw new Error('Expected a spec and output directory');
   if (!['skill', 'mcp-server'].includes(values.target)) throw new Error('Unknown --target');
   if (!['stdio', 'http'].includes(values.transport)) throw new Error('Unknown --transport');
@@ -596,7 +658,7 @@ function buildClientTs(methods, apiName, baseUrl, spec) {
 
 // ── generate SKILL.md ─────────────────────────────────────────────────────────
 
-function buildSkillMd(spec, apiName, skillName, triggers, commands, outputDir, baseUrl) {
+function buildSkillMd(spec, apiName, skillName, triggers, commands, baseUrl) {
   const title = spec.info?.title ?? titlify(apiName);
   const version = spec.info?.version ?? 'unknown';
   const description = spec.info?.description ?? `Typed client and slash commands for ${title}.`;
@@ -642,13 +704,13 @@ All generated curl examples use \`-H "Authorization: Bearer $API_TOKEN"\`.
 
 ## Maintenance
 
-- **Re-forge**: \`node ~/.agentskills/bin/forge-skill-from-openapi.mjs <spec-url> ${outputDir} --name ${skillName}\`
+- **Re-forge**: \`node ~/.agentskills/bin/forge-skill-from-openapi.mjs <spec-url> <output-dir> --name ${skillName}\`
 - **Hand-edit**: add examples, tweak descriptions, add business-context to commands.
-- **Spec drift**: re-running forge overwrites generated files; custom edits in \`commands/*.md\` survive if you rename the file.
+- Generate into a fresh directory to review changes. Use \`--overwrite\` only to replace changed files in the new output list. Older commands are retained.
 
 ## Source
 
-Generated ${new Date().toISOString().slice(0, 10)} by forge-skill-from-openapi.
+Generated by forge-skill-from-openapi.
 Spec: ${spec.info?.['x-spec-url'] ?? spec.servers?.[0]?.url ?? 'unknown'}
 `;
 }
@@ -1040,7 +1102,7 @@ ${hardenBindings}`;
 }
 
 /** Render mcp-server/README.md */
-function renderMcpReadme(name, transport, ops) {
+function renderMcpReadme(name, transport, ops, harden) {
   const toolList = ops
     .map((op) => {
       const opId = op.op.operationId ?? `${op.method}-${slugify(op.path)}`;
@@ -1093,18 +1155,19 @@ Set \`API_KEY\` (env var for stdio, \`wrangler secret\` for http) to your upstre
 ${transport === 'http' ? 'Set `MCP_SECRET` to gate access to the `/mcp` endpoint.\n' : ''}
 ## Re-generate
 
+Review a fresh output directory first. Add \`--overwrite\` to replace changed generated files. Older files outside this run are retained.
+
 \`\`\`bash
 node ~/.claude/plugins/heymegabyte-agent-skills/bin/forge-skill-from-openapi.mjs \\
-  <spec-url> <output-dir> --name ${name} --target mcp-server --transport ${transport}
+  <spec-url> <output-dir> --name ${name} --target mcp-server --transport ${transport}${harden ? ' --harden' : ''}
 \`\`\`
 `;
 }
 
 /** Generate hardening scaffold files (rate-limiter, audit-log, scrub-pii, migration) */
-async function generateHardeningScaffold(mcpDir, name, transport, allOps) {
+function generateHardeningScaffold(files, mcpDir, name, transport, allOps) {
   const srcDir = join(mcpDir, 'src');
   const migrationsDir = join(mcpDir, 'migrations');
-  await mkdir(migrationsDir, { recursive: true });
 
   // ── rate-limiter.ts ───────────────────────────────────────────────────────
   const rateLimiterContent = transport === 'http'
@@ -1158,12 +1221,13 @@ export function getRateLimit(toolName: string): { windowMs: number; limit: numbe
 // Implement in-process rate limiting here if needed (e.g. a token bucket per tool).
 `;
 
-  await writeFile(join(srcDir, 'rate-limiter.ts'), rateLimiterContent, 'utf8');
+  files.set(join(srcDir, 'rate-limiter.ts'), rateLimiterContent);
 
   // ── audit-log.ts ──────────────────────────────────────────────────────────
   const auditLogContent = `// src/audit-log.ts
 // Auto-generated by forge-skill-from-openapi --harden
 // Tool invocation audit logger — writes to D1 binding AUDIT_DB
+import { redactPii } from './scrub-pii.js';
 
 interface AuditEntry {
   toolName: string;
@@ -1182,11 +1246,10 @@ interface AuditEnv {
 }
 
 export async function logToolCall(env: AuditEnv, entry: AuditEntry): Promise<void> {
-  const argsJson = JSON.stringify(entry.scrubbedArgs);
-  const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(argsJson));
-  const argsSha256 = [...new Uint8Array(hashBuf)].map(b => b.toString(16).padStart(2, '0')).join('');
-
   try {
+    const argsJson = JSON.stringify(redactPii(entry.scrubbedArgs));
+    const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(argsJson));
+    const argsSha256 = [...new Uint8Array(hashBuf)].map(b => b.toString(16).padStart(2, '0')).join('');
     await env.AUDIT_DB.prepare(
       \`INSERT INTO mcp_tool_calls (tool_name, args_sha256, response_status, latency_ms, user_id, server_name, error_code)
        VALUES (?, ?, ?, ?, ?, ?, ?)\`
@@ -1231,14 +1294,14 @@ export function withAuditLog<T>(
 }
 `;
 
-  await writeFile(join(srcDir, 'audit-log.ts'), auditLogContent, 'utf8');
+  files.set(join(srcDir, 'audit-log.ts'), auditLogContent);
 
   // ── scrub-pii.ts ──────────────────────────────────────────────────────────
   const scrubPiiContent = `// src/scrub-pii.ts
 // Auto-generated by forge-skill-from-openapi --harden
 // Redact PII / secrets from args + responses before audit logging
 
-const REDACT_KEYS = /^(token|secret|key|password|auth|bearer|ssn|cc_number|card|api_key|apikey|access_token|refresh_token|private_key)/i;
+const REDACT_KEYS = /^(token|secret|key|password|auth|bearer|ssn|cc_number|card|api[_-]?key|access[_-]?token|refresh[_-]?token|private[_-]?key|client[_-]?secret|cookie|session[_-]?token|signing[_-]?secret)/i;
 const REDACT_PATTERNS = [
   /\\b\\d{4}[- ]?\\d{4}[- ]?\\d{4}[- ]?\\d{4}\\b/g,           // credit card
   /\\b\\d{3}-\\d{2}-\\d{4}\\b/g,                               // SSN
@@ -1257,7 +1320,7 @@ export function redactPii(value: unknown, depth = 0): unknown {
   }
   if (Array.isArray(value)) return value.map(v => redactPii(v, depth + 1));
   if (typeof value === 'object') {
-    const out: Record<string, unknown> = {};
+    const out: Record<string, unknown> = Object.create(null);
     for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
       out[k] = REDACT_KEYS.test(k) ? '[REDACTED]' : redactPii(v, depth + 1);
     }
@@ -1267,7 +1330,7 @@ export function redactPii(value: unknown, depth = 0): unknown {
 }
 `;
 
-  await writeFile(join(srcDir, 'scrub-pii.ts'), scrubPiiContent, 'utf8');
+  files.set(join(srcDir, 'scrub-pii.ts'), scrubPiiContent);
 
   // ── migrations/0001_mcp_tool_calls.sql ────────────────────────────────────
   const migrationContent = `-- Auto-generated by forge-skill-from-openapi --harden
@@ -1290,57 +1353,58 @@ CREATE INDEX IF NOT EXISTS idx_mcp_tool_calls_tool      ON mcp_tool_calls(tool_n
 CREATE INDEX IF NOT EXISTS idx_mcp_tool_calls_user      ON mcp_tool_calls(user_id, timestamp);
 `;
 
-  await writeFile(join(migrationsDir, '0001_mcp_tool_calls.sql'), migrationContent, 'utf8');
+  files.set(join(migrationsDir, '0001_mcp_tool_calls.sql'), migrationContent);
 }
 
 /** Main MCP server generator — called when --target=mcp-server */
-async function generateMcpServer(spec, flags, outputDir, allOps, baseUrl, transport, apiName) {
+async function generateMcpServer(specSource, flags, outputDir, allOps, baseUrl, transport, apiName) {
+  const files = new Map();
   const mcpDir = join(resolve(process.cwd(), outputDir), 'mcp-server');
   const srcDir = join(mcpDir, 'src');
-  await mkdir(srcDir, { recursive: true });
 
   const name = flags.name ?? apiName;
   const harden = flags.harden === true;
 
   const helperSrc = join(dirname(fileURLToPath(import.meta.url)), '..', 'template', 'utils', 'mcp-error-response.ts');
-  await writeFile(join(srcDir, 'mcp-error-response.ts'), await readFile(helperSrc, 'utf8'), 'utf8');
-  console.log('   mcp-server/src/mcp-error-response.ts — helper copied');
+  files.set(join(srcDir, 'mcp-error-response.ts'), await readFile(helperSrc, 'utf8'));
+  console.log('   mcp-server/src/mcp-error-response.ts — helper prepared');
 
   // index.ts
   const indexTs =
     transport === 'http'
       ? renderHttpIndexTs(name, allOps, baseUrl, harden)
       : renderStdioIndexTs(name, allOps, baseUrl, harden);
-  await writeFile(join(srcDir, 'index.ts'), indexTs, 'utf8');
+  files.set(join(srcDir, 'index.ts'), indexTs);
   console.log(`   mcp-server/src/index.ts — ${indexTs.split('\n').length} lines`);
 
   // package.json
   const pkgJson = renderMcpPackageJson(name, transport);
-  await writeFile(join(mcpDir, 'package.json'), pkgJson, 'utf8');
+  files.set(join(mcpDir, 'package.json'), pkgJson);
   console.log(`   mcp-server/package.json`);
 
   // tsconfig.json
   const tsconfig = renderMcpTsconfig(transport);
-  await writeFile(join(mcpDir, 'tsconfig.json'), tsconfig, 'utf8');
+  files.set(join(mcpDir, 'tsconfig.json'), tsconfig);
   console.log(`   mcp-server/tsconfig.json`);
 
   // wrangler.toml (http only)
   if (transport === 'http') {
     const wrangler = renderWranglerToml(name, harden);
-    await writeFile(join(mcpDir, 'wrangler.toml'), wrangler, 'utf8');
+    files.set(join(mcpDir, 'wrangler.toml'), wrangler);
     console.log(`   mcp-server/wrangler.toml`);
   }
 
   // README.md
-  const readme = renderMcpReadme(name, transport, allOps);
-  await writeFile(join(mcpDir, 'README.md'), readme, 'utf8');
+  const readme = renderMcpReadme(name, transport, allOps, harden);
+  files.set(join(mcpDir, 'README.md'), readme);
   console.log(`   mcp-server/README.md`);
 
   // Hardening scaffold
   if (harden) {
-    await generateHardeningScaffold(mcpDir, name, transport, allOps);
+    generateHardeningScaffold(files, mcpDir, name, transport, allOps);
   }
 
+  await saveOutputs(files, resolve(outputDir), specSource, flags.overwrite);
   console.log(`\n🎉 MCP server scaffolded: ${name} (${transport})`);
   console.log(`   Output: ${mcpDir}`);
   console.log(`   Tools: ${allOps.length}`);
@@ -1379,7 +1443,7 @@ async function main() {
   const argv = process.argv.slice(2);
   if (argv.length < 2) {
     console.error(
-      'Usage: node forge-skill-from-openapi.mjs <openapi-url-or-path> <output-dir> [--name <skill>] [--triggers <t1,t2>] [--base-url <url>] [--target skill|mcp-server] [--transport stdio|http] [--harden]'
+      'Usage: node forge-skill-from-openapi.mjs <openapi-url-or-path> <output-dir> [--name <skill>] [--triggers <t1,t2>] [--base-url <url>] [--target skill|mcp-server] [--transport stdio|http] [--harden] [--overwrite]'
     );
     process.exit(1);
   }
@@ -1435,6 +1499,11 @@ async function main() {
   // ── MCP server target branch ──────────────────────────────────────────────
   const target = flags['target'] ?? 'skill';
   const transport = flags['transport'] ?? 'stdio';
+  const unsupported = target === 'mcp-server' ? ['trace', 'head', 'options'] : ['trace'];
+  for (const method of unsupported) {
+    const count = Object.values(paths).filter(item => Object.hasOwn(item, method)).length;
+    if (count) console.warn(`Skipped ${count} unsupported ${method.toUpperCase()} operation(s) for ${target}`);
+  }
 
   if (target === 'mcp-server') {
     console.log(`   target  : mcp-server (${transport} transport)`);
@@ -1470,13 +1539,13 @@ async function main() {
         allOps.push({ path, method, op, params, schemaName, input });
       }
     }
-    await generateMcpServer(spec, flags, outputDir, allOps, baseUrl.replace(/\/+$/, ''), transport, apiName);
+    await generateMcpServer(specSource, flags, outputDir, allOps, baseUrl.replace(/\/+$/, ''), transport, apiName);
     return;
   }
 
   // ── Skill target ────────────────────────────────────
   const commandsDir = join(absOutput, 'commands');
-  await mkdir(commandsDir, { recursive: true });
+  const files = new Map();
 
   // Generate per-operation command files
   const commands = [];
@@ -1500,29 +1569,31 @@ async function main() {
 
       const mdContent = buildCommandMd(method, path, op, params, bodySchema, responseSchema, baseUrl, allSchemas);
       const filename = `${slug}.md`;
-      await writeFile(join(commandsDir, filename), mdContent, 'utf8');
+      files.set(join(commandsDir, filename), mdContent);
 
       commands.push({ slug, summary, method, path });
       process.stdout.write(`.`);
     }
   }
 
-  console.log(`\n✅ Generated ${opCount} command files`);
+  console.log(`\nPrepared ${opCount} command files`);
 
   // Generate types.ts
   const { types: typesContent, methods } = buildTypesTs(spec, apiName);
-  await writeFile(join(absOutput, 'types.ts'), typesContent, 'utf8');
+  files.set(join(absOutput, 'types.ts'), typesContent);
   console.log(`   types.ts — ${Object.keys(allSchemas).length} schema types`);
 
   // Generate client.ts
   const clientContent = buildClientTs(methods, apiName, baseUrl, spec);
-  await writeFile(join(absOutput, 'client.ts'), clientContent, 'utf8');
+  files.set(join(absOutput, 'client.ts'), clientContent);
   console.log(`   client.ts — ${opCount} methods`);
 
   // Generate SKILL.md
-  const skillMd = buildSkillMd(spec, apiName, skillName, triggers, commands, outputDir, baseUrl);
-  await writeFile(join(absOutput, 'SKILL.md'), skillMd, 'utf8');
+  const skillMd = buildSkillMd(spec, apiName, skillName, triggers, commands, baseUrl);
+  files.set(join(absOutput, 'SKILL.md'), skillMd);
   console.log(`   SKILL.md — master skill file`);
+
+  await saveOutputs(files, absOutput, specSource, flags.overwrite);
 
   // Print summary
   console.log(`\n🎉 Forged skill: ${skillName}`);
