@@ -16,17 +16,30 @@ if len(args) != 1 or not re.fullmatch('[A-Z][A-Z0-9_]*', args[0]):
 name = args[0]
 value = os.environ.get(name)
 root = Path.home() / '.config/agent-fleet'
+
 def local_secret(path):
-    info = path.lstat()
-    if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) & 0o077:
-        raise ValueError('Local secret/config requires owner-only regular file')
-    return path.read_text().strip()
+    # Reject leaf links and avoid waiting for a FIFO writer before checking type.
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_NOCTTY)
+    except FileNotFoundError:
+        return None
+    try:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+            raise ValueError('Local secret/config requires owner-only regular file')
+        with os.fdopen(fd, 'r', closefd=False) as source:
+            return source.read().strip()
+    finally:
+        os.close(fd)
+
+
 # Explicit owner-selected local sources are distinct from provider-error fallback.
 # Infisical failures for every other name continue to fail closed.
 overrides = root / 'local-secret-overrides.json'
-if not value and overrides.exists():
+if not value:
     try:
-        names = json.loads(local_secret(overrides))
+        selection = local_secret(overrides)
+        names = [] if selection is None else json.loads(selection)
         if not isinstance(names, list) or any(not isinstance(n, str) or not re.fullmatch('[A-Z][A-Z0-9_]*', n) for n in names):
             raise ValueError('Invalid local source list')
         if name in names:
@@ -46,12 +59,12 @@ if not value:
         print('Infisical lookup failed; check identity access and provider configuration.', file=sys.stderr)
         sys.exit(3)
 path = Path.home() / '.config/agent-fleet/secrets' / name
-if value is None and path.exists():
-    info = path.stat()
-    if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) & 0o077:
+if value is None:
+    try:
+        value = local_secret(path)
+    except (OSError, ValueError):
         print('Secret file must be owned by the current user and mode 0600.', file=sys.stderr)
         sys.exit(3)
-    value = path.read_text().strip()
 if not value:
     sys.exit(1)
 if not exists:
