@@ -30,6 +30,13 @@ def stop_worker(worker):
     worker.wait()
 
 
+class LocalCredentialsTest(unittest.TestCase):
+    def test_failed_helper_stdout_is_not_a_secret(self):
+        result = router.subprocess.CompletedProcess([], 1, stdout="failed lookup")
+        with patch.object(router.subprocess, "run", return_value=result):
+            self.assertIsNone(router.get_secret("CLOUDFLARE_API_TOKEN"))
+
+
 class SkillRouterTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -366,6 +373,44 @@ class SkillRouterTest(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertEqual([item[0] for item in first[:2]], ["rules/alpha", "rules/beta"])
 
+    def test_unrelated_terms_do_not_change_lexical_ranking(self):
+        self.write_rule(name="alpha")
+        self.write_rule(name="beta")
+        router.cmd_sync_metadata(quiet=True)
+        conn = self.open_db()
+        plain = router.lexical_topk("alpha beta", conn)
+        self.assertEqual(len(plain), 2)
+        noisy = " ".join(f"unrelated{i}" for i in range(5000))
+        self.assertEqual(router.lexical_topk(noisy + " beta alpha beta", conn), plain)
+
+    def test_embedding_requires_explicit_account_and_token(self):
+        with patch.object(router, "get_secret", return_value=None) as helper, patch.object(router, "urlopen") as opened:
+            for env in ({}, {"CLOUDFLARE_ACCOUNT_ID": "test"}, {"CF_ACCOUNT_ID": "../bad", "CF_API_TOKEN": "t"}):
+                with patch.dict(os.environ, env), self.assertRaises(ValueError):
+                    router.embed_text("prompt")
+            opened.assert_not_called()
+            self.assertNotIn("CLOUDFLARE_API_KEY", [call.args[0] for call in helper.call_args_list])
+
+    def test_embedding_validates_provider_status_and_precedence(self):
+        env = {"CLOUDFLARE_ACCOUNT_ID": "primary", "CF_ACCOUNT_ID": "other", "CLOUDFLARE_API_TOKEN": "scoped"}
+        with patch.dict(os.environ, env), patch.object(router, "urlopen") as opened:
+            response = opened.return_value.__enter__.return_value
+            for body in (
+                b'{"success":false,"result":{"data":[[1.0]]}}',
+                b'{"success":true,"result":{"data":[]}}',
+                b'{"result":{"data":[[1.0]]}}',
+                b'{"success":true,"errors":["failure"],"result":{"data":[[1.0]]}}',
+                b"null",
+            ):
+                response.read.return_value = body
+                with self.assertRaises(ValueError):
+                    router.embed_text("hello")
+            response.read.return_value = b'{"success":true,"result":{"data":[[1.0]]}}'
+            self.assertEqual(router.embed_text("hello"), [1.0])
+            request = opened.call_args.args[0]
+            self.assertIn("/accounts/primary/", request.full_url)
+            self.assertEqual(request.get_header("Authorization"), "Bearer scoped")
+
     def test_embedding_uses_scoped_token_without_hardcoded_account_identity(self):
         original_secret = router.get_secret
         router.get_secret = lambda key: {"CLOUDFLARE_ACCOUNT_ID": "account-id"}.get(key)
@@ -378,14 +423,15 @@ class SkillRouterTest(unittest.TestCase):
                 return False
 
             def read(self):
-                return b'{"result":{"data":[[0.1,0.2]]}}'
+                return b'{"success":true,"result":{"data":[[0.1,0.2]]}}'
 
         try:
             with patch.object(router, "urlopen", return_value=Response()) as opened:
                 self.assertEqual(router.embed_text("hello", "scoped-token"), [0.1, 0.2])
             request = opened.call_args.args[0]
-            self.assertEqual(request.headers["Authorization"], "Bearer scoped-token")
-            self.assertNotIn("X-auth-email", request.headers)
+            self.assertEqual(request.get_header("Authorization"), "Bearer scoped-token")
+            self.assertNotIn("Authorization", request.headers)
+            self.assertIsNone(request.get_header("X-auth-email"))
             self.assertIn("/accounts/account-id/", request.full_url)
         finally:
             router.get_secret = original_secret
@@ -653,6 +699,43 @@ class SkillRouterTest(unittest.TestCase):
         self.write_rule(name="sample", trigger="sample")
         with self.assertRaisesRegex(ValueError, "requires a validated evidence artifact"):
             router.cmd_route("sample", cwd=self.temp.name, route_pass="post-research", offline=True)
+
+    def test_named_skills_follow_prompt_order_before_incidental_triggers(self):
+        for name in ("alpha", "zulu"):
+            directory = self.skills / "skills" / name
+            directory.mkdir(parents=True)
+            (directory / "SKILL.md").write_text(f"---\nname: {name}\n---\n" + "x" * 40)
+        for n in range(20):
+            self.write_rule(name=f"r{n}", trigger="common")
+        prompt = "common $zulu then $alpha then $zulu"
+        result = router.cmd_route(prompt, self.temp.name, offline=True)
+        self.assertEqual(result["shortlist"][:2], ["skills/zulu", "skills/alpha"])
+        self.assertEqual([item["id"] for item in result["selected"][:2]], ["skills/zulu", "skills/alpha"])
+        with patch.object(router, "DEFAULT_BUDGET_TOKENS", 10):
+            limited = router.cmd_route(prompt, self.temp.name, offline=True)
+        self.assertEqual(limited["shortlist"], ["skills/zulu"])
+        self.assertEqual(limited["total_tokens"], 10)
+        self.assertIn("skills/alpha", limited["dropped_for_budget"])
+
+    def test_named_groups_respect_reservations_and_dependencies(self):
+        for name in ("global", "reserved", "named", "dep", "other"):
+            self.write_rule(name=name, depends_on=["rules/dep"] if name == "named" else None)
+        router.cmd_sync_metadata(quiet=True)
+        conn = self.open_db()
+        conn.execute("UPDATE skills SET tokens = 1")
+        choices = [
+            ("rules/global", "tier-1 always"),
+            ("rules/reserved", "trigger-match"),
+            ("rules/named", "trigger-match"),
+            ("rules/dep", "dependency:rules/named"),
+            ("rules/other", "trigger-match"),
+        ]
+
+        def fit(budget):
+            return router.apply_budget(choices, conn, budget, ("rules/reserved",), ("rules/named",))
+
+        self.assertEqual(fit(3), ["rules/global", "rules/reserved", "rules/other"])
+        self.assertEqual(fit(4), ["rules/global", "rules/reserved", "rules/named", "rules/dep"])
 
     def test_route_reports_deterministic_budget_truncation(self):
         self.write_rule(name="alpha", trigger="shared budget request")
@@ -988,6 +1071,20 @@ class SkillRouterTest(unittest.TestCase):
             self.assertIsNotNone(last_rebuild)
         finally:
             router.get_secret, router.embed_text = original_secret, original_embed
+
+    def test_invalid_cli_flags_cannot_trigger_rebuild_or_session_updates(self):
+        cases = {
+            "rebuild-index": [("--offline",)],
+            "sync-metadata": [("--unexpected",)],
+            "track": [("slug", "--cwd"), ("slug", "--cwd", ""), ("slug", "--other", "value"), ("--cwd",)],
+            "route": [("topic", "--offline", "--offline")],
+        }
+        for command, variants in cases.items():
+            with patch.object(router, "cmd_" + command.replace("-", "_")) as action:
+                for args in variants:
+                    with self.subTest(command=command, args=args), self.assertRaises(ValueError):
+                        router.main(["router", command, *args])
+                action.assert_not_called()
 
 
 if __name__ == "__main__":

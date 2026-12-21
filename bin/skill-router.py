@@ -11,6 +11,9 @@ Unified skill router. Loaded by hooks. Provides:
   - Session skill caching (#9)
 
 Usage:
+  Use CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN for optional Workers AI embeddings.
+  Offline routing requires neither. Explicit $slug requests precede incidental trigger matches.
+
   skill-router.py check-index          # Verify the existing snapshot without updating it
   skill-router.py rebuild-index        # Generate embeddings for every skill/rule
   skill-router.py fingerprint <cwd>    # Emit project fingerprint JSON
@@ -35,6 +38,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections import Counter
 from contextlib import closing
 from datetime import datetime
 from decimal import Decimal
@@ -60,7 +64,6 @@ DB_PATH = DATA_DIR / "skills.db"
 
 # Embeddings — Cloudflare Workers AI (free, edge; no OpenAI dependency)
 CF_EMBED_MODEL = "@cf/baai/bge-base-en-v1.5"  # 768-dim, free on Workers AI
-CF_ACCOUNT_ID = "84fa0d1b16ff8086dd958c468ce7fd59"
 EMBED_DIM = 768
 
 
@@ -83,19 +86,21 @@ DEFAULT_BUDGET_TOKENS = _default_budget()
 # Secrets
 # -----------------------------------------------------------------------------
 def get_secret(key: str) -> str | None:
-    """Use Brian's get-secret helper."""
+    """Read one value from the local credential helper."""
     try:
         out = subprocess.run(
-            ["/Users/Apple/.local/bin/get-secret", key],
+            [str(HOME / ".local/bin/get-secret"), key],
             capture_output=True,
             text=True,
             timeout=5,
         )
+        if out.returncode:
+            return None
         val = out.stdout.strip()
         if val.startswith('The file "'):
             return None
         return val or None
-    except Exception:
+    except (OSError, subprocess.SubprocessError, UnicodeError):
         return None
 
 
@@ -194,21 +199,39 @@ def discover_skills() -> list[dict]:
 # -----------------------------------------------------------------------------
 # Embeddings (Cloudflare Workers AI — @cf/baai/bge-base-en-v1.5, free + edge)
 # -----------------------------------------------------------------------------
+def embedding_token():
+    return (
+        os.environ.get("CLOUDFLARE_API_TOKEN") or os.environ.get("CF_API_TOKEN") or get_secret("CLOUDFLARE_API_TOKEN")
+    )
+
+
 def embed_text(text: str, api_key: str | None = None) -> list[float]:
     """Return a single embedding for the truncated input."""
-    account = os.environ.get("CF_ACCOUNT_ID") or CF_ACCOUNT_ID
-    cf_key = api_key or get_secret("CLOUDFLARE_API_KEY")
-    account = os.environ.get("CLOUDFLARE_ACCOUNT_ID") or get_secret("CLOUDFLARE_ACCOUNT_ID") or account
+    account = (
+        os.environ.get("CLOUDFLARE_ACCOUNT_ID")
+        or os.environ.get("CF_ACCOUNT_ID")
+        or get_secret("CLOUDFLARE_ACCOUNT_ID")
+    )
+    token = api_key or embedding_token()
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", account or "") or not re.fullmatch(r"[!-~]+", token or ""):
+        raise ValueError("Workers AI requires a configured account and scoped API token")
     payload = json.dumps({"text": [text[:4000]]}).encode()
     req = Request(
         f"https://api.cloudflare.com/client/v4/accounts/{account}/ai/run/{CF_EMBED_MODEL}",
         data=payload,
-        headers={"Authorization": f"Bearer {cf_key or ''}", "Content-Type": "application/json"},
+        headers={"Content-Type": "application/json"},
         method="POST",
     )
+    req.add_unredirected_header("Authorization", f"Bearer {token}")
     with urlopen(req, timeout=20) as r:
         data = json.loads(r.read())
-    return data["result"]["data"][0]
+    if not isinstance(data, dict) or data.get("success") is not True or data.get("errors"):
+        raise ValueError("Workers AI rejected the embedding request")
+    result = data.get("result")
+    rows = result.get("data") if isinstance(result, dict) else None
+    if not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], list):
+        raise ValueError("Expected one Workers AI embedding")
+    return rows[0]
 
 
 def cosine(a: list[float], b: list[float]) -> float:
@@ -402,7 +425,7 @@ def cmd_rebuild_index():
         skipped = len(vectors)
         pending = [sk for sk in skills if sk["id"] not in vectors]
         if pending:
-            api_key = get_secret("CLOUDFLARE_API_KEY")
+            api_key = embedding_token()
             if not api_key:
                 sys.exit("Workers AI is unavailable for embedding rebuild")
         for sk in pending:
@@ -412,7 +435,7 @@ def cmd_rebuild_index():
                     raise ValueError("invalid embedding shape or components")
                 vectors[sk["id"]] = json.dumps(value, allow_nan=False)
             except Exception as error:
-                print(f"[skill-router] embed failed for {sk['id']}: {error}", file=sys.stderr)
+                print(f"[skill-router] embed failed for {sk['id']} ({type(error).__name__})", file=sys.stderr)
                 raise SystemExit(1) from error
         conn.execute("BEGIN IMMEDIATE")
         if source_digest(discover_skills()) != source_digest(skills):
@@ -746,14 +769,13 @@ def explicit_skills(prompt: str, conn: sqlite3.Connection) -> list[str]:
         prompt,
         re.IGNORECASE | re.ASCII,
     )
-    wanted = {name.lower() for name in refs}
-    if not wanted:
+    if not refs:
         return []
-    return [
-        sid
-        for sid, name in conn.execute("SELECT id, name FROM skills WHERE type='skill' ORDER BY id")
-        if name.lower() in wanted or sid.lower() in wanted
-    ]
+    lookup = {}
+    for sid, name in conn.execute("SELECT id, name FROM skills WHERE type='skill' ORDER BY id"):
+        lookup[sid.lower()] = sid
+        lookup.setdefault(name.lower(), sid)
+    return list(dict.fromkeys(lookup[name.lower()] for name in refs if name.lower() in lookup))
 
 
 def match_triggers(prompt: str, conn: sqlite3.Connection) -> list[str]:
@@ -782,12 +804,12 @@ def embedding_topk(prompt: str, conn: sqlite3.Connection, k: int = 8) -> list[tu
         return []
     if not conn.execute("SELECT 1 FROM skills WHERE embedding IS NOT NULL LIMIT 1").fetchone():
         return []
-    api_key = get_secret("CLOUDFLARE_API_KEY")
+    api_key = embedding_token()
     if not api_key:
         return []
     try:
         prompt_emb = embed_text(prompt, api_key)
-    except (URLError, KeyError, OSError):
+    except (URLError, KeyError, OSError, ValueError):
         return []
     if not valid_vector(prompt_emb):
         return []
@@ -827,14 +849,13 @@ def lexical_topk(prompt: str, conn: sqlite3.Connection, k: int = 8) -> list[tupl
     if not documents:
         return []
     average_length = sum(len(terms) for _, terms in documents) / len(documents) or 1.0
-    unique_query_terms = sorted(set(query_terms))
+    unique_query_terms = set(query_terms)
     ranked = []
     for sid, terms in documents:
-        frequencies = {term: terms.count(term) for term in unique_query_terms}
+        frequencies = Counter(terms)
         score = 0.0
-        for term, frequency in frequencies.items():
-            if frequency == 0:
-                continue
+        for term in sorted(unique_query_terms.intersection(frequencies)):
+            frequency = frequencies[term]
             containing = document_frequency.get(term, 0)
             inverse_document_frequency = math.log(1 + (len(documents) - containing + 0.5) / (containing + 0.5))
             normalization = frequency + 1.2 * (1 - 0.75 + 0.75 * len(terms) / average_length)
@@ -894,7 +915,11 @@ SITE_RECOVERY = (
 
 
 def apply_budget(
-    selections: list[tuple[str, str]], conn: sqlite3.Connection, budget_tokens: int = DEFAULT_BUDGET_TOKENS, reserved=()
+    selections: list[tuple[str, str]],
+    conn: sqlite3.Connection,
+    budget_tokens: int = DEFAULT_BUDGET_TOKENS,
+    reserved=(),
+    named=(),
 ) -> list[str]:
     """Fit complete groups in mandatory, reserved, direct, then supporting order.
     selections = [(skill_id, reason)]"""
@@ -902,6 +927,7 @@ def apply_budget(
         return []
     skill_ids = [s[0] for s in selections]
     reason_map = dict(selections)
+    rank = {sid: index for index, sid in enumerate(named)}
     cur = conn.execute(
         f"SELECT id, priority, tokens, depends_on FROM skills WHERE id IN ({','.join('?' * len(skill_ids))})",
         skill_ids,
@@ -919,7 +945,8 @@ def apply_budget(
             tier = 2
         else:
             tier = 3
-        rows.append((sid, (tier, reason_priority(reason, pri)), toks))
+        order = rank.get(sid, len(rank)) if tier == 2 else 0
+        rows.append((sid, (tier, order, reason_priority(reason, pri)), toks))
     # Size and stable ID break ties only within the same class and priority.
     rows.sort(key=lambda r: (r[1], r[2], r[0]))
     costs = {sid: tokens for sid, _, tokens in rows}
@@ -1242,8 +1269,8 @@ def _route_snapshot(
     # A supporting topic (logo, UI, translation) does not imply a site build.
     # Use the same snapshot for prompt intent and subsequent phrase routing.
     triggered = [] if cache_only else match_triggers(prompt, conn)
-    if not cache_only:
-        triggered.extend(explicit_skills(prompt, conn))
+    named = [] if cache_only else explicit_skills(prompt, conn)
+    triggered.extend(named)
     manifest = "rules/website-build-manifest"
     if not cache_only and manifest not in triggered and SITE_REQUEST.search(prompt):
         if conn.execute("SELECT 1 FROM skills WHERE id=?", (manifest,)).fetchone():
@@ -1378,7 +1405,7 @@ def _route_snapshot(
 
     # Reserve only on an explicit site manifest trigger. Narrow fixes stay narrow.
     reserved = SITE_RECOVERY if selected.get("rules/website-build-manifest") == "trigger-match" else ()
-    final = apply_budget(list(selected.items()), conn, DEFAULT_BUDGET_TOKENS, reserved)
+    final = apply_budget(list(selected.items()), conn, DEFAULT_BUDGET_TOKENS, reserved, named)
     shortlist = sorted(final, key=lambda sid: (sid not in reserved, selected[sid] != "trigger-match"))[:15]
     final_set = set(final)
     dropped = [sid for sid in selected if sid not in final_set]
@@ -1458,6 +1485,8 @@ def main(argv: list[str]) -> int:
         print(__doc__, file=sys.stderr)
         return 1
     cmd = argv[1]
+    if cmd in {"rebuild-index", "sync-metadata", "check-index"} and len(argv) != 2:
+        raise ValueError(f"{cmd} does not accept options")
     if cmd == "rebuild-index":
         cmd_rebuild_index()
         return 0
@@ -1496,7 +1525,7 @@ def main(argv: list[str]) -> int:
         args = iter(argv[3:])
         kwargs = {}
         for flag in args:
-            if flag == "--offline":
+            if flag == "--offline" and "offline" not in kwargs:
                 kwargs["offline"] = True
                 continue
             if flag not in options or options[flag] in kwargs:
@@ -1512,9 +1541,13 @@ def main(argv: list[str]) -> int:
         if len(argv) < 3:
             print("usage: track <skill_id> [--cwd PATH]", file=sys.stderr)
             return 1
+        if len(argv) not in (3, 5) or argv[2].startswith("--"):
+            raise ValueError("track requires a skill ID and optional --cwd PATH")
         cwd = None
-        if "--cwd" in argv:
-            cwd = argv[argv.index("--cwd") + 1]
+        if len(argv) == 5:
+            if argv[3] != "--cwd" or not argv[4].strip() or argv[4].startswith("--"):
+                raise ValueError("track requires --cwd PATH")
+            cwd = argv[4]
         cmd_track(argv[2], cwd)
         return 0
     print(f"unknown command: {cmd}", file=sys.stderr)

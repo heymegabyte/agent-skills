@@ -1,0 +1,181 @@
+# Named routing and embedding evidence
+
+## Decision
+
+- Preserve the order of explicitly named skills ahead of incidental trigger matches. Keep mandatory reservations and admit dependency groups within the configured limits.
+- Require an explicit account and scoped token for [Workers AI REST requests](https://developers.cloudflare.com/workers-ai/get-started/rest-api/). Remove the account fallback and global key lookup.
+- Configure CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN through the environment or local helper. CF_ACCOUNT_ID and CF_API_TOKEN also work in the environment.
+- Keep local scoring available without credentials. Reject unsupported offline rebuilds and malformed write commands before side effects.
+- The character cap cannot guarantee a fit within the [model token limit](https://developers.cloudflare.com/workers-ai/models/bge-base-en-v1.5/). Provider failure tests use simulated responses. No live model was called.
+- Count local terms once per document. Scores matched on 52 comparisons. One local run with 5,000 unrelated terms fell from 276 ms to 4 ms. Timings depend on the machine.
+- The ranges below include unchanged behavior. References describe upstream contracts or related primitives. Local tests establish project-specific choices.
+
+## Section research
+
+### bin/skill-router.py
+
+- Lines 1–24. List supported commands, explicit activation and offline behavior. [docs.python.org](https://docs.python.org/3/library/sys.html).
+- Lines 25–52. Retain deferred annotations and standard library imports for the supported Python runtimes. [docs.python.org](https://docs.python.org/3/library/typing.html).
+- Lines 53–64. Read checkout and state roots independently from the environment. [docs.python.org](https://docs.python.org/3/library/os.html#os.environ).
+- Lines 65–71. Use the documented 768 output dimensions for the configured English embedding model. [developers.cloudflare.com](https://developers.cloudflare.com/workers-ai/models/bge-base-en-v1.5/).
+- Lines 72–87. Apply an explicit budget before the local provider default. [docs.python.org](https://docs.python.org/3/library/os.html#os.environ).
+- Lines 88–109. Read the home-relative credential helper only on successful exit and discard timeout or decoding failures. [docs.python.org](https://docs.python.org/3/library/subprocess.html).
+- Lines 110–124. Read leading YAML separately from Markdown and reject invalid routing fields. [pyyaml.org](https://pyyaml.org/wiki/PyYAMLDocumentation).
+- Lines 125–135. Normalize numeric and named priorities while retaining the local fallback. [docs.python.org](https://docs.python.org/3/library/functions.html#zip).
+- Lines 136–148. Resolve public aliases only against known canonical roots. [docs.python.org](https://docs.python.org/3/library/os.html).
+- Lines 149–161. Require portable folder names and regular entry files. [agentskills.io](https://agentskills.io/specification).
+- Lines 162–174. Discover direct public entries alongside canonical skills and rules. [agentskills.io](https://agentskills.io/client-implementation/adding-skills-support).
+- Lines 175–197. Keep the portable name aligned with its directory and retain metadata and body separately. [agentskills.io](https://agentskills.io/specification).
+- Lines 198–207. Prefer a scoped API token from the configured environment or the local helper. [developers.cloudflare.com](https://developers.cloudflare.com/fundamentals/api/get-started/create-token/).
+- Lines 208–219. Require both inputs before building the account-specific endpoint and passing a JSON request. [developers.cloudflare.com](https://developers.cloudflare.com/workers-ai/get-started/rest-api/).
+- Lines 220–226. Send bearer authorization only on the initial request. [docs.python.org](https://docs.python.org/3/library/urllib.request.html#urllib.request.Request.add_unredirected_header).
+- Lines 227–236. Require a positive API envelope and a single result row. Callers validate vector contents. [developers.cloudflare.com](https://developers.cloudflare.com/workers-ai/get-started/rest-api/).
+- Lines 237–248. Reject unequal lengths before normalizing both vectors and handle zero norms. [docs.python.org](https://docs.python.org/3/library/math.html#math.hypot).
+- Lines 249–269. Keep a single row per identifier and separate synchronization metadata. [docs.python.org](https://docs.python.org/3/library/sqlite3.html).
+- Lines 270–279. Inspect existing columns before adding the dependency field. [www.sqlite.org](https://www.sqlite.org/pragma.html#pragma_quick_check).
+- Lines 280–288. Use the actual truncated model input and dimension settings for cache identity. [docs.python.org](https://docs.python.org/3/library/hashlib.html).
+- Lines 289–303. Reject malformed vectors, nonfinite values and zero magnitude. [docs.python.org](https://docs.python.org/3/library/math.html#math.isfinite).
+- Lines 304–323. Treat the character estimate as a heuristic and include routing fields in source identity. [docs.python.org](https://docs.python.org/3/library/json.html).
+- Lines 324–335. Reuse only cached vectors for matching inputs. [www.sqlite.org](https://www.sqlite.org/lang_select.html).
+- Lines 336–361. Update changed fields and preserve one row per current source. [www.sqlite.org](https://www.sqlite.org/lang_upsert.html).
+- Lines 362–376. Prune stale entries and write the corresponding metadata within the transaction. [www.sqlite.org](https://www.sqlite.org/lang_transaction.html).
+- Lines 377–387. Inspect the snapshot through a read-only URI and validate the database and metadata. [www.sqlite.org](https://www.sqlite.org/uri.html).
+- Lines 388–403. Compare ordered fields and token estimates against fresh discovery. [www.sqlite.org](https://www.sqlite.org/lang_select.html).
+- Lines 404–419. Route from an in-memory copy of exactly the metadata that was synchronized. [www.sqlite.org](https://www.sqlite.org/inmemorydb.html).
+- Lines 420–431. Request the scoped token only when uncached embeddings remain. [developers.cloudflare.com](https://developers.cloudflare.com/fundamentals/api/get-started/create-token/).
+- Lines 432–449. Reject failed embeddings without printing provider errors and recheck the source before publication. [www.sqlite.org](https://www.sqlite.org/lang_transaction.html).
+- Lines 450–470. Initialize neutral project signals and handle absent directories. [docs.python.org](https://docs.python.org/3/library/pathlib.html).
+- Lines 471–499. Inspect package dependencies for framework, billing and email indicators. [docs.npmjs.com](https://docs.npmjs.com/cli/v11/configuring-npm/package-json).
+- Lines 500–535. Read workspace, authentication, data and development dependencies as routing hints. [docs.npmjs.com](https://docs.npmjs.com/cli/v11/configuring-npm/package-json).
+- Lines 536–565. Recognize shared packages and media dependencies without installing them. [docs.npmjs.com](https://docs.npmjs.com/cli/v11/configuring-npm/package-json).
+- Lines 566–583. Use Wrangler files and binding names only as project signals. [developers.cloudflare.com](https://developers.cloudflare.com/workers/wrangler/configuration/).
+- Lines 584–593. Recognize Python project metadata independently of the JavaScript stack. [packaging.python.org](https://packaging.python.org/en/latest/guides/writing-pyproject-toml/).
+- Lines 594–606. Read local marker names to classify project concerns. [docs.python.org](https://docs.python.org/3/library/pathlib.html).
+- Lines 607–628. Use project instructions as contextual hints and deduplicate concerns. [code.claude.com](https://code.claude.com/docs/en/memory).
+- Lines 629–645. Use resolved project paths and separate session identity when computing state paths. [docs.python.org](https://docs.python.org/3/library/pathlib.html#pathlib.Path.resolve).
+- Lines 646–667. Ignore malformed history and entries outside the activity interval. [docs.python.org](https://docs.python.org/3/library/time.html).
+- Lines 668–688. Read the local block-list pack convention and exclude command helpers. This is a restricted reader. [yaml.org](https://yaml.org/spec/1.2.2/).
+- Lines 689–697. Enumerate pack files in stable order before applying local tool associations. [docs.python.org](https://docs.python.org/3/library/pathlib.html).
+- Lines 698–739. Associate tool families with existing local skill IDs without activating any tools. [agentskills.io](https://agentskills.io/client-implementation/adding-skills-support).
+- Lines 740–752. Deduplicate matched tool IDs in discovery order. [docs.python.org](https://docs.python.org/3/library/stdtypes.html#dict).
+- Lines 753–764. Cache only compiled patterns and keep the placeholder limited to one token. [docs.python.org](https://docs.python.org/3/library/functools.html).
+- Lines 765–773. Recognize explicit mentions using whole skill names and path boundaries. [developers.openai.com](https://developers.openai.com/codex/skills/).
+- Lines 774–780. Keep first mention order when aliases and repeated requests name the same skill. [docs.python.org](https://docs.python.org/3/library/stdtypes.html#dict).
+- Lines 781–800. Match only decoded trigger phrases against the current prompt. [docs.python.org](https://docs.python.org/3/library/re.html#re.escape).
+- Lines 801–816. Skip disabled or empty vector indexes and fall back on provider or validation failures. [docs.python.org](https://docs.python.org/3/library/urllib.error.html).
+- Lines 817–827. Sort valid scores with a stable identifier tie break. [docs.python.org](https://docs.python.org/3/howto/sorting.html).
+- Lines 828–839. Normalize local query and document terms consistently. [docs.python.org](https://docs.python.org/3/library/re.html).
+- Lines 840–851. Compute document frequencies for the local BM25 variant. Its scores are specific to this router. [www.sqlite.org](https://www.sqlite.org/fts5.html#the_bm25_function).
+- Lines 852–870. Count document terms once and accumulate only sorted query intersections. [docs.python.org](https://docs.python.org/3/library/collections.html#collections.Counter).
+- Lines 871–894. Apply reason adjustments within ordered admission classes. [docs.python.org](https://docs.python.org/3/howto/sorting.html).
+- Lines 895–916. Distinguish site construction from adjacent topics and keep explicit recovery references. [agentskills.io](https://agentskills.io/skill-creation/optimizing-descriptions).
+- Lines 917–933. Load selected rows and their dependencies in a parameterized query. [www.sqlite.org](https://www.sqlite.org/lang_select.html).
+- Lines 934–949. Give mandatory and reserved groups precedence, then preserve user order ahead of incidental matches. [docs.python.org](https://docs.python.org/3/howto/sorting.html).
+- Lines 950–976. Traverse each dependency group once and charge only the portion that was not already admitted. [docs.python.org](https://docs.python.org/3/library/stdtypes.html#dict).
+- Lines 977–1002. Compare glob patterns with full paths and basenames separately from literal metadata selectors. [docs.python.org](https://docs.python.org/3/library/fnmatch.html).
+- Lines 1003–1025. Validate the supported timestamp subset including separators and offset bounds. [www.rfc-editor.org](https://www.rfc-editor.org/rfc/rfc3339).
+- Lines 1026–1040. Constrain routing identifiers and require unique bounded lists. [docs.python.org](https://docs.python.org/3/library/re.html).
+- Lines 1041–1063. Use a finite decimal representation when serializing broker evidence for interoperability. [docs.python.org](https://docs.python.org/3/library/decimal.html).
+- Lines 1064–1079. Reject duplicate keys while reading the evidence object. [docs.python.org](https://docs.python.org/3/library/json.html#json.load).
+- Lines 1080–1104. Check required evidence fields and bind the requested environment and tenant. [json-schema.org](https://json-schema.org/understanding-json-schema/reference/object).
+- Lines 1105–1110. Compare the broker and legacy serialized forms for compatibility. [docs.python.org](https://docs.python.org/3/library/json.html).
+- Lines 1111–1119. Bound future skew and reject expired or reversed validity intervals. [docs.python.org](https://docs.python.org/3/library/datetime.html).
+- Lines 1120–1140. Validate state fields, contradiction identifiers and summaries. [json-schema.org](https://json-schema.org/understanding-json-schema/reference/object).
+- Lines 1141–1161. Limit unresolved questions and define permitted evidence attributes. [json-schema.org](https://json-schema.org/understanding-json-schema/reference/object).
+- Lines 1162–1179. Check evidence IDs, routing fields and contradiction references. [json-schema.org](https://json-schema.org/understanding-json-schema/reference/object).
+- Lines 1180–1197. Reject invalid calendar dates and out-of-range confidence values. [docs.python.org](https://docs.python.org/3/library/datetime.html#datetime.datetime.fromisoformat).
+- Lines 1198–1216. Attach only matching evidence and bound the sorted unique result. [docs.python.org](https://docs.python.org/3/library/functions.html#sorted).
+- Lines 1217–1253. Validate the routing pass and requested scope before constructing a private snapshot. [www.sqlite.org](https://www.sqlite.org/inmemorydb.html).
+- Lines 1254–1282. Resolve named and phrase-based requests from the same snapshot and skip both in cache-only mode. [agentskills.io](https://agentskills.io/skill-creation/optimizing-descriptions).
+- Lines 1283–1300. Exclude portable priority from global activation and retain project path matching. [www.sqlite.org](https://www.sqlite.org/lang_expr.html).
+- Lines 1301–1327. Keep the stronger reason when session history overlaps direct matches. [docs.python.org](https://docs.python.org/3/howto/sorting.html).
+- Lines 1328–1341. Resolve direct matches and delimit explicit pack names. [docs.python.org](https://docs.python.org/3/library/re.html#re.escape).
+- Lines 1342–1361. Restrict sibling expansion to local named packs and add tool matches. [agentskills.io](https://agentskills.io/client-implementation/adding-skills-support).
+- Lines 1362–1375. Use local lexical retrieval when semantic ranking is unavailable or below threshold. [www.sqlite.org](https://www.sqlite.org/fts5.html#the_bm25_function).
+- Lines 1376–1386. Bind routing evidence to known identifiers before collecting dependencies. [json-schema.org](https://json-schema.org/understanding-json-schema/reference/object).
+- Lines 1387–1405. Expand declared dependencies and report missing references. [docs.python.org](https://docs.python.org/3/library/sqlite3.html).
+- Lines 1406–1412. Preserve selected order in the shortlist after reserved entries and report omissions. [docs.python.org](https://docs.python.org/3/howto/sorting.html).
+- Lines 1413–1422. Sum token estimates only for accepted rows. [www.sqlite.org](https://www.sqlite.org/lang_select.html).
+- Lines 1423–1438. Write optional telemetry with the prompt digest and selection identifiers. [docs.python.org](https://docs.python.org/3/library/json.html).
+- Lines 1439–1456. Return reasons, evidence, budget and dropped IDs separately. [docs.python.org](https://docs.python.org/3/library/json.html).
+- Lines 1457–1467. Serialize concurrent session updates with an immediate writer transaction. [www.sqlite.org](https://www.sqlite.org/lang_transaction.html).
+- Lines 1468–1482. Replace completed temporary session state and clean up failed writes. [docs.python.org](https://docs.python.org/3/library/os.html#os.replace).
+- Lines 1483–1500. Reject unexpected arguments to index commands before calling a provider or modifying state. [docs.python.org](https://docs.python.org/3/library/sys.html).
+- Lines 1501–1514. Read a bounded prompt from standard input or the positional argument. [docs.python.org](https://docs.python.org/3/library/sys.html).
+- Lines 1515–1539. Validate option names and values and reject duplicate offline flags. [docs.python.org](https://docs.python.org/3/library/sys.html).
+- Lines 1540–1559. Require a well-formed optional tracking directory before writing session history. [docs.python.org](https://docs.python.org/3/library/sys.html).
+
+### bin/__tests__/skill_router_test.py
+
+- Lines 1–13. Load the standard suite and its fixture dependencies. [docs.python.org](https://docs.python.org/3/library/unittest.html).
+- Lines 14–26. Import the checkout module with controlled defaults. [docs.python.org](https://docs.python.org/3/library/importlib.html).
+- Lines 27–32. Reap worker processes after parallel writes. [docs.python.org](https://docs.python.org/3/library/subprocess.html).
+- Lines 33–39. Reject stdout from helpers that exit unsuccessfully. [docs.python.org](https://docs.python.org/3/library/subprocess.html).
+- Lines 40–55. Isolate files in a temporary checkout. [docs.python.org](https://docs.python.org/3/library/tempfile.html).
+- Lines 56–69. Control offline lookups and time in fixtures. [docs.python.org](https://docs.python.org/3/library/unittest.mock.html).
+- Lines 70–83. Build local rules from supplied metadata. [docs.python.org](https://docs.python.org/3/library/pathlib.html).
+- Lines 84–114. Construct a known valid evidence object before mutation. [json-schema.org](https://json-schema.org/understanding-json-schema/reference/object).
+- Lines 115–118. Locate sources relative to the router. [docs.python.org](https://docs.python.org/3/library/pathlib.html#pathlib.Path.resolve).
+- Lines 119–125. Require an explicit environment. [json-schema.org](https://json-schema.org/understanding-json-schema/reference/object).
+- Lines 126–155. Observe tenant and environment propagation through the CLI. [docs.python.org](https://docs.python.org/3/library/unittest.mock.html).
+- Lines 156–168. Reject malformed argument lists before routing. [docs.python.org](https://docs.python.org/3/library/sys.html).
+- Lines 169–187. Match whole pack names and skip comments. [docs.python.org](https://docs.python.org/3/library/re.html).
+- Lines 188–197. Resolve tool routes before applying limits. [docs.python.org](https://docs.python.org/3/library/unittest.html).
+- Lines 198–204. Exercise consolidated browser testing guidance. [agentskills.io](https://agentskills.io/client-implementation/adding-skills-support).
+- Lines 205–212. Restrict a wildcard to one token. [docs.python.org](https://docs.python.org/3/library/re.html).
+- Lines 213–227. Parse inline sequences as lists. [yaml.org](https://yaml.org/spec/1.2.2/).
+- Lines 228–231. Distinguish path globs from substrings. [docs.python.org](https://docs.python.org/3/library/fnmatch.html).
+- Lines 232–240. Verify pruning after source deletion. [www.sqlite.org](https://www.sqlite.org/lang_select.html).
+- Lines 241–253. Refresh identity when frontmatter changes. [docs.python.org](https://docs.python.org/3/library/hashlib.html).
+- Lines 254–261. Include dependencies in change detection. [docs.python.org](https://docs.python.org/3/library/hashlib.html).
+- Lines 262–268. Exercise the local heading fallback. [agentskills.io](https://agentskills.io/specification).
+- Lines 269–276. Keep distinct session identities separate. [docs.python.org](https://docs.python.org/3/library/os.path.html).
+- Lines 277–298. Handle damaged history without losing routing. [docs.python.org](https://docs.python.org/3/library/json.html).
+- Lines 299–313. Test idle expiry and removal from the catalog. [docs.python.org](https://docs.python.org/3/library/time.html).
+- Lines 314–323. Preserve saved state after failed replacement. [docs.python.org](https://docs.python.org/3/library/os.html#os.replace).
+- Lines 324–338. Merge writes across independent processes. [docs.python.org](https://docs.python.org/3/library/fcntl.html).
+- Lines 339–348. Exercise session scope and expiry. [docs.python.org](https://docs.python.org/3/library/time.html).
+- Lines 349–354. Keep cache paths under the project. [docs.python.org](https://docs.python.org/3/library/pathlib.html#pathlib.Path.resolve).
+- Lines 355–364. Find relevant guidance with local lexical scores. [www.sqlite.org](https://www.sqlite.org/fts5.html#the_bm25_function).
+- Lines 365–375. Break equal scores consistently. [docs.python.org](https://docs.python.org/3/howto/sorting.html).
+- Lines 376–385. Confirm unrelated vocabulary leaves matching scores unchanged. [docs.python.org](https://docs.python.org/3/library/collections.html#collections.Counter).
+- Lines 386–393. Avoid remote requests without an explicit account. [developers.cloudflare.com](https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/).
+- Lines 394–413. Check credential precedence and reject failed response envelopes. [developers.cloudflare.com](https://developers.cloudflare.com/workers-ai/get-started/rest-api/).
+- Lines 414–438. Inspect the scoped bearer header on the original request. [docs.python.org](https://docs.python.org/3/library/urllib.request.html#urllib.request.Request.add_unredirected_header).
+- Lines 439–452. Detect stack markers in project fixtures. [docs.python.org](https://docs.python.org/3/library/os.path.html).
+- Lines 453–458. Bound project matches to whole paths. [docs.python.org](https://docs.python.org/3/library/fnmatch.html).
+- Lines 459–476. Admit a complete dependency group or skip it. [docs.python.org](https://docs.python.org/3/library/stdtypes.html#dict).
+- Lines 477–487. Exercise clock tolerance and expiry boundaries. [www.rfc-editor.org](https://www.rfc-editor.org/rfc/rfc3339).
+- Lines 488–507. Validate the schema independently of digest equality. [json-schema.org](https://json-schema.org/understanding-json-schema/reference/object).
+- Lines 508–514. Preserve citations for qualified routing tags. [agentskills.io](https://agentskills.io/client-implementation/adding-skills-support).
+- Lines 515–523. Expand nested dependencies. [docs.python.org](https://docs.python.org/3/library/stdtypes.html#dict).
+- Lines 524–528. Report absent dependencies. [docs.python.org](https://docs.python.org/3/library/unittest.html).
+- Lines 529–547. Select evidence relevant to a requested skill. [agentskills.io](https://agentskills.io/client-implementation/adding-skills-support).
+- Lines 548–588. Reject stale or mismatched tenant evidence. [json-schema.org](https://json-schema.org/understanding-json-schema/reference/object).
+- Lines 589–613. Reject future and cross-environment evidence. [docs.python.org](https://docs.python.org/3/library/datetime.html#datetime.datetime.fromisoformat).
+- Lines 614–642. Reject malformed nested fields. [json-schema.org](https://json-schema.org/understanding-json-schema/reference/object).
+- Lines 643–674. Reject duplicate identifiers and invalid budget state. [json-schema.org](https://json-schema.org/understanding-json-schema/reference/object).
+- Lines 675–697. Exercise tag-based selection without an explicit skill identifier. [agentskills.io](https://agentskills.io/client-implementation/adding-skills-support).
+- Lines 698–702. Require an artifact for the second routing pass. [docs.python.org](https://docs.python.org/3/library/unittest.html).
+- Lines 703–719. Preserve named order under competition from twenty trigger matches. [docs.python.org](https://docs.python.org/3/howto/sorting.html).
+- Lines 720–739. Respect reservations and dependency costs for named choices. [docs.python.org](https://docs.python.org/3/library/stdtypes.html#dict).
+- Lines 740–752. Report truncation consistently. [docs.python.org](https://docs.python.org/3/howto/sorting.html).
+- Lines 753–759. Separate product creation from routine repairs. [agentskills.io](https://agentskills.io/skill-creation/optimizing-descriptions).
+- Lines 760–786. Route representative engineering tasks. [agentskills.io](https://agentskills.io/client-implementation/adding-skills-support).
+- Lines 787–803. Check serialized telemetry for prompt leakage. [docs.python.org](https://docs.python.org/3/library/json.html).
+- Lines 804–824. Compare indexed fields with parsed YAML. [pyyaml.org](https://pyyaml.org/wiki/PyYAMLDocumentation).
+- Lines 825–835. Ignore unrelated nested keys. [yaml.org](https://yaml.org/spec/1.2.2/).
+- Lines 836–872. Preserve the last usable index on portable discovery failures. [www.sqlite.org](https://www.sqlite.org/lang_transaction.html).
+- Lines 873–880. Prevent one skill from claiming another name. [agentskills.io](https://agentskills.io/specification).
+- Lines 881–893. Exercise explicit offline selection across the public catalog. [developers.openai.com](https://developers.openai.com/codex/skills/).
+- Lines 894–899. Require equal vector dimensions. [docs.python.org](https://docs.python.org/3/library/math.html#math.hypot).
+- Lines 900–908. Keep existing rows when the source catalog disappears. [www.sqlite.org](https://www.sqlite.org/lang_transaction.html).
+- Lines 909–928. Reject invalid routing fields before index replacement. [pyyaml.org](https://pyyaml.org/wiki/PyYAMLDocumentation).
+- Lines 929–960. Detect changes in actual embedding inputs. [docs.python.org](https://docs.python.org/3/library/hashlib.html).
+- Lines 961–979. Discard work when inputs change during a rebuild. [www.sqlite.org](https://www.sqlite.org/lang_transaction.html).
+- Lines 980–999. Roll back failed database writes. [www.sqlite.org](https://www.sqlite.org/lang_transaction.html).
+- Lines 1000–1005. Check profile defaults and explicit limits. [docs.python.org](https://docs.python.org/3/library/functions.html#zip).
+- Lines 1006–1030. Reject nonfinite and malformed vectors. [docs.python.org](https://docs.python.org/3/library/math.html#math.isfinite).
+- Lines 1031–1056. Keep the previous index when a single embedding fails. [www.sqlite.org](https://www.sqlite.org/lang_transaction.html).
+- Lines 1057–1074. Promote a complete embedding set together. [www.sqlite.org](https://www.sqlite.org/lang_transaction.html).
+- Lines 1075–1091. Reject unsupported flags before provider calls or writes and run the suite. [docs.python.org](https://docs.python.org/3/library/sys.html).
