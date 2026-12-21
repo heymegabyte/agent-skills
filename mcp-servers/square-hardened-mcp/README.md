@@ -1,108 +1,55 @@
-# square-hardened-mcp
+# Square MCP operator guide
 
-Hardened Square MCP server — forged from the Square OpenAPI spec with `--harden`, then
-pruned to 50 high-value tools using the same allowlist as `square-mcp/`.
+**This server targets production.** The [entry point](mcp-server/src/index.ts) sends requests to `https://connect.squareup.com`. A sandbox token cannot switch the host. Use offline tests during setup.
 
-**This version supersedes `mcp-servers/square-mcp/` (unhardened).**
-Once you validate this server works with your auth/secrets, register THIS one in your
-`.claude.json` and archive the unhardened `square-mcp/` directory.
+## Build and register
 
-## Why hardened?
-
-The unhardened `square-mcp/` has:
-- No input size limit — any-size args accepted, including crafted giant payloads
-- No response size limit — multi-MB responses forwarded in full to Claude context
-- No per-request timeout — slow Square calls hang indefinitely
-- Plain `z.object()` schemas — unknown keys silently passed through
-- No audit trail — no visibility into what tools were called, when, by whom
-
-The table distinguishes handler checks from optional integrations. Audit logging requires an explicit binding, migration and handler wrapper.
-
-| Surface | Implementation |
-|---|---|
-| Resource limits | 65,536 UTF-8 bytes of serialized arguments and 1,048,576 response bytes. Both use `SIZE_LIMIT_EXCEEDED`. |
-| Request timeout | 30 seconds via `AbortSignal.timeout` through response reads. Transport failures return `FETCH_ERROR`. |
-| Tool errors | Check `isError`. Match `HTTP_ERROR` and numeric status instead of provider messages. |
-| JSON | Empty 204 and 205 results produce `{}`. Malformed responses return `INVALID_JSON`. Invalid inputs return `VALIDATION_ERROR`. |
-| Strict Zod schemas | `.strict()` on all 50 input schemas — unknown keys rejected |
-| Rate-limiter scaffold | `src/rate-limiter.ts` — sliding-window DO (wire up when HTTP transport used) |
-| Audit-log scaffold | `src/audit-log.ts` provides best-effort writes after integration with `AUDIT_DB` |
-| PII scrubber | `src/scrub-pii.ts` masks known argument fields before fingerprinting. Never log raw requests or results. |
-| DB migration | `migrations/0001_mcp_tool_calls.sql` — audit table DDL |
-
-## Tools (50 — pruned from 328)
-
-Kept tools match `mcp-servers/square-mcp/.mcp-prune-rules.json` allowlist:
-
-- **Customers**: `CreateCustomer`, `RetrieveCustomer`, `UpdateCustomer`, `DeleteCustomer`, `SearchCustomers`, `ListCustomers`, `BulkCreateCustomers`, `BulkUpdateCustomers`
-- **Catalog**: `BatchRetrieveCatalogObjects`, `SearchCatalogItems`, `SearchCatalogObjects`, `UpsertCatalogObject`, `DeleteCatalogObject`, `RetrieveCatalogObject`, `ListCatalog`
-- **Orders**: `CreateOrder`, `RetrieveOrder`, `UpdateOrder`, `CalculateOrder`, `SearchOrders`, `BatchRetrieveOrders`
-- **Payments**: `CreatePayment`, `GetPayment`, `ListPayments`, `RefundPayment`
-- **Loyalty**: `RetrieveLoyaltyProgram`, `ListLoyaltyPrograms`, `CreateLoyaltyAccount`, `RetrieveLoyaltyAccount`, `SearchLoyaltyAccounts`, `AccumulateLoyaltyPoints`, `RedeemLoyaltyReward`, `CreateLoyaltyReward`
-- **Bookings**: `CreateBooking`, `RetrieveBooking`, `UpdateBooking`, `CancelBooking`, `ListBookings`, `SearchAvailability`
-- **Webhooks**: `CreateWebhookSubscription`, `ListWebhookSubscriptions`, `RetrieveWebhookSubscription`, `UpdateWebhookSubscription`, `DeleteWebhookSubscription`, `TestWebhookSubscription`
-- **Locations**: `ListLocations`, `RetrieveLocation`
-- **Inventory**: `BatchRetrieveInventoryCounts`, `RetrieveInventoryCount`, `BatchChangeInventory`
-
-## Setup
+Run from the repository root with Node.js 24 and npm in a disposable checkout. This nested package has no tracked lockfile. Review resolved versions before distribution.
 
 ```bash
 cd mcp-servers/square-hardened-mcp/mcp-server
-npm install
+npm install --ignore-scripts
 npm run build
-# Then register in .claude.json (see below)
 ```
 
-## .claude.json registration
+Keep the complete `dist/` directory and runtime dependencies together. For [Claude Code](https://code.claude.com/docs/en/mcp), substitute the absolute path to the built entry point in this stdio configuration.
 
 ```json
 {
   "mcpServers": {
     "square-hardened-mcp": {
       "command": "node",
-      "args": ["dist/index.js"],
-      "env": {
-        "API_KEY": "<your-square-access-token>"
-      }
+      "args": ["/absolute/path/to/square-hardened-mcp/mcp-server/dist/index.js"]
     }
   }
 }
 ```
 
-Replace `<your-square-access-token>` with your Square access token (starts with `EAA`).
+Have an approved secret manager or launcher inject the seller's [access token](https://developer.squareup.com/docs/build-basics/access-tokens) as `API_KEY` only into the server process. The server sends it as a bearer token. Keep tokens out of registration files, command arguments and logs.
 
-## Auth note
+When migrating, disable the old registration and confirm the new tool list in the client. Retain both source variants for regression tests. Compare the [50 advertised operations](mcp-server/README.md#tools-50) with the [pruning policy](.mcp-prune-rules.json).
 
-Set `API_KEY` env var to your Square access token. The server passes it as
-`Authorization: Bearer $API_KEY` on every request. For production, use
-`wrangler secret put` or your secrets manager rather than plain env.
+## Verify without contacting Square
 
-## Re-generate
+Run these checks from the repository root with development dependencies installed. The request tests replace network access with a recording transport.
 
 ```bash
-node ~/.claude/plugins/heymegabyte-agent-skills/bin/forge-skill-from-openapi.mjs \
-  https://raw.githubusercontent.com/square/connect-api-specification/master/api.json \
-  mcp-servers/square-hardened-mcp \
-  --name square-hardened-mcp \
-  --target mcp-server \
-  --transport stdio \
-  --harden
+node bin/validate-mcp-tools.mjs --server=square-hardened-mcp --ci
+node --test --test-name-pattern='square-hardened-mcp constructs' tests/mcp-requests.test.mjs
 ```
 
-Then re-apply the prune rules from `.mcp-prune-rules.json` using the pruning script pattern.
+The following `tools/call` parameters describe an example read. A live call requires authorization to access the intended seller and environment. [ListLocations](https://developer.squareup.com/reference/square/locations-api/list-locations) uses `GET /v2/locations` and the `MERCHANT_PROFILE_READ` OAuth permission.
 
-## Migrating from square-mcp/
+```json
+{"name":"ListLocations","arguments":{}}
+```
 
-1. Build and test this server: `npm install && npm run build`
-2. Verify with MCP inspector: `npx @modelcontextprotocol/inspector node dist/index.js`
-3. Update `.claude.json` to point at this server (change `square-mcp` → `square-hardened-mcp` in args path)
-4. Confirm tools list in Claude Code with `/mcp` command
-5. Archive `mcp-servers/square-mcp/` once satisfied: `mv mcp-servers/square-mcp mcp-servers/square-mcp-archived`
+The server omits `Square-Version`. Check the application's [default API version](https://developer.squareup.com/docs/build-basics/versioning-overview) before interpreting results. For a live sandbox exercise use a separately configured [sandbox client](https://developer.squareup.com/docs/devtools/sandbox/overview).
 
-The unhardened `mcp-servers/square-mcp/` is kept side-by-side for rollback reference only.
-Do not register both simultaneously — duplicate tool names will cause conflicts.
+## Handle results and writes
 
-## Generated
-
-2026-06-18 by forge-skill-from-openapi --harden.
-Spec: Square Connect API v2.0 (328 total paths, pruned to 50).
+- Check `isError` before consuming the JSON in `content[0].text`. [Tool errors](https://modelcontextprotocol.io/specification/2025-11-25/server/tools) differ from protocol failures.
+- Strict top-level schemas reject unknown keys with `VALIDATION_ERROR`. Generic body records still need endpoint-specific checks. Serialized inputs over 65,536 UTF-8 bytes and responses over 1,048,576 bytes return `SIZE_LIMIT_EXCEEDED`.
+- [Response handling](mcp-server/src/mcp-error-response.ts) reports `HTTP_ERROR` with status, `FETCH_ERROR` for transport failures and `INVALID_JSON` for malformed responses. Empty 204 and 205 responses yield `{}`.
+- A 30-second timeout leaves the write outcome uncertain. Reconcile the transaction before retrying. For supported operations reuse the [idempotency key](https://developer.squareup.com/docs/build-basics/common-api-patterns/idempotency) for the same request.
+- Require explicit authorization for payments, refunds and other mutations. The stdio entry point does not activate the optional rate limiter, audit log or PII scrubber. Keep sensitive arguments and results out of logs.

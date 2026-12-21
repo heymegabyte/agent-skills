@@ -12,18 +12,25 @@ from pathlib import Path
 root = Path(sys.argv[2]).resolve(strict=True)
 os.environ["AGENT_SKILLS_ROOT"] = str(root)
 router = runpy.run_path(sys.argv[1])
-triggers_only = sys.argv[3] == "triggers"
+routed = sys.argv[3] in ("triggers", "priority")
 folders = sorted(root.iterdir())
-if triggers_only:
+if routed:
     folders = [d for d in folders if not d.name.startswith(".") and d.name not in ("skills", "node_modules")]
 files = [d / "SKILL.md" for d in folders
          if d.is_dir() and (d / "SKILL.md").is_file()]
 portable = set()
-if triggers_only:
+if routed:
     canonical = [(path, "skill", path.parent.name) for path in files]
     portable = {path for path, _, _ in router["portable_entries"](canonical)}
     files.extend(sorted(portable))
 rules = root / "rules"
+if sys.argv[3] == "priority":
+    if not rules.is_dir() or rules.is_symlink():
+        raise ValueError("Expected a local rules directory")
+    for folder in folders:
+        path = folder / "SKILL.md"
+        if folder.is_dir() and (path.is_symlink() or (path.exists() and not path.is_file())):
+            raise ValueError(f"Expected a regular skill file: {folder.name}/SKILL.md")
 if rules.exists():
     files.extend(p for p in sorted(rules.iterdir()) if p.suffix == ".md")
 entries = []
@@ -38,10 +45,17 @@ for path in files:
     except ValueError:
         entries.append(dict(file=file, invalid=True))
         continue
-    if triggers_only:
+    if routed:
         if path in portable and fields.get("name") != path.parent.name:
             raise ValueError(f"{file}: portable skill name must match its directory")
-        entries.append(dict(file=file, triggers=fields.get("triggers")))
+        if sys.argv[3] == "priority":
+            item = dict(file=file)
+            if "priority" in fields:
+                value = fields["priority"]
+                item.update(raw=str(value), valid=type(value) is int and value >= 1)
+            entries.append(item)
+        else:
+            entries.append(dict(file=file, triggers=fields.get("triggers")))
         continue
     if body == text and sys.argv[3] != "authoring":
         entries.append(dict(file=file, skipped=True))
@@ -79,10 +93,11 @@ if sys.argv[3] == "authoring":
 json.dump(entries, sys.stdout)
 `;
 
-export function scanCatalog(root, { authoring = false, triggersOnly = false } = {}) {
+export function scanCatalog(root, { authoring = false, triggersOnly = false, priorityOnly = false } = {}) {
   if (!root.trim()) throw new Error('Expected a catalog directory');
+  const mode = priorityOnly ? 'priority' : triggersOnly ? 'triggers' : authoring ? 'authoring' : 'default';
   const result = spawnSync('python3', [
-    '-B', '-c', scan, join(bin, 'skill-router.py'), resolve(root), triggersOnly ? 'triggers' : authoring ? 'authoring' : 'default',
+    '-B', '-c', scan, join(bin, 'skill-router.py'), resolve(root), mode,
   ], { cwd: bin, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, timeout: 30000 });
   if (result.error) throw result.error;
   if (result.status !== 0) {

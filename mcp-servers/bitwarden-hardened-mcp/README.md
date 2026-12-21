@@ -1,92 +1,57 @@
-# bitwarden-hardened-mcp
+# Bitwarden MCP operator guide
 
-Hardened Bitwarden MCP server — derived from `mcp-servers/bitwarden-mcp/` (unhardened) with
-full hardening scaffolds applied manually (Bitwarden's OpenAPI spec returns 404 at the canonical
-URL, so the `forge --harden` path was unavailable; hardening was applied in Approach B).
+Use `bitwarden-hardened-mcp` for approved organization administration. Retain the base package for paired regression tests. Disable any duplicate client registration.
 
-**This version supersedes `mcp-servers/bitwarden-mcp/` (unhardened).**
-Once you validate this server works with your auth/secrets, register THIS one in your
-`.claude.json` and archive the unhardened `bitwarden-mcp/` directory.
+## Check the API boundary
 
-## Why hardened?
+The [local catalog](mcp-server/README.md#tools-28) advertises 28 names. The [Bitwarden Public API](https://bitwarden.com/help/public-api/) covers collections, members, groups, events and policies. Check each operation against the provider contract before enabling it.
 
-The unhardened `bitwarden-mcp/` has:
-- No input size limit — any-size args accepted, including crafted giant payloads
-- No response size limit — multi-MB responses forwarded in full to Claude context
-- No per-request timeout — slow Bitwarden API calls hang indefinitely
-- Plain `z.object()` schemas — unknown keys silently passed through
-- No audit trail — no visibility into what tools were called, when, by whom
+**Keep all five item tools disabled.** The [entry point](mcp-server/src/index.ts) routes `list_items`, `get_item`, `edit_item`, `delete_item` and `create_item` to paths under `/public/ciphers`. Individual items belong to the separate [Vault Management API](https://bitwarden.com/help/bitwarden-apis/). Local discovery and mock responses cannot establish provider support.
 
-The table distinguishes handler checks from optional integrations. Audit logging requires an explicit binding, migration and handler wrapper.
+The server targets `https://api.bitwarden.com/public`. For [EU or self-hosted organizations](https://bitwarden.com/help/server-geographies/), leave this build disconnected. It has no instance selector.
 
-| Surface | Implementation |
-|---|---|
-| Resource limits | 65,536 UTF-8 bytes of serialized arguments and 1,048,576 response bytes. Both use `SIZE_LIMIT_EXCEEDED`. |
-| Request timeout | 30 seconds via `AbortSignal.timeout` through response reads. Transport failures return `FETCH_ERROR`. |
-| Tool errors | Check `isError`. Match `HTTP_ERROR` and numeric status instead of provider messages. |
-| JSON | Empty 204 and 205 results produce `{}`. Malformed responses return `INVALID_JSON`. Invalid inputs return `VALIDATION_ERROR`. |
-| Strict Zod schemas | `.strict()` on all 28 input schemas — unknown keys rejected |
-| Rate-limiter scaffold | `src/rate-limiter.ts` — sliding-window DO (wire up when HTTP transport used) |
-| Audit-log scaffold | `src/audit-log.ts` provides best-effort writes after integration with `AUDIT_DB` |
-| PII scrubber | `src/scrub-pii.ts` masks known argument fields before fingerprinting. Never log raw requests or results. |
-| DB migration | `migrations/0001_mcp_tool_calls.sql` — audit table DDL |
+## Verify offline
 
-## Tools (28 — no pruning)
+With the repository development dependencies installed, run these checks from the repository root. They inspect source and use a recording transport without connecting to a vault.
 
-All 28 tools from the Bitwarden Public API are retained:
+```bash
+node bin/validate-mcp-tools.mjs --server=bitwarden-hardened-mcp --ci
+node --test --test-name-pattern='^bitwarden-hardened-mcp constructs' tests/mcp-requests.test.mjs
+```
 
-- Items (vault ciphers): `list_items`, `get_item`, `edit_item`, `delete_item`, `create_item`
-- Collections: `list_org_collections`, `create_org_collection`, `get_org_collection`, `edit_org_collection`, `delete_org_collection`
-- Members: `list_org_members`, `invite_org_member`, `get_org_member`, `update_org_member`, `remove_org_member`, `reinvite_org_member`, `confirm_org_member`
-- Groups: `list_org_groups`, `create_org_group`, `get_org_group`, `update_org_group`, `delete_org_group`, `get_org_group_member_ids`, `update_org_group_members`
-- Events: `get_org_events`
-- Policies: `list_org_policies`, `get_org_policy`, `update_org_policy`
+For example, this synthetic tool request should construct a GET to `/public/collections` with no body. Do not send the result of a real collection query to logs or shared transcripts.
 
-## Setup
+```json
+{"name":"list_org_collections","arguments":{}}
+```
+
+## Build and restrict access
+
+Use Node.js 24 in a disposable checkout. The nested package has no tracked lockfile. Review resolved dependencies before distributing the build.
 
 ```bash
 cd mcp-servers/bitwarden-hardened-mcp/mcp-server
-npm install
+npm install --ignore-scripts
 npm run build
-# Then register in .claude.json (see below)
 ```
 
-## .claude.json registration
+Keep the complete `dist/` directory and runtime dependencies. Configure [stdio](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) with `node` and the absolute path to `dist/index.js`.
 
-```json
-{
-  "mcpServers": {
-    "bitwarden": {
-      "command": "node",
-      "args": ["/path/to/mcp-servers/bitwarden-hardened-mcp/mcp-server/dist/index.js"],
-      "env": {
-        "API_KEY": "<your-bitwarden-org-api-token>"
-      }
-    }
-  }
-}
-```
+- Enforce an allowlist in the calling client or gateway. Start with only the approved read and require explicit review for any write. Keep the adapter disconnected if the client cannot enforce that boundary.
+- The process reads `API_KEY` as a bearer **access token**. A trusted broker must supply the short-lived token for the approved organization through the child environment. The [organization API key](https://bitwarden.com/help/public-api/) grants broad access. Keep its client secret out of this process.
+- The adapter neither obtains nor refreshes tokens. Keep secrets out of commands, registration files, prompts and reports. For HTTP 401, check organization, region and expiry before relaunching with a fresh token.
 
-## Environment variables
+## Handle responses
 
-| Variable | Description |
-|---|---|
-| `API_KEY` | Bitwarden Organization API token (Bearer) — obtain from your Bitwarden org settings |
+Check [`isError`](https://modelcontextprotocol.io/specification/2025-11-25/server/tools) before interpreting the JSON in `content[0].text`. Successful data can still be sensitive.
 
-## Audit log (optional)
+- The 28 strict schemas reject unknown top-level keys. Free-form body fields still require review. Invalid arguments return `VALIDATION_ERROR`.
+- Arguments over 65,536 serialized UTF-8 bytes or response bodies over 1,048,576 bytes return `SIZE_LIMIT_EXCEEDED`.
+- HTTP failures return `HTTP_ERROR` with a numeric status. Transport failures, including the 30-second timeout, return `FETCH_ERROR`. Reconcile uncertain writes before retrying.
+- The [response helper](mcp-server/src/mcp-error-response.ts) returns `{}` for 204 and 205. Malformed JSON returns `INVALID_JSON`.
 
-Wire up `AUDIT_DB` (a D1 database binding) and apply the migration to enable persistent
-call logging:
+## Optional controls
 
-```bash
-wrangler d1 execute AUDIT_DB --file=migrations/0001_mcp_tool_calls.sql
-```
+The stdio handler does not activate [audit logging](mcp-server/src/audit-log.ts), [argument masking](mcp-server/src/scrub-pii.ts) or [rate limiting](mcp-server/src/rate-limiter.ts). Enforce limits externally until implemented.
 
-Wrap the validated handler with `withAuditLog` from `src/audit-log.ts`. Verify recorded outcomes with synthetic requests and use an opaque actor ID.
-
-## Rate limiter (optional)
-
-`src/rate-limiter.ts` is a scaffold for adding in-process rate limiting (e.g. token bucket
-per tool name). Wire it up at the top of the `CallToolRequestSchema` handler when needed.
-The Durable Object sliding-window pattern applies only to HTTP transport; for stdio, an
-in-process `Map<string, number[]>` token bucket is sufficient.
+For a separate audit integration, review the [migration](mcp-server/migrations/0001_mcp_tool_calls.sql), bind `AUDIT_DB` in the intended runtime and wrap validated calls with `withAuditLog`. Test success and failure records using synthetic arguments and opaque actor IDs. Writes are best effort. Never record raw requests, responses or tokens.
