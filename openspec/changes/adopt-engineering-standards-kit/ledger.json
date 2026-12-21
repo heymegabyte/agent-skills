@@ -1,7 +1,7 @@
 {
   "schema": "theme-agent-kit/evidence.example.json",
   "program": "estate engineering-standards rollout (theme-agent-kit PLAYBOOK)",
-  "instructions": "Null means unknown. A scope is verified only with linked evidence. Append per cycle; keep resumable. Raw reports under ~/emdash/repositories/theme-agent-kit/evidence/.",
+  "instructions": "Null means unknown. A scope is verified only with linked evidence. Append per cycle; keep resumable. Raw reports under ~/emdash/repositories/theme-agent-kit/evidence/. For corrected aggregates run python3 -B openspec/changes/verify-scope-inventory/ledger.py. The reconciliation field supersedes earlier counts. Historical observations describe their recorded cycles only.",
   "revision": "agent-skills plugin-dir main @ in-sync origin/main (cycle 4, 2026-12-20)",
   "owner": "Claude (lead architect)",
   "scope": {
@@ -86,7 +86,7 @@
         ".../README-knip-jscpd.md"
       ],
       "baseline": "none prior (tools were not installed)",
-      "delta": "first baselines; both exit 1 = findings (not crashes)",
+      "delta": "Cycle 2 recorded Knip exit 1 with findings and jscpd exit 0 with measured duplication. Neither baseline establishes a clean estate.",
       "status": "verified",
       "excludedReason": null,
       "rollback": "n/a (review-only; deleted nothing)",
@@ -108,19 +108,20 @@
         "node /tmp/combined-scan.mjs (read-only monorepo-aware; emits agg+rows)",
         "python3 -m json.tool scope-inventory.json",
         "python3 -m json.tool theme-tools-usage-catalog.json",
-        "spot-verify projectsites.dev mono/hono=217, gitl.ink ttSyms=142, bz.rocks=content-registry-worker"
+        "spot-verify projectsites.dev mono/hono=217, gitl.ink ttSyms=142, bz.rocks=content-registry-worker",
+        "python3 -B openspec/changes/verify-scope-inventory/ledger.py"
       ],
       "artifacts": [
         "scope-inventory.json: per-consumer repo.routeInventory{routingKind,isMonorepo,sourceRoots,…} + repo.themeToolsUsage{packages,distinctSymbols,byPackage} + meta.routeInventoryScan + meta.componentUsageScan",
-        "theme-tools-usage-catalog.json: full estate @theme.tools catalog (42 pkgs / 1351 symbols) + per-consumer symbol sets"
+        "theme-tools-usage-catalog.json with a historical catalog of 1351 package/name pairs across 42 packages and separate per-consumer records"
       ],
       "baseline": "cycle-13: repos enumerated but per-route surface NOT measured ('websites/routeFamilies/components/layouts counts pending')",
-      "delta": "cycle 14: enumerated BOTH halves of 'component, layout and route parity against inventory' — per-route (routing-kind classified, monorepo-aware) AND per-component/export (1351 distinct @theme.tools symbols across 42 packages; 40/52 import at source). Mandate-(1) 'repos/sites/exports accounted for' now file-verifiable at route AND export granularity. The gated 2.4/2.5 parity refactor has its full verified denominator (routes to preserve + catalog symbols each consumer depends on).",
-      "status": "verified",
+      "delta": "The historical summaries reported 40 importers. The retained records cover 41 of 52 declared consumers and one additional repository. The 1741 raw package/name pairs include two unparsed occurrences. See reconciliation and the independent review for measurement gaps.",
+      "status": "partial",
       "excludedReason": null,
       "rollback": "n/a (read-only; delete repo.routeInventory + meta.routeInventoryScan to revert)",
       "blockedBy": null,
-      "nextStep": "GATED (not now): per-route + per-component json-render.dev parity refactor + verification across the enumerable-route consumers (2.4/2.5) — multi-session, per-repo write + Nexus publish. This inventory (routes + catalog) is its verified denominator.",
+      "nextStep": "Resolve the export catalog method and measure parity per route and component. The stored route classifications and raw imports alone cannot verify runtime parity.",
       "ideas": []
     },
     {
@@ -132,7 +133,7 @@
       "consumer": "mandate-(1) dimensions: instructions, hooks, MCP scopes, CI",
       "revision": "cycle 14 (2026-12-20)",
       "expected": "the remaining explicitly-named mandate-(1) inventory dimensions (instructions/hooks/MCP scopes/CI) enumerated as a resumable artifact — completing 'Inventory git hosts, local clones, sites, routes, exports, versions, instructions, hooks, MCP scopes and CI'",
-      "observed": "73/80 cloned. Instructions: 58/73 have one ({\"CLAUDE.md\": 53, \"AGENTS.md\": 58, \"GEMINI.md\": 7, \".cursorrules\": 2, \".windsurfrules\": 2}). Hooks: lefthook 4/73, husky 2/73 — pre-commit coverage is a real estate standards GAP. MCP scopes: repo .mcp.json 2; per-checkout local mcpServers in ~/.claude.json = 2/97 (projectsites.dev + mcp.megabyte.space-3 this program) — the §4 per-checkout mandate is largely unrealized. CI: 29/73 repos have .github/workflows (107 total; 27 reference push/pr triggers, 2 dispatch-only).",
+      "observed": "73/80 cloned. Instructions: 58/73 have one ({\"CLAUDE.md\": 53, \"AGENTS.md\": 58, \"GEMINI.md\": 7, \".cursorrules\": 2, \".windsurfrules\": 2}). Hooks: lefthook 4/73, husky 2/73 — pre-commit coverage is a real estate standards GAP. MCP scopes: repo .mcp.json 2; per-checkout local mcpServers in ~/.claude.json = 2/97 (projectsites.dev + mcp.megabyte.space-3 this program) — the §4 per-checkout mandate is largely unrealized. CI: 29/73 repos have .github/workflows (107 total; 27 reference push/pr triggers, 2 without recorded push/pr references, other triggers unknown).",
       "tests": [
         "node /tmp/infra-inventory-scan.mjs (read-only)",
         "python3 -m json.tool scope-inventory.json",
@@ -154,7 +155,7 @@
       "id": "independent-review-built-subjects",
       "owner": "Claude",
       "kind": "independent-review",
-      "status": "verified-and-resolved",
+      "status": "partial",
       "observed": "Independent adversarial subagent reviewed the 3 non-gated built subjects. Semgrep: 6/6 rule/fixture pairs PASS (semgrep 1.165.0) + stale-tarball-pin regex independently re-tested (matches both ruleid tgz lines, correctly NO-MATCH on all 4 ok lines incl. file:../../packages/blog workspace path) = clean. knip-jscpd-baseline: numbers internally consistent, tools real-pinned (knip@6.57.0, jscpd@5.4.4 --min-tokens 50), no fabrication = clean. theme-tools-usage-catalog: 1 CONFIRMED ACCURACY DEFECT — undercounts consumers with NESTED package roots.",
       "defect": "Component-usage scan walked root+apps/*+packages/* but NOT nested package roots (apps/<app>/frontend/src). Ground truth: projectsites.dev imports >=8 source packages (site-delivery, ui, shared-utils, telemetry, seo-geo, blog, code-studio, themes) but catalog recorded only 4 (missed telemetry/seo-geo/blog/themes in apps/project-sites/frontend/src). Also gitl.ink missed agent-ui; browse.tools listed blog that is string-literal-only.",
       "decision": "NOT overwritten this cycle (do-no-harm). A naive rescan regresses/injects noise: (a) JS-only import walk DROPS @theme.tools/themes for bricklabor (themes is CSS @import / package.json dep, not import-from); (b) whole-repo walk matches generated re-export BARRELS (registry.megabyte.space 0 real imports -> 30 spurious export...from hits). Original scan methodology is not recoverable, so no rescan is a provable clean superset. Defect documented + disclosed instead of replaced with a noisier artifact (verify-against-source-of-truth, review-before-deletion, no-silent-skips).",
@@ -332,9 +333,55 @@
     "ast-grep + codegraph still NOT installed (§3) [re-verified 2026-12-20: `command -v ast-grep sg codegraph` all absent]. STAYS QUEUED with reason: the valuable use (per-repo `codegraph init` + structural impact-queries for the json-render parity refactor) is a multi-repo WRITE across repos with ACTIVE concurrent WIP (theme.tools=108) → collides with other owners + likely belongs to a separate §3-tooling change-owner; codegraph is a clone+build GitHub project under tight disk (4.3Gi avail / 75% used, pnpm install failures seen this session); a global-CLI-only install is a dangling low-value prerequisite since the dependent use is gated. RESUME: once concurrent WIP clears and a §3-tooling owner is assigned, install pinned ast-grep + codegraph and init per readable repo with a freshness check.",
     "§1/exports coarse inventory ENUMERATED 2026-12-20 (read-only; raw: evidence/exports-inventory-2026-12-20.tsv): 88 repos, exports=13001 reexports=1569 aliases=21 — satisfies condition-#1 'exports accounted for' at INVENTORY level; top export-heavy local repos inbox.vision=2099, oneprompt.site=1485, brickcitylabor.com=1420. DISTINCT from the gated theme.tools estateCatalog symbol-pair closure (42/1351), which stays blocked on recover-original-generator OR uniform re-baseline and is NOT recomputed here.",
     "Idea-library --find semgrep/closeout matched 0; refine query terms next cycle.",
-    "§2.4/versions re-pin WORK-LIST ENUMERATED 2026-12-20 (read-only, the stale-tarball-pin pattern-regex across all local clones; raw: evidence/stale-tarball-pin-worklist-2026-12-20.tsv): 591 `@theme[.-]tools/*` deps pinned to frozen `file:*.tgz` tarballs across 76 repos, 45 DISTINCT drifting packages — confirms the cycle-13 '45/57 drifting' finding with a now-authoritative per-consumer/per-package breakdown and SATISFIES condition-#1 'versions accounted for' at INVENTORY level (the dimension prior items left open; knip/jscpd covered dup+unused, exports/route inventories covered exports+routes, none covered version-pin drift). Top 8 offenders are `oneprompt-*` WORKTREE CLONES (41 pins each) of ONE canonical consumer → the raw 591 over-counts; canonical consumers re-pin once and clones inherit via rebase/merge, so the real re-pin unit is ~per-canonical-repo. ROUTED (not owned here): the 8 `oneprompt-*` linked worktrees exceed the parallel-multi-swarm worktree-budget guidance (12/repo, ≤2 idle) and should be retired/reconciled by the worktree-hygiene owner. The ACTUAL re-pin (replace `file:*.tgz`→latest published registry range + rebuild + fast-check) stays Nexus-publish-gated (§2.4/2.5); this TSV IS the resumable scope the gate consumes. RESUME when Nexus publish unblocks: run `semgrep --config semgrep-rules/theme-tools/stale-tarball-pin.yaml <repo>/package.json` down the TSV per canonical consumer, re-pin, rebuild, verify.",
+    "§2.4/versions re-pin WORK-LIST ENUMERATED 2026-12-20 (read-only, the stale-tarball-pin pattern-regex across all local clones; raw: evidence/stale-tarball-pin-worklist-2026-12-20.tsv): 591 tarball pins across 76 local names cover 45 packages. Only 27 have multiple recorded paths. Path variation alone cannot prove version drift. The separate manifest scan compares ranges across consumers. Top 8 offenders are `oneprompt-*` WORKTREE CLONES (41 pins each) of ONE canonical consumer → the raw 591 over-counts; canonical consumers re-pin once and clones inherit via rebase/merge, so the real re-pin unit is ~per-canonical-repo. ROUTED (not owned here): the 8 `oneprompt-*` linked worktrees exceed the parallel-multi-swarm worktree-budget guidance (12/repo, ≤2 idle) and should be retired/reconciled by the worktree-hygiene owner. The ACTUAL re-pin (replace `file:*.tgz`→latest published registry range + rebuild + fast-check) stays Nexus-publish-gated (§2.4/2.5); this TSV IS the resumable scope the gate consumes. RESUME when Nexus publish unblocks: run `semgrep --config semgrep-rules/theme-tools/stale-tarball-pin.yaml <repo>/package.json` down the TSV per canonical consumer, re-pin, rebuild, verify.",
     "§2.2 Chrome DevTools + Playwright MCP (--scope local per checkout) COVERAGE MEASURED 2026-12-20 (read-only ~/.claude.json project-section scan): 1/65 estate checkouts configured (ONLY mcp.megabyte.space-3); 64 missing both. The CONFIG half is turnkey-ready — exact replicable local-scope defs captured: chrome-devtools = `npx -y chrome-devtools-mcp@1.17.0 --isolated --no-usage-statistics`, playwright = `npx -y @playwright/mcp@0.0.88 --isolated`. CRITICAL: the goal's 'isolated profiles' requirement is satisfied BY THE `--isolated` FLAG (each launch gets a fresh isolated browser profile) — NO per-checkout profile-dir authoring needed, so the rollout is a safe mechanical replication, not a design task. RESUME per checkout (run at a SESSION BOUNDARY, never mid-session — ~/.claude.json is owned+actively-written by the live session, so a nested `claude mcp add` mid-session races/clobbers it): `cd <checkout> && claude mcp add --scope local chrome-devtools -- npx -y chrome-devtools-mcp@1.17.0 --isolated --no-usage-statistics && claude mcp add --scope local playwright -- npx -y @playwright/mcp@0.0.88 --isolated`. The PROOF half (goal: 'prove real traces, navigation and screenshots') is irreducibly session-restart-gated — --scope local servers only load at session start. So §2.2 = turnkey config recipe (ready) + restart-gated proof (blocked). Sharpens condition-#1 MCP-scopes inventory AND #3 resume steps.",
     "§2.4/2.5 json-render.dev PARITY BASELINE MEASURED 2026-12-20 (read-only rg across all clones): the headline deliverable's denominator. DEPENDENCY-WIDE but USAGE-SHALLOW — 101 distinct repos reference `@theme.tools/agent-ui|validateJsonRenderComponentTree|JsonRenderNode` (the runtime import is nearly universal), yet only ~13 files estate-wide actually CALL `validateJsonRenderComponentTree` (and several of those are agent-ui's OWN source + tests in theme.tools/packages, so true CONSUMER validator call-sites are fewer still) — against the ~357 components / 288 routes / 88-src-repos denominator from unknowns[2]. So 'make json-render the default' is dependency-present but behaviorally far from default: the gap is ~357 components → validated-catalog + 288 routes → json-render-rendered, with only a handful live today. This SATISFIES condition-#1 'parity measured against inventory' at BASELINE level and gives §2.4/2.5 a quantified target. The ACTUAL parity refactor (map every component→versioned typed catalog + tested adapter, server-authorize, convert routes in reversible waves preserving SSR/hydration/SEO/a11y/perf) stays multi-session + per-repo-WRITE + Nexus-publish gated. RESUME: once Nexus publish unblocks, per canonical consumer enumerate components (the route inventory TSV is the denominator), map to the agent-ui catalog, add tested adapters, convert routes behind reversible waves, and assert validateJsonRenderComponentTree(.valid) call-site coverage climbs from ~13 toward the component count. [CORRECTED 2026-12-20 after independent review: the \"101 repos\" was an --no-ignore cross-clone REFERENCE count (double-counting vendored agent-ui copies across worktree clones); the honest figure is 11 real @theme.tools/agent-ui DEPENDENTS (package.json dep, gitignore-respecting). The ~13 validator call-sites figure CONFIRMED (clean recount=13). The dependency-present-but-usage-shallow conclusion STANDS and is cleaner with honest numbers: ~11 dependents, ~13 validator call-sites (several being agent-ui own source/tests).]",
     "theme.tools WRITE-GATE CHARACTERIZED PRECISELY 2026-12-20 (reviewer challenged the bare '108'): of 108 dirty, only 3 MODIFIED — 105 UNTRACKED, of which 102 are openspec/ files = a concurrent session authoring 22 PRODUCT-FEATURE OpenSpec changes (twenty-currency-record-fields, rye-cookbook-subtitle, field-service-workflows, code-studio-diffs, booking-export, workflow-retry, rank-fusion, drawer-focus-browser-check, etc.), NOT engineering-standards/knip/lint/tooling. Source packages barely touched (2 packages/ui, 2 packages/integrations). IMPLICATIONS: (1) §2.1a knip.json is NOT being worked by the concurrent session and theme.tools has NO knip config (knip absent from devDeps; confirms unknowns[0] unused-files inflation) — so 2.1a is genuinely unclaimed; BUT authoring a correct knip.json for a 60-workspace monorepo is a design task that CANNOT be validated without running knip (full install, disk-gated at 2.9Gi/82%), and it is theme.tools-tooling scope better owned by a theme.tools change than folded into this Semgrep-kit change. (2) The safe-landing pattern (a NEW DISJOINT root file could land via path-scoped commit without sweeping the 105 untracked) is technically available, but a half-designed unvalidated knip.json on a shared repo main is low-confidence (subtraction-first / proportionality) → NOT shipped. RESUME 2.1a: assign a theme.tools-tooling owner; once disk headroom allows a validatable `pnpm install`, author knip.json against the real 60-workspace entry points, run knip to confirm the unused-files/deps counts drop, land path-scoped. 2.1c (dedup) + 2.3 (storybook MCP) similarly need the concurrent product-feature WIP to settle + validatable installs."
-  ]
+  ],
+  "reconciliation": {
+    "imports": {
+      "declared": 52,
+      "insideDeclared": 41,
+      "outsideDeclared": 1,
+      "declaredWithoutRecord": 11,
+      "packageKeys": 43,
+      "populatedPackages": 42,
+      "rawPairs": 1741,
+      "historicalCatalogPairs": 1351,
+      "onlyInConsumerUnion": 390,
+      "onlyInEstate": 0,
+      "unparsedOccurrences": 2,
+      "packageCountCorrections": 2
+    },
+    "recordedChecks": 19,
+    "nonzeroExits": 4,
+    "pendingSchedules": 2,
+    "coarseInventory": {
+      "localRows": 88,
+      "workers": 43,
+      "routes": 288,
+      "pages": 166,
+      "components": 357,
+      "layouts": 10,
+      "tsx": 4914,
+      "exports": 13001,
+      "reexports": 1569,
+      "aliases": 21
+    },
+    "baselines": {
+      "worktrees": 65,
+      "origins": 53,
+      "files": 40380,
+      "warnings": 40243,
+      "errors": 22,
+      "dup_lines": 1916412,
+      "clones": 70465
+    },
+    "pins": {
+      "rows": 591,
+      "localNames": 76,
+      "packages": 45,
+      "multiplePaths": 27
+    }
+  }
 }
