@@ -1,8 +1,14 @@
 """Verify Python OpenCode command routing without launching providers."""
 
 import importlib.util
-from pathlib import Path
+import json
+import os
+import socket
+import subprocess
+import tempfile
+import time
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 FLEET = Path(__file__).resolve().parents[1] / "openclaw-fleet"
@@ -13,7 +19,9 @@ SPEC.loader.exec_module(CLI)
 
 class OpenCodeRouting(unittest.TestCase):
     def build(self, alias, env):
-        return CLI.build_command(alias, FLEET, FLEET, None, env)
+        result = CLI.build_command(alias, FLEET, FLEET.parents[1], None, env)
+        self.assertEqual(result[0][0], str(FLEET.parents[1] / "bin/opencode-deepseek.sh"))
+        return result
 
     def test_configured_gateway_preserves_named_tiers(self):
         aliases = {
@@ -56,3 +64,78 @@ class OpenCodeRouting(unittest.TestCase):
             command, _, _ = self.build("hybrid-coder", {})
         resolve.assert_not_called()
         self.assertEqual(command[-1], "litellm/hybrid-coder")
+
+
+class RelayRouting(unittest.TestCase):
+    def test_gateway_outcomes_without_provider_access(self):
+        env = {key: os.environ[key] for key in ("HOME", "PATH", "VOLTA_HOME") if key in os.environ}
+        node = subprocess.check_output(["node", "-p", "process.execPath"], env=env, text=True, timeout=5).strip()
+        with tempfile.TemporaryDirectory(dir="/tmp") as directory:
+            endpoint = Path(directory) / "relay.sock"
+            preload = Path(directory) / "offline.mjs"
+            preload.write_text("""
+import assert from "node:assert/strict";
+import net from "node:net";
+import { PassThrough } from "node:stream";
+import { syncBuiltinESMExports } from "node:module";
+
+const outcomes = ["timeout", "error", "connect", "lateError"];
+net.createConnection = ({ host, port }) => {
+  assert.equal(host, "llm.megabyte.space");
+  assert.equal(port, 443);
+  const outcome = outcomes.shift();
+  assert.ok(outcome);
+  const stream = new PassThrough();
+  stream.setTimeout = (_, callback) => {
+    if (callback) stream.once("timeout", callback);
+    return stream;
+  };
+  queueMicrotask(() => {
+    if (outcome === "error") stream.destroy(new Error("private upstream details"));
+    else if (outcome === "lateError") {
+      stream.emit("connect");
+      stream.once("data", () => stream.destroy(new Error("private stream details")));
+    } else stream.emit(outcome);
+  });
+  return stream;
+};
+syncBuiltinESMExports();
+""")
+            command = [node, "--import", str(preload), str(FLEET / "provider-relay.mjs"), str(endpoint), "litellm"]
+            with subprocess.Popen(command, env=env, stderr=subprocess.PIPE, text=True) as relay:
+                try:
+                    for _ in range(100):
+                        if endpoint.is_socket() or relay.poll() is not None:
+                            break
+                        time.sleep(0.02)
+                    self.assertTrue(endpoint.is_socket())
+                    for status, late_error in [(504, False), (502, False), (200, False), (200, True)]:
+                        with (
+                            self.subTest(status=status, late_error=late_error),
+                            socket.socket(socket.AF_UNIX) as client,
+                        ):
+                            client.settimeout(3)
+                            client.connect(str(endpoint))
+                            client.sendall(
+                                b"CONNECT llm.megabyte.space:443 HTTP/1.1\r\nHost: llm.megabyte.space:443\r\n\r\n"
+                            )
+                            with client.makefile("rb") as response:
+                                self.assertTrue(response.readline().startswith(f"HTTP/1.1 {status} ".encode()))
+                                if status == 200:
+                                    self.assertEqual(response.readline(), b"\r\n")
+                                    client.sendall(b"hello")
+                                    if late_error:
+                                        self.assertIn(response.read(), (b"", b"hello"))
+                                    else:
+                                        self.assertEqual(response.read(5), b"hello")
+                                else:
+                                    self.assertNotIn(b"private upstream details", response.read())
+                finally:
+                    relay.terminate()
+                    try:
+                        _, diagnostics = relay.communicate(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        relay.kill()
+                        relay.communicate()
+                        raise
+            self.assertEqual(json.loads(diagnostics), {"connected": 2, "denied": 0, "failed": 3})

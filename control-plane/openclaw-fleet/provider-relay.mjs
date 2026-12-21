@@ -38,12 +38,33 @@ server.on("connect", (request, client, head) => {
     client.end("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
     return;
   }
+  // Let the upstream deadline produce a response before the client idle timer fires.
+  client.setTimeout(0);
   const upstream = createConnection({ host, port: 443 });
-  upstream.setTimeout(8000, () => upstream.destroy());
-  upstream.once("error", () => { counts.failed += 1; });
-  upstream.once("close", () => client.destroy());
+  let established = false;
+  let failed = false;
+  function fail(status) {
+    if (failed || client.destroyed) return;
+    failed = true;
+    counts.failed += 1;
+    if (established) {
+      client.destroy();
+    } else {
+      client.setTimeout(8000);
+      client.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+    }
+    upstream.destroy();
+  }
+  upstream.setTimeout(8000, () => fail("504 Gateway Timeout"));
+  upstream.once("error", () => fail("502 Bad Gateway"));
+  upstream.once("close", () => {
+    if (established) client.destroy();
+    else fail("502 Bad Gateway");
+  });
   client.once("close", () => upstream.destroy());
   upstream.once("connect", () => {
+    if (failed || client.destroyed) return;
+    established = true;
     counts.connected += 1;
     client.setTimeout(90000);
     upstream.setTimeout(90000);

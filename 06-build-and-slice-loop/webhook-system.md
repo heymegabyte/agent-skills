@@ -1,294 +1,112 @@
 ---
 name: "Webhook System"
-version: "2.0.0"
-updated: "2026-04-23"
-description: "Consolidated webhook handling for Stripe, Clerk, GitHub, and custom events. Signature verification, event routing, idempotency via D1 dedup table (batch API, no BEGIN), retry-safe handlers, Drizzle v1 + RQBv2, and outbound webhook dispatch with HMAC signing, retry with exponential backoff, delivery logging, and customer-facing event catalog."
+version: "2.1.0"
+updated: "2026-12-21"
+description: "Verify Stripe, Clerk and GitHub deliveries, persist a D1 inbox, and reconcile customer webhooks through Cloudflare Queues."
 ---
 
 # Webhook System
 
-## Universal Webhook Handler Pattern
+## Authenticate before accepting work
 
-```typescript
-// src/routes/webhooks.ts
-import { Hono } from 'hono';
+- Register separate HTTPS POST routes. Bind the provider, signing secret, account and environment to a trusted endpoint configuration.
+- Bound request size before buffering. Read the body once. Never parse and reserialize before signature verification.
+- For [Stripe](https://docs.stripe.com/webhooks/signature), use the installed SDK's asynchronous verifier on Workers. Supply the raw body, Stripe-Signature and endpoint secret. Keep timestamp checks enabled.
+- For [Clerk](https://clerk.com/docs/reference/backend/verify-webhook), import `verifyWebhook` from `@clerk/backend/webhooks`. In Hono, await `verifyWebhook(c.req.raw, { signingSecret: c.env.CLERK_WEBHOOK_SIGNING_SECRET })` before reading event data.
+- For [GitHub](https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries), verify X-Hub-Signature-256 against the raw bytes with the official SDK. Check installation and repository scope against trusted mappings.
+- Reject missing or invalid signatures before dispatch. Return a server error for missing verifier configuration. Never log secrets or raw payloads.
+- Validate verified payloads with event-specific Zod schemas. Allowlist event types and actions. Acknowledge intentionally ignored verified events without effects.
 
-const webhooks = new Hono();
+## Durable D1 inbox
 
-// Stripe webhooks
-webhooks.post('/stripe', async (c) => {
-  const sig = c.req.header('stripe-signature')!;
-  const body = await c.req.text();
-
-  // 1. Verify signature
-  let event;
-  try {
-    event = stripe.webhooks.constructEvent(body, sig, c.env.STRIPE_WEBHOOK_SECRET);
-  } catch {
-    return c.json({ error: 'Invalid signature' }, 400);
-  }
-
-  // 2. Deduplicate (idempotency)
-  const already = await c.env.DB.prepare(
-    'SELECT 1 FROM webhook_events WHERE event_id = ?'
-  ).bind(event.id).first();
-  if (already) return c.json({ received: true }); // Already processed
-
-  // 3. Route to handler
-  switch (event.type) {
-    case 'checkout.session.completed':
-      await handleCheckoutComplete(event.data.object, c.env);
-      break;
-    case 'customer.subscription.deleted':
-      await handleSubscriptionCanceled(event.data.object, c.env);
-      break;
-    case 'invoice.payment_failed':
-      await handlePaymentFailed(event.data.object, c.env);
-      break;
-  }
-
-  // 4. Record as processed
-  await c.env.DB.prepare(
-    'INSERT INTO webhook_events (event_id, source, type, processed_at) VALUES (?, ?, ?, ?)'
-  ).bind(event.id, 'stripe', event.type, new Date().toISOString()).run();
-
-  return c.json({ received: true });
-});
-
-// Clerk webhooks
-webhooks.post('/clerk', async (c) => {
-  const body = await c.req.text();
-  // Clerk uses Svix for webhook signing
-  // Verify with svix library or manually check headers
-  const svixId = c.req.header('svix-id');
-  const svixTimestamp = c.req.header('svix-timestamp');
-  const svixSignature = c.req.header('svix-signature');
-
-  // Verify signature (use @clerk/backend or svix package)
-  const event = JSON.parse(body);
-
-  switch (event.type) {
-    case 'user.created':
-      await handleUserCreated(event.data, c.env);
-      break;
-    case 'user.deleted':
-      await handleUserDeleted(event.data, c.env);
-      break;
-    case 'session.created':
-      await handleSessionCreated(event.data, c.env);
-      break;
-  }
-
-  return c.json({ received: true });
-});
-
-export { webhooks };
-```
-
-## Idempotency Table (D1)
+Use the Stripe event ID, verified Clerk message ID (`svix-id`), or GitHub delivery ID. Transport headers alone cannot authorize effects. Include environment and tenant in the account key.
 
 ```sql
-CREATE TABLE webhook_events (
-  event_id TEXT PRIMARY KEY,
-  source TEXT NOT NULL,       -- 'stripe', 'clerk', 'github'
-  type TEXT NOT NULL,         -- 'checkout.session.completed'
-  processed_at TEXT NOT NULL,
-  payload TEXT                -- optional: store full payload for debugging
+CREATE TABLE webhook_inbox (
+  source TEXT NOT NULL,
+  account TEXT NOT NULL,
+  event_id TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  work_json TEXT NOT NULL,
+  received_at INTEGER NOT NULL,
+  lease TEXT,
+  lease_until INTEGER,
+  completed_at INTEGER,
+  PRIMARY KEY (source, account, event_id)
 );
-
--- Auto-cleanup: delete events older than 30 days
--- Run via cron trigger
-DELETE FROM webhook_events WHERE processed_at < datetime('now', '-30 days');
+CREATE INDEX inbox_ready ON webhook_inbox(lease_until, received_at)
+  WHERE completed_at IS NULL;
 ```
 
-## Event Handlers
+Bind a minimal validated work item and integer Unix seconds with D1 prepared statements. The unique insert is the admission decision.
 
-### Stripe: Checkout Complete
-
-```typescript
-async function handleCheckoutComplete(session: Stripe.Checkout.Session, env: Env) {
-  const db = drizzle(env.DB);
-  // Activate subscription or record donation
-  if (session.mode === 'subscription') {
-    await db.update(users)
-      .set({ plan: 'pro', stripeCustomerId: session.customer as string })
-      .where(eq(users.email, session.customer_email!));
-  } else if (session.mode === 'payment') {
-    await db.insert(donations).values({
-      id: ulid(),
-      amount: session.amount_total!,
-      email: session.customer_email!,
-      stripeSessionId: session.id,
-    });
-  }
-  // Send confirmation email (09/email-templates)
-  await sendReceiptEmail(session, env);
-  // Track in PostHog
-  // posthog.capture('purchase_complete', { amount: session.amount_total });
-}
+```sql
+INSERT INTO webhook_inbox(source, account, event_id, kind, work_json, received_at)
+VALUES (?, ?, ?, ?, ?, ?)
+ON CONFLICT(source, account, event_id) DO NOTHING;
 ```
 
-### Clerk: User Created
+- Return 2xx after commit, including a duplicate with zero changes. Return 5xx on storage failure. Monitor missed deliveries and arrange GitHub redelivery explicitly.
+- A dispatcher scans unfinished rows in bounded batches. A queue notification can wake the dispatcher. Preserve the scan to recover lost notifications.
+- Acquire a fresh unique lease token with an expiry. Only the worker changing one row may proceed. Renew long leases conditionally or stop.
 
-```typescript
-async function handleUserCreated(user: ClerkUser, env: Env) {
-  const db = drizzle(env.DB);
-  await db.insert(users).values({
-    id: ulid(),
-    clerkId: user.id,
-    email: user.email_addresses[0].email_address,
-    name: `${user.first_name} ${user.last_name}`.trim(),
-  });
-  // Send welcome email (09/email-templates)
-  // Start onboarding tracking (06/onboarding-and-first-run)
-}
+```sql
+UPDATE webhook_inbox SET lease = ?, lease_until = ?
+WHERE source = ? AND account = ? AND event_id = ?
+  AND completed_at IS NULL AND (lease_until IS NULL OR lease_until <= ?);
 ```
 
-## Registering Webhooks
+Scope effects to the business operation. A retry can follow a successful external effect. Reconcile by stable operation ID before repeating it.
 
-### Stripe
-
-```bash
-# Via Stripe CLI (development)
-stripe listen --forward-to https://domain.com/webhooks/stripe
-
-# Via Dashboard (production)
-# Stripe Dashboard → Developers → Webhooks → Add endpoint
-# URL: https://domain.com/webhooks/stripe
-# Events: checkout.session.completed, customer.subscription.deleted, invoice.payment_failed
+```sql
+UPDATE webhook_inbox SET completed_at = ?, lease = NULL, lease_until = NULL
+WHERE source = ? AND account = ? AND event_id = ?
+  AND completed_at IS NULL AND lease = ?;
 ```
 
-### Clerk
+- Require one changed row for completion. A replaced lease cannot complete another worker's claim.
+- Use [D1 batch](https://developers.cloudflare.com/d1/worker-api/d1-database/) for related SQL writes. Guard each dependent write because zero changed rows do not roll back a batch.
+- Keep completed identifiers beyond the provider replay window and local recovery period. Purge sensitive work data earlier where possible. Retain pending work and alert on repeated failures.
 
-```
-# Clerk Dashboard → Webhooks → Add endpoint
-# URL: https://domain.com/webhooks/clerk
-# Events: user.created, user.deleted, session.created
-```
+## Event handlers and registration
 
-## Outbound Webhooks (Customer-Facing)
+- For [Checkout](https://docs.stripe.com/checkout/fulfillment), handle `checkout.session.completed` and delayed payment outcomes. Retrieve the session and line items. Validate payment state, amount, currency and the server-side order binding.
+- Deduplicate fulfillment by account and Checkout Session ID. Pending payment grants no paid entitlement. Handle asynchronous failure separately.
+- Reconcile subscription and invoice notifications against current provider state. Map customers through stored identifiers. Queue receipts separately from entitlement changes.
+- For Clerk, key upserts by instance and user ID. Resolve the primary address by its ID, allow missing fields and prevent stale updates from reviving deleted users.
+- Subscribe only to required events. Separate local CLI forwarding secrets from dashboard secrets. Test forwarding against isolated accounts and local routes.
 
-For API/platform products — let customers register webhook endpoints to receive events from your app.
+## Outbound customer webhooks
 
-### Architecture
-
-```
-App event → Inngest/Queue → sign + deliver → retry on failure → log delivery
-Customer dashboard: manage endpoints, view delivery history, retry failed
-```
-
-### Webhook Dispatch Pattern
-
-```typescript
-// src/services/webhooks.ts
-import { createHmac } from 'node:crypto';
-
-interface WebhookEndpoint {
-  id: string;
-  orgId: string;
-  url: string;
-  secret: string;       // per-endpoint HMAC key
-  events: string[];      // subscribed event types
-  active: boolean;
-}
-
-async function dispatchWebhook(
-  env: Env, event: { type: string; data: unknown; orgId: string }
-): Promise<void> {
-  const db = drizzle(env.DB);
-  const endpoints = await db.select().from(webhookEndpoints)
-    .where(and(eq(webhookEndpoints.orgId, event.orgId), eq(webhookEndpoints.active, true)));
-
-  for (const ep of endpoints) {
-    if (!ep.events.includes(event.type) && !ep.events.includes('*')) continue;
-    const payload = JSON.stringify({ id: crypto.randomUUID(), type: event.type, data: event.data, timestamp: new Date().toISOString() });
-    const signature = createHmac('sha256', ep.secret).update(payload).digest('hex');
-
-    // Queue for reliable delivery (Inngest or CF Queue)
-    await env.WEBHOOK_QUEUE.send({
-      endpointId: ep.id, url: ep.url, payload, signature,
-      attempt: 1, maxAttempts: 5,
-    });
-  }
-}
-```
-
-### Delivery Worker (retry with backoff)
-
-```typescript
-// Consumer: exponential backoff (1s, 5s, 30s, 2m, 15m)
-const BACKOFF = [1, 5, 30, 120, 900];
-
-export default {
-  queue: async (batch: MessageBatch, env: Env) => {
-    for (const msg of batch.messages) {
-      const { url, payload, signature, attempt, maxAttempts, endpointId } = msg.body;
-      try {
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Webhook-Signature': `sha256=${signature}`,
-            'X-Webhook-Id': JSON.parse(payload).id,
-            'X-Webhook-Timestamp': JSON.parse(payload).timestamp,
-          },
-          body: payload,
-          signal: AbortSignal.timeout(10000),
-        });
-        await logDelivery(env, endpointId, JSON.parse(payload).id, res.status, attempt);
-        if (res.status >= 200 && res.status < 300) { msg.ack(); continue; }
-        if (attempt < maxAttempts) { msg.retry({ delaySeconds: BACKOFF[attempt - 1] }); }
-        else { msg.ack(); await markFailed(env, endpointId, JSON.parse(payload).id); }
-      } catch {
-        if (attempt < maxAttempts) msg.retry({ delaySeconds: BACKOFF[attempt - 1] });
-        else msg.ack();
-      }
-    }
-  },
-};
-```
-
-### D1 Schema
+Expose a versioned event catalog at `GET /api/webhooks/events` with redacted examples, schemas, signing instructions and replay semantics. Distinguish deletion events from full profiles.
 
 ```sql
 CREATE TABLE webhook_endpoints (
-  id TEXT PRIMARY KEY,
-  org_id TEXT NOT NULL,
-  url TEXT NOT NULL,
-  secret TEXT NOT NULL,
-  events TEXT NOT NULL DEFAULT '["*"]',  -- JSON array
-  active INTEGER NOT NULL DEFAULT 1,
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  org_id TEXT NOT NULL, id TEXT NOT NULL,
+  url TEXT NOT NULL, secret_ref TEXT NOT NULL,
+  active INTEGER NOT NULL CHECK (active IN (0,1)),
+  PRIMARY KEY (org_id, id)
 );
 CREATE TABLE webhook_deliveries (
-  id TEXT PRIMARY KEY,
-  endpoint_id TEXT NOT NULL,
-  event_id TEXT NOT NULL,
-  status INTEGER,
-  attempt INTEGER NOT NULL DEFAULT 1,
-  delivered_at TEXT NOT NULL DEFAULT (datetime('now')),
-  FOREIGN KEY (endpoint_id) REFERENCES webhook_endpoints(id)
+  org_id TEXT NOT NULL, endpoint_id TEXT NOT NULL, event_id TEXT NOT NULL,
+  state TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, last_status INTEGER,
+  PRIMARY KEY (org_id, endpoint_id, event_id),
+  FOREIGN KEY (org_id, endpoint_id) REFERENCES webhook_endpoints(org_id, id)
 );
-CREATE INDEX idx_deliveries_endpoint ON webhook_deliveries(endpoint_id);
 ```
 
-### Event Catalog (document all outbound events)
+1. Authorize endpoint management per organization. Store explicit event subscriptions separately. Persist the immutable event and delivery intents with the domain change.
+2. Queue identifiers only. On every attempt recheck tenant, destination version, active status and subscription. Cancel obsolete deliveries.
+3. Enforce [destination restrictions](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html) at connection time. Require approved public HTTPS destinations and disable redirects.
+4. Use [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md) with a managed per-endpoint secret. Preserve message ID and payload across retries. Sign each attempt with a fresh timestamp.
+5. Bound request duration. Persist attempt number, status and sanitized outcome before acknowledging. Treat 2xx as acceptance. Reconcile uncertain outcomes and require receiver deduplication.
+6. Retry transient failures with bounded backoff and jitter. Honor applicable Retry-After. Record permanent failures durably. Alert on dead letters and replay only after reconciliation.
 
-```typescript
-const EVENT_CATALOG = {
-  'user.created': { description: 'New user registered', schema: userSchema },
-  'user.deleted': { description: 'User account deleted', schema: userIdSchema },
-  'subscription.activated': { description: 'Subscription started or resumed', schema: subscriptionSchema },
-  'subscription.canceled': { description: 'Subscription canceled', schema: subscriptionSchema },
-  'invoice.paid': { description: 'Invoice payment succeeded', schema: invoiceSchema },
-} as const;
-// Expose at GET /api/webhooks/events for self-service discovery
-```
+## Queue configuration and tests
 
-## Wrangler.toml
+Provision both queues before binding. Configure a monitored dead-letter destination. A consumer must explicitly retry failed messages when catching errors.
 
 ```toml
-# Register webhook routes + outbound queue
 [[queues.producers]]
 queue = "outbound-webhooks"
 binding = "WEBHOOK_QUEUE"
@@ -297,18 +115,10 @@ binding = "WEBHOOK_QUEUE"
 queue = "outbound-webhooks"
 max_batch_size = 10
 max_retries = 5
+dead_letter_queue = "outbound-webhooks-failed"
 ```
 
-## Testing Webhooks
-
-```typescript
-test('Stripe webhook processes checkout', async ({ request }) => {
-  const payload = JSON.stringify({ id: 'evt_test', type: 'checkout.session.completed', data: { object: { /* ... */ } } });
-  const sig = stripe.webhooks.generateTestHeaderString({ payload, secret: WEBHOOK_SECRET });
-  const res = await request.post('/webhooks/stripe', {
-    data: payload,
-    headers: { 'stripe-signature': sig, 'content-type': 'application/json' },
-  });
-  expect(res.status()).toBe(200);
-});
-```
+- Use SDK test signatures on exact request bytes. Alter a byte and confirm rejection with no writes.
+- Race duplicate deliveries. Confirm one durable item per account and one effect per business operation.
+- Test delayed payments, missing Clerk email, lease expiry, stale completion and a crash between external success and local acknowledgement.
+- Simulate endpoint deactivation, tenant mismatch, throttling, timeout, permanent rejection and dead-letter recovery without live deliveries.

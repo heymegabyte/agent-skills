@@ -1,42 +1,35 @@
 # resend-hardened-mcp
 
-Hardened Resend MCP server — forged from the Resend OpenAPI spec (v1.5.0) with `--harden`.
-No pruning applied — all 83 tools ship, covering the full Resend API surface.
+This local stdio server exposes 83 tools from a generated snapshot. Use [Resend’s API reference](https://resend.com/docs/api-reference/introduction) to check current fields and endpoint availability. Tool discovery alone cannot verify account access, compatibility or delivery.
 
-**This version supersedes `mcp-servers/resend-mcp/` (unhardened).**
-Once you validate this server works with your auth/secrets, register THIS one in your
-`.claude.json` and archive the unhardened `resend-mcp/` directory.
+## Shipped checks
 
-## Why hardened?
-
-The unhardened `resend-mcp/` has:
-- No input size limit — any-size args accepted, including crafted giant payloads
-- No response size limit — multi-MB responses forwarded in full to Claude context
-- No per-request timeout — slow Resend calls hang indefinitely
-- Plain `z.object()` schemas — unknown keys silently passed through
-- No audit trail — no visibility into what tools were called, when, by whom
-
-The table distinguishes handler checks from optional integrations. Audit logging requires an explicit binding, migration and handler wrapper.
+Paths in this section are relative to [mcp-server](mcp-server/).
 
 | Surface | Implementation |
-|---|---|
-| Resource limits | 65,536 UTF-8 bytes of serialized arguments and 1,048,576 response bytes. Both use `SIZE_LIMIT_EXCEEDED`. |
-| Request timeout | 30 seconds via `AbortSignal.timeout` through response reads. Transport failures return `FETCH_ERROR`. |
-| Tool errors | Check `isError`. Match `HTTP_ERROR` and numeric status instead of provider messages. |
-| JSON | Empty 204 and 205 results produce `{}`. Malformed responses return `INVALID_JSON`. Invalid inputs return `VALIDATION_ERROR`. |
-| Strict Zod schemas | `.strict()` on all 83 input schemas — unknown keys rejected |
-| Rate-limiter scaffold | `src/rate-limiter.ts` — sliding-window DO (wire up when HTTP transport used) |
-| Audit-log scaffold | `src/audit-log.ts` provides best-effort writes after integration with `AUDIT_DB` |
-| PII scrubber | `src/scrub-pii.ts` masks known argument fields before fingerprinting. Never log raw requests or results. |
-| DB migration | `migrations/0001_mcp_tool_calls.sql` — audit table DDL |
+| --- | --- |
+| Resource limits | Each handler checks 65,536 UTF-8 bytes of serialized arguments after protocol parsing. The response helper reads up to 1,048,576 bytes of successful JSON bodies. Both limits use `SIZE_LIMIT_EXCEEDED`. |
+| Timeout | Each fetch uses a 30-second abort signal. Check the outcome before retrying a timed-out write. |
+| Results | Inspect `isError` and parse the JSON in the first text block for known handlers. Handle transport and protocol errors separately. |
+| Errors | `HTTP_ERROR` carries the numeric status. Request or read failures can return `FETCH_ERROR`. Invalid JSON responses use `INVALID_JSON`. A 204 or 205 returns `{}`. |
+| Validation | All 83 Zod schemas reject unknown top-level keys. Some nested bodies accept arbitrary fields. Validate provider payloads separately. Invalid tool arguments use `VALIDATION_ERROR`. |
 
-## Tools (83 — no pruning, full Resend API)
+## Operator responsibilities
+
+- `src/rate-limiter.ts` contains comments only. Coordinate [team-wide limits](https://resend.com/docs/api-reference/rate-limit) across callers. Handle HTTP 429 with bounded backoff.
+- The generated send handlers omit the [Idempotency-Key header](https://resend.com/docs/dashboard/emails/idempotency-keys). Reconcile uncertain sends before retrying. Use an approved idempotent path for automated retries.
+- The entrypoint does not invoke `src/audit-log.ts`. Its optional integration needs `AUDIT_DB`, `migrations/0001_mcp_tool_calls.sql` and a handler wrapper.
+- Treat results, including addresses, attachments, logs and newly issued keys, as sensitive. The optional `src/scrub-pii.ts` helper masks selected patterns. Keep raw payloads out of logs.
+- ⚠️ marks deletion entries in this guide. The generated dispatcher has no confirmation prompt. Require authorization for every write, including sends, publication, credential changes and event triggers.
+
+## Tools in this snapshot
 
 ### Emails
+
 - `get-emails` — List emails
 - `post-emails` — Send an email
 - `get-emails-email-id` — Retrieve a single email
-- `patch-emails-email-id` — Update a single email
+- `patch-emails-email-id` — Reschedule a scheduled email
 - `post-emails-email-id-cancel` — Cancel a scheduled email
 - `post-emails-batch` — Send up to 100 batch emails
 - `get-emails-email-id-attachments` — List attachments for a sent email
@@ -47,19 +40,22 @@ The table distinguishes handler checks from optional integrations. Audit logging
 - `get-emails-receiving-email-id-attachments-attachment-id` — Retrieve a single received-email attachment
 
 ### Domains
+
 - `get-domains` — List domains
 - `post-domains` — Create a domain
 - `get-domains-domain-id` — Retrieve a single domain
 - `patch-domains-domain-id` — Update a domain
 - `delete-domains-domain-id` ⚠️ — Remove a domain
-- `post-domains-domain-id-verify` — Verify a domain
+- `post-domains-domain-id-verify` — Request domain verification
 
 ### API Keys
+
 - `get-api-keys` — List API keys
 - `post-api-keys` — Create an API key
 - `delete-api-keys-api-key-id` ⚠️ — Remove an API key
 
 ### Templates
+
 - `get-templates` — List templates
 - `post-templates` — Create a template
 - `get-templates-id` — Retrieve a single template
@@ -69,6 +65,9 @@ The table distinguishes handler checks from optional integrations. Audit logging
 - `post-templates-id-duplicate` — Duplicate a template
 
 ### Audiences & Contacts
+
+Check current [segment](https://resend.com/docs/api-reference/segments/list-segments) and [contact](https://resend.com/docs/api-reference/contacts/list-contacts) operations before relying on the older audience routes.
+
 - `get-audiences` — List audiences
 - `post-audiences` — Create an audience
 - `get-audiences-id` — Retrieve a single audience
@@ -85,6 +84,7 @@ The table distinguishes handler checks from optional integrations. Audit logging
 - `patch-contacts-contact-id-topics` — Update topics for a contact
 
 ### Contact Properties
+
 - `get-contact-properties` — List contact properties
 - `post-contact-properties` — Create a contact property
 - `get-contact-properties-id` — Retrieve a single contact property
@@ -92,6 +92,7 @@ The table distinguishes handler checks from optional integrations. Audit logging
 - `delete-contact-properties-id` ⚠️ — Remove a contact property
 
 ### Broadcasts
+
 - `get-broadcasts` — List broadcasts
 - `post-broadcasts` — Create a broadcast
 - `get-broadcasts-id` — Retrieve a single broadcast
@@ -100,6 +101,7 @@ The table distinguishes handler checks from optional integrations. Audit logging
 - `post-broadcasts-id-send` — Send or schedule a broadcast
 
 ### Webhooks
+
 - `get-webhooks` — List webhooks
 - `post-webhooks` — Create a webhook
 - `get-webhooks-webhook-id` — Retrieve a single webhook
@@ -107,12 +109,14 @@ The table distinguishes handler checks from optional integrations. Audit logging
 - `delete-webhooks-webhook-id` ⚠️ — Remove a webhook
 
 ### Segments
+
 - `get-segments` — List segments
 - `post-segments` — Create a segment
 - `get-segments-id` — Retrieve a single segment
 - `delete-segments-id` ⚠️ — Remove a segment
 
 ### Topics
+
 - `get-topics` — List topics
 - `post-topics` — Create a topic
 - `get-topics-id` — Retrieve a single topic
@@ -120,6 +124,7 @@ The table distinguishes handler checks from optional integrations. Audit logging
 - `delete-topics-id` ⚠️ — Remove a topic
 
 ### Automations
+
 - `get-automations` — List automations
 - `post-automations` — Create an automation
 - `get-automations-automation-id` — Retrieve a single automation
@@ -130,6 +135,7 @@ The table distinguishes handler checks from optional integrations. Audit logging
 - `get-automations-automation-id-runs-run-id` — Retrieve a single automation run
 
 ### Events
+
 - `get-events` — List events
 - `post-events` — Create an event
 - `post-events-send` — Send an event
@@ -138,67 +144,85 @@ The table distinguishes handler checks from optional integrations. Audit logging
 - `delete-events-identifier` ⚠️ — Delete an event
 
 ### Logs
+
 - `get-logs` — List logs
 - `get-logs-log-id` — Retrieve a single log
 
-⚠️ = `@dangerous` tagged — destructive operations, confirm before use.
+## Local build and discovery
 
-## Setup
+From the repository root, use Node 24 and review the dependency resolution. This nested package has no tracked lockfile. Keep any new install artifacts in a disposable checkout.
 
 ```bash
 cd mcp-servers/resend-hardened-mcp/mcp-server
-npm install
+npm install --ignore-scripts --no-audit
 npm run build
 ```
 
-## .claude.json registration
+In that package directory, run this local smoke check. It initializes the transport, lists tools and closes the client. It makes no tool call and needs no key.
+
+```js
+// Run with node --input-type=module on standard input.
+import assert from 'node:assert/strict';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+
+const client = new Client({ name: 'inventory-check', version: '1.0.0' });
+const transport = new StdioClientTransport({
+  command: process.execPath,
+  args: ['dist/index.js'],
+  env: { API_KEY: '' },
+});
+try {
+  await client.connect(transport);
+  const { tools } = await client.listTools();
+  assert.equal(tools.length, 83);
+  assert.equal(new Set(tools.map(tool => tool.name)).size, 83);
+  console.log('83 distinct tools');
+} finally {
+  await client.close();
+}
+```
+
+## Claude Code registration
+
+Use a trusted [project MCP configuration](https://code.claude.com/docs/en/mcp). Merge this entry into the existing `.mcp.json` and set the absolute path to the reviewed build. Have the client process obtain `RESEND_API_KEY` from a secret manager. Check that your client permits variable expansion.
 
 ```json
 {
   "mcpServers": {
     "resend-hardened-mcp": {
+      "type": "stdio",
       "command": "node",
-      "args": ["/path/to/mcp-servers/resend-hardened-mcp/mcp-server/dist/index.js"],
-      "env": {
-        "API_KEY": "<your-resend-api-key>"
-      }
+      "args": ["/absolute/path/to/mcp-server/dist/index.js"],
+      "env": { "API_KEY": "${RESEND_API_KEY}" }
     }
   }
 }
 ```
 
-Replace `<your-resend-api-key>` with your Resend API key (starts with `re_`).
+The adapter reads `API_KEY` and sends it as a bearer credential. Use a [sending-only key with domain restrictions](https://resend.com/docs/dashboard/api-keys/introduction) when appropriate. Leave administrative tools unavailable unless explicitly authorized. Discovery works even with a missing key.
 
-## Auth note
+## Migration and rollback
 
-Set `API_KEY` env var to your Resend API key. The server passes it as
-`Authorization: Bearer $API_KEY` on every request. For production, use
-`wrangler secret put` or your secrets manager rather than plain env.
+1. Save the current registration securely. Build and verify the candidate in isolation.
+2. Disable the old entry before enabling the replacement. Keep both source directories intact.
+3. Inspect the selected server and tools with `/mcp`. Avoid live calls during discovery.
+4. If checks fail, disable the replacement and restore the previous approved registration.
 
-## Migrating from resend-mcp/
+## Regeneration
 
-1. Build and test: `npm install && npm run build`
-2. Verify with MCP inspector: `npx @modelcontextprotocol/inspector node dist/index.js`
-3. Update `.claude.json` to point at this server (`resend-mcp` → `resend-hardened-mcp` in args path)
-4. Confirm tools list in Claude Code with `/mcp` command
-5. Archive the unhardened version once satisfied: `mv mcp-servers/resend-mcp mcp-servers/resend-mcp-archived`
-
-The unhardened `mcp-servers/resend-mcp/` is kept side-by-side for rollback reference only.
-Do not register both simultaneously — duplicate tool names will cause conflicts.
-
-## Re-generate
+From the repository root, supply a reviewed local JSON snapshot of the [Resend OpenAPI specification](https://github.com/resend/resend-openapi). Retain its revision and digest. Use a fresh output directory.
 
 ```bash
-node ~/.claude/plugins/heymegabyte-agent-skills/bin/forge-skill-from-openapi.mjs \
-  https://resend.com/openapi.json \
-  mcp-servers/resend-hardened-mcp \
-  --name resend-hardened-mcp \
-  --target mcp-server \
-  --transport stdio \
-  --harden
+candidate=$(mktemp -d)
+node bin/forge-skill-from-openapi.mjs \
+  "${RESEND_SPEC:?Set RESEND_SPEC to the reviewed local file}" \
+  "$candidate/resend-hardened-mcp" \
+  --name resend-hardened-mcp --target mcp-server --transport stdio --harden
 ```
 
-## Generated
+Compare generated handlers, public schemas, dependencies, auth and error behavior before adoption. Update the inventory and smoke check together if operations change.
 
-2026-06-18 by forge-skill-from-openapi --harden.
-Spec: Resend API v1.5.0 (47 paths → 83 tools, no pruning).
+## Provenance
+
+The original generation record dated 2026-06-18 identifies Resend API v1.5.0. The checked-in handlers reference 47 distinct path templates across 83 operations. The original input bytes are required to reproduce that historical generation exactly.
