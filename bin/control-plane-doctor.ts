@@ -72,11 +72,53 @@ export function fixtureProbes(now: string): Record<string, Probe> {
   return Object.fromEntries(['paperclip-api-version-accounting-budgets', 'openclaw-health-config', 'approved-secret-presence', 'runner-health', 'backup-evidence', 'synchronization-drift', 'event-dispatch', 'recovery-controls', 'provenance'].map((id) => [id, () => ({ id, status: 'PASS', observedAt: now, summary: `${id} fixture healthy` })]));
 }
 
-export function existingDoctorProbes(now: string): Record<string, Probe> {
+function portfolioProbe(now: string, sourceRoot: string): Probe {
+  return () => {
+    const result = (status: DoctorStatus, summary: string): ProbeResult =>
+      ({ id: 'portfolio-health', observedAt: now, status, summary });
+    const unknown = result('UNVERIFIED', 'Incomplete local gateway or runner evidence');
+    const started = Date.now();
+    let output: string;
+    try {
+      output = execFileSync('python3', ['control-plane/portfolio-health.py', '--json', '--local-only'], {
+        cwd: sourceRoot, encoding: 'utf8', timeout: 30_000, stdio: ['ignore', 'pipe', 'pipe'],
+      });
+    } catch {
+      return result('FAIL', 'Local portfolio report command failed');
+    }
+    try {
+      const report: unknown = JSON.parse(output);
+      if (!report || typeof report !== 'object' || !('schema' in report) || report.schema !== 1
+        || !('derived' in report) || report.derived !== true || !('observedAt' in report)
+        || typeof report.observedAt !== 'string' || !isRecordedInstant(report.observedAt)
+        || Date.parse(report.observedAt) < started || Date.parse(report.observedAt) > Date.now()) return unknown;
+      const gateway = 'gateway' in report ? report.gateway : undefined;
+      if (gateway === 'unhealthy') return result('FAIL', 'Local gateway reported unhealthy');
+      if (!('runners' in report) || !Array.isArray(report.runners) || !report.runners.length) return unknown;
+      const services = new Set<string>();
+      let complete = gateway === 'healthy';
+      for (const row of report.runners as unknown[]) {
+        if (!row || typeof row !== 'object' || !('service' in row) || typeof row.service !== 'string'
+          || !/^agent-runner-(?:0[1-9]|1[0-9]|20)\.service$/.test(row.service) || !('state' in row)) {
+          complete = false;
+          continue;
+        }
+        if (row.state === 'failed' || row.state === 'inactive') return result('FAIL', 'Local runner unavailable');
+        if (row.state !== 'active' || services.has(row.service)) complete = false;
+        services.add(row.service);
+      }
+      return complete ? result('PASS', 'Local gateway healthy and reported runners active') : unknown;
+    } catch {
+      return unknown;
+    }
+  };
+}
+
+export function existingDoctorProbes(now: string, portfolioRoot = process.cwd()): Record<string, Probe> {
   return {
     'skills-doctor': commandProbe('skills-doctor', 'python3', ['control-plane/skills-doctor.py', '--json'], now),
     'plugin-doctor': commandProbe('plugin-doctor', 'node', ['bin/doctor.mjs', '--json'], now),
-    'portfolio-health': commandProbe('portfolio-health', 'python3', ['control-plane/portfolio-health.py', '--json'], now),
+    'portfolio-health': portfolioProbe(now, portfolioRoot),
     'bounded-instruction-drift': boundedDriftProbe(now, { sourceRevision: process.env.AGENT_SKILLS_TRUTH_REVISION }),
   };
 }

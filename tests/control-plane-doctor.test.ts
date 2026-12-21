@@ -77,3 +77,45 @@ test('telemetry forbids control injection, private material and identity overrid
   assert.equal(flat.status, undefined);
   assert.equal(flat.decision, 'deny');
 });
+
+test('portfolio doctor interprets the local report without exposing worker output', async t => {
+  const { mkdtempSync, mkdirSync, rmSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const root = mkdtempSync(join(tmpdir(), 'portfolio-doctor-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'control-plane'));
+  const script = join(root, 'control-plane/portfolio-health.py');
+  const runner = { service: 'agent-runner-01.service', state: 'active' };
+  const healthy = { schema: 1, derived: true, gateway: 'healthy', runners: [runner], detail: 'private-marker' };
+  const check = async (body: string, expected: string) => {
+    writeFileSync(script, body);
+    const probe = existingDoctorProbes(now, root)['portfolio-health']!;
+    const result = await probe();
+    assert.equal(result.status, expected);
+    assert.doesNotMatch(JSON.stringify(result), /private-marker/);
+  };
+  for (const [patch, expected] of [
+    [{ gateway: 'unhealthy' }, 'FAIL'],
+    [{ runners: [{ ...runner, state: 'failed' }] }, 'FAIL'],
+    [{ runners: [{ ...runner, state: 'inactive' }] }, 'FAIL'],
+    [{ gateway: 'unknown' }, 'UNVERIFIED'],
+    [{ runners: [] }, 'UNVERIFIED'],
+    [{ runners: [runner, runner] }, 'UNVERIFIED'],
+    [{ runners: [{ ...runner, state: 'activating' }] }, 'UNVERIFIED'],
+    [{ schema: 2 }, 'UNVERIFIED'],
+    [{ observedAt: '2000-01-01T00:00:00Z' }, 'UNVERIFIED'],
+    [{}, 'PASS'],
+  ] as const) {
+    const report = JSON.stringify({ ...healthy, ...patch });
+    await check([
+      'import datetime, json, sys',
+      'assert sys.argv[1:] == ["--json", "--local-only"]',
+      "row = json.loads('" + report + "')",
+      'row.setdefault("observedAt", datetime.datetime.now(datetime.timezone.utc).isoformat())',
+      'print(json.dumps(row))',
+    ].join('\n'), expected);
+  }
+  await check('print("private-marker")', 'UNVERIFIED');
+  await check('raise SystemExit("private-marker")', 'FAIL');
+});
