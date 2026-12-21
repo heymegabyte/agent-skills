@@ -17,11 +17,9 @@ import { createHash, randomBytes } from "node:crypto";
 import {
   accessSync,
   constants,
-  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
-  readdirSync,
   realpathSync,
   readFileSync,
   statSync,
@@ -66,7 +64,7 @@ function computeEffortEscalationPlan(
   const forceThroughput = env.PAPERCLIP_FORCE_THROUGHPUT === "1";
 
   if (
-    !forceFrontier &&
+    !forceFrontier && !FRONTIER_DEEP_RE.test(rawPrompt) &&
     (forceThroughput ||
       wakeReason === "heartbeat_timer" ||
       wakeReason === "routine_trigger" ||
@@ -161,6 +159,8 @@ const ALLOWED_MODELS = new Set([
 ]);
 
 const SCRUB_ENV_KEYS = [
+  "GOOGLE_API_KEY",
+  "GEMINI_API_KEY",
   "OPENAI_API_KEY",
   "CODEX_API_KEY",
   "CODEX_ACCESS_TOKEN",
@@ -930,9 +930,7 @@ function buildCommand(
   }
 
   if (providerModel === "codex-deepseek" || providerModel === "codex-ollama") {
-    const litellmKey =
-      resolveSecret("LITELLM_API_KEY", runEnv, home) ||
-      resolveSecret("DEEPSEEK_API_KEY", runEnv, home);
+    const litellmKey = resolveSecret("LITELLM_API_KEY", runEnv, home);
     if (litellmKey) {
       runEnv.LITELLM_API_KEY = litellmKey;
     }
@@ -1059,6 +1057,7 @@ function parseOutputStream(rawStdout: string): ParsedOutputResult {
   let inDelta = false;
   let replyBytes = 0;
   let sawTool = false;
+  let waitingForResult = false;
   function resetReply() {
     inDelta = false;
     parts.length = 0;
@@ -1155,6 +1154,8 @@ function parseOutputStream(rawStdout: string): ParsedOutputResult {
           : item;
       const stepType = String(su.step_type ?? "");
       const stepState = String(su.state ?? su.status ?? "");
+      if (stepState === "ACTIVE" || stepState === "DONE") waitingForResult = true;
+      if (!["user_input", "PLANNER_RESPONSE", "agent_response"].includes(stepType)) observeTool();
       if (stepType === "PLANNER_RESPONSE" || stepType === "agent_response") {
         if (stepType === "agent_response" || stepState === "DONE") {
           appendReply(su.text_delta ?? su.content ?? "", su.text_delta !== undefined);
@@ -1213,10 +1214,11 @@ function parseOutputStream(rawStdout: string): ParsedOutputResult {
       if (/429|rate.?limit|quota|exhausted|authentication_failed|oauth|usage limit|overloaded/i.test(errStr)) {
         hitRateLimit = true;
       }
-      failures.push(`CLI API error: ${errStr}`);
+      failures.push("CLI API error");
       continue;
     }
     if (kind === "result") {
+      waitingForResult = false;
       if (item.subtype === "error_max_turns" || item.terminal_reason === "max_turns") {
         failures.push("CLI reached the provider turn limit");
         continue;
@@ -1248,7 +1250,7 @@ function parseOutputStream(rawStdout: string): ParsedOutputResult {
         const resStr = resObj;
         if (/^(Failed to authenticate:|API Error:\s*Request rejected|API Error:\s*\d{3}\b)/i.test(resStr.trim())) {
           if (/429|rate.?limit|quota|failed to authenticate|oauth/i.test(resStr)) hitRateLimit = true;
-          failures.push(`CLI returned upstream error string: ${resStr.slice(0, 160)}`);
+          failures.push("CLI returned upstream error string");
           continue;
         }
         if (resStr.trim()) {
@@ -1313,6 +1315,10 @@ function parseOutputStream(rawStdout: string): ParsedOutputResult {
     }
   }
 
+  if (waitingForResult) {
+    observeTool();
+    failures.push("Incomplete Antigravity turn");
+  }
   return { events, parts, session, sawTool, failures, hitRateLimit, codexProviderUsage, contextGraphCalls };
 }
 
@@ -1433,10 +1439,22 @@ async function main(): Promise<number> {
   let systemPromptFile: string | null = null;
   const argv = process.argv.slice(2);
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === "--provider-model" && argv[i + 1]) {
+    if (argv[i] === "--provider-model" && argv[i + 1] && !argv[i + 1]!.startsWith("--")) {
       providerModel = argv[++i]!;
     } else if (argv[i] === "--system-prompt-file" && argv[i + 1]) {
       systemPromptFile = argv[++i]!;
+    } else {
+      process.stderr.write("Unknown or incomplete fleet CLI argument\n");
+      return 2;
+    }
+  }
+  if (systemPromptFile !== null) {
+    try {
+      if (!statSync(systemPromptFile).isFile()) return 2;
+      accessSync(systemPromptFile, constants.R_OK);
+    } catch {
+      process.stderr.write("Cannot read requested system prompt file\n");
+      return 2;
     }
   }
   if (!ALLOWED_MODELS.has(providerModel)) {
@@ -1482,69 +1500,14 @@ async function main(): Promise<number> {
   }
 
   let workspace = env.AI_RUN_WORKSPACE || process.cwd();
-  // Strict workers receive Paperclip identity and credentials from the executor.
+  // Paperclip identity, routing and credentials come only from the executor.
   const socketBound = env.EMDASH_CONTEXT_GRAPH_SOCKET !== undefined;
-  const legacyPaperclipPrompt = strictOpenCode || socketBound ? "" : rawPrompt;
-  for (const match of legacyPaperclipPrompt.matchAll(/^(PAPERCLIP_[A-Z0-9_]+)=([^\r\n]+)$/gm)) {
-    const pcKey = match[1]!;
-    const pcVal = match[2]!.trim();
-    if (pcKey !== "PAPERCLIP_API_KEY" && pcVal && !pcVal.startsWith("<")) {
-      env[pcKey] = pcVal;
-    }
-  }
-
-  if (!strictOpenCode && !socketBound && env.PAPERCLIP_RUN_ID) {
-    if (!env.PAPERCLIP_API_URL || env.PAPERCLIP_API_URL.includes("swarml.ink")) {
-      env.PAPERCLIP_API_URL = "http://127.0.0.1:3100";
-    }
-    const promptKeyPathMatch = rawPrompt.match(
-      /(\/[^\s>"']+\/\.openclaw\/workspaces?\/[^\s>"']+\/paperclip-claimed-api-key[^\s>"']*\.json)/,
-    );
-    const candidates = [
-      ...(promptKeyPathMatch ? [promptKeyPathMatch[1]!] : []),
-      join(home, ".openclaw", "workspace", `paperclip-claimed-api-key-${env.PAPERCLIP_RUN_ID}.json`),
-      join(home, ".openclaw", "workspace", "paperclip-claimed-api-key.json"),
-      join(home, "ai", "workspace", "paperclip-claimed-api-key.json"),
-    ];
-    const wsRoot = join(home, ".openclaw", "workspaces");
-    if (existsSync(wsRoot)) {
-      try {
-        for (const sub of readdirSync(wsRoot)) {
-          candidates.push(join(wsRoot, sub, "paperclip-claimed-api-key.json"));
-        }
-      } catch {
-        // ignore
-      }
-    }
-    for (const kc of candidates) {
-      if (existsSync(kc)) {
-        try {
-          const kp = JSON.parse(readFileSync(kc, "utf8")) as Record<string, unknown>;
-          if (
-            env.PAPERCLIP_AGENT_ID &&
-            typeof kp.agentId === "string" &&
-            kp.agentId !== env.PAPERCLIP_AGENT_ID &&
-            kc !== promptKeyPathMatch?.[1]
-          ) {
-            continue;
-          }
-          const tok = kp.token ?? kp.apiKey ?? kp.PAPERCLIP_API_KEY;
-          if (typeof tok === "string" && tok.trim()) {
-            env.PAPERCLIP_API_KEY = tok.trim();
-            break;
-          }
-        } catch {
-          // ignore
-        }
-      }
-    }
-  }
   env.CR_NO_AUTO_REFRESH = "1";
   env.SHELL = env.SHELL || "/bin/bash";
 
   const escalation = computeEffortEscalationPlan(rawPrompt, env);
   let timeout = 3600.0;
-  const fleetRunMatch = socketBound ? null : rawPrompt.match(/<fleet-run>([^\n]+)<\/fleet-run>/);
+  const fleetRunMatch = socketBound ? null : rawPrompt.match(/^<fleet-run>([^\n]+)<\/fleet-run>/);
   const fleetRun = socketBound || fleetRunMatch !== null;
   if (socketBound) {
     const deadline = Number(env.AI_RUN_DEADLINE_EPOCH);
@@ -1557,7 +1520,7 @@ async function main(): Promise<number> {
     timeout = Math.min(timeout, deadline - Date.now() / 1000);
   } else if (fleetRunMatch) {
     const run = JSON.parse(fleetRunMatch[1]!) as Record<string, unknown>;
-    const candidate = resolve(String(run.workspace ?? ""));
+    const candidate = realpathSync(String(run.workspace ?? ""));
     const logs = resolve(String(run.logdir ?? ""));
     const worktreesRoot = resolve(join(home, "ai", "worktrees"));
     const logsRoot = resolve(join(home, "ai", "logs"));
@@ -1567,6 +1530,9 @@ async function main(): Promise<number> {
     if (!logs.startsWith(`${logsRoot}/`) && logs !== logsRoot) {
       throw new Error("Logdir outside ~/ai/logs");
     }
+    let ancestor = logs;
+    while (!existsSync(ancestor) && ancestor !== dirname(ancestor)) ancestor = dirname(ancestor);
+    if (realpathSync(ancestor) !== ancestor) throw new Error("Linked fleet log directory");
     workspace = candidate;
     env.AI_RUN_ID = String(run.runId ?? "");
     env.AI_RUN_WORKSPACE = workspace;
@@ -1688,17 +1654,14 @@ async function main(): Promise<number> {
   const traceFile = join(logdir, `compute-${nowNs}.json`);
 
 
-  if (systemPromptFile && existsSync(systemPromptFile)) {
-    try {
-      const persistedPrompt = join(logdir, `system-prompt-${nowNs}.md`);
-      writeFileSync(persistedPrompt, readFileSync(systemPromptFile, "utf8"), "utf8");
-      systemPromptFile = persistedPrompt;
-    } catch {
-      // ignore
-    }
+  if (systemPromptFile) {
+    const snapshot = join(logdir, `system-prompt-${nowNs}.md`);
+    writeFileSync(snapshot, readFileSync(systemPromptFile), { mode: 0o600, flag: "wx" });
+    systemPromptFile = snapshot;
   }
 
   // Attach compact cross-harness workspace handoff packet if available
+  if (!statSync(workspace).isDirectory()) throw new Error("Invalid fleet workspace");
   const priorHandoff = readWorkspaceHandoff(home, workspace);
   const handoffHeader = priorHandoff
     ? `<fleet-handoff workspace="${priorHandoff.workspace}" lastRuntime="${priorHandoff.lastRuntime}" gitHead="${priorHandoff.gitHeadSha ?? "unknown"}" recentFiles="${priorHandoff.recentModifiedFiles.join(",")}">\n`
@@ -1831,18 +1794,8 @@ async function main(): Promise<number> {
       }
       let stdinPayload = prompt;
       if (candidateModel.startsWith("gemini")) {
-        if (Buffer.byteLength(prompt, "utf8") > 90_000) {
-          const promptFile = join(logdir, `gemini-prompt-${Date.now()}.md`);
-          writeFileSync(promptFile, prompt, "utf8");
-          runCmd = [
-            ...runCmd,
-            "-p",
-            `Read and execute the full instructions in ${promptFile} inside workspace ${workspace}.`,
-          ];
-        } else {
-          runCmd = [...runCmd, "-p", prompt];
-        }
-        stdinPayload = "";
+        runCmd.push("--input-format", "stream-json");
+        stdinPayload = JSON.stringify({ event: "user", message: { content: prompt } }) + "\n";
       }
 
       const rtkEnabled = Boolean(fleetRun && runEnv.EMDASH_RTK_ENABLE === "1" &&
@@ -1933,7 +1886,7 @@ async function main(): Promise<number> {
       if (strictOpenCode) strictAttempted = true;
       const procRes = await runSubprocessWithTimeout(
         runCmd,
-        existsSync(workspace) ? workspace : home,
+        workspace,
         runEnv,
         stdinPayload,
         perAttemptTimeout,
@@ -2168,8 +2121,8 @@ async function main(): Promise<number> {
       ...(rtkCodexCollector && Object.keys(rtkCodexCollector).length ? { rtkCodexCollector } : {}),
       ...(rtkProvenance && Object.keys(rtkProvenance).length ? { rtkProvenance } : {}),
     };
-    writeFileSync(traceFile, `${JSON.stringify(tracePayload, null, 2)}\n`, "utf8");
-    chmodSync(traceFile, 0o600);
+    writeFileSync(traceFile, `${JSON.stringify(tracePayload, null, 2)}\n`, { mode: 0o600, flag: "wx" });
+
 
     const delivery = await emitLangfuseTraceSafe(home, bundledRtkRoot, env, tracePayload);
     if (Object.keys(rtkObservations).length || Object.keys(rtkCodexEstimates).length ||
