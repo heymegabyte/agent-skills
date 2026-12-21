@@ -1,30 +1,38 @@
 ---
-description: Bring ANY repo into compliance with the shared Claude control plane so Claude Code on the web can run /ship autonomously.
-argument-hint: "[domain] (optional — defaults to cwd)"
+description: Use /claude-bootstrap to prepare a repository for portable release planning without changing permissions or deploying.
+argument-hint: "[domain] (optional, defaults to the current project)"
 ---
 
-Idempotent + safe. NEVER clobber existing project config — merge, never overwrite. Vendors the deterministic brain (`ccctl.mjs`) + core commands INTO the repo so Claude Code on the web (isolated sandbox, no laptop `~/.claude`) is self-sufficient.
+# /claude-bootstrap
 
-## Steps
+Prepare a project-owned copy of the release commands and CLI. Preserve local changes and existing permission policy.
 
-1. **Infer** — run `node .claude/control-plane/ccctl.mjs resolve` (or the desktop `~/.claude/plugins/heymegabyte-agent-skills/control-plane/ccctl.mjs` if not yet vendored). Reads `wrangler.toml`/`.jsonc` + `package.json` to detect `framework`, `worker`, `packageManager`, `buildCmd`, `checkCmd`, `testCmd`, `deployCmd`, `deployNoBuildCmd`, `healthPath`.
+## Inspect the project
 
-2. **Write/merge `.claude/site.json`** — TINY. Only NON-inferable facts: `domain`, `aliases`, `prodUrl`, `liveUrl` (the `*.workers.dev` fallback), `dnsStatus`, `deployProvider`, `healthPath`, `notes`. Deep-merge into any existing file; never drop existing keys. Everything else stays inferred by ccctl at runtime — do NOT duplicate build/test/deploy commands here.
+1. Locate the reviewed agent-skills checkout and record its commit. Use the installed source when available. Inspect the target repository, existing commands, hooks and working tree.
+2. From the project root run `node "$SOURCE/control-plane/ccctl.mjs" resolve` with `SOURCE` pointing to the reviewed checkout. Compare inferred facts with the project’s Wrangler and package configuration. Resolve conflicts before writing.
+3. Retain existing `.claude/site.json` fields. Merge only confirmed missing facts. Use the following example for an owned domain awaiting DNS and replace the sample values. Omit unconfirmed aliases and alternate hosts.
 
-3. **Vendor the control plane** — from the bootstrap source (`git clone --depth 1 https://github.com/heymegabyte/claude-bootstrap` into a temp dir, or copy from `~/.claude/plugins/heymegabyte-agent-skills`):
-   - `control-plane/ccctl.mjs` → `.claude/control-plane/ccctl.mjs`
-   - `commands/ship.md`, `commands/deploy.md`, `commands/bootstrap-status.md` → `.claude/commands/`
-   Overwrite only these vendored artifacts (they are ours); leave all other `.claude/commands/*` untouched.
+```json
+{
+  "domain": "app.example.com",
+  "prodUrl": "https://app.example.com",
+  "dnsStatus": "pending",
+  "healthPath": "/api/health"
+}
+```
 
-4. **Write/merge `.claude/settings.json`** — from `settings/settings.template.json`. ADD permission allows for the deploy toolchain (`npx wrangler *`, the package manager, `node .claude/control-plane/ccctl.mjs *`, `gh *`, `git *`). Merge into existing `permissions.allow`; NEVER remove an existing allow or deny.
+## Install the portable bundle
 
-5. **Print ONE-TIME account setup** (deep links — the human does this once per Claude account, not per repo):
-   - Cloud Environment: https://claude.ai/settings/claude-code → create an environment for this repo → set `CLOUDFLARE_API_TOKEN` (+ `CLOUDFLARE_ACCOUNT_ID`) as env vars / API credentials so headless `wrangler deploy` authenticates on the web.
-   - Connect the **GitHub** + **Google Workspace** connectors.
-   - Optional: add remote (HTTP/SSE) MCP servers to the repo's `.mcp.json` (stdio MCP does NOT run on the web).
+- Copy `control-plane/ccctl.mjs` to `.claude/control-plane/ccctl.mjs` from the reviewed revision. Keep the central registry and machine-specific paths out of the project.
+- Copy these files from `commands/` into `.claude/commands/` at the same revision.
+  - `claude-bootstrap.md`, `bootstrap-status.md`, `sync-claude.md`, `ship.md`
+  - `deploy.md`, `fast-fix.md`, `verify-production.md`, `rollback.md`
+- Skip identical files. Reject linked destinations and nonregular files. For a differing existing file, establish ownership and follow `/sync-claude`. Preserve project-specific agents, instructions and settings.
+- Keep hooks, plugins, MCP servers and permission grants separate. Review the minimum necessary access with the project owner. Never grant blanket shell access as part of installation.
 
-6. **Verify web-readiness** — run `node .claude/control-plane/ccctl.mjs resolve` FROM THE REPO ROOT. It must resolve target facts WITHOUT the plugin registry (source `site.json`/inference, not `sites.jsonc`) — that proves the repo is self-sufficient on the web. Report the resolved `worker`, `prodUrl`, `deployCmd`.
+## Verify portability
 
-## Also (optional, desktop only)
-
-- Register the site in the central `control-plane/sites.jsonc` so desktop `ccctl resolve <domain>` works cross-repo. This is a convenience for the laptop; the web path relies solely on the vendored `.claude/` — never depend on `sites.jsonc` at runtime.
+- In a temporary copy with only the project inputs and portable bundle, run `node .claude/control-plane/ccctl.mjs doctor` and `node .claude/control-plane/ccctl.mjs resolve`. Verify an empty registry and the expected Worker, production URL and script names.
+- Run `node .claude/control-plane/ccctl.mjs plan "update icon" --files public/icon.svg`. Review the risk lane and cache plan. For pending DNS, leave production unverified.
+- Repeat the installation check. A second pass should produce no diff. Report source revision, changed files, preserved conflicts and gaps identified by `/bootstrap-status`. Do not publish or change account configuration.

@@ -1,17 +1,32 @@
 ---
-description: Read-only production verification of the resolved live URL — headers, real-browser smoke, display-vs-store reconcile. Fires after a deploy or on demand.
-argument-hint: "[domain] (optional — defaults to cwd)"
+description: Use /verify-production to check the running revision, browser journey and displayed data on the authorized production domain.
+argument-hint: "[domain] (optional, defaults to the current project)"
 ---
 
-Read-only. Makes NO changes. Proves the site actually WORKS, not just that a deploy succeeded.
+# /verify-production
 
-## Steps
+Use read-only checks. Keep production state intact. Report each untested condition explicitly.
 
-1. **Resolve** — `node .claude/control-plane/ccctl.mjs resolve [domain]` → take `verifyUrl` (the live, DNS-aware URL; falls back to `liveUrl` `*.workers.dev` when DNS isn't cut over).
-2. **HTTP + headers** — `node .claude/control-plane/ccctl.mjs verify <verifyUrl> --status 200 --asset <hashed-asset> --contains "<expected-string>"`. Assert 200, security headers present (HSTS / CSP / X-Content-Type-Options), the asset 200s, and expected content is in the HTML. Exit 1 halts on failure.
-3. **Real-browser smoke** — drive an actual browser (Cloudflare Browser Run → Browserbase/Stagehand → Playwright, whichever is available):
-   - Load `verifyUrl`; assert **0 console errors** + no 4xx/5xx sub-requests.
-   - Assert the CHANGED content is visibly present (grep the rendered DOM, not the shell).
-   - Screenshot at **6 breakpoints**: 375 / 390 / 768 / 1024 / 1280 / 1920.
-4. **Reconcile display vs source of truth** — for any data surface, query the authoritative store (D1 / KV / API) for the real account and confirm the count. `groundTruth > 0 && display == 0` = **lying-empty** (fail). Render-clean ≠ data-correct.
-5. **Report** — pass/fail per check with evidence: status code, header list, console-error count, screenshot paths, ground-truth-vs-display counts. On any fail, name the exact failing check + suspected cause.
+## Establish the target and revision
+
+- Run `node .claude/control-plane/ccctl.mjs resolve [domain]` from the project root. Confirm the canonical `prodUrl`, environment and Worker independently against the release record.
+- When DNS is pending or the canonical endpoint is unavailable, production remains unverified. A temporary hostname can help diagnose a problem but cannot certify the public domain.
+- Obtain the expected revision from the approved deployment. Check the provider’s version IDs and traffic allocation. For a gradual rollout, verify each intended version with supported targeting and record which version handled each probe.
+
+## Check HTTP evidence
+
+Use the following for HTML sites with the `/deploy` health contract. Set both variables from independent release evidence. Adjust the health path to the project.
+
+```bash
+node .claude/control-plane/ccctl.mjs verify "$RELEASE_URL" --revision "$RELEASE_REVISION" --asset /api/health
+```
+
+- Require a successful exit and `ok: true`. Repeat with a deliberately incorrect revision and expect exit 1 with the health check failing. Exit 2 signals invalid arguments. For a different schema use equivalent project checks.
+- Check TLS, redirects, security headers and cache policy separately. Inspect the effective CSP, HSTS and MIME protections. Fetch critical assets and validate their types and contents. Test an unknown API path for an actual error.
+- Basic `verify` without a revision follows redirects and accepts an asset by status. An HTML fallback can pass that check.
+
+## Verify the user journey
+
+- Start at the homepage using the authorized browser environment. Exercise the changed path at widths 375, 390, 768, 1024, 1280 and 1920. Assert visible content and interaction state. Inspect console errors, failed requests and unexpected HTTP statuses separately.
+- Compare the displayed result with the approved source for the same synthetic tenant, filters, permissions and time window. Account for pagination and documented freshness. Investigate unexpected empty results.
+- Report the URL, timestamp, deployment, observed revision, negative control, header results and browser evidence. Redact private data. Flag failures and incomplete coverage before claiming recovery.

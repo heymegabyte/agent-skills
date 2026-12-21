@@ -382,15 +382,15 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 37 command definitions. Client namespaces may change the invocation.
 
 - [`/agent-diversity-review`](../commands/agent-diversity-review.md) — Run the Agent Diversity Review gate and emit the result table
-- [`/bootstrap-status`](../commands/bootstrap-status.md) — Report the Claude control-plane environment (auth mode, tooling, connectors, resolved target). Fires when you need to confirm the sandbox can deploy.
-- [`/claude-bootstrap`](../commands/claude-bootstrap.md) — Bring ANY repo into compliance with the shared Claude control plane so Claude Code on the web can run /ship autonomously.
+- [`/bootstrap-status`](../commands/bootstrap-status.md) — Use /bootstrap-status to inspect local tooling, target resolution and available evidence of release access without changing the project.
+- [`/claude-bootstrap`](../commands/claude-bootstrap.md) — Use /claude-bootstrap to prepare a repository for portable release planning without changing permissions or deploying.
 - [`/cloudflare-bootstrap`](../commands/cloudflare-bootstrap.md) — Reconcile the Cloudflare agent fabric: official skills, API MCP, MCP Portal candidates, AI Search, Secrets Store, Dynamic Routes, Browser Run and telemetry.
 - [`/create-specialist-agent`](../commands/create-specialist-agent.md) — Scaffold a new spawnable specialist agent def and register it in the agent taxonomy
 - [`/customer-changelog-check`](../commands/customer-changelog-check.md) — Audit whether user-visible changes in the current session have matching CHANGELOG.md entries; report MISSING with suggested lines; --fix auto-appends
 - [`/dashboard-cockpit`](../commands/dashboard-cockpit.md) — Repeatable pass upgrading an Angular admin dashboard into a compact black-and-cyan developer-cockpit PWA
 - [`/deploy`](../commands/deploy.md) — Use /deploy to publish and verify an existing revision without editing application code.
 - [`/drift-check`](../commands/drift-check.md) — Run the drift-detection checklist (incl. agent-drift signals); report + fix in-turn
-- [`/fast-fix`](../commands/fast-fix.md) — Fires on \`/fast-fix\` for tiny prod changes (favicon, color, copy, spacing) — a FAST-lane alias to /ship that forces minimal checks and one warm browser verify, still against the live URL.
+- [`/fast-fix`](../commands/fast-fix.md) — Use /fast-fix for a small presentational change through /ship when the inspected files and risk classification support targeted checks.
 - [`/final-review`](../commands/final-review.md) — Orchestrate the final review fan-out (integration + diversity + risk + release readiness)
 - [`/improve-lint`](../commands/improve-lint.md) — Review recurring lint rule IDs from the last 30 days. Reports are local by default. Use --auto-draft only when explicitly requested.
 - [`/install-lint-stack`](../commands/install-lint-stack.md) — Preview or install lint configs, missing Node tools and project-local Git hooks while preserving existing project settings.
@@ -403,7 +403,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 - [`/process`](../commands/process.md) — Plan, implement, review and verify an authorized change with one owner per OpenSpec change.
 - [`/retro`](../commands/retro.md) — Generate a retrospective from recent agent-skills Git history with optional date and output overrides.
 - [`/review-global-prompts`](../commands/review-global-prompts.md) — Review \~/.claude/CLAUDE.md + rules for contradictions, stale guidance, duplication; consolidate
-- [`/rollback`](../commands/rollback.md) — Restore the previous Cloudflare deployment and verify recovery. Fires when a deploy broke prod and you need the last-good version back.
+- [`/rollback`](../commands/rollback.md) — Use /rollback to restore a verified compatible Worker version and confirm recovery on the canonical production domain.
 - [`/run-evals`](../commands/run-evals.md) — Verify catalog routing offline or evaluate product outputs against an approved baseline using the consuming project’s runner.
 - [`/run-the-loop`](../commands/run-the-loop.md) — GENERIC, project-independent wrapper for "run the loop". If the current repo ships its OWN .claude/commands/run-the-loop.md, this wrapper LOADS + FOLLOWS that project command verbatim (the project command WINS — this global file never overrides project-specific instructions). Only when NO project command exists does it run a generic convergence loop — orient the canonical home, fan out the 15 named roles + the standing Long-Trail TDD case-owner, converge, adversarially review, verify, ship, reconcile. Fires when the user says "run the loop".
 - [`/saas`](../commands/saas.md) — One-line SaaS — from a description, scaffold a complete CF-native multi-tenant SaaS (Hono + D1 + Drizzle + Better Auth + Stripe + shadcn) deployed to a real URL
@@ -413,11 +413,11 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 - [`/ship`](../commands/ship.md) — Use /ship to implement one authorized change, test it, publish the approved revision and verify the user outcome.
 - [`/skill-health`](../commands/skill-health.md) — Run quality-scores + token-budget + dep-graph, interpret results, flag missing budgets, orphans, and oversize skills
 - [`/skip-questions`](../commands/skip-questions.md) — Suppress 5-question enforcement for rapid sessions
-- [`/sync-claude`](../commands/sync-claude.md) — Update the vendored control plane + core commands in this repo to the latest heymegabyte/claude-bootstrap. Fires when the shared brain has moved on.
+- [`/sync-claude`](../commands/sync-claude.md) — Use /sync-claude to reconcile the portable release bundle against a reviewed agent-skills revision while preserving local edits.
 - [`/ultimate-paperclip-goal`](../commands/ultimate-paperclip-goal.md) — Review the Paperclip and OpenClaw context map and prepare a goal charter for an authorized run.
 - [`/update-agentskills`](../commands/update-agentskills.md) — Apply a reusable lesson to \~/.agentskills (rules/skills/templates/commands), backup + commit + push
 - [`/vendor-rotation-calendar`](../commands/vendor-rotation-calendar.md) — Generate a quarterly vendor secret-rotation calendar for all load-bearing vendors; emit .ics + ROTATIONS-DUE-NEXT-30-DAYS table; optionally create Google Calendar events
-- [`/verify-production`](../commands/verify-production.md) — Read-only production verification of the resolved live URL — headers, real-browser smoke, display-vs-store reconcile. Fires after a deploy or on demand.
+- [`/verify-production`](../commands/verify-production.md) — Use /verify-production to check the running revision, browser journey and displayed data on the authorized production domain.
 
 ## Agents
 

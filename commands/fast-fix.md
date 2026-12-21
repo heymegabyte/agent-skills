@@ -1,25 +1,20 @@
 ---
-description: Fires on `/fast-fix` for tiny prod changes (favicon, color, copy, spacing) — a FAST-lane alias to /ship that forces minimal checks and one warm browser verify, still against the live URL.
-argument-hint: "<tiny change, optionally 'on <domain>'>"
+description: Use /fast-fix for a small presentational change through /ship when the inspected files and risk classification support targeted checks.
+argument-hint: "<tiny change, optionally on a domain>"
 ---
 
-# /fast-fix — FAST-lane alias to /ship
+# /fast-fix
 
-For trivial, low-risk prod changes only: favicon, a color, a copy tweak, spacing. Delegates to the `/ship` pipeline.
+Use the `/ship` workflow for a small, independently reversible visual or copy change. Never downgrade the computed risk lane.
 
-## What it forces
+## Confirm the scope
 
-- **Lane = FAST** — override ccctl's lane down to `fast` (never up; if ccctl returns `high`, abort and use `/ship`).
-- **Targeted checks only** — `tsc` on the touched file + directly-related unit tests. No full check, no E2E suite.
-- **Single warm browser session** — one remote browser session, reused for the verify (open once, screenshot, assert, close).
-- **Still verify the LIVE URL** — `ccctl verify <verifyUrl>` + one browser screenshot of the changed element. A trivial change is still not done until it's observable in prod.
+- Run `node .claude/control-plane/ccctl.mjs plan "update icon" --files public/icon.svg` with the actual intent and changed paths. Recheck after editing. A classification before discovering files is provisional.
+- Proceed in the fast lane only when the classifier returns `fast` and the change is confined to verified low-risk presentation files.
+- Follow the normal or high lane from `/ship` for behavior changes, unknown impact, configuration edits, authentication, migrations or failed targeted checks. Preserve all project release gates.
 
-## Flow (delegates to ship.md)
+## Test and release
 
-- Run ccctl `plan` (Step 0 of `/ship`), then execute ship.md's pipeline with the FAST overrides above.
-- Same DEPLOY discipline: capture rollback ref, never deploy mid-build, scoped cache invalidation (no full-zone purge).
-- Same CLEAN + REPORT (exact `/ship` headings) — recycle the one browser session in a finally block.
-
-## Guardrail
-
-- If the change turns out non-trivial (touches logic/auth/data, or targeted tests reveal uncertainty) → escalate to `/ship` NORMAL/HIGH automatically. `/fast-fix` is for genuinely tiny edits only.
+- Reproduce the issue and add a regression check. Run relevant unit, type and build checks. Inspect the rendered result and accessibility at the required breakpoints.
+- Use the single release owner, rollback reference and cache plan from `/ship`. Verify the running revision and visible outcome through `/verify-production`.
+- Reuse an isolated browser session where safe. Clean up task-owned resources and report the actual evidence using the `/ship` headings.

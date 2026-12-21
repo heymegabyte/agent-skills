@@ -11,7 +11,7 @@
 //   ccctl invalidation-plan --files a,b   → fastest-correct cache strategy
 //   ccctl verify <url> [--status 200] [--asset /favicon.svg] [--contains "..."]
 //   ccctl verify <https-url> --revision <id> [--asset /api/health]
-//   ccctl doctor                          → self-check + auth/tool availability
+//   ccctl doctor                          → local runtime and credential presence only
 //
 // Output: JSON envelope on stdout ({ ok, meta, ... }); human diagnostics in error.
 // Machine-parse with: ccctl resolve njsk.org | jq .target
@@ -21,7 +21,7 @@ import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve as pathResolve } from 'node:path';
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REGISTRY_PATH = join(HERE, 'sites.jsonc');
 
@@ -471,11 +471,11 @@ function doctor() {
     node: process.version,
     hasFetch: typeof fetch === 'function',
     env: {
-      CLOUDFLARE_API_KEY: !!process.env.CLOUDFLARE_API_KEY,
-      CLOUDFLARE_EMAIL: !!process.env.CLOUDFLARE_EMAIL,
-      CLOUDFLARE_API_TOKEN: !!process.env.CLOUDFLARE_API_TOKEN,
+      CLOUDFLARE_API_TOKEN: !!process.env.CLOUDFLARE_API_TOKEN?.trim(),
+      CLOUDFLARE_ACCOUNT_ID: !!process.env.CLOUDFLARE_ACCOUNT_ID?.trim(),
     },
-    note: 'ProjectSites MCP / Cloudflare MCP live in the /ship skill layer, not this CLI.',
+    authenticationVerified: false,
+    note: 'Local presence only. Verify provider identity, permissions and target separately.',
   };
 }
 
