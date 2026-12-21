@@ -2,7 +2,9 @@
 
 ## Shared provider contract
 
-Follow the active client's role in `rules/agent-provider-policy.md`. Claude leads architecture and integration, Codex provides independent review and verification, Gemini handles long-context and visual review, and OpenCode with DeepSeek implements bounded ready changes. Apply the shared engineering guidance in this checkout’s `CLAUDE.md` if it is not already loaded. Use `_router.md` to select skills and `rules/openspec-change-ownership.md` for substantial changes. Keep permissions, authentication, hooks, model choices and plugin-only capabilities native to each client. Use available equivalents within authorization and record missing capabilities. Keep GitHub Actions disabled by default and run verification independently.
+Follow the active client's role in `rules/agent-provider-policy.md`. Claude leads architecture and integration, Codex provides independent review and verification, Gemini handles long-context and visual review, and OpenCode with DeepSeek implements bounded ready changes. Apply the shared engineering guidance in this checkout’s `CLAUDE.md` if it is not already loaded. Use `_router.md` to select skills and `rules/openspec-change-ownership.md` for substantial changes. Keep permissions, authentication, hooks, model choices and plugin-only capabilities native to each client. Use available equivalents within authorization and record missing capabilities. Work within user authorization and platform constraints. A review request alone does not authorize publishing. See [client discovery](CONVENTIONS.md#project-instruction-discovery).
+
+Inspect Gemini CLI context with `/memory show`. For Antigravity, check `agy` separately. A signed-in session alone cannot confirm loaded rules.
 
 Keep GitHub Actions disabled by default. Run checks and releases independently of Actions. Reserve workflow_dispatch for explicit one-off AI commands, parallel where independent. Follow control-plane/FLEET.md and rules/infisical-profile-topology.md.
 
@@ -22,7 +24,7 @@ CF Workers + Hono | React 19 + Vite + ui.theme.tools (`@theme.tools/ui` — excl
 ## Rules
 
 - **OpenSpec Change Ownership — Plan & Decompose Early (`rules/openspec-change-ownership.md`)**: Before substantial implementation, map authorized work into coherent **OpenSpec changes** (one outcome · bounded scope · acceptance · dependencies · verification; small enough for one agent). Each active change has exactly ONE owning agent instance that directly performs EVERY subtask — design, code, tests, docs, fixes, artifact upkeep, completion verification; NEVER split one change's checklist across agents (a reviewer reports, the owner fixes). **Parallelize ACROSS changes, not within one** — to add implementers, split into more changes (the dispatch unit is the whole change, owned end-to-end). On discovering a concrete high-value improvement at ANY phase, immediately preserve it in OpenSpec with real content (problem · evidence · benefit · scope · priority · deps · acceptance), updating the matching change or opening a scoped proposal routed to its owner; capturing a proposal ≠ authorization to build it.
-- **Atomic `Commit → Push → Publish (Live Deploy + CDN Purge) → Live Edge Verify` Mandate (TOP-LEVEL SYSTEM PROMPT RULE)**: Every prompt touching a site, worker, or app MUST automatically build, commit, push to `origin/main`, **publish/deploy live (`pnpm deploy` / `npx wrangler deploy`)**, purge the Cloudflare CDN cache, and verify the live production domain (`https://<domain>/`, `/api/health`, `/og.png`, `/favicon.svg`, `/apple-touch-icon.png`) in the same turn. Never treat `git push` alone as completion without publishing live.
+- **Atomic `Commit → Push → Publish (Live Deploy + CDN Purge) → Live Edge Verify` Mandate**: For authorized site, worker, or app releases, build, commit, push to `origin/main`, **publish/deploy live (`pnpm deploy` / `npx wrangler deploy`)**, purge the Cloudflare CDN cache, and verify the live production domain (`https://<domain>/`, `/api/health`, `/og.png`, `/favicon.svg`, `/apple-touch-icon.png`) in the same turn. Never treat `git push` alone as completion without publishing live.
 - **Hydration and OpenSpec delivery.** Follow [the parallel delivery workflow](rules/parallel-multi-swarm-orchestration.md) for material engineering work.
 - **Dogfood Principle (`@theme.tools#main`) & Canonical Brand Logo Registry**:
   - **`voice.build`**: `/logos/10-sovereign-voice-crown-signature-ideogram.png` (`/favicon.svg`, `/apple-touch-icon.png`, `home.megabyte.space` `/icons/voice-build.png`).
@@ -39,7 +41,7 @@ CF Workers + Hono | React 19 + Vite + ui.theme.tools (`@theme.tools/ui` — excl
 - Zod validation on all inputs
 - TDD: failing test first, Playwright 6 breakpoints
 - Dark-first design, #060610 bg, #00E5FF accent
-- Deploy to CF Workers, purge CDN after every deploy
+- For authorized releases, deploy to CF Workers and purge the CDN after every deploy
 
 See CONVENTIONS.md for full patterns.
 <!-- EMDASH:POLICY:BEGIN id="operational-prompt-hydration" version="1.6.0" digest="sha256:0eb902481d733e86770ae77d95ffde6ac71f594cbde7feea8bb48a6e306b77f5" source-revision="0eb902481d733e86770ae77d95ffde6ac71f594c" -->

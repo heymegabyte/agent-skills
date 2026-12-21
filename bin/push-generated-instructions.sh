@@ -28,7 +28,14 @@ else
   fi
 fi
 
+staged=$(git write-tree)
 git -c user.name='github-actions[bot]' -c user.email='github-actions[bot]@users.noreply.github.com' \
   commit -m 'chore: sync cross-platform rule files [skip ci]'
-git push origin "HEAD:$ref"
-printf 'Published generated instructions %s from %s\n' "$(git rev-parse HEAD)" "$source"
+generated=$(git rev-parse --verify HEAD)
+identity=$(git --no-replace-objects show --no-patch --no-notes --no-show-signature --format='%T %P' "$generated")
+if [[ $identity != "$staged $source" ]]; then
+  printf 'Generated commit %s does not match staged tree and validated parent\n' "$generated" >&2
+  exit 1
+fi
+git push --no-follow-tags origin "$generated:$ref"
+printf 'Published generated instructions %s from %s\n' "$generated" "$source"

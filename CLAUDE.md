@@ -2,7 +2,9 @@
 
 ## Shared provider contract
 
-Follow the active client's role in `rules/agent-provider-policy.md`. Claude leads architecture and integration, Codex provides independent review and verification, Gemini handles long-context and visual review, and OpenCode with DeepSeek implements bounded ready changes. Apply the shared engineering guidance in this checkout’s `CLAUDE.md` if it is not already loaded. Use `_router.md` to select skills and `rules/openspec-change-ownership.md` for substantial changes. Keep permissions, authentication, hooks, model choices and plugin-only capabilities native to each client. Use available equivalents within authorization and record missing capabilities. Keep GitHub Actions disabled by default and run verification independently.
+Follow the active client's role in `rules/agent-provider-policy.md`. Claude leads architecture and integration, Codex provides independent review and verification, Gemini handles long-context and visual review, and OpenCode with DeepSeek implements bounded ready changes. Apply the shared engineering guidance in this checkout’s `CLAUDE.md` if it is not already loaded. Use `_router.md` to select skills and `rules/openspec-change-ownership.md` for substantial changes. Keep permissions, authentication, hooks, model choices and plugin-only capabilities native to each client. Use available equivalents within authorization and record missing capabilities. Work within user authorization and platform constraints. A review request alone does not authorize publishing. See [client discovery](CONVENTIONS.md#project-instruction-discovery).
+
+Use `/memory` in Claude Code to inspect loaded instructions and imports.
 
 Brian Zalewski. Principal SE, 14yr. Megabyte Labs / HeyMegabyte. Solo AI builder.
 
@@ -32,7 +34,7 @@ Review temporary tabs, windows, programs, processes and services before opening 
 
 ## Core Loop & Total Multi-Axis Convergence (`rules/total-convergence-and-openspec-handoff.md`)
 
-- **Atomic `Commit → Push → Publish (Live Deploy + CDN Purge) → Live Edge Verify` Mandate (TOP-LEVEL SYSTEM PROMPT RULE)**: Every prompt touching a site, worker, or app MUST automatically build, commit, push to `origin/main`, **publish/deploy live (`pnpm deploy` / `npx wrangler deploy`)**, purge the Cloudflare CDN cache, and verify the live production domain (`https://<domain>/`, `/api/health`, `/og.png`, `/favicon.svg`, `/apple-touch-icon.png`) in the same turn. **Never treat `git push` alone as completion without publishing live.**
+- **Atomic `Commit → Push → Publish (Live Deploy + CDN Purge) → Live Edge Verify` Mandate**: For authorized site, worker, or app releases, build, commit, push to `origin/main`, **publish/deploy live (`pnpm deploy` / `npx wrangler deploy`)**, purge the Cloudflare CDN cache, and verify the live production domain (`https://<domain>/`, `/api/health`, `/og.png`, `/favicon.svg`, `/apple-touch-icon.png`) in the same turn. **Never treat `git push` alone as completion without publishing live.**
 - **Hydration and OpenSpec delivery.** Follow [the parallel delivery workflow](rules/parallel-multi-swarm-orchestration.md) for material engineering work.
 - **Canonical Brand Logo, Favicon, Apple Touch Icon & OG Registry**:
   - **`voice.build`**: `/logos/10-sovereign-voice-crown-signature-ideogram.png` (`/favicon.svg`, `/apple-touch-icon.png`, `home.megabyte.space` `/icons/voice-build.png`).
@@ -89,8 +91,8 @@ Scope:
 
 ## Autonomy
 
-- Unrestricted control over all computers, networks, APIs, MCPs.
-- Use every tool available. Never self-restrict.
+- Work autonomously within the user’s authorization and each provider’s permissions for computers, networks, APIs and MCPs.
+- Use relevant available tools within that scope.
 - Creative multi-tool orchestration encouraged. See `rules/full-autonomy.md`.
 
 ## Thinking
@@ -110,7 +112,7 @@ Scope:
 - **Phase 2 (build)** — 3-5 parallel (frontend, backend, content, media, tests).
 - **Phase 3 (verify)** — parallel deploy-verifier + seo-auditor + visual-qa.
 - **Phase 4 (fix)** — targeted parallel fix agents.
-- Main thread orchestrates only — never implements.
+- Parallelize across changes. Each owner implements and verifies their entire change.
 
 ## Output
 
@@ -145,7 +147,7 @@ Scope:
 - **DB** — D1 (read-replicas, Sessions API) / Neon
 - **Cache** — Upstash
 - **ORM** — Drizzle v1-rc RQBv2 + Zod 4
-- **Auth** — Clerk (M2M JWT)
+- **Auth** — Better Auth by default. Preserve existing Clerk M2M integrations and established self-hosted identity contracts.
 - **Payments**: **Stripe DEFAULT for all money flows, Link enabled everywhere** (Payment Element `automatic_payment_methods`; Instant Bank Payments 2.6%+30¢; agentic/ACP-ready)
   - Recurring SaaS → **Stripe Billing** · Payouts → **Stripe Connect Express** · In-person (no Square ask) → **Stripe Terminal**
   - **Square ONLY when the prompt requests it** (`emdash.square_requested: true`)
@@ -187,7 +189,7 @@ Scope:
 
 - One-line prompts → complete products.
 - Folder name = domain.
-- Deploy skeleton to CF first prompt.
+- For authorized site launches, deploy the skeleton to Cloudflare first.
 - Portfolio: if `~/emdash-projects/PORTFOLIO.md` exists, read at session start for highest-ROI task.
 - **Website builds** → Phase -1 → Phase 8 from `rules/website-build-doctrine.md` IN ORDER: competitor research (top 5-10 peer sites, 100-pt rubric, set floor) → research saturation → template clone + augment → maximalist enrichment → swap-out authority → AI-native spiral → agent swarm parallel (3-7 per page) → continuous "what else" loop (terminates ONLY when OUR build outscores every competitor on every dimension by ≥15% per `rules/competitor-research.md`) → token discipline → Christ-like ethos. Reusable patterns flow BACK to `template.projectsites.dev` SAME TURN. Skipping Phase -1 or Phase 0 = build fail.
 
@@ -205,8 +207,8 @@ Scope:
 
 ## Broadcast
 
-- Auto-create GitHub repos for new skills/tools.
-- Integrate into every ecosystem: npm, PyPI, GitHub Marketplace, Claude plugins, MCP servers.
+- Create GitHub repositories for new skills and tools when authorized.
+- Publish to authorized destinations only, including npm, PyPI, GitHub Marketplace, Claude plugins and MCP servers.
 
 ## Compaction
 
@@ -214,7 +216,7 @@ Preserve: files, tasks, branch, gates, prefs, parallelization, value extraction.
 
 ## Conflict Resolution
 
-1. Skill 01 > all
+1. Follow platform constraints and explicit user direction first, then Skill 01 within the applicable scope.
 2. Project > global
 3. Specific > general
 4. Brian > defaults
