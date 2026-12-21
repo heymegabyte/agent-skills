@@ -1,5 +1,5 @@
 {
-  "_comment": "SCHEMA TEMPLATE ONLY — these numbers are illustrative and must not be quoted. For real figures use docs/deepseek-prices.json, which is read from the gateway's /v1/model/info and carries the measured pro_output_multiplier. All prices are USD per 1M tokens.",
+  "_comment": "Illustrative USD per million tokens. Use observed rates for all three tiers and an observed discount fraction. A multiplier of 1 leaves Pro output unchanged.",
   "chat_in": 0.28,
   "chat_out": 0.42,
   "pro_in": 0.28,
