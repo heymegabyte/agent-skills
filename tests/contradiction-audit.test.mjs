@@ -76,3 +76,145 @@ test('input failures do not yield clean reports', t => {
     assert.match(result.stderr, /rules/);
   }
 });
+
+test('fixture lists, incidental UI vocabulary and negated requirements are not vendor selections', t => {
+  const run = fixture(t, {
+    'a.md': [
+      'Exercise Resend and Square. No provider key is required.',
+      'Use only authorized source material.',
+      'Required order for material work',
+      'Use `@angular/localize` for alternatives to Spartan.',
+      'Resend is not required.',
+      'No Resend key is required.',
+    ].join('\n'),
+    'b.md': 'Use Amazon SES.\nPrefer Spartan.\nUse Material UI.',
+  });
+  assert.deepEqual(report(run), []);
+});
+
+test('opposite clauses preserve their own polarity and physical location', t => {
+  for (const separator of ['. ', '; ', ', ', ' and ', ', but ', ' — ']) {
+    const pairs = report(fixture(t, {
+      'a.md': '\nEnable public headers' + separator + 'disable private cookies.',
+      'b.md': 'Enable private cookies.\nDisable public headers.\nEnable public headers.\nDisable private cookies.',
+    }));
+    assert.deepEqual(pairs.map(x => [x.lineA, x.lineB, x.shared]), [
+      [2, 1, ['private', 'cookies']], [2, 2, ['public', 'headers']],
+    ], separator);
+    assert.doesNotMatch(pairs[0].textA, /public headers/);
+  }
+});
+
+test('agreements across adjacent policies do not inherit nearby prohibitions', t => {
+  assert.deepEqual(report(fixture(t, {
+    'a.md': [
+      'Type database access with RQBv2; never maintain parallel types.',
+      'Push async work to `ctx.waitUntil()`, never block delivery.',
+      'Never add a bolt-on. Every platform output is Zod-validated.',
+      'Never use slow tooling.** Prefer Gemini for visual review.',
+    ].join('\n'),
+    'b.md': [
+      'Always use RQBv2 for database access.',
+      'Use `ctx.waitUntil()` for async work.',
+      'Platform output must be Zod-validated.',
+      'Prefer Gemini for visual review.',
+    ].join('\n'),
+  })), []);
+});
+
+test('keep real vendor conflicts, inline subjects and double negation', t => {
+  const pairs = report(fixture(t, {
+    'a.md': 'Use Amazon SES. Avoid old systems.\nPrefer Material UI.\nNever disable edge-cache public pages.\nUse ``field ` disable; value`` for public headers.',
+    'b.md': 'Use Resend.\nUse Spartan.\nDisable edge-cache public pages.\nRemove public headers.',
+  }));
+  assert.deepEqual(pairs.map(c => [c.lineA, c.lineB, c.confidence]).sort(), [
+    [1, 1, 'HIGH'], [2, 2, 'HIGH'], [3, 3, 'HIGH'], [4, 4, 'MEDIUM'],
+  ]);
+});
+
+test('retain the strongest evidence once per physical line pair', t => {
+  const pairs = report(fixture(t, {
+    'a.md': 'Include public headers. Enable secure edge-cache routes.',
+    'b.md': 'Remove public headers. Disable secure edge-cache routes.',
+  }));
+  assert.equal(pairs.length, 1);
+  assert.deepEqual(pairs[0].shared, ['secure', 'edge-cache', 'routes']);
+});
+
+test('unterminated metadata cannot supply a clean report', t => {
+  const result = fixture(t, { 'a.md': '---\ntitle: Use SES.\n' })('--json');
+  assert.equal(result.status, 2);
+  assert.equal(result.stdout, '');
+});
+
+test('list fences and literal comment markers do not hide subsequent rules', t => {
+  const pairs = report(fixture(t, {
+    'a.md': ['- ```js', '  Use Resend.', '  ```', 'See `<!--`.', 'Use Resend.'].join('\n'),
+    'b.md': 'Use Amazon SES.',
+  }));
+  assert.deepEqual(pairs.map(c => c.lineA), [5]);
+});
+
+test('modal negation, optionality and inline punctuation stay distinct', t => {
+  const pairs = report(fixture(t, {
+    'a.md': 'Must never include private headers.\nPrivate headers are not required.\nDo not disable private headers.\nUse `edge.cache; v2` public cookies.',
+    'b.md': 'Include private headers.\nDisable private headers.\nRemove edge.cache public cookies.',
+  }));
+  assert.deepEqual(pairs.map(c => [c.lineA, c.lineB]).sort(), [[1, 1], [3, 2], [4, 3]]);
+});
+
+test('direct vendor prohibitions conflict even with a single shared tool name', t => {
+  const pairs = report(fixture(t, {
+    'a.md': 'Use SES; never use Resend.\nUse Vitest or Jest.\nUse source material.',
+    'b.md': 'Never use SES.\nUse Resend.\nAvoid Jest.\nNever use Material UI.',
+  }));
+  assert.deepEqual(pairs.map(c => [c.lineA, c.lineB, c.confidence]).sort(), [[1, 1, 'HIGH'], [1, 2, 'HIGH']]);
+});
+
+test('show the directive even after a long line prefix', t => {
+  const pairs = report(fixture(t, {
+    'a.md': 'Context '.repeat(30) + 'Never enable edge-cache public routes.',
+    'b.md': 'Enable edge-cache public routes.',
+  }));
+  assert.match(pairs[0].textA, /Never enable edge-cache public routes/);
+});
+
+test('linked and formatted vendor names still express a choice', t => {
+  const pairs = report(fixture(t, {
+    'a.md': 'Use [Amazon SES](https://example.org/).\nPrefer **Material UI**.\nUse `vitest`.',
+    'b.md': 'Prefer SendGrid.\nUse Spartan.\nUse Jest.',
+  }));
+  assert.deepEqual(pairs.map(c => c.vendorClash).sort(), ['material vs spartan', 'ses vs sendgrid', 'vitest vs jest']);
+});
+
+test('a tool used as a modifier does not imply a policy on the whole tool', t => {
+  const pairs = report(fixture(t, {
+    'a.md': 'Omit SES list-management options.\nAvoid Jest snapshot updates.\nDo not use SES for marketing.',
+    'b.md': 'Use Amazon SES for marketing.\nUse Jest.',
+  }));
+  assert.deepEqual(pairs.map(c => [c.lineA, c.lineB]), [[3, 1]]);
+});
+
+test('all tool groups distinguish alternatives, prohibitions and double negatives', t => {
+  const groups = [
+    ['Lefthook', 'Husky'], ['Biome', 'Oxlint'], ['Spartan', 'PrimeNG', 'Material UI'],
+    ['Resend', 'Amazon SES', 'SendGrid'], ['pnpm', 'Yarn'], ['Vitest', 'Jest'], ['Tailwind', 'Bootstrap'],
+  ];
+  const actions = [
+    ['Use', true], ['Never use', false], ['Do not disable', true], ['Must not use', false], ['Prefer', true],
+  ];
+  const cases = groups.flatMap(group => group.flatMap(tool => actions.map(([verb, positive]) => ({
+    group, tool, positive, phrase: verb + ' ' + tool + '.',
+  }))));
+  const body = cases.map(c => c.phrase).join('\n');
+  const pairs = report(fixture(t, { 'a.md': body, 'b.md': body }));
+  const hits = new Set(pairs.map(c => c.lineA + '/' + c.lineB));
+  assert.equal(hits.size, pairs.length);
+  for (const [i, a] of cases.entries()) {
+    for (const [j, b] of cases.entries()) {
+      const conflict = a.group === b.group && (a.tool === b.tool
+        ? a.positive !== b.positive : a.positive && b.positive);
+      assert.equal(hits.has((i + 1) + '/' + (j + 1)), conflict, a.phrase + ' vs ' + b.phrase);
+    }
+  }
+});

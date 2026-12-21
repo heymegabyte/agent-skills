@@ -38,23 +38,74 @@ for (const phrase of [...positive, ...negative]) {
 }
 const directive = new RegExp('(?<![\\w./-])(' + [...negative, ...positive].join('|') + ')(?![\\w/-])', 'g');
 
+// Match equal-length backtick runs. Keep offsets stable for excerpts and subjects.
+function maskCode(text) {
+  const runs = [...text.matchAll(/`+/g)];
+  const next = new Map();
+  const ends = [];
+  for (let i = runs.length - 1; i >= 0; i--) {
+    const width = runs[i][0].length;
+    ends[i] = next.get(width);
+    next.set(width, i);
+  }
+  let result = '';
+  let start = 0;
+  for (let i = 0; i < runs.length; i++) {
+    if (ends[i] === undefined) continue;
+    const left = runs[i].index;
+    i = ends[i];
+    const right = runs[i].index + runs[i][0].length;
+    result += text.slice(start, left) + '~'.repeat(right - left);
+    start = right;
+  }
+  return result + text.slice(start);
+}
+
+const boundary = new RegExp(
+  '[.!?][*_]*(?=\\s)|;|(?:,\\s*(?:(?:and|but)\\s+)?|\\s+(?:and|but|—)\\s+)(?=[*_]*' +
+    directive.source + ')', 'gi',
+);
+
+function* clauses(text) {
+  const plain = maskCode(text).replace(/https?:\/\/[^\s)]+/gi, url => '~'.repeat(url.length));
+  let start = 0;
+  for (const divider of plain.matchAll(boundary)) {
+    const end = divider.index + (/^[.!?]/.test(divider[0]) ? divider[0].length : 0);
+    yield text.slice(start, end).trim();
+    start = divider.index + divider[0].length;
+  }
+  yield text.slice(start).trim();
+}
+
+const modifiers = new Set(['must', 'always', 'never', 'must not', 'do not']);
 function classify(text) {
-  // Inline examples and identifiers are evidence for subjects, never verbs.
-  const plain = text.replace(/`[^`]*`/g, span => ' '.repeat(span.length));
+  const plain = maskCode(text);
   const verbs = [...plain.matchAll(directive)];
   if (!verbs.length) return;
-  const first = verbs[0][0];
-  const action = verbs.find(v => !['must', 'always', 'never', 'must not', 'do not'].includes(v[0]));
-  const negated = ['never', 'must not', 'do not'].includes(first);
-  const verb = action ?? verbs[0];
-  const prohibited = action ? negative.includes(action[0]) !== negated : negative.includes(first);
-  // Skip mixed instructions rather than attributing one clause to the whole line.
+  const action = verbs.find(v => !modifiers.has(v[0]));
+  const verb = action ?? verbs.at(-1);
+  const prefix = plain.slice(0, verb.index);
+  if (verb[0] === 'required' && /(?:\bnot\s+|\bno\b.*\b(?:is|are)\s+)$/.test(prefix)) return;
+  const negated = verbs.some(v => v.index < verb.index && negative.includes(v[0]));
+  const prohibited = negative.includes(verb[0]) !== negated;
+  // Leave unresolved mixed clauses for human review.
   if (verbs.some(v => v.index > verb.index && negative.includes(v[0]) !== negative.includes(verb[0]))) return;
-  return { prohibited, offset: verb.index };
+  return { prohibited, offset: verb.index, end: verb.index + verb[0].length };
+}
+
+function vendorChoice(text, policy, vendor) {
+  // Only a direct object or explicit requirement identifies a named tool.
+  const subject = text.replace(/[`*_\[\]]/g, ' ');
+  const after = subject.slice(policy.end).trimStart();
+  const before = subject.slice(0, policy.offset).trimEnd();
+  const name = vendor === 'material' ? 'material[ -]+ui' : vendor;
+  const brand = '(?:amazon\\s+|angular\\s+)?' + name;
+  return new RegExp('^(?:(?:only|the|a|an)\\s+)*' + brand + '\\b(?=\\s*(?:$|[.,;:!?(]|(?:as|for|on|to|in|with|when|by|only|instead|and|or)\\b))').test(after) ||
+    new RegExp('\\b' + brand + '\\s+(?:is|are|must be)$').test(before);
 }
 
 function analyze(file, line, text) {
-  const lower = text.toLowerCase().replace(/https?:\/\/\S+/g, ' ');
+  const lower = text.toLowerCase().replace(/https?:\/\/[^\s)]+/g, url => ' '.repeat(url.length));
   const policy = classify(lower);
   if (!policy) return;
   const words = new Set();
@@ -66,19 +117,21 @@ function analyze(file, line, text) {
     if (Math.abs(match.index - policy.offset) <= 90) near.add(word);
   }
   const vendors = new Map();
-  if (!policy.prohibited) {
-    for (const group of VENDOR_GROUPS) {
-      const hits = group.filter(v => words.has(v));
-      if (hits.length === 1 && near.has(hits[0])) vendors.set(group, hits[0]);
-    }
+  for (const group of VENDOR_GROUPS) {
+    const hits = group.filter(v => words.has(v));
+    if (hits.length === 1 && near.has(hits[0]) && vendorChoice(lower, policy, hits[0])) vendors.set(group, hits[0]);
   }
-  return { file, line, text: text.slice(0, 120), near, vendors, prohibited: policy.prohibited };
+  const start = Math.max(0, policy.offset - 96);
+  const end = Math.min(text.length, policy.end + 160);
+  const excerpt = (start ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '');
+  return { file, line, text: excerpt, near, vendors, prohibited: policy.prohibited };
 }
 
 function* policies(file) {
   const bytes = readFileSync(join(RULES_DIR, file));
   const lines = new TextDecoder('utf-8', { fatal: true }).decode(bytes).split(/\r\n?|\n/);
   const end = lines[0].trimEnd() === '---' ? lines.findIndex((s, i) => i > 0 && /^(---|\.\.\.)\s*$/.test(s)) : -1;
+  if (lines[0].trimEnd() === '---' && end < 0) throw new Error('Unclosed frontmatter in ' + file);
   let fence;
   let comment = false;
   for (let i = end + 1; i < lines.length; i++) {
@@ -87,7 +140,7 @@ function* policies(file) {
       if (fence.test(raw)) fence = undefined;
       continue;
     }
-    const marker = !comment && raw.match(/^(`{3,}|~{3,})/);
+    const marker = !comment && raw.match(/^(?:(?:[-+*]|\d+[.)])\s+)?(`{3,}|~{3,})/);
     if (marker) {
       fence = new RegExp('^' + marker[1][0] + '{' + marker[1].length + ',}\\s*$');
       continue;
@@ -97,21 +150,28 @@ function* policies(file) {
       raw = raw.slice(raw.indexOf('-->') + 3);
       comment = false;
     }
-    raw = raw.replace(/<!--[\s\S]*?-->/g, ' ');
-    if (raw.includes('<!--')) {
-      comment = true;
-      raw = raw.slice(0, raw.indexOf('<!--'));
+    const masked = maskCode(raw);
+    let clean = '';
+    let start = 0;
+    for (const mark of masked.matchAll(/<!--[\s\S]*?(?:-->|$)/g)) {
+      clean += raw.slice(start, mark.index) + ' ';
+      start = mark.index + mark[0].length;
+      comment = !mark[0].endsWith('-->');
     }
+    raw = clean + raw.slice(start);
     const text = raw.replace(/^(?:[\s*#+-]|\d+[.)]\s)+/, '').trim();
     if (/^(?:see(?: also)?|references?)\s*:/i.test(text)) continue;
-    const policy = analyze(file, i + 1, text);
-    if (policy) yield policy;
+    for (const clause of clauses(text)) {
+      const policy = analyze(file, i + 1, clause);
+      if (policy) yield policy;
+    }
   }
 }
 
 function compare(a, b) {
   let vendorClash = null;
-  if (a.prohibited === b.prohibited) {
+  if (a.prohibited && b.prohibited) return;
+  if (!a.prohibited && !b.prohibited) {
     for (const [group, vendor] of a.vendors) {
       const other = b.vendors.get(group);
       if (other && vendor !== other) {
@@ -122,18 +182,19 @@ function compare(a, b) {
     if (!vendorClash) return;
   }
   const shared = [...a.near].filter(word => b.near.has(word));
-  if (!vendorClash && shared.length < 2) return;
+  const sameTool = [...a.vendors].some(([group, name]) => b.vendors.get(group) === name);
+  if (!vendorClash && !sameTool && shared.length < 2) return;
   const specific = shared.some(word => /[-./_\d]/.test(word) || VENDOR_TOKENS.has(word));
   return {
     fileA: a.file, lineA: a.line, textA: a.text,
     fileB: b.file, lineB: b.line, textB: b.text,
     shared, vendorClash,
-    confidence: vendorClash || (specific && shared.length >= 3) ? 'HIGH' : 'MEDIUM',
+    confidence: vendorClash || sameTool || (specific && shared.length >= 3) ? 'HIGH' : 'MEDIUM',
   };
 }
 
 function scan(files) {
-  const candidates = [];
+  const pairs = new Map();
   const index = new Map();
   for (const file of files) {
     const current = [...policies(file)];
@@ -145,7 +206,13 @@ function scan(files) {
       }
       for (const a of matches) {
         const candidate = compare(a, b);
-        if (candidate) candidates.push(candidate);
+        if (!candidate) continue;
+        const key = JSON.stringify([a.file, a.line, b.file, b.line]);
+        const prior = pairs.get(key);
+        if (!prior || (candidate.confidence === prior.confidence
+          ? candidate.shared.length > prior.shared.length : candidate.confidence === 'HIGH')) {
+          pairs.set(key, candidate);
+        }
       }
     }
     for (const a of current) {
@@ -155,7 +222,7 @@ function scan(files) {
       }
     }
   }
-  return candidates.sort((a, b) => a.confidence === b.confidence
+  return [...pairs.values()].sort((a, b) => a.confidence === b.confidence
     ? b.shared.length - a.shared.length : a.confidence === 'HIGH' ? -1 : 1);
 }
 
