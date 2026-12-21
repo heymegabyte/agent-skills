@@ -5,7 +5,7 @@
     {
       "id": "list-tools-presence",
       "tool": "__meta_list_tools",
-      "expected_tool_count_min": 30,
+      "expected_tool_count_min": 58,
       "expected_tool_names_include": [
         "CreateService",
         "FetchService",
@@ -37,7 +37,7 @@
           "sticky_sender": true,
           "mms_converter": true,
           "smart_encoding": true,
-          "scan_message_content": "disabled",
+          "scan_message_content": "inherit",
           "fallback_to_long_code": true,
           "area_code_geomatch": true,
           "synchronous_validation": false,
@@ -47,7 +47,8 @@
       },
       "expected": {
         "sid": "MGaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        "friendly_name": "MCP Eval Test Service"
+        "friendly_name": "MCP Eval Test Service",
+        "scan_message_content": "inherit"
       },
       "scoring": "exact-match-keys",
       "expected_request": {
@@ -95,20 +96,23 @@
         "properties": {
           "sid": {
             "type": "string",
-            "pattern": "^MG[a-f0-9]{32}$"
+            "pattern": "^MG[0-9a-fA-F]{32}$",
+            "const": "MGaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           },
           "account_sid": {
             "type": "string",
-            "pattern": "^AC[a-f0-9]{32}$"
+            "pattern": "^AC[0-9a-fA-F]{32}$"
           },
           "friendly_name": {
             "type": "string"
           },
           "date_created": {
-            "type": "string"
+            "type": "string",
+            "format": "date-time"
           },
           "date_updated": {
-            "type": "string"
+            "type": "string",
+            "format": "date-time"
           },
           "url": {
             "type": "string"
@@ -153,7 +157,8 @@
       "tool": "CreateBrandRegistrations",
       "input": {
         "CustomerProfileBundleSid": "BUaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        "A2PProfileBundleSid": "BUbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        "A2PProfileBundleSid": "BUbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "Mock": true
       },
       "mock_response": {
         "status": 201,
@@ -169,7 +174,7 @@
           "tcr_id": null,
           "failure_reason": null,
           "url": "https://messaging.twilio.com/v1/a2p/BrandRegistrations/BNaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-          "mock": false,
+          "mock": true,
           "skip_automatic_sec_vet": false,
           "identity_status": "UNVERIFIED",
           "russell_3000": false
@@ -183,14 +188,19 @@
           "status",
           "brand_type",
           "date_created",
-          "url"
+          "url",
+          "customer_profile_bundle_sid",
+          "a2p_profile_bundle_sid",
+          "mock"
         ],
         "properties": {
           "sid": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^BN[0-9a-fA-F]{32}$"
           },
           "account_sid": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^AC[0-9a-fA-F]{32}$"
           },
           "status": {
             "type": "string",
@@ -199,17 +209,42 @@
               "APPROVED",
               "FAILED",
               "IN_REVIEW",
-              "DELETED"
+              "DELETION_PENDING",
+              "DELETION_FAILED",
+              "SUSPENDED"
             ]
           },
           "brand_type": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "STANDARD",
+              "SOLE_PROPRIETOR"
+            ]
           },
           "date_created": {
-            "type": "string"
+            "type": "string",
+            "format": "date-time"
           },
           "url": {
             "type": "string"
+          },
+          "date_updated": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mock": {
+            "type": "boolean",
+            "const": true
+          },
+          "customer_profile_bundle_sid": {
+            "type": "string",
+            "pattern": "^BU[0-9a-fA-F]{32}$",
+            "const": "BUaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "a2p_profile_bundle_sid": {
+            "type": "string",
+            "pattern": "^BU[0-9a-fA-F]{32}$",
+            "const": "BUbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           }
         }
       },
@@ -219,7 +254,8 @@
         "url": "https://messaging.twilio.com/v1/a2p/BrandRegistrations",
         "form": {
           "CustomerProfileBundleSid": "BUaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-          "A2PProfileBundleSid": "BUbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          "A2PProfileBundleSid": "BUbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "Mock": "true"
         }
       }
     }

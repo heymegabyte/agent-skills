@@ -5,7 +5,7 @@
     {
       "id": "list-tools-presence",
       "tool": "__meta_list_tools",
-      "expected_tool_count_min": 10,
+      "expected_tool_count_min": 12,
       "expected_tool_names_include": [
         "createChatCompletion",
         "listModels",
@@ -27,8 +27,8 @@
               "content": "Say 'eval harness ok' and nothing else."
             }
           ],
-          "max_tokens": 10,
-          "temperature": 0
+          "temperature": 0,
+          "max_completion_tokens": 10
         }
       },
       "mock_response": {
@@ -82,8 +82,8 @@
               "content": "Say 'eval harness ok' and nothing else."
             }
           ],
-          "max_tokens": 10,
-          "temperature": 0
+          "temperature": 0,
+          "max_completion_tokens": 10
         }
       }
     },
@@ -111,13 +111,54 @@
           ]
         }
       },
-      "expected": {
-        "object": "list"
-      },
-      "scoring": "exact-match-keys",
+      "scoring": "schema-valid",
       "expected_request": {
         "method": "GET",
         "url": "https://api.openai.com/v1/models"
+      },
+      "expected_schema": {
+        "type": "object",
+        "required": [
+          "object",
+          "data"
+        ],
+        "properties": {
+          "object": {
+            "type": "string",
+            "const": "list"
+          },
+          "data": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "object",
+                "created",
+                "owned_by"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "object": {
+                  "type": "string",
+                  "const": "model"
+                },
+                "created": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "owned_by": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
       }
     },
     {
@@ -126,7 +167,8 @@
       "input": {
         "body": {
           "model": "text-embedding-3-small",
-          "input": "MCP eval harness embedding test"
+          "input": "MCP eval harness embedding test",
+          "dimensions": 3
         }
       },
       "mock_response": {
@@ -183,21 +225,25 @@
                   ]
                 },
                 "index": {
-                  "type": "integer"
+                  "type": "integer",
+                  "const": 0
                 },
                 "embedding": {
                   "type": "array",
                   "items": {
                     "type": "number"
                   },
-                  "minItems": 1
+                  "minItems": 3,
+                  "maxItems": 3
                 }
               }
             },
-            "minItems": 1
+            "minItems": 1,
+            "maxItems": 1
           },
           "model": {
-            "type": "string"
+            "type": "string",
+            "const": "text-embedding-3-small"
           },
           "usage": {
             "type": "object",
@@ -207,10 +253,12 @@
             ],
             "properties": {
               "prompt_tokens": {
-                "type": "integer"
+                "type": "integer",
+                "minimum": 0
               },
               "total_tokens": {
-                "type": "integer"
+                "type": "integer",
+                "minimum": 0
               }
             }
           }
@@ -222,7 +270,8 @@
         "url": "https://api.openai.com/v1/embeddings",
         "json": {
           "model": "text-embedding-3-small",
-          "input": "MCP eval harness embedding test"
+          "input": "MCP eval harness embedding test",
+          "dimensions": 3
         }
       }
     },

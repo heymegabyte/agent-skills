@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
@@ -7,17 +8,69 @@ import { recordingServer } from './recording-server.mjs';
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const fixture = name => JSON.parse(read(`mcp-servers/${name}-mcp/evals/${name}-golden.json`));
 
-function score(t, result) {
+function checkSelected(actual, expected) {
+  if (Array.isArray(expected)) {
+    assert.ok(Array.isArray(actual));
+    assert.equal(actual.length, expected.length);
+    expected.forEach((item, index) => checkSelected(actual[index], item));
+  } else if (expected !== null && typeof expected === 'object') {
+    assert.ok(actual !== null && typeof actual === 'object' && !Array.isArray(actual));
+    for (const [key, value] of Object.entries(expected)) {
+      assert.ok(Object.hasOwn(actual, key), 'missing ' + key);
+      checkSelected(actual[key], value);
+    }
+  } else assert.deepEqual(actual, expected);
+}
+
+// The shared validator implements a subset. Reject any unrecognized fixture rule,
+// including those under optional properties absent from the sample response.
+function checkSchema(schema) {
+  const allowed = {
+    object: ['required', 'properties'],
+    array: ['items', 'minItems', 'maxItems'],
+    string: ['pattern', 'minLength', 'format'],
+    integer: ['minimum', 'maximum'],
+    number: ['minimum', 'maximum'],
+    boolean: [],
+  };
+  assert.ok(Object.hasOwn(allowed, schema.type), 'unsupported schema type');
+  for (const key of Object.keys(schema)) {
+    assert.ok(['type', 'enum', 'const', ...allowed[schema.type]].includes(key), 'unsupported keyword ' + key);
+  }
+  if ('format' in schema) assert.equal(schema.format, 'date-time');
+  if ('enum' in schema) assert.ok(Array.isArray(schema.enum) && schema.enum.length);
+  if ('pattern' in schema) assert.equal(typeof schema.pattern, 'string');
+  for (const key of ['minLength', 'minItems', 'maxItems']) {
+    if (key in schema) assert.ok(Number.isSafeInteger(schema[key]) && schema[key] >= 0, key);
+  }
+  for (const key of ['minimum', 'maximum']) {
+    if (key in schema) assert.ok(Number.isFinite(schema[key]), key);
+  }
+  if (schema.type === 'array') checkSchema(schema.items);
+  if (schema.type === 'object') {
+    assert.ok(Array.isArray(schema.required) && schema.required.length);
+    for (const field of schema.required) assert.ok(Object.hasOwn(schema.properties, field), field);
+    for (const item of Object.values(schema.properties)) checkSchema(item);
+  }
+}
+
+function score(t, result, provider) {
   const error = t.scoring === 'error-shape';
-  assert.equal(result.isError ?? false, error);
+  assert.equal(Object.hasOwn(result, 'isError') ? result.isError : false, error);
+  assert.ok(Array.isArray(result.content));
   assert.equal(result.content.length, 1);
   assert.equal(result.content[0].type, 'text');
   const text = result.content[0].text;
+  assert.equal(typeof text, 'string');
   const body = JSON.parse(text);
   if (error && t.expected.code === 'HTTP_ERROR') {
     const status = t.mock_response.status;
     assert.equal(t.expected.status, status);
     assert.deepEqual(body, { code: 'HTTP_ERROR', status, message: 'HTTP ' + status });
+  } else if (error) {
+    assert.equal(provider, 'posthog-hardened-mcp');
+    assert.notDeepEqual(t.expected.body, t.mock_response.body);
+    assert.deepEqual(body, t.expected.body);
   } else {
     assert.deepEqual(body, t.mock_response.body);
   }
@@ -28,28 +81,25 @@ function score(t, result) {
       if (t.expected.code !== undefined) assert.equal(body.name ?? body.code, t.expected.code);
       break;
     case 'schema-valid':
-      assert.ok(t.expected_schema.type);
+      checkSchema(t.expected_schema);
       assert.deepEqual(validateSchemaInstance(t.expected_schema, body), []);
       break;
     case 'exact-match-keys+id-pattern-regex': {
       const { id_pattern, ...keys } = t.expected;
       assert.ok(id_pattern && typeof body.id === 'string');
       assert.match(body.id, new RegExp(id_pattern, 'u'));
-      assert.partialDeepStrictEqual(body, keys);
+      checkSelected(body, keys);
       break;
     }
     case 'exact-match-keys':
       assert.ok(Object.keys(t.expected).length);
-      assert.partialDeepStrictEqual(body, t.expected);
-      for (const [key, value] of Object.entries(t.expected)) {
-        if (Array.isArray(value)) assert.equal(body[key].length, value.length);
-      }
+      checkSelected(body, t.expected);
       break;
     default: assert.fail('Unknown scoring method ' + t.scoring);
   }
 }
 
-async function exercise(t, server) {
+async function exercise(t, server, provider) {
   const mock = t.mock_response;
   assert.ok(mock && Number.isInteger(mock.status) && Object.hasOwn(mock, 'body'), 'missing mock');
   assert.ok(mock.status >= 200 && mock.status <= 599, 'invalid mock status');
@@ -70,7 +120,7 @@ async function exercise(t, server) {
     }
   }
   assert.deepEqual(actual, t.expected_request);
-  score(t, result);
+  score(t, result, provider);
 }
 
 function validateSuites(server, count, suites) {
@@ -135,6 +185,7 @@ for (const name of reviewed) {
     const names = (await server.list({})).tools.map(tool => tool.name);
     assert.equal(new Set(names).size, names.length);
     assert.equal(names.length, entry.toolCount);
+    assert.equal(createHash('sha256').update(JSON.stringify(names)).digest('hex'), entry.toolNamesSha256);
     for (const t of cases) {
       await context.test(t.id, async () => {
         if (t.tool === '__meta_list_tools') {
@@ -152,7 +203,7 @@ for (const name of reviewed) {
           return checkLimit(t, server);
         }
         reply = t.mock_response;
-        await exercise(t, server);
+        await exercise(t, server, name);
       });
     }
   });
@@ -199,4 +250,52 @@ test('an oversized-input fixture cannot pass if a request escaped', async () => 
     return { isError: true, content: [{ type: 'text', text: '{"code":"ARGS_TOO_LARGE"}' }] };
   } };
   await assert.rejects(checkLimit({ tool: 'example', scoring: 'argument-limit' }, server), /request count/);
+});
+
+function echoFixture(t) {
+  return { isError: t.scoring === 'error-shape', content: [{ type: 'text', text: JSON.stringify(t.mock_response.body) }] };
+}
+
+for (const [provider, id, field, mutate] of [
+  ['github', 'list-pulls-schema-valid', 'missing head SHA', body => { body[0].head.sha = null; }],
+  ['github', 'list-pulls-schema-valid', 'closed pull', body => { body[0].state = 'closed'; }],
+  ['openai', 'list-models-happy-path', 'missing model data', body => { delete body.data; }],
+  ['openai', 'create-embedding-schema-valid', 'short embedding', body => { body.data[0].embedding.pop(); }],
+  ['openai', 'create-embedding-schema-valid', 'negative token count', body => { body.usage.total_tokens = -1; }],
+  ['resend', 'get-email-by-id-schema-valid', 'wrong email', body => { body.id = '00000000-0000-4000-8000-000000000002'; }],
+  ['square', 'retrieve-customer-schema-valid', 'wrong customer', body => { body.customer.id = 'another-customer'; }],
+  ['twilio', 'fetch-messaging-service-happy-path', 'wrong service', body => { body.sid = 'MG' + 'b'.repeat(32); }],
+  ['twilio', 'fetch-messaging-service-happy-path', 'invalid timestamp', body => { body.date_created = '2026-02-30T12:00:00Z'; }],
+  ['twilio', 'create-brand-registration-schema-valid', 'unknown brand status', body => { body.status = 'DELETED'; }],
+]) {
+  test(provider + ' rejects inconsistent ' + id + ' ' + field, () => {
+    const t = fixture(provider).tests.find(item => item.id === id);
+    score(t, echoFixture(t));
+    mutate(t.mock_response.body);
+    assert.throws(() => score(t, echoFixture(t)), assert.AssertionError);
+  });
+}
+
+test('unsupported rules and malformed tool results cannot silently pass', () => {
+  const t = fixture('resend').tests.find(item => item.scoring === 'schema-valid');
+  const echoed = echoFixture(t);
+  assert.throws(() => score(t, { ...echoed, isError: null }), assert.AssertionError);
+  t.expected_schema.properties.id.oneOf = [{ const: 'another' }];
+  assert.throws(() => score(t, echoed), /unsupported.*oneOf/i);
+});
+
+test('selected fields require nested arrays in order and at the expected length', () => {
+  const t = fixture('openai').tests.find(item => item.id === 'create-chat-completion-happy-path');
+  t.expected = { nested: { ids: [1, 2] } };
+  t.mock_response.body = { nested: { ids: [1, 2, 3], optional: 'allowed' } };
+  assert.throws(() => score(t, echoFixture(t)), assert.AssertionError);
+  t.mock_response.body.nested.ids = [2, 1];
+  assert.throws(() => score(t, echoFixture(t)), assert.AssertionError);
+  t.mock_response.body.nested.ids = [1, 2];
+  score(t, echoFixture(t));
+});
+
+test('PostHog errors must not echo upstream diagnostics', () => {
+  const suite = JSON.parse(read('mcp-servers/posthog-hardened-mcp/evals/errors.json'));
+  for (const t of suite.tests) assert.throws(() => score(t, echoFixture(t), suite.server), assert.AssertionError);
 });

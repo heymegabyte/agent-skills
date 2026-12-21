@@ -5,7 +5,7 @@
     {
       "id": "list-tools-presence",
       "tool": "__meta_list_tools",
-      "expected_tool_count_min": 40,
+      "expected_tool_count_min": 50,
       "expected_tool_names_include": [
         "ListCustomers",
         "CreateCustomer",
@@ -41,8 +41,7 @@
               "creation_source": "THIRD_PARTY",
               "version": 1
             }
-          ],
-          "cursor": null
+          ]
         }
       },
       "expected": {
@@ -113,7 +112,8 @@
           "amount_money": {
             "amount": 1000,
             "currency": "USD"
-          }
+          },
+          "location_id": "L1234567890"
         }
       },
       "scoring": "exact-match-keys",
@@ -203,13 +203,16 @@
             ],
             "properties": {
               "id": {
-                "type": "string"
+                "type": "string",
+                "const": "JDKYHBWT1D4F8MFH63DBMEN8Y4"
               },
               "created_at": {
-                "type": "string"
+                "type": "string",
+                "format": "date-time"
               },
               "updated_at": {
-                "type": "string"
+                "type": "string",
+                "format": "date-time"
               },
               "given_name": {
                 "type": "string"
@@ -221,7 +224,8 @@
                 "type": "string"
               },
               "version": {
-                "type": "integer"
+                "type": "integer",
+                "minimum": 0
               }
             }
           }

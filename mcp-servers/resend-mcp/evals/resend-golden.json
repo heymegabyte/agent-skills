@@ -5,13 +5,14 @@
     {
       "id": "list-tools-presence",
       "tool": "__meta_list_tools",
-      "expected_tool_count_min": 10,
+      "expected_tool_count_min": 83,
       "expected_tool_names_include": [
         "post-emails",
         "get-emails-email-id",
         "get-audiences",
         "post-contacts",
-        "delete-contacts-id"
+        "delete-contacts-id",
+        "get-segments"
       ],
       "scoring": "__meta_list_tools"
     },
@@ -59,7 +60,8 @@
           "to": [
             "you@example.com"
           ],
-          "subject": "Missing from"
+          "subject": "Missing from",
+          "text": "Only the sender is missing."
         }
       },
       "expected": {
@@ -73,7 +75,7 @@
         "status": 422,
         "body": {
           "statusCode": 422,
-          "name": "validation_error",
+          "name": "missing_required_field",
           "message": "The 'from' field is required."
         }
       },
@@ -84,7 +86,8 @@
           "to": [
             "you@example.com"
           ],
-          "subject": "Missing from"
+          "subject": "Missing from",
+          "text": "Only the sender is missing."
         }
       }
     },
@@ -106,7 +109,8 @@
         ],
         "properties": {
           "id": {
-            "type": "string"
+            "type": "string",
+            "const": "00000000-0000-4000-8000-000000000001"
           },
           "object": {
             "type": "string",
@@ -115,18 +119,21 @@
             ]
           },
           "created_at": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "subject": {
             "type": "string"
           },
           "from": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "to": {
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1
             },
             "minItems": 1
           }
@@ -163,20 +170,45 @@
       "input": {},
       "expected": {
         "object": "list",
-        "data": []
+        "data": [],
+        "has_more": false
       },
       "scoring": "exact-match-keys",
       "mock_response": {
         "status": 200,
         "body": {
           "object": "list",
-          "data": []
+          "data": [],
+          "has_more": false
         }
       },
       "_comment": "Legacy audiences route in this generated snapshot. New integrations use segments.",
       "expected_request": {
         "method": "GET",
         "url": "https://api.resend.com/audiences"
+      }
+    },
+    {
+      "id": "list-segments-last-page",
+      "tool": "get-segments",
+      "input": {},
+      "expected": {
+        "object": "list",
+        "data": [],
+        "has_more": false
+      },
+      "scoring": "exact-match-keys",
+      "mock_response": {
+        "status": 200,
+        "body": {
+          "object": "list",
+          "data": [],
+          "has_more": false
+        }
+      },
+      "expected_request": {
+        "method": "GET",
+        "url": "https://api.resend.com/segments"
       }
     }
   ]
