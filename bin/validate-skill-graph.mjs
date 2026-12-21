@@ -1,89 +1,106 @@
 #!/usr/bin/env node
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { basename, dirname, join, relative, resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
-function frontmatter(path) {
-  const text = readFileSync(path, 'utf8');
-  const match = text.match(/^---\n([\s\S]*?)\n---/);
-  const block = match?.[1] || '';
-  const result = {};
-  let list;
-  for (const line of block.split('\n')) {
-    if (line.startsWith('  - ') && list) { result[list].push(line.slice(4).replace(/^['"]|['"]$/g, '')); continue; }
-    const field = line.match(/^([A-Za-z][\w-]*):\s*(.*)$/);
-    if (!field) continue;
-    const [, key, raw] = field;
-    if (!raw) { result[key] = []; list = key; }
-    else {
-      const value = raw.replace(/^['"]|['"]$/g, '');
-      if (raw.startsWith('[') && raw.endsWith(']')) {
-        try { result[key] = JSON.parse(raw.replaceAll("'", '"')); }
-        catch { result[key] = value; }
-      } else result[key] = value;
-      list = undefined;
-    }
-  }
-  return result;
-}
+// This release graph covers numbered categories and rules. Portable aliases are not pack members.
+const projection = String.raw`
+import json, re, runpy, sys
+from pathlib import Path
+parse = runpy.run_path("bin/skill-router.py")["parse_frontmatter"]
+from pack_contract import pack_members
 
-function discover() {
-  const nodes = new Map();
-  for (const entry of readdirSync(ROOT, { withFileTypes: true })) {
-    if (!entry.isDirectory() || !/^\d\d-/.test(entry.name)) continue;
-    const path = join(ROOT, entry.name, 'SKILL.md');
-    if (existsSync(path)) nodes.set(entry.name, { id: entry.name, path, ...frontmatter(path) });
-  }
-  for (const name of readdirSync(join(ROOT, 'rules')).filter((item) => item.endsWith('.md'))) {
-    const path = join(ROOT, 'rules', name);
-    const id = `rules/${name.slice(0, -3)}`;
-    nodes.set(id, { id, path, ...frontmatter(path) });
-  }
-  return nodes;
-}
+def scan():
+    entries = []
+    for folder in sorted(Path().iterdir()):
+        if re.match(r"^[0-9]{2}-", folder.name) and folder.is_dir():
+            if folder.is_symlink():
+                raise ValueError(f"{folder}: expected a local category")
+            entries.append((folder.name, folder / "SKILL.md"))
+    for path in sorted(Path("rules").iterdir()):
+        if path.suffix == ".md":
+            entries.append(("rules/" + path.stem, path))
+    nodes = []
+    for key, path in entries:
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(f"{path}: expected a regular source")
+        fields, _ = parse(path.read_text(encoding="utf-8"), path)
+        nodes.append(dict(id=key, description=bool(fields.get("description")),
+                          dependsOn=fields.get("dependsOn", []), pack=fields.get("pack")))
+    packs = {name: sorted(ids) for name, ids in pack_members().items()}
+    helpers = {}
+    for members in packs.values():
+        for member in members:
+            if member.startswith("bin/"):
+                helpers[member] = sum(Path(member + ext).is_file() for ext in ("", ".mjs", ".js", ".ts", ".py", ".sh"))
+    return dict(nodes=nodes, packs=packs, helpers=helpers)
 
-function packMembers(path) {
-  return [...readFileSync(path, 'utf8').matchAll(/^  - (.+)$/gm)].map((match) => match[1].trim());
-}
+try:
+    print(json.dumps(scan()))
+except (ValueError, OSError) as error:
+    sys.exit(str(error))
+`;
 
-function memberExists(member) {
-  if (nodes.has(member)) return true;
-  return ['', '.mjs', '.js', '.ts', '.py', '.sh'].some((extension) => existsSync(join(ROOT, `${member}${extension}`)));
-}
-
-const nodes = discover();
+const scan = spawnSync('python3', ['-B', '-c', projection], {
+  cwd: ROOT, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024,
+});
 const errors = [];
 const warnings = [];
+const nodes = new Map();
+const packs = new Map();
+if (scan.status !== 0) {
+  errors.push({ code: 'invalid-input', message: scan.error?.message || scan.stderr.trim() || 'Graph discovery failed' });
+} else {
+  const data = JSON.parse(scan.stdout);
+  for (const node of data.nodes) nodes.set(node.id, node);
+  for (const [name, members] of Object.entries(data.packs)) {
+    packs.set(name, new Set(members));
+    for (const member of members) {
+      const count = member.startsWith('bin/') ? data.helpers[member] : Number(nodes.has(member));
+      if (count !== 1) {
+        errors.push({ code: count > 1 ? 'ambiguous-pack-member' : 'unknown-pack-member', pack: name + '.yml', member });
+      }
+    }
+  }
+}
+
+const packed = new Set([...packs.values()].flatMap(members => [...members]));
 for (const node of nodes.values()) {
-  for (const dependency of node.dependsOn || []) {
+  for (const dependency of node.dependsOn) {
     if (!nodes.has(dependency)) errors.push({ code: 'missing-dependency', skill: node.id, dependency });
   }
   if (!node.description) warnings.push({ code: 'missing-description', skill: node.id });
-}
-
-const visiting = new Set();
-const visited = new Set();
-function visit(id, chain = []) {
-  if (visiting.has(id)) { errors.push({ code: 'dependency-cycle', chain: [...chain, id] }); return; }
-  if (visited.has(id)) return;
-  visiting.add(id);
-  for (const dependency of nodes.get(id)?.dependsOn || []) visit(dependency, [...chain, id]);
-  visiting.delete(id);
-  visited.add(id);
-}
-for (const id of nodes.keys()) visit(id);
-
-const packed = new Set();
-for (const name of readdirSync(join(ROOT, '_packs')).filter((item) => item.endsWith('.yml'))) {
-  for (const member of packMembers(join(ROOT, '_packs', name))) {
-    packed.add(member);
-    if (!memberExists(member)) errors.push({ code: 'unknown-pack-member', pack: name, member });
+  if (node.pack ? !packs.get(node.pack)?.has(node.id) : !packed.has(node.id)) {
+    errors.push({ code: 'orphan-skill', skill: node.id, declaredPack: node.pack });
   }
 }
-for (const node of nodes.values()) {
-  if (node.pack && node.pack !== 'none' && !packed.has(node.id)) errors.push({ code: 'orphan-skill', skill: node.id, declaredPack: node.pack });
+
+// Iterative depth-first search keeps deep chains off the call stack.
+const visited = new Set();
+for (const id of nodes.keys()) {
+  if (visited.has(id)) continue;
+  const active = new Map([[id, 0]]);
+  const stack = [{ id, next: 0 }];
+  while (stack.length) {
+    const frame = stack.at(-1);
+    const dependencies = nodes.get(frame.id).dependsOn;
+    if (frame.next === dependencies.length) {
+      active.delete(frame.id);
+      visited.add(frame.id);
+      stack.pop();
+      continue;
+    }
+    const dependency = dependencies[frame.next++];
+    if (!nodes.has(dependency) || visited.has(dependency)) continue;
+    if (active.has(dependency)) {
+      const chain = stack.slice(active.get(dependency)).map(item => item.id);
+      errors.push({ code: 'dependency-cycle', chain: [...chain, dependency] });
+    } else {
+      active.set(dependency, stack.length);
+      stack.push({ id: dependency, next: 0 });
+    }
+  }
 }
 
 const report = { status: errors.length ? 'fail' : 'pass', nodes: nodes.size, errors, warnings };

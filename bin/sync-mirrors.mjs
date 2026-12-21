@@ -1,36 +1,19 @@
 #!/usr/bin/env node
 /**
- * sync-mirrors.mjs — single source of truth for content DUPLICATED across the
- * ~30 per-assistant mirror configs (.cursor / .windsurf / AGENTS.md / GEMINI.md /
- * .goose/recipes / .clinerules / .github/copilot-instructions / … ) plus any
- * doctrine file that inlines the same line.
- *
- * WHY: those mirrors are hand-maintained duplicates, so they DRIFT — the
- * Spartan-only ruling required editing 39 files by hand. This makes the shared
- * bits ONE-edit: change a `canonical` value below, run sync, every target updates.
- *
- * FOSS prior art (per `leverage-FOSS`): lunetics/agent_sync (13 tools),
- * PanisHandsome/ai-rules-sync (zero-dep + git hook). Neither covers this repo's
- * full niche target set AND both overwrite dirs wholesale — so we sync in-repo,
- * borrowing their pattern (managed block + pre-commit --check). If the target set
- * is ever trimmed to a FOSS-covered subset, adopt one of those instead.
- *
- * V1 syncs the one-line STACK signature (the proven drift point). It is
- * format-agnostic (matches the line in md / yaml / mdc / workflow-echo) and
- * preserves each file's prefix/indent + tool-specific content. Extend `MANAGED`
- * with more entries as more shared blocks are identified. (When syncing multi-line
- * blocks later, add the Windsurf 6K-char / Codex 32KiB per-file guards.)
- *
- * Usage:
- *   node bin/sync-mirrors.mjs           # rewrite drifted targets, print report
- *   node bin/sync-mirrors.mjs --check   # exit 1 if any target has drifted (CI/lefthook)
+ * Synchronize shared one-line signatures across assistant mirrors and doctrine.
+ * Run without arguments to update drifted text or with --check to report drift.
+ * Exit 0 for success, 1 for drift in check mode, 2 for invalid usage or I/O errors.
  */
-import { readdirSync, lstatSync, readFileSync, writeFileSync } from 'node:fs';
+import { isUtf8 } from 'node:buffer';
+import { randomUUID } from 'node:crypto';
+import {
+  chmodSync, closeSync, lstatSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync,
+} from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const CHECK = process.argv.includes('--check');
+const SCRIPT = fileURLToPath(import.meta.url);
+const ROOT = join(dirname(SCRIPT), '..');
 
 const SKIP_DIRS = new Set(['.git', 'node_modules', '__pycache__', '.ruff_cache', 'skills', 'archives']);
 const SKIP_EXT = /\.(png|jpe?g|gif|ico|woff2?|ttf|otf|pdf|zip|lock|webp|svg)$/i;
@@ -39,9 +22,9 @@ const SKIP_EXT = /\.(png|jpe?g|gif|ico|woff2?|ttf|otf|pdf|zip|lock|webp|svg)$/i;
 const MANAGED = [
   {
     name: 'stack-line',
-    // Matches the stack summary in ANY format/spacing (from "CF Workers" to "Sentry").
+    // Keep each replacement within a single line, including in CRLF mirrors.
     // Mirrors the current canonical runtime, frontend and authentication stack.
-    pattern: /CF Workers.*?PostHog\s*\|\s*Sentry/g,
+    pattern: /CF Workers.*?PostHog[ \t]*\|[ \t]*Sentry/g,
     canonical: "CF Workers + Hono | React 19 + Vite + ui.theme.tools (`@theme.tools/ui` — exclusive component system for ALL sites, apps, dashboards, admin consoles, calendars, and portals; NO Angular / NO Spartan UI) | D1/Neon | Drizzle v1-rc | Better Auth | Stripe + Link (default) · Square on request | Inngest | Amazon SES | Bun | Playwright v1.63+ | PostHog | Sentry",
   },
   {
@@ -68,52 +51,83 @@ const MANAGED = [
   },
   {
     name: 'lint-line',
-    // The lint/hooks guardrail bullet in every mirror's Rules block. EXACT literal
-    // (no open-ended [^\n]*) so it can never swallow this file's own quotes; the
-    // \+ escapes also keep the pattern's source text from matching itself. Does not
-    // match _kernel/standards.md ("ESLint 10"). To change the doctrine text, update
-    // pattern (add alternation for the old form) AND canonical together.
+    // Include the previous form in the pattern when changing the lint policy.
     pattern: /- Lint: oxlint \+ ESLint \+ Prettier \(never Biome\); lefthook, not husky/g,
     canonical: '- Lint: oxlint + ESLint + Prettier (never Biome); lefthook, not husky',
   },
 ];
 
-const drifted = [];
-function walk(dir) {
-  for (const name of readdirSync(dir)) {
-    // 'skills' is only the ROOT submodule checkout — nested dirs named skills
-    // (.devin/skills, .agents/skills) are real mirror targets. Unanchored name
-    // matching already bit us twice (.gitignore 'skills/', this SKIP set).
+function walk(dir, changes) {
+  for (const name of readdirSync(dir).sort()) {
+    // Only root skills is a submodule. Nested skills directories include mirrors.
     if (SKIP_DIRS.has(name) && (name !== 'skills' || dir === ROOT)) continue;
-    const p = join(dir, name);
-    let st;
-    try { st = lstatSync(p); } catch { continue; }
-    if (st.isDirectory()) { walk(p); continue; }
-    if (!st.isFile() || SKIP_EXT.test(name)) continue;
-    let content;
-    try { content = readFileSync(p, 'utf8'); } catch { continue; }
-    let out = content;
-    for (const m of MANAGED) {
-      if (!m.pattern.test(out)) continue;
-      m.pattern.lastIndex = 0;
-      out = out.replace(m.pattern, m.canonical);
+    const path = join(dir, name);
+    if (path === SCRIPT) continue;
+    const info = lstatSync(path);
+    if (info.isDirectory()) {
+      walk(path, changes);
+      continue;
     }
-    if (out !== content) {
-      drifted.push(relative(ROOT, p));
-      if (!CHECK) writeFileSync(p, out);
+    if (!info.isFile() || SKIP_EXT.test(name)) continue;
+    const bytes = readFileSync(path);
+    if (bytes.includes(0) || !isUtf8(bytes)) continue;
+    const original = bytes.toString('utf8');
+    let updated = original;
+    for (const { pattern, canonical } of MANAGED) {
+      updated = updated.replace(pattern, () => canonical);
     }
+    if (updated !== original) changes.push({ path, info, original, updated });
   }
 }
-walk(ROOT);
 
-if (CHECK) {
-  if (drifted.length) {
-    console.error(`✗ sync-mirrors: ${drifted.length} target(s) drifted from canonical — run \`node bin/sync-mirrors.mjs\`:`);
-    drifted.forEach((f) => console.error('  ' + f));
-    process.exit(1);
+function publish({ path, info, original, updated }) {
+  const temp = join(dirname(path), '.mirror-' + randomUUID());
+  const fd = openSync(temp, 'wx', 0o600);
+  try {
+    try {
+      writeFileSync(fd, updated);
+    } finally {
+      closeSync(fd);
+    }
+    chmodSync(temp, info.mode & 0o777);
+    const current = lstatSync(path);
+    if (!current.isFile() || current.dev !== info.dev || current.ino !== info.ino
+      || current.mode !== info.mode || !readFileSync(path).equals(Buffer.from(original))) {
+      throw new Error('Mirror changed during sync: ' + relative(ROOT, path));
+    }
+    renameSync(temp, path);
+  } catch (error) {
+    rmSync(temp, { force: true });
+    throw error;
   }
-  console.log('✓ sync-mirrors: all mirror targets in sync with canonical.');
-} else {
-  console.log(drifted.length ? `sync-mirrors: updated ${drifted.length} target(s):` : 'sync-mirrors: all targets already in sync.');
-  drifted.forEach((f) => console.log('  ' + f));
+}
+
+function main(args) {
+  if (args.length > 1 || (args.length && args[0] !== '--check')) {
+    console.error('Usage: node bin/sync-mirrors.mjs [--check]');
+    return 2;
+  }
+  const changes = [];
+  walk(ROOT, changes);
+  if (!changes.length) {
+    console.log('sync-mirrors: all targets already in sync.');
+    return 0;
+  }
+  if (args[0] === '--check') {
+    console.error(`sync-mirrors: ${changes.length} target(s) drifted. Run node bin/sync-mirrors.mjs`);
+    for (const { path } of changes) console.error('  ' + relative(ROOT, path));
+    return 1;
+  }
+  for (const change of changes) {
+    publish(change);
+    console.log('Updated ' + relative(ROOT, change.path));
+  }
+  return 0;
+}
+
+try {
+  process.exitCode = main(process.argv.slice(2));
+} catch (error) {
+  console.error('sync-mirrors:', error.message);
+  process.exitCode = 2;
 }
