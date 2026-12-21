@@ -15,7 +15,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3 and PyYAML 6 to ru
 | [`backend`](../_packs/backend.yml) | CF Workers + Hono + D1 + Drizzle + Zod backend | 26 |
 | [`compliance`](../_packs/compliance.yml) | Data-subject rights + regulatory compliance (GDPR/CCPA) | 1 |
 | [`content`](../_packs/content.yml) | Copy + brand voice + citations + anti-slop | 8 |
-| [`core`](../_packs/core.yml) | Common policies, foundational skills and release checks | 104 |
+| [`core`](../_packs/core.yml) | Common policies, foundational skills and release checks | 106 |
 | [`design`](../_packs/design.yml) | Cinematic visual + motion + WCAG 2.2 AA | 18 |
 | [`ecommerce`](../_packs/ecommerce.yml) | Medusa.js headless commerce | 3 |
 | [`frontend`](../_packs/frontend.yml) | React 19 + Vite + shared theme.tools UI | 14 |
@@ -66,7 +66,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3 and PyYAML 6 to ru
 
 ## Rules
 
-227 distinct rules. A rule can appear in multiple packs.
+229 distinct rules. A rule can appear in multiple packs.
 
 ### ai
 
@@ -202,6 +202,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3 and PyYAML 6 to ru
 - [`openspec-change-ownership`](../rules/openspec-change-ownership.md)
 - [`openspec-operating-contract`](../rules/openspec-operating-contract.md)
 - [`parallel-subagent-economy`](../rules/parallel-subagent-economy.md)
+- [`portfolio-controller-default`](../rules/portfolio-controller-default.md)
 - [`principle-stability-monitoring`](../rules/principle-stability-monitoring.md)
 - [`proactive-improvements`](../rules/proactive-improvements.md)
 - [`production-delivery-closure`](../rules/production-delivery-closure.md)
@@ -224,6 +225,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3 and PyYAML 6 to ru
 - [`supply-chain-integrity`](../rules/supply-chain-integrity.md)
 - [`supremacy-wars`](../rules/supremacy-wars.md)
 - [`sync-ui-async-backing`](../rules/sync-ui-async-backing.md)
+- [`theme-tools-consumer-shell-and-json-render`](../rules/theme-tools-consumer-shell-and-json-render.md)
 - [`theme-tools-first-storage`](../rules/theme-tools-first-storage.md)
 - [`theme-tools-skill-integration`](../rules/theme-tools-skill-integration.md)
 - [`todos-are-roadmap`](../rules/todos-are-roadmap.md)

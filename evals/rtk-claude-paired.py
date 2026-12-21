@@ -18,42 +18,61 @@ COMMAND = "rg -nH -- RTK_EVAL_ROW index.txt"
 CASE = "claude-rtk-marker"
 
 
-def run_turn(workspace, store, marker, baseline, filtered, rtk_path):
+def run_turn(workspace, store, marker, baseline, filtered, rtk_path, *, sessions=None):
     path = os.pathsep.join((str(rtk_path.parent), os.environ.get("PATH", os.defpath)))
-    env = dict(os.environ, EMDASH_RTK_STORE=str(store), PATH=path)
+    env = dict(os.environ, EMDASH_RTK_LIVE_EVAL="1", EMDASH_RTK_STORE=str(store), PATH=path)
+    env.pop("RIPGREP_CONFIG_PATH", None)
     if filtered:
         env.pop("RTK_DISABLED", None)
     else:
         env["RTK_DISABLED"] = "1"
     prompt = (
-        f"Run exactly one Bash command: {COMMAND}. "
-        "Reply only with the value after marker= on the first matching line."
+        f"Run exactly one Bash command: {COMMAND}. Reply only with the value after marker= on the first matching line."
     )
     invocation = [
-        sys.executable, str(CONTROL / "rtk-claude-launch.py"),
-        "-p", "--verbose", "--output-format", "stream-json", "--model", "sonnet",
-        "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
-        "--tools", "Bash", "--allowedTools", f"Bash({COMMAND})",
-        "--no-session-persistence", "--", prompt,
+        sys.executable,
+        str(CONTROL / "rtk-claude-launch.py"),
+        "-p",
+        "--verbose",
+        "--output-format",
+        "stream-json",
+        "--model",
+        "sonnet",
+        "--strict-mcp-config",
+        "--mcp-config",
+        '{"mcpServers":{}}',
+        "--tools",
+        "Bash",
+        "--allowedTools",
+        f"Bash({COMMAND})",
+        "--no-session-persistence",
+        "--",
+        prompt,
     ]
     started = time.monotonic()
     result = subprocess.run(invocation, cwd=workspace, env=env, capture_output=True, timeout=75)
     receipt, output = parse_turn(
-        result.stdout, COMMAND, marker, result.returncode, round(time.monotonic() - started, 3),
+        result.stdout,
+        COMMAND,
+        marker,
+        result.returncode,
+        round(time.monotonic() - started, 3),
+        sessions=sessions,
     )
     reference = re.search(rb"(?m)^Raw output artifact: ([0-9a-f]{32})$", output or b"")
-    if filtered and reference:
+    originals = (baseline, baseline.removesuffix(b"\n"))
+    if filtered and reference and output.count(b"Raw output artifact:") == 1:
         recovered = subprocess.run(
-            [sys.executable, str(CONTROL / "rtk-recover.py"), "--store", str(store),
-             reference[1].decode("ascii")],
-            capture_output=True, timeout=10,
+            [sys.executable, str(CONTROL / "rtk-recover.py"), "--store", str(store), reference[1].decode("ascii")],
+            capture_output=True,
+            timeout=10,
         )
-        parity = recovered.returncode == 0 and recovered.stdout in (baseline, baseline[:-1])
+        parity = recovered.returncode == 0 and recovered.stdout in originals
         parity = parity and len(output) < len(baseline)
     elif filtered:
         parity = False
     else:
-        parity = output in (baseline, baseline[:-1]) and reference is None
+        parity = output in originals and reference is None
     receipt.update(
         mode="filtered" if filtered else "raw",
         exact_output_parity=parity,
@@ -66,10 +85,13 @@ def verify_rtk():
     doctor = [sys.executable, str(CONTROL / "rtk-doctor.py"), "--cache"]
     if os.environ.get("EMDASH_RTK_EVAL_CANDIDATE") == "1":
         doctor.append("--candidate")
-    receipt = json.loads(subprocess.check_output(
-        doctor,
-        stderr=subprocess.PIPE, timeout=15,
-    ))
+    receipt = json.loads(
+        subprocess.check_output(
+            doctor,
+            stderr=subprocess.PIPE,
+            timeout=15,
+        )
+    )
     binary = receipt["binary"]
     if binary["state"] != "installed" or binary["edition"] != "rtk-oss":
         raise ValueError("RTK evaluation requires the archive-verified OSS release")
@@ -87,15 +109,22 @@ def evaluate():
     with tempfile.TemporaryDirectory(prefix="rtk-claude-eval-") as root:
         workspace = Path(root) / "workspace"
         workspace.mkdir()
-        rows = [f"RTK_EVAL_ROW {'x' * 65} marker={marker if i == 0 else f'row-{i:04}'}\n"
-                for i in range(250)]
+        rows = [f"RTK_EVAL_ROW {'x' * 65} marker={marker if i == 0 else f'row-{i:04}'}\n" for i in range(250)]
         (workspace / "index.txt").write_text("".join(rows), encoding="utf-8")
-        baseline = subprocess.check_output(COMMAND.split(), cwd=workspace, timeout=10)
+        fixture = (workspace / "index.txt").read_bytes()
+        env = os.environ.copy()
+        env.pop("RIPGREP_CONFIG_PATH", None)
+        baseline = subprocess.check_output(COMMAND.split(), cwd=workspace, env=env, stderr=subprocess.PIPE, timeout=10)
+        if len(baseline.splitlines()) != len(rows) or marker.encode() not in baseline.splitlines()[0]:
+            raise ValueError("Unexpected marker baseline")
+        sessions = set()
         turns = []
         for index, filtered in enumerate((True, False, False, True)):
             store = Path(root) / f"store-{index}"
             store.mkdir(mode=0o700)
-            turns.append(run_turn(workspace, store, marker, baseline, filtered, rtk_path))
+            turns.append(run_turn(workspace, store, marker, baseline, filtered, rtk_path, sessions=sessions))
+            if (workspace / "index.txt").read_bytes() != fixture:
+                raise ValueError("Marker fixture changed")
     same_model = len({turn["model"] for turn in turns}) == 1
     return {
         "case": CASE,
@@ -107,12 +136,12 @@ def evaluate():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] != [CASE] or os.environ.get("EMDASH_RTK_LIVE_EVAL") != "1":
+    if len(sys.argv) not in (2, 4) or sys.argv[1:2] != [CASE] or os.environ.get("EMDASH_RTK_LIVE_EVAL") != "1":
         raise SystemExit("Select the paired case and set EMDASH_RTK_LIVE_EVAL=1.")
     provider = len(sys.argv) == 4
     try:
         receipt = evaluate()
-    except (KeyError, OSError, ValueError, subprocess.SubprocessError):
+    except (KeyError, TypeError, AttributeError, RecursionError, OSError, ValueError, subprocess.SubprocessError):
         if provider:
             # Promptfoo retries a failing provider process. A terminal receipt
             # lets its assertion fail without replaying live subscription work.

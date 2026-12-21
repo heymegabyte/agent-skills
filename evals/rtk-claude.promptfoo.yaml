@@ -3,8 +3,11 @@ prompts:
   - claude-rtk-marker
 providers:
   - id: "exec: python3 ./rtk-claude-paired.py"
-    config:
-      timeout: 340000
+evaluateOptions:
+  cache: false
+  maxConcurrency: 1
+  # Doctor, baseline, four turns and up to two recovery reads total 345 seconds.
+  timeoutMs: 390000
 tests:
   - assert:
       - type: javascript

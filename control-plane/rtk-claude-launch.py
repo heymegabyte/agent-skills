@@ -32,12 +32,18 @@ def overlay(environment):
     environment["EMDASH_RTK_STORE"] = str(directory)
     print(f"rtk: Claude recovery store {directory}", file=sys.stderr)
     command = shlex.join([sys.executable, str(adapter)])
-    return json.dumps({
-        "hooks": {"PostToolUse": [{
-            "matcher": "Bash",
-            "hooks": [{"type": "command", "command": command, "timeout": 8}],
-        }]},
-    })
+    return json.dumps(
+        {
+            "hooks": {
+                "PostToolUse": [
+                    {
+                        "matcher": "Bash",
+                        "hooks": [{"type": "command", "command": command, "timeout": 8}],
+                    }
+                ]
+            },
+        }
+    )
 
 
 def main():
@@ -46,7 +52,7 @@ def main():
         print("Claude executable unavailable", file=sys.stderr)
         return 127
     args = sys.argv[1:]
-    flags = args[:args.index("--")] if "--" in args else args
+    flags = args[: args.index("--")] if "--" in args else args
     environment = os.environ.copy()
     has_settings = any(arg == "--settings" or arg.startswith("--settings=") for arg in flags)
     if (
@@ -58,6 +64,9 @@ def main():
             args = ["--settings", overlay(environment), *args]
         except (OSError, ValueError):
             print("rtk: Claude presentation unavailable for this launch", file=sys.stderr)
+    if environment.get("EMDASH_RTK_LIVE_EVAL") == "1":
+        wrapper = Path(__file__).resolve().parents[1] / "bin/with-subscription-cli.sh"
+        os.execve("/bin/bash", ["bash", str(wrapper), "claude", *args], environment)
     os.execve(claude, [claude, *args], environment)
 
 

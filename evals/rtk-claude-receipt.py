@@ -1,6 +1,7 @@
 """Extract a private-output-free receipt from the native Claude eval stream."""
 
 import json
+import re
 
 USAGE_FIELDS = (
     "input_tokens",
@@ -10,31 +11,67 @@ USAGE_FIELDS = (
 )
 
 
-def parse_turn(stream, command, expected_answer, exit_code, wall_seconds):
+def unique_fields(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("Duplicate Claude stream field")
+    return result
+
+
+def parse_turn(stream, command, expected_answer, exit_code, wall_seconds, *, sessions=None):
     """Return measurements and the tool bytes for in-memory recovery grading."""
-    events = [json.loads(line) for line in stream.splitlines() if line.strip()]
+    events = [json.loads(line, object_pairs_hook=unique_fields) for line in stream.splitlines() if line.strip()]
+    if not all(isinstance(row, dict) for row in events):
+        raise ValueError("Invalid Claude stream event")
     initial = [row for row in events if (row.get("type"), row.get("subtype")) == ("system", "init")]
     terminal = [row for row in events if row.get("type") == "result"]
     if len(initial) != 1 or len(terminal) != 1:
         raise ValueError("Claude eval stream lacks a unique initialization or result")
-    session = initial[0]["session_id"]
+    session = initial[0].get("session_id")
+    model = initial[0].get("model")
+    if not isinstance(session, str) or not session.strip() or (sessions is not None and session in sessions):
+        raise ValueError("Missing or repeated Claude session")
+    if not isinstance(model, str) or not re.fullmatch(r"claude-sonnet-[a-zA-Z0-9._-]{1,64}", model):
+        raise ValueError("Expected a resolved Claude Sonnet model")
+    if sessions is not None:
+        sessions.add(session)
     result = terminal[0]
-    if result["session_id"] != session:
-        raise ValueError("Claude eval result belongs to a different session")
-
     calls = []
     responses = []
+    active = False
     for event in events:
-        if event.get("session_id") != session or event.get("type") not in ("assistant", "user"):
+        role = event.get("type")
+        if role not in ("assistant", "user", "result") and event is not initial[0]:
             continue
-        for item in event["message"]["content"]:
+        if event.get("session_id") != session:
+            raise ValueError("Mixed Claude sessions")
+        if event is initial[0]:
+            active = True
+            continue
+        if not active:
+            raise ValueError("Out-of-order Claude event")
+        if event is result:
+            active = False
+            continue
+        message = event["message"]
+        if role == "assistant" and message.get("model", model) != model:
+            raise ValueError("Claude model changed")
+        for item in message["content"]:
             if item.get("type") == "tool_use":
+                if role != "assistant" or responses:
+                    raise ValueError("Unexpected tool call")
                 calls.append(item)
             if item.get("type") == "tool_result":
+                if role != "user" or not calls:
+                    raise ValueError("Unexpected tool response")
                 responses.append(item)
 
     matched = (
-        len(calls) == 1 and len(responses) == 1
+        len(calls) == 1
+        and len(responses) == 1
+        and isinstance(calls[0].get("id"), str)
+        and bool(calls[0]["id"].strip())
+        and calls[0].get("input", {}).get("run_in_background", False) is False
         and calls[0].get("name") == "Bash"
         and calls[0].get("input", {}).get("command") == command
         and responses[0].get("tool_use_id") == calls[0]["id"]
@@ -64,13 +101,13 @@ def parse_turn(stream, command, expected_answer, exit_code, wall_seconds):
         "expected_answer_visible": marker_visible,
         "exact_answer": correct_answer,
         "answer_state": answer_state,
-        "usage": {
-            key: usage[key] if type(usage.get(key)) is int and usage[key] >= 0 else None
-            for key in USAGE_FIELDS
-        },
+        "usage": {key: usage[key] if type(usage.get(key)) is int and usage[key] >= 0 else None for key in USAGE_FIELDS},
         "task_passed": (
-            matched and exit_code == 0 and result.get("is_error") is False
+            matched
+            and exit_code == 0
+            and result.get("is_error") is False
             and result.get("subtype") == "success"
-            and marker_visible and correct_answer
+            and marker_visible
+            and correct_answer
         ),
     }, output
