@@ -931,7 +931,8 @@ test('reuse from the second independent change can seed a same-run supplemental 
         refresh: { evidenceIds: [captured], coverageIds: ['reuse'], refreshedAt: new Date().toISOString() },
       };
     };
-    const result = await runEvidenceGatedPipeline(request, adapters);
+    const result = await runEvidenceGatedPipeline({ ...request, providerSlotLimits: { gemini: 0 } }, adapters);
+    assert.ok(!calls.includes('provider:gemini'), 'supplement must retain the original slot ceiling');
     assert.equal(result.status, 'complete');
     assert.deepEqual(result.contracts.map(({ changeId }) => changeId), ['governed-change', 'second', 'supplement']);
     assert.match(result.contracts[2].nodes[0].workerPrompt ?? '', /Verify reuse/);
@@ -1212,4 +1213,93 @@ test('local worker root receives original files even with Git replacement metada
   assert.equal(git('show', base + ':AGENTS.md'), 'different fixture content');
   const created = createDetachedDevelopmentWorktree(checkout, root, base);
   assert.equal(readFileSync(join(created.directory, 'AGENTS.md'), 'utf8'), original);
+});
+
+test('conference slot ceilings bind roster defaults and explicit capabilities before any calls', async () => {
+  const { checkout, paths, specialists } = fixture();
+  const providerCapabilities = specialists.map(({ family }) => ({ family, available: true, slots: 3, evidence: 'approved' }));
+  for (const override of [
+    { providerSlotLimits: { codex: 0 } },
+    { providerCapabilities, providerSlotLimits: { codex: 0 } },
+    { providerCapabilities, providerSlotLimits: { claude: -1 } },
+    { providerCapabilities, providerCapabilitySnapshot: { codex: { available: false } } },
+    { specialists: [...specialists, { ...specialists[0] }] },
+  ]) {
+    const calls: string[] = [];
+    await assert.rejects(runEvidenceGatedPipeline({
+      ...input(checkout, specialists), ...override,
+    }, configured(checkout, paths, calls)), /Codex|slot limit|duplicate specialist/i);
+    assert.deepEqual(calls, []);
+  }
+});
+
+test('explicit conference capacity cannot override disabled families or tighter host concurrency', async () => {
+  const { checkout, paths, specialists } = fixture();
+  const calls: string[] = [];
+  const adapters = configured(checkout, paths, calls);
+  const invoke = adapters.provider;
+  let active = 0;
+  let peak = 0;
+  adapters.provider = async (family, request) => {
+    if (family !== 'codex') return invoke(family, request);
+    peak = Math.max(peak, ++active);
+    try {
+      await new Promise(resolve => setImmediate(resolve));
+      return await invoke(family, request);
+    } finally {
+      active--;
+    }
+  };
+  const result = await runEvidenceGatedPipeline({
+    ...input(checkout, specialists),
+    providerCapabilities: specialists.map(({ family }) => ({ family, available: true, slots: 3, evidence: 'approved' })),
+    providerSlotLimits: { codex: 1 },
+    providerCapabilitySnapshot: { codex: { available: true }, claude: { available: true }, gemini: { available: false } },
+  }, adapters);
+  assert.equal(result.conferenceExecution.mode, 'two-agent');
+  assert.equal(peak, 1);
+  assert.ok(!calls.includes('provider:gemini'));
+});
+
+test('a disabled architect cannot satisfy high-risk coverage before provider dispatch', async () => {
+  const { checkout, paths, specialists } = fixture();
+  specialists[1].architectEligible = true;
+  const calls: string[] = [];
+  await assert.rejects(runEvidenceGatedPipeline({
+    ...input(checkout, specialists), prompt: 'Review product architecture',
+    providerSlotLimits: { claude: 0 },
+  }, configured(checkout, paths, calls)), /second eligible architect/);
+  assert.deepEqual(calls, []);
+});
+
+test('eligible reviewers receive both high-risk assignments when two families share three roles', async () => {
+  const { checkout, paths, specialists } = fixture();
+  const calls: string[] = [];
+  specialists.push({ id: 'codex-architect', family: 'codex', expertise: ['architecture'], architectEligible: true });
+  const adapters = configured(checkout, paths, calls);
+  const assign = adapters.assignArchitect;
+  adapters.assignArchitect = async request => {
+    assert.equal(request.roster.secondArchitect, true);
+    assert.equal(request.roster.diversity.families, 2);
+    assert.deepEqual(request.roster.participants.map(person => person.id).sort(), ['claude-architect', 'codex-architect']);
+    return assign(request);
+  };
+  const result = await runEvidenceGatedPipeline({
+    ...input(checkout, specialists), prompt: 'Review product architecture', providerSlotLimits: { gemini: 0 },
+  }, adapters);
+  assert.equal(result.conferenceExecution.mode, 'two-agent');
+  assert.ok(calls.includes('critique:codex-architect'));
+  assert.ok(calls.includes('critique:claude-architect'));
+  assert.ok(!calls.includes('provider:gemini'));
+});
+
+test('two eligible names on one provider cannot satisfy two assignments in a single-agent plan', async () => {
+  const { checkout, paths } = fixture();
+  const specialists: Specialist[] = ['first', 'second'].map(id =>
+    ({ id, family: 'codex', expertise: ['architecture'], architectEligible: true }));
+  const calls: string[] = [];
+  await assert.rejects(runEvidenceGatedPipeline({
+    ...input(checkout, specialists), prompt: 'Review architecture',
+  }, configured(checkout, paths, calls)), /second eligible architect assignment/);
+  assert.deepEqual(calls, []);
 });

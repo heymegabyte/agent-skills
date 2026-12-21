@@ -83,6 +83,71 @@ function requireAvailableArchitect(assignment: ArchitectAssignmentReceipt, snaps
   }
 }
 
+const conferenceFamilies: ModelFamily[] = ['claude', 'codex', 'gemini'];
+
+function conferenceLimits(input: PipelineInput) {
+  const limits = input.providerSlotLimits ?? {};
+  if (typeof limits !== 'object' || Array.isArray(limits)) throw new Error('Invalid provider slot limits');
+  for (const [family, limit] of Object.entries(limits)) {
+    if (!conferenceFamilies.some(name => name === family) || !Number.isSafeInteger(limit) || limit < 0) {
+      throw new Error('Invalid provider slot limit for ' + family);
+    }
+  }
+  return { ...limits };
+}
+
+function conferenceFor(input: PipelineInput, seed: string) {
+  const limits = conferenceLimits(input);
+  if (new Set(input.specialists.map(item => item.id.trim())).size !== input.specialists.length) {
+    throw new Error('Duplicate specialist identity');
+  }
+
+  const observed = input.providerCapabilitySnapshot
+    ? discoverProviderSlotCapabilities(input.providerCapabilitySnapshot, limits)
+    : undefined;
+  const configured = input.providerCapabilities ?? observed ?? conferenceFamilies.map(family => ({
+    family, available: input.specialists.some(item => item.family === family),
+    slots: 1, evidence: 'configured-specialist-roster',
+  }));
+  const capabilities = configured.map(item => {
+    // Apply ceilings only after validating the allocation. Never coerce a malformed slot count.
+    if (!Number.isSafeInteger(item.slots) || item.slots < 0 || typeof item.available !== 'boolean'
+      || (item.available && !text(item.evidence))) throw new Error('Invalid provider capability');
+    const slots = Math.min(item.slots, limits[item.family] ?? item.slots);
+    const available = item.available && slots > 0 && (!observed || observed.some(entry =>
+      entry.family === item.family && entry.available));
+    return { ...item, available, slots: available ? slots : 0 };
+  });
+  // Freeze host restrictions before adapters run. A default roster alone grants no extra capacity.
+  const ceilings = { ...limits };
+  if (input.providerCapabilities || observed) {
+    for (const family of conferenceFamilies) ceilings[family] = capabilities.find(item => item.family === family)?.slots ?? 0;
+  }
+  const eligible = input.specialists.filter(person => capabilities.some(item =>
+    item.family === person.family && item.available));
+  const roster = selectConferenceRoster(seed, input.prompt, eligible);
+  const highRisk = roster.reasons.includes('high-risk-scope');
+  // Reduced-capacity plans select the first candidate for each role.
+  const participants = highRisk
+    ? [...roster.participants].sort((a, b) => Number(b.architectEligible) - Number(a.architectEligible))
+    : roster.participants;
+  const capabilityPlan = planConferenceCapabilities(capabilities, participants);
+  const assigned = new Set(capabilityPlan.assignments.map(item => item.participantId));
+  const active = participants.filter(person => assigned.has(person.id));
+  const secondArchitect = active.filter(person => person.architectEligible).length >= 2;
+  if (highRisk && !secondArchitect) throw new Error('High-risk conference requires a second eligible architect assignment');
+  return {
+    capabilityPlan, ceilings,
+    roster: {
+      ...roster, participants: active, secondArchitect,
+      diversity: {
+        families: new Set(active.map(person => person.family)).size,
+        expertise: new Set(active.flatMap(person => person.expertise)).size,
+      },
+    },
+  };
+}
+
 function limitProviderSlots(provider: ProviderLauncher, plan: ConferenceCapabilityPlan): ProviderLauncher {
   const families = new Map<ModelFamily, { available: number; waiting: Array<() => void> }>();
   for (const { family } of plan.assignments) {
@@ -506,12 +571,7 @@ export async function runEvidenceGatedPipeline(input: PipelineInput, configured:
   const inventory = inventoryRepository(input.checkout, input.sourceRevision);
   const intake = { prompt: input.prompt, sourceRevision: input.sourceRevision };
   state = advance(state, 'estate-inventory', { inventory, intake });
-  const roster = selectConferenceRoster(input.conferenceSeed ?? state.runId, input.prompt, input.specialists);
-  const defaultCapabilities = (['claude', 'codex', 'gemini'] as const).map((family) => ({ family, available: roster.participants.some((participant) => participant.family === family), slots: 1, evidence: 'configured-specialist-roster' }));
-  const discoveredCapabilities = input.providerCapabilitySnapshot
-    ? discoverProviderSlotCapabilities(input.providerCapabilitySnapshot, input.providerSlotLimits)
-    : undefined;
-  const capabilityPlan = planConferenceCapabilities(input.providerCapabilities ?? discoveredCapabilities ?? defaultCapabilities, roster.participants);
+  const { roster, capabilityPlan, ceilings } = conferenceFor(input, input.conferenceSeed ?? state.runId);
   const provider = limitProviderSlots(configured.provider, capabilityPlan);
   const riskGate = evaluateConferenceRiskGate(input.prompt, input.riskReview, capabilityPlan);
   if (riskGate.decision === 'block') throw new Error(`High-risk conference blocked: ${riskGate.blockers.join('; ')}`);
@@ -774,7 +834,12 @@ export async function runEvidenceGatedPipeline(input: PipelineInput, configured:
       if (seenChanges.has(refreshed.next.changeId)) {
         throw new Error('Supplemental improvements require a distinct change');
       }
-      const delivered = await runEvidenceGatedPipeline(refreshed.next, {
+      const providerSlotLimits = conferenceLimits(refreshed.next);
+      for (const family of conferenceFamilies) {
+        const ceiling = ceilings[family];
+        if (ceiling !== undefined) providerSlotLimits[family] = Math.min(ceiling, providerSlotLimits[family] ?? ceiling);
+      }
+      const delivered = await runEvidenceGatedPipeline({ ...refreshed.next, providerSlotLimits }, {
         ...configured, refreshImprovements: undefined,
         assessImprovements: async () => ({ candidates: accepted, policy: refreshed.policy }),
         async compileOpenSpec(request) {
