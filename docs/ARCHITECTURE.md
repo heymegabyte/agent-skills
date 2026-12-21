@@ -484,7 +484,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3 and PyYAML 6 to ru
 
 ## Validators and tools
 
-222 top-level JavaScript, TypeScript, shell, Python and extensionless Emdash scripts in `bin/`. This includes tests and helpers.
+223 top-level JavaScript, TypeScript, shell, Python and extensionless Emdash scripts in `bin/`. This includes tests and helpers.
 
 - [`__init__.py`](../bin/__init__.py)
 - [`agent-mcp-map.mjs`](../bin/agent-mcp-map.mjs)
@@ -650,6 +650,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3 and PyYAML 6 to ru
 - [`prompt-hydrator.ts`](../bin/prompt-hydrator.ts)
 - [`provider-capability.sh`](../bin/provider-capability.sh)
 - [`provider-readiness.ts`](../bin/provider-readiness.ts)
+- [`provision-analytics.mjs`](../bin/provision-analytics.mjs)
 - [`provision-analytics.sh`](../bin/provision-analytics.sh)
 - [`provision-exa.sh`](../bin/provision-exa.sh)
 - [`provision-oauth.sh`](../bin/provision-oauth.sh)
