@@ -152,4 +152,4 @@ CREATE TABLE payment_operations (
 
 - Test altered signatures, duplicate and reordered events, concurrent claims, interrupted writes, uncertain provider responses, missing authority and failed refunds in isolation.
 - Verify account and mode isolation, billing-period boundaries, dispute deadlines, consent and confirmation delivery. Check current API versions before enabling any authorized automation.
-- Treat [legacy refund examples](https://github.com/heymegabyte/agent-skills/blob/main/reference/refund-automation.md) as historical. Revalidate SDK names, authorization, state handling and concurrency before reusing any code.
+- Run the [refund examples](https://github.com/heymegabyte/agent-skills/blob/main/reference/refund-automation.md) against the checkout schema. Verify provider adapters and concurrent balance reservations separately before enabling automation.
