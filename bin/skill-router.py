@@ -54,6 +54,7 @@ HOME = Path.home()
 CLAUDE_DIR = Path(os.environ.get("AGENT_SKILLS_STATE_ROOT", HOME / ".claude"))
 SOURCE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SOURCE_ROOT / "bin/lib"))
+from pack_contract import declarations, named_pack  # noqa: E402
 from skill_metadata import decode_header, yaml  # noqa: E402
 
 PLUGIN_DIR = Path(os.environ.get("AGENT_SKILLS_ROOT", str(SOURCE_ROOT))).resolve()
@@ -665,31 +666,16 @@ def recent_skills(path: Path, now: int) -> list[str]:
 # -----------------------------------------------------------------------------
 # Pack resolution (#5)
 # -----------------------------------------------------------------------------
+def routable_members(members: list[str]) -> list[str]:
+    return [member for member in members if not member.startswith("bin/")]
+
+
 def resolve_pack(pack_name: str) -> list[str]:
-    """Read pack YAML; return list of skill IDs."""
-    pack_file = PACKS_DIR / f"{pack_name}.yml"
-    if not pack_file.exists():
-        return []
-    out = []
-    in_members = False
-    for line in pack_file.read_text().split("\n"):
-        if line.startswith("members:"):
-            in_members = True
-            continue
-        if in_members:
-            if line.startswith("  - "):
-                member = line[4:].strip()
-                if not member.startswith("bin/"):
-                    out.append(member)
-            elif line and not line.startswith(" "):
-                in_members = False
-    return out
+    return routable_members(named_pack(PACKS_DIR, pack_name))
 
 
 def all_packs() -> dict[str, list[str]]:
-    if not PACKS_DIR.exists():
-        return {}
-    return {p.stem: resolve_pack(p.stem) for p in sorted(PACKS_DIR.glob("*.yml"))}
+    return {name: routable_members(ids) for name, ids in declarations(PACKS_DIR).items()}
 
 
 # -----------------------------------------------------------------------------

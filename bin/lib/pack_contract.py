@@ -2,6 +2,7 @@
 
 import json
 import re
+import stat
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -16,30 +17,65 @@ def load(path, text):
         raise ValueError(f"{path}: invalid YAML ({exc})") from exc
 
 
+def pack_directory(root):
+    try:
+        mode = root.lstat().st_mode
+    except FileNotFoundError:
+        return False
+    if not stat.S_ISDIR(mode):
+        raise ValueError(f"{root}: expected a local pack directory")
+    return True
+
+
+PACK_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+
+
+def named_pack(root, name):
+    if not PACK_NAME.fullmatch(name):
+        raise ValueError("invalid pack name")
+    if not pack_directory(root):
+        return []
+    try:
+        return read_pack(root / f"{name}.yml")
+    except FileNotFoundError:
+        return []
+
+
+def read_pack(path):
+    if path.suffix != ".yml" or not PACK_NAME.fullmatch(path.stem):
+        raise ValueError(f"{path}: invalid pack filename")
+    if not stat.S_ISREG(path.lstat().st_mode):
+        raise ValueError(f"{path}: expected a regular pack file")
+    text = path.read_text(encoding="utf-8")
+    data = load(path, text)
+    if not isinstance(data, dict) or set(data) != {"name", "description", "members"}:
+        raise ValueError(f"{path}: expected name, description and members")
+    if data["name"] != path.stem:
+        raise ValueError(f"{path}: name must match the pack slug")
+    desc = data["description"]
+    if not isinstance(desc, str) or not desc.strip() or len(desc.splitlines()) != 1:
+        raise ValueError(f"{path}: expected a one-line description")
+    members = data["members"]
+    if not isinstance(members, list) or not members or not all(isinstance(m, str) for m in members):
+        raise ValueError(f"{path}: expected a nonempty list of members")
+    if len(set(members)) != len(members):
+        raise ValueError(f"{path}: duplicate member")
+    if not text.rstrip("\n").endswith("\nmembers:\n" + "\n".join("  - " + m for m in members)):
+        raise ValueError(f"{path}: use a final members block with two-space plain list entries")
+    for member in members:
+        if not re.fullmatch(r"(?:rules/|bin/|[0-9]{2}-)[a-zA-Z0-9_-]+", member):
+            raise ValueError(f"{path}: invalid member {member!r}")
+    return members
+
+
+def declarations(root):
+    if not pack_directory(root):
+        return {}
+    return {path.stem: read_pack(path) for path in sorted(root.iterdir()) if path.name.endswith(".yml")}
+
+
 def pack_members():
-    packs = {}
-    for path in sorted(Path("_packs").glob("*.yml")):
-        text = path.read_text(encoding="utf-8")
-        data = load(path, text)
-        if not isinstance(data, dict) or set(data) != {"name", "description", "members"}:
-            raise ValueError(f"{path}: expected name, description and members")
-        if data["name"] != path.stem or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", path.stem):
-            raise ValueError(f"{path}: name must match the pack slug")
-        desc = data["description"]
-        if not isinstance(desc, str) or not desc.strip() or len(desc.splitlines()) != 1:
-            raise ValueError(f"{path}: expected a one-line description")
-        members = data["members"]
-        if not isinstance(members, list) or not members or not all(isinstance(m, str) for m in members):
-            raise ValueError(f"{path}: expected a nonempty list of members")
-        if len(set(members)) != len(members):
-            raise ValueError(f"{path}: duplicate member")
-        # The hook reads only canonical two-space lists without a YAML dependency.
-        if not text.rstrip("\n").endswith("\nmembers:\n" + "\n".join("  - " + m for m in members)):
-            raise ValueError(f"{path}: use a final members block with two-space plain list entries")
-        for member in members:
-            if not re.fullmatch(r"(?:rules/|bin/|[0-9]{2}-)[a-zA-Z0-9_-]+", member):
-                raise ValueError(f"{path}: invalid member {member!r}")
-        packs[path.stem] = set(members)
+    packs = {name: set(ids) for name, ids in declarations(Path("_packs")).items()}
     if not packs:
         raise ValueError("No _packs/*.yml files found")
     return packs

@@ -7,7 +7,6 @@ from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
-
 SPEC = importlib.util.spec_from_file_location("skill_router", Path(__file__).parents[1] / "bin" / "skill-router.py")
 router = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(router)
@@ -20,15 +19,66 @@ class RouteTest(unittest.TestCase):
         self.root = Path(folder.name)
         self.rules = self.root / "rules"
         self.rules.mkdir()
-        paths = patch.multiple(router, PLUGIN_DIR=self.root, PACKS_DIR=self.root / "_packs",
-                               DATA_DIR=self.root, DB_PATH=self.root / "skills.db", PROJECTS_DIR=self.root / "projects")
+        paths = patch.multiple(
+            router,
+            PLUGIN_DIR=self.root,
+            PACKS_DIR=self.root / "_packs",
+            DATA_DIR=self.root,
+            DB_PATH=self.root / "skills.db",
+            PROJECTS_DIR=self.root / "projects",
+        )
         paths.start()
         self.addCleanup(paths.stop)
         environment = patch.dict(router.os.environ, AGENT_SKILLS_DISABLE_EMBEDDINGS="0", AGENT_SKILLS_TELEMETRY_PATH="")
         environment.start()
         self.addCleanup(environment.stop)
-        self.rules.joinpath("local.md").write_text("---\ndescription: strawberry\ndependsOn: [rules/base]\n---\nLocal\n")
+        self.rules.joinpath("local.md").write_text(
+            "---\ndescription: strawberry\ndependsOn: [rules/base]\n---\nLocal\n"
+        )
         self.rules.joinpath("base.md").write_text("Base\n")
+
+    def test_pack_declarations_use_release_rules(self):
+        root = router.PACKS_DIR
+        self.assertEqual(router.all_packs(), {})
+        root.mkdir()
+        self.assertEqual(router.resolve_pack("missing"), [])
+        pack = root / "demo.yml"
+        valid = "name: demo\ndescription: Example\nmembers:\n  - rules/local\n  - bin/check\n  - rules/base\n"
+        pack.write_text(valid)
+        self.assertEqual(router.all_packs(), {"demo": ["rules/local", "rules/base"]})
+        for invalid in (
+            valid.replace("demo", "wrong"),
+            valid + "  - rules/local\n",
+            "members:\n  - rules/base\n" + valid,
+            valid.replace("rules/base", "'rules/base'"),
+            valid.replace("rules/base", "rules/../base"),
+        ):
+            pack.write_text(invalid)
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "demo.yml"):
+                router.all_packs()
+
+    def test_pack_sources_are_local_regular_files(self):
+        root = router.PACKS_DIR
+        root.mkdir()
+        outside = self.root / "other.yml"
+        outside.write_text("name: other\ndescription: Example\nmembers:\n  - rules/local\n")
+        with self.assertRaises(ValueError):
+            router.resolve_pack("../other")
+        link = root / outside.name
+        link.symlink_to(outside)
+        with self.assertRaises(ValueError):
+            router.all_packs()
+        link.unlink()
+        link.mkdir()
+        with self.assertRaises(ValueError):
+            router.all_packs()
+        link.rmdir()
+        root.rename(self.root / "elsewhere")
+        root.symlink_to(self.root / "elsewhere", target_is_directory=True)
+        with self.assertRaises(ValueError):
+            router.all_packs()
+        with self.assertRaises(ValueError):
+            router.resolve_pack("other")
 
     def test_patterns_reused_without_stale_trigger_results(self):
         with closing(router.sqlite3.connect(":memory:")) as db:
@@ -58,15 +108,29 @@ class RouteTest(unittest.TestCase):
                 ("indirect", "pack:ai", 1, 2),
             ]:
                 choices.append((sid, reason))
-                entries.append(dict(id=sid, type="rule", path=sid, name=sid, description=sid,
-                                    priority=priority, paths=[], pack="", triggers=[], body="x" * (4 * cost),
-                                    depends_on=["base"] if sid == "direct" else []))
+                entries.append(
+                    {
+                        "id": sid,
+                        "type": "rule",
+                        "path": sid,
+                        "name": sid,
+                        "description": sid,
+                        "priority": priority,
+                        "paths": [],
+                        "pack": "",
+                        "triggers": [],
+                        "body": "x" * (4 * cost),
+                        "depends_on": ["base"] if sid == "direct" else [],
+                    }
+                )
             router.publish_index(conn, entries, {})
             for order in (choices, choices[::-1]):
-                self.assertCountEqual(router.apply_budget(order, conn, 10, ("recovery",)),
-                                      ["always", "recovery", "direct", "base"])
-                self.assertCountEqual(router.apply_budget(order, conn, 9, ("recovery",)),
-                                      ["always", "recovery", "indirect"])
+                self.assertCountEqual(
+                    router.apply_budget(order, conn, 10, ("recovery",)), ["always", "recovery", "direct", "base"]
+                )
+                self.assertCountEqual(
+                    router.apply_budget(order, conn, 9, ("recovery",)), ["always", "recovery", "indirect"]
+                )
 
     def test_publishing_another_catalog_does_not_change_an_active_route(self):
         def replace_catalog(cwd):
@@ -101,17 +165,24 @@ class RouteTest(unittest.TestCase):
 
     def test_tied_vectors_use_stable_identifier_order(self):
         router.cmd_sync_metadata(quiet=True)
-        with closing(router.db_open()) as db, patch.object(router, "EMBED_DIM", 2), \
-                patch.object(router, "get_secret", return_value="fixture"), \
-                patch.object(router, "embed_text", return_value=[1, 0]):
+        with (
+            closing(router.db_open()) as db,
+            patch.object(router, "EMBED_DIM", 2),
+            patch.object(router, "get_secret", return_value="fixture"),
+            patch.object(router, "embed_text", return_value=[1, 0]),
+        ):
             db.execute("UPDATE skills SET embedding='[1,0]'")
             db.execute("PRAGMA reverse_unordered_selects=ON")
             self.assertEqual(router.embedding_topk("query", db, k=1), [("rules/base", 1.0)])
 
     def test_invalid_route_options_do_not_dispatch(self):
         with patch.object(router, "cmd_route", return_value={}) as dispatch:
-            for args in (["--tenant"], ["--offlinee"], ["--pass", "initial", "--pass", "post-research"],
-                         ["--environment", "--offline"]):
+            for args in (
+                ["--tenant"],
+                ["--offlinee"],
+                ["--pass", "initial", "--pass", "post-research"],
+                ["--environment", "--offline"],
+            ):
                 with self.subTest(args=args), self.assertRaises(ValueError):
                     router.main(["router", "route", "topic", *args])
             with self.assertRaises(ValueError):
