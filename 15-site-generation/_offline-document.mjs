@@ -31,13 +31,19 @@ export function inspectDocument(html) {
   const elements = [];
   const images = [];
   let picture;
-  let previous = 0;
+  let previous = html.startsWith('\uFEFF') ? 1 : 0;
   let explicitHead = false;
   function collect(end) {
-    if (!templates && !explicitHead) {
-      const part = decode(html.slice(previous, end)).trim();
-      if (part) textNodes.push(part);
-    }
+    if (templates || end <= previous) return;
+    const part = decode(
+      html
+        .slice(previous, end)
+        .replace(/&(?:Tab|NewLine);/g, ' ')
+        .replace(/&nbsp;/gi, '\u00a0'),
+    );
+    // Only ASCII whitespace keeps the head open. A nonbreaking space starts body text.
+    if (inHead && /[^\t\n\f\r ]/.test(part)) inHead = explicitHead = false;
+    if (!explicitHead && part.trim()) textNodes.push(part.trim());
   }
   let base;
   let inHead = true;
@@ -50,7 +56,8 @@ export function inspectDocument(html) {
     }
     head.set(key, value.trim());
   }
-  const tag = /<!--|<(\/?)([a-z][\w:-]*)(?=[\s/>])((?:"[^"]*"|'[^']*'|[^<>"'])*)>/gi;
+  const tag =
+    /<!--|<!doctype\b[^>]*>|<(\/?)([a-z][\w:-]*)(?=[\s/>])((?:"[^"]*"|'[^']*'|[^<>"'])*)>/gi;
   for (let m; (m = tag.exec(html));) {
     collect(m.index);
     previous = tag.lastIndex;
@@ -63,8 +70,9 @@ export function inspectDocument(html) {
       previous = tag.lastIndex = end + 3;
       continue;
     }
+    if (!m[2]) continue; // Document type declaration.
     const name = m[2].toLowerCase();
-    if (!templates && name === 'head') explicitHead = !m[1];
+    if (!templates && name === 'head') explicitHead = inHead && !m[1];
     if (!templates && name === 'body') explicitHead = false;
     if (name === 'template') {
       templates = Math.max(0, templates + (m[1] ? -1 : 1));
@@ -75,11 +83,23 @@ export function inspectDocument(html) {
       if (!templates && name === 'head') inHead = false;
       continue;
     }
+    if (name === 'plaintext') {
+      if (!templates) inHead = explicitHead = false;
+      break; // The rest of the document is text, including apparent closing tags.
+    }
     let text = '';
     if (
-      ['script', 'style', 'title', 'textarea', 'noscript', 'iframe', 'xmp', 'noembed'].includes(
-        name,
-      )
+      [
+        'script',
+        'style',
+        'title',
+        'textarea',
+        'noscript',
+        'iframe',
+        'xmp',
+        'noembed',
+        'noframes',
+      ].includes(name)
     ) {
       const end = new RegExp('</' + name + '\\s*>', 'ig');
       end.lastIndex = tag.lastIndex;
@@ -93,9 +113,18 @@ export function inspectDocument(html) {
     }
     if (templates) continue;
     if (
-      !['html', 'head', 'base', 'title', 'link', 'meta', 'style', 'script', 'noscript'].includes(
-        name,
-      )
+      ![
+        'html',
+        'head',
+        'base',
+        'title',
+        'link',
+        'meta',
+        'style',
+        'script',
+        'noscript',
+        'noframes',
+      ].includes(name)
     )
       inHead = false;
     const attrs = new Map();

@@ -1,8 +1,8 @@
 ---
 name: Output Compression
-description: Token-efficient output patterns reducing response size 40-65% without losing information density
-version: "2.0.0"
-updated: "2026-04-23"
+description: Shortens technical responses while preserving decision evidence. Use when summarizing shell results or measuring output size.
+version: "2.1.0"
+updated: "2026-12-21"
 ---
 
 # Output Compression
@@ -13,7 +13,7 @@ The compact shell rule is generated from the [operational prompt policy](../poli
 
 Keep JSON, CSV, porcelain, NUL-delimited filenames, patches, protocol streams, lockfiles, and byte comparisons raw. Retain complete evidence for security findings, destructive changes, migrations, and releases. Filtered output cannot establish absence. Keep structured CI evidence and full private artifacts independently.
 
-Follow the emitted `rtk recall <hash>` reference before repeating work. For a known marker, use `rtk recall <hash> --grep <pattern>`. Use `--full` when the decision needs the entire result. Use `rtk bypass <command>` for raw execution when appropriate. `rtk proxy` is its older alias. If recovery evidence is unavailable, report the gap and consult preserved artifacts before considering a rerun. For completed-output adapter artifacts, use `pnpm rtk:recover --store <private-store> <artifact-id>` from the agent-skills checkout. Take both values from the tool result and quote the store path in the shell. For a known marker, add `--contains <literal>` to return just matching lines. The `--stats-store <private-store>` option reports observed retrieval counts and bytes. An absent journal returns `null`. The bounded journal records completed CLI retrievals when space and the store lock are available. Use repeated `--adapter-recovery-store <private-store>` arguments with `pnpm rtk:metrics` to total selected stores.
+Follow the emitted `rtk recall <hash>` reference before repeating work. Search the captured record with `rtk recall "$hash" --grep "$pattern"`. The pattern is a regular expression. Use `--full` to read the whole captured record. Search recall can already have lost text. Check the original evidence before concluding a marker is absent. Use `rtk bypass <command>` for raw execution when appropriate. `rtk proxy` is its older alias. If recovery evidence is unavailable, report the gap and consult preserved artifacts before considering a rerun. For completed-output adapter artifacts, use `pnpm rtk:recover --store <private-store> <artifact-id>` from the agent-skills checkout. Take both values from the tool result and quote the store path in the shell. For a known marker, add `--contains <literal>` to return just matching lines. The `--stats-store <private-store>` option reports observed retrieval counts and bytes. An absent journal returns `null`. The bounded journal records completed CLI retrievals when space and the store lock are available. Use repeated `--adapter-recovery-store <private-store>` arguments with `pnpm rtk:metrics` to total selected stores.
 
 Use `pnpm rtk:setup` to provision the pinned binary and `pnpm rtk:rollback` to remove its managed activation. Provisioning alone establishes installation. See the [native interception qualification](https://github.com/heymegabyte/agent-skills/blob/main/openspec/changes/qualify-rtk-native-shell-interception/evidence.md) for measured capabilities and limits. Assess coverage over eligible shell commands and keep raw exceptions and unknowns separate. RTK estimates do not measure provider billing or subscription usage.
 
@@ -50,7 +50,7 @@ Use the existing [loop self-improvement cycle](https://github.com/heymegabyte/ag
 
 | Command form | Verified presentation | Keep raw |
 | --- | --- | --- |
-| `rg -nH -- pattern path` with literal arguments | RTK groups matches and retains complete raw output for recovery | No matches, errors, structured flags, and pipeline consumers |
+| `rg -nH -- pattern path` with literal arguments | The completed-output adapter retains its input for recovery. Native RTK search recall can truncate even with `--full` | No matches, errors, structured flags, and pipeline consumers |
 | `git status` on a qualified adapter | Built-in RTK Git status pipe filter. It preserved entries following a filename that matches Git’s clean-tree message | Porcelain, NUL, patches, and conflicts needed for decisions. The explicit OSS 1.2.1 `git status --long` wrapper can omit later entries |
 | `git branch` and `git branch --all` | The OSS 1.2.1 wrapper included a remote-only branch in the plain local listing. The 1.3.0 candidate corrected that case | Use native Git for branch inventories. Both tested wrappers omitted the remote HEAD alias from `--all` |
 | `git show` for Git objects | Use direct Git or `rtk bypass git show <object>` for byte fidelity | Wrapped tree peeling added a byte in OSS 1.2.1 and 1.3.0. A bare binary blob also changed under 1.2.1. |
@@ -162,131 +162,85 @@ of an 81-byte source line on both versions. The same short fixture with
 output through the exact-output path on the original invocation. For native SQLite recall, keep tee enabled
 because `RTK_TEE=0` suppresses capture on this pin.
 
-## Core Technique: Caveman-Style Output
+## Shorten without changing decisions
 
-- Strip articles, prepositions, filler words from technical output
-- Example: "The function returns a list of the available configurations" → "fn returns available configs list"
-- Reference: 44K-star caveman repo pattern — same info, 40-65% fewer tokens
+Keep the action, condition, exception and result together. Prefer “Deploy after tests pass and approval is recorded” over “Tests → deploy”. Preserve negation, units, filenames, identifiers, warnings and exit status.
 
 ## Abbreviation Table
 
-- **config** → cfg
-- **function** → fn
-- **application** → app
-- **repository** → repo
-- **dependency** → dep
-- **environment** → env
-- **development** → dev
-- **production** → prod
-- **authentication** → auth
-- **authorization** → authz
-- **parameter** → param
-- **argument** → arg
-- **directory** → dir
-- **command** → cmd
-- **document** → doc
-- **template** → tmpl
-- **library** → lib
-- **message** → msg
-- **request** → req
-- **response** → res
-- **database** → db
-- **middleware** → mw
-- **specification** → spec
-- **implementation** → impl
+Use familiar abbreviations only when the reader knows them. Expand unfamiliar terms on first use.
+
+| Term | Short form in technical notes |
+| --- | --- |
+| Configuration | config |
+| Repository | repo |
+| Application | app |
+| Development | dev |
+| Production | prod |
+
+Spell out authentication and authorization when either affects access. A signed-in session alone cannot establish permission to act.
 
 ## Symbol Grammar
 
-- `→` — leads to / becomes
-- `|` — or / separator
-- `+` — and / with
-- `>` — preferred over
-- `<` — less than
-- `::` — maps to / defines
-- `~` — approximately
-- `!=` — not equal / differs from
-- `&&` — both required
-- `||` — either works
-- `**text**` — emphasis
-- `` `code` `` — inline reference
+- Use arrows for ordered steps in diagrams. Spell out conditions and alternatives in procedures.
+- In shell commands, preserve operators exactly. A pipe sends output to the next command. `&&` runs the next command on success and `||` runs it on failure.
+- Check each command’s status. A successful final command can hide an earlier pipeline failure.
+- Use inline code for exact literals. Preserve executable examples in fenced blocks.
 
 ## Compression Techniques
 
-### 1. Pipe-Delimited Fragments
+### 1. Keep the conditions
 
-```
-# BAD (67 tokens):
-- The first step is to configure the environment
-- Then you need to install the dependencies
-- After that, run the test suite
-- Finally, deploy to production
+1. Configure the environment and install dependencies.
+2. Run tests and record failures. Stop if the tests fail.
+3. Deploy only when authorized. Verify the deployed release.
 
-# GOOD (23 tokens):
-cfg env → install deps → run tests → deploy prod
-```
+### 2. Compare like measurements
 
-### 2. Tables Over Paragraphs
+For an isolated RTK OSS 1.2.1 example, create a file named `f` with 200 identical lines.
+Each line consists of `match`, 73 lowercase `a` characters and `END`, followed by a newline.
 
-```
-# BAD: "WebP quality should be set to 80 which gives SSIM of 0.98 and is visually lossless.
-#       AVIF quality should be 70 for the same perceptual quality but 30-50% smaller."
+| Source | Observed occurrences of `END` |
+| --- | ---: |
+| `rg -nH -- match f` | 200 |
+| `rtk bypass rg -nH -- match f` | 200 |
+| `rtk recall "$hash" --full` using the hash from `rtk rg -nH -- match f` | 0 |
 
-# GOOD:
-| Format | Quality | SSIM | Size |
-|--------|---------|------|------|
-| WebP   | 80      | 0.98 | baseline |
-| AVIF   | 70      | 0.98 | -30-50%  |
-```
+The native record ended each match with `EN...`. Recheck other versions independently.
 
-### 3. Code Over Prose
+### 3. Show exact types
+
+Use code when it conveys required and optional fields more clearly than prose.
 
 ```typescript
-// BAD: "You should create an interface with name, email, and optional phone fields"
-// GOOD:
 interface User { name: string; email: string; phone?: string; }
 ```
 
-### 4. Skip Prefixes
+### 4. Lead with the result
 
-Never:
+Keep the scope of the claim visible. For example, “The local tests passed. Deployment is unverified.”
 
-- "Let me..."
-- "I'll now..."
-- "Here's what I found..."
-- "Based on my analysis..."
+### 5. Batch independent reads
 
-Just output the result directly.
+Run independent reads concurrently when permitted. Keep each result paired with its command and status. Wait for prerequisite results before dependent operations.
 
-### 5. Batch Tool Calls
+### 6. Choose a readable list
 
-- Parallel independent calls in single response
-- 3-5 tool calls/response when no dependencies
-
-### 6. Single-Line Lists
-
-```
-# BAD:
-# - First item
-# - Second item
-# - Third item
-
-# GOOD:
-first | second | third
-```
+Use a short inline list for equivalent items. Number ordered steps and keep each exception with its step.
 
 ## When NOT to Compress
 
-- User-facing copy (marketing, UI text, docs) — use full natural language
-- Error messages — be specific + helpful
-- Explanations to non-technical users — clarity > brevity
-- Legal/compliance text — precision required
+- Preserve the exact wording of legal terms, quoted errors and machine-consumed output.
+- Use natural language in user-facing copy, documentation and explanations.
+- Retain original private artifacts for diagnostics. Redact secrets before sharing excerpts.
 
 ## Density Targets
 
-- **Rules files** — pipe-delimited one-liners, `→` and `|` separators, no prose wrappers
-- **Skill files** — dense paragraphs, abbreviations, match sibling density
-- **Chat responses** — 2 sentences, 100-160 chars for descriptions
-- **Code comments** — intent not mechanics, JSDoc for public API only
+- Follow the [compression playbook](../rules/instruction-compression-playbook.md) for rules and skills. Test a matching case, a near miss and an exception before and after editing.
+- Measure the same inputs and record the unit. Count UTF-8 bytes directly. For tokens, record the model and tokenizer or use provider-reported usage.
+- Report savings as `100 × (before − after) / before` for a positive baseline. Keep negative results. For a zero baseline, report absolute counts only.
+- Follow requested response limits where possible. Preserve blockers, unverified outcomes and safety conditions.
+- Explain intent in code comments and document public interfaces consistently with the project.
 
 ## Ownership
 

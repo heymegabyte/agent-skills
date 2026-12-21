@@ -47,11 +47,13 @@ changes the plan.
 - **Every implementation assignment carries:** the change ID + artifact path · the single owner · scope,
   acceptance, dependencies, allowed write areas · the full task list + verification expectations ·
   "retain ownership through review fixes + completion."
-- **Prevent duplicate ownership with the atomic claim mechanism.** Claim via `bin/change-ownership.ts`
-  (`claim`/`release`/`transfer`/`show`/`list`) — it exclusive-creates `openspec/changes/<id>/owner.json`
-  (`wx` = `O_CREAT|O_EXCL`), so two concurrent claims yield exactly one winner; the rest are refused (exit 3
-  → wait/queue). A YAML owner field or separate Git checkouts are NOT an atomic lock. Where none applies,
-  **serialize assignment**.
+- **Claim before writing.** Run `node bin/change-ownership.ts claim <id> --owner <session>` in a shared
+  checkout. Use `show` or `list` to inspect records and `transfer` or `release` to finish ownership.
+- The CLI stages the complete record under `owner.json.lock` and links it to
+  `openspec/changes/<id>/owner.json` without replacing another owner. Same-owner retries are idempotent.
+- On exit 3, wait or arrange a handoff. Inspect an abandoned guard before recovery. Preserve unfamiliar
+  records. Use real directories and regular records. Serialize assignments across separate checkouts
+  or on filesystems without hard links.
 - **Serialize changes that conflict** over shared files/interfaces; preserve the main-only branch policy
   (`[[main-only-branch]]`). One agent may complete multiple changes sequentially.
 - **Preserve ownership across compaction/resume.** On owner unavailability, explicitly transfer the

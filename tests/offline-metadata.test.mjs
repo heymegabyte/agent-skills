@@ -59,6 +59,8 @@ for (const name of ['validate-route-metadata', 'validate-jsonld-schema']) {
     assert.equal(success.status, 0, success.stderr);
     assert.match(success.stdout, /1 (routes|pages)/);
     for (const invalid of [
+      offline.replace('<meta', 'Body text<meta'),
+      offline.replace('<meta', '&nbsp;<meta'),
       offline.replace('NOINDEX', 'index'),
       offline.replace('name=', 'data-name='),
       offline.replace('<meta', '<!-- <meta').replace('></head>', '> --></head>'),
@@ -105,11 +107,15 @@ test('head metadata ignores inert markup, rejects blank and duplicate values, an
   const good = publicPage
     .replace('rel="canonical" href="/"', 'href = / data-x=">" rel=canonical')
     .replace('name="description" content=', 'name=description id=x content=');
-  put('index.html', '<head>' + good + '</head>');
+  const prefix =
+    '\uFEFF<!DOCTYPE html><!-- build --><html><head>\n&#32;&#x09;&NewLine;<noframes>Legacy</noframes>';
+  put('index.html', prefix + good + '</head>');
   check('route-metadata', 0);
   for (const bad of [
     '<!--' + publicPage + '-->',
     '<template>' + publicPage + '</template>',
+    'Text' + publicPage,
+    '<head>Text' + publicPage,
     '<head></head><body>' + publicPage + '</body>',
     publicPage.replace('A'.repeat(55), ' '.repeat(55)),
     publicPage + '<link rel=canonical href=/two>',
@@ -150,6 +156,8 @@ for (const name of ['route-metadata', 'jsonld-schema']) {
     for (const html of [
       '<!--' + publicPage + '-->',
       '<template>' + publicPage + '</template>',
+      '<noframes>' + publicPage + '</noframes>',
+      '<plaintext>' + publicPage + '</plaintext>',
       '<script>' + publicPage + '</script>',
       tag('{"@type":"WebPage"}') + tag('null'),
     ]) {
@@ -166,6 +174,8 @@ test('routes resolve relative to the page, including static files and manifest-o
   put('index.html', '<a href="guide/">Guide</a><a href="/guide.pdf">PDF</a>');
   put('guide/index.html', '<a href="../">Home</a><a href="?view=full">View</a>');
   put('guide.pdf', 'pdf');
+  check(links, 0);
+  put('index.html', '<noframes><a href=/bogus>Old</a></noframes><plaintext><a href=/lost>');
   check(links, 0);
   check(links, 1, 'routes.json');
   for (const value of ['{', '{}', '{"routes":[{}]}']) {

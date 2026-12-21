@@ -1,3 +1,5 @@
+// Include the standalone ownership probe in the catalog runner's test discovery.
+import '../bin/change-ownership.test.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync, execFile } from 'node:child_process';
 import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

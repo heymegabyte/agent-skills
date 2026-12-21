@@ -1,5 +1,11 @@
 # Arc: Compression & Optimization (2026-06-18 →)
 
+> **Review on 2026-12-21.** This is a historical log. Its schedule, queue and roadmap do not authorize new work.
+> Counts and gate results describe individual runs. A line reduction alone cannot establish token savings or behavioral equivalence.
+> Commit `6e81117` added 91 Markdown files and two JSON baselines. Check additions with `git diff --name-only --diff-filter=A 6e81117^ 6e81117`.
+> For current work, inspect `git status --short --untracked-files=all`, stage only reviewed paths with `git add -- <paths>` and inspect the full `git diff --cached` before committing.
+> Preserve unrelated work. See the [current playbook](../rules/instruction-compression-playbook.md).
+
 Recurring `/loop 20m` arc. Goal: compress every `~/.agentskills` instruction file without shedding meaning, improve via research, restructure as atomic testable requirements, and integrate 50 research-grounded ideas. AI-optimized AND human-readable.
 
 - **Methodology**: `rules/instruction-compression-playbook.md` (the durable rule every iteration follows).

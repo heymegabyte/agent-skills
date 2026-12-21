@@ -1,10 +1,9 @@
 #!/usr/bin/env node
 // bin/change-ownership.ts — atomic one-owner-per-OpenSpec-change claim lock.
 //
-// Enforces the change-ownership invariant (`rules/openspec-change-ownership.md`): each ACTIVE OpenSpec
-// change has exactly ONE owning agent instance. The claim is a REAL atomic lock — an exclusive create
-// (`O_CREAT|O_EXCL` via the `wx` flag) of `openspec/changes/<id>/owner.json` — not a mutable YAML field
-// or a separate checkout (which do not provide atomicity). Two concurrent `claim`s → exactly one wins.
+// Writers serialize in the same checkout via owner.json.lock. Publish a completed claim
+// with a hard link that cannot overwrite an existing owner. Transfers rename a complete
+// replacement while holding the same guard. Separate clones need a shared coordinator.
 //
 // Usage:
 //   change-ownership claim    <id> --owner <instance> [--deps a,b] [--areas x,y] [--note "..."]
@@ -15,7 +14,7 @@
 //   (global: --root <openspec-root>  default: cwd; must contain openspec/changes/)
 //
 // Exit codes: 0 ok · 1 invalid record · 2 usage · 3 refused (already owned by another instance) · 4 not-owner · 5 not-found
-import { existsSync, readFileSync, writeFileSync, rmSync, readdirSync, lstatSync, mkdirSync, renameSync, rmdirSync } from "node:fs";
+import { linkSync, readFileSync, writeFileSync, rmSync, readdirSync, lstatSync, mkdirSync, renameSync, rmdirSync } from "node:fs";
 import { join } from "node:path";
 
 interface Handoff {
@@ -68,13 +67,14 @@ function parseArgs(argv: readonly string[]): { positional: string[]; flags: Reco
 
 function changesDir(root: string): string {
   const dir = join(root, "openspec", "changes");
-  if (!existsSync(dir)) fail(5, `no openspec/changes under root: ${root}`);
+  if (!lstatSync(join(root, "openspec"), { throwIfNoEntry: false })?.isDirectory() ||
+      !lstatSync(dir, { throwIfNoEntry: false })?.isDirectory()) fail(5, `no openspec/changes under root: ${root}`);
   return dir;
 }
 function changeDir(root: string, id: string): string {
   if (!id.trim() || [".", "..", "archive"].includes(id) || /[\\/]/.test(id)) fail(2, "expected an active change id");
   const dir = join(changesDir(root), id);
-  if (!existsSync(dir) || !lstatSync(dir).isDirectory()) fail(5, `change not found: ${id}`);
+  if (!lstatSync(dir, { throwIfNoEntry: false })?.isDirectory()) fail(5, `change not found: ${id}`);
   return dir;
 }
 function ownerPath(root: string, id: string): string {
@@ -82,6 +82,7 @@ function ownerPath(root: string, id: string): string {
 }
 function readOwner(path: string, id: string): Owner | null {
   try {
+    if (!lstatSync(path).isFile()) throw new Error("expected a regular owner file");
     const record = JSON.parse(readFileSync(path, "utf8"));
     if (record?.changeId !== id || record.state !== "active" ||
         typeof record.owner !== "string" || !record.owner.trim() ||
@@ -98,10 +99,24 @@ function list(v: string | undefined): string[] {
   return v ? v.split(",").map((s) => s.trim()).filter(Boolean) : [];
 }
 
+function stageOwner(path: string, record: Owner): string {
+  const temporary = join(path + ".lock", "next.json");
+  writeFileSync(temporary, JSON.stringify(record, null, 2) + "\n", { flag: "wx" });
+  return temporary;
+}
+
 function cmdClaim(root: string, id: string, flags: Record<string, string>): void {
   const owner = flags.owner;
   if (!owner || owner === "true") fail(2, "claim requires --owner <instance>");
   const path = ownerPath(root, id);
+  function reportExisting(cur: Owner | null): void {
+    if (cur?.owner !== owner) {
+      fail(3, `refused — ${id} is owned by ${cur?.owner ?? "unknown"} (serialize: wait or transfer)`);
+    }
+    process.stdout.write(`already owned by ${owner} (idempotent)\n`);
+  }
+  const existing = readOwner(path, id);
+  if (existing) return reportExisting(existing);
   const now = new Date().toISOString();
   const record: Owner = {
     changeId: id,
@@ -114,19 +129,14 @@ function cmdClaim(root: string, id: string, flags: Record<string, string>): void
     handoff: [],
     ...(flags.note ? { note: flags.note } : {}),
   };
+  const temporary = stageOwner(path, record);
   try {
-    // Atomic: exclusive create. If the file already exists, this throws EEXIST — no TOCTOU race.
-    writeFileSync(path, JSON.stringify(record, null, 2) + "\n", { flag: "wx" });
+    linkSync(temporary, path);
     process.stdout.write(`claimed ${id} by ${owner}\n`);
     return;
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
-    const cur = readOwner(path, id);
-    if (cur && cur.state === "active" && cur.owner === owner) {
-      process.stdout.write(`already owned by ${owner} (idempotent)\n`);
-      return;
-    }
-    fail(3, `refused — ${id} is owned by ${cur?.owner ?? "unknown"} (serialize: wait or transfer)`);
+    return reportExisting(readOwner(path, id));
   }
 }
 
@@ -159,9 +169,7 @@ function cmdTransfer(root: string, id: string, flags: Record<string, string>): v
     updatedAt: now,
     handoff: [...cur.handoff, { from, to, at: now, ...(flags.note && flags.note !== "true" ? { note: flags.note } : {}) }],
   };
-  const temporary = join(path + ".lock", "next.json");
-  writeFileSync(temporary, JSON.stringify(next, null, 2) + "\n", { flag: "wx" });
-  renameSync(temporary, path);
+  renameSync(stageOwner(path, next), path);
   process.stdout.write(`transferred ${id}: ${from} -> ${to}\n`);
   return;
 }
