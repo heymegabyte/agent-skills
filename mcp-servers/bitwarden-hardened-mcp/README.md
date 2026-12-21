@@ -17,7 +17,7 @@ The unhardened `bitwarden-mcp/` has:
 - Plain `z.object()` schemas — unknown keys silently passed through
 - No audit trail — no visibility into what tools were called, when, by whom
 
-This server adds all 7 hardening surfaces:
+The table distinguishes handler checks from optional integrations. Audit logging requires an explicit binding, migration and handler wrapper.
 
 | Surface | Implementation |
 |---|---|
@@ -25,8 +25,8 @@ This server adds all 7 hardening surfaces:
 | Request timeout | 30s `AbortController` on every fetch via `fetchWithTimeout()` |
 | Strict Zod schemas | `.strict()` on all 28 input schemas — unknown keys rejected |
 | Rate-limiter scaffold | `src/rate-limiter.ts` — sliding-window DO (wire up when HTTP transport used) |
-| Audit-log scaffold | `src/audit-log.ts` — D1-backed call log (wire up `AUDIT_DB` binding) |
-| PII scrubber | `src/scrub-pii.ts` — redacts tokens/keys/cards/SSNs before audit logging |
+| Audit-log scaffold | `src/audit-log.ts` provides best-effort writes after integration with `AUDIT_DB` |
+| PII scrubber | `src/scrub-pii.ts` masks known argument fields before fingerprinting. Never log raw requests or results. |
 | DB migration | `migrations/0001_mcp_tool_calls.sql` — audit table DDL |
 
 ## Tools (28 — no pruning)
@@ -80,8 +80,7 @@ call logging:
 wrangler d1 execute AUDIT_DB --file=migrations/0001_mcp_tool_calls.sql
 ```
 
-Then import `withAuditLog` from `src/audit-log.ts` and wrap your tool handler. The PII
-scrubber (`src/scrub-pii.ts`) should be applied to args before passing to `logToolCall`.
+Wrap the validated handler with `withAuditLog` from `src/audit-log.ts`. Verify recorded outcomes with synthetic requests and use an opaque actor ID.
 
 ## Rate limiter (optional)
 

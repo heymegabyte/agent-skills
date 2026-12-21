@@ -16,7 +16,7 @@ The unhardened `openai-mcp/` has:
 - Plain `z.object()` schemas — unknown keys silently passed through
 - No audit trail — no visibility into what tools were called, when, by whom
 
-This server adds all 7 hardening surfaces:
+The table distinguishes handler checks from optional integrations. Audit logging requires an explicit binding, migration and handler wrapper.
 
 | Surface | Implementation |
 |---|---|
@@ -24,8 +24,8 @@ This server adds all 7 hardening surfaces:
 | Request timeout | 30s `AbortController` on every fetch |
 | Strict Zod schemas | `.strict()` on all 12 input schemas — unknown keys rejected |
 | Rate-limiter scaffold | `src/rate-limiter.ts` — sliding-window DO (wire up when HTTP transport used) |
-| Audit-log scaffold | `src/audit-log.ts` — D1-backed call log (wire up AUDIT_DB binding) |
-| PII scrubber | `src/scrub-pii.ts` — redacts tokens/keys/cards/SSNs before audit logging |
+| Audit-log scaffold | `src/audit-log.ts` provides best-effort writes after integration with `AUDIT_DB` |
+| PII scrubber | `src/scrub-pii.ts` masks known argument fields before fingerprinting. Never log raw requests or results. |
 | DB migration | `migrations/0001_mcp_tool_calls.sql` — audit table DDL |
 
 ## Tools (12 — pruned from 242)

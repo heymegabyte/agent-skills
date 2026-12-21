@@ -9,10 +9,11 @@ The system SHALL embed the plan-decompose-early + one-owner-per-change invariant
 - **WHEN** any of Claude Code, Codex, OpenCode, or Gemini CLI starts a fresh session
 - **THEN** its installed instruction file contains the change-ownership invariant and points to `rules/openspec-change-ownership.md`
 
-#### Scenario: Canonical edit re-distributes without clobbering
+#### Scenario: Whole-file synchronization preserves canonical instructions
 
 - **WHEN** the canonical repo-root instruction file is edited and the sync copy runs again
-- **THEN** each installed copy is overwritten to match the canonical source with no duplicate blocks and no loss of unrelated instructions
+- **THEN** each installed copy matches the full canonical source, including unrelated canonical instructions, with no duplicate ownership blocks
+- **AND** preserve required local changes separately before replacement because destination-only edits do not survive this sync
 
 ### Requirement: One owner executes a change end-to-end
 

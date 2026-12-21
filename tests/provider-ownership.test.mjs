@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -76,4 +76,21 @@ fi`, { mode: 0o700 });
     assert.ifError(result.error);
     assert.equal(result.status, mode === 'ok' ? 0 : 1, result.stdout + result.stderr);
   }
+});
+
+test('compaction prompts the owner to verify all four records without writing them', t => {
+  const home = mkdtempSync(join(tmpdir(), 'checkpoint-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const run = () => spawnSync('sh', [join(root, 'hooks/openspec-ownership-precompact.sh')], {
+    cwd: home, env: { HOME: home, PATH: '/usr/bin:/bin' }, encoding: 'utf8',
+  });
+  const first = run();
+  assert.equal(first.status, 0, first.stderr);
+  for (const term of ['owner', 'progress', 'decisions', 'recommendations', 'verify']) {
+    assert.ok(first.stdout.toLowerCase().includes(term), term);
+  }
+  const second = run();
+  assert.equal(second.status, 0, second.stderr);
+  assert.equal(second.stdout, first.stdout);
+  assert.deepEqual(readdirSync(home), []);
 });

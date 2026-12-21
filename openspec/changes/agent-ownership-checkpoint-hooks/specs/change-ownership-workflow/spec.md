@@ -11,7 +11,8 @@ The system SHALL provide bounded, idempotent, recursion-safe hooks that reinforc
 #### Scenario: Pre-compaction preserves ownership state
 
 - **WHEN** a session approaches compaction or an explicit handoff
-- **THEN** the hook persists the change owner, progress, decisions, and newly-discovered recommendations so they survive the context boundary
+- **THEN** the read-only hook reminds the owner to record ownership, progress, decisions and new recommendations
+- **AND** the owner verifies the saved records before handing off work
 
 #### Scenario: Hook installation is idempotent
 

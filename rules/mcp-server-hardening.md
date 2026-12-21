@@ -58,28 +58,17 @@ See `reference/mcp-server-hardening.md` for the `McpRateLimiter` DO class and `c
 
 ## 2. Audit logging — `mcp_tool_calls` D1 table
 
-Every tool invocation — success or failure — MUST be logged before the response is returned. No exceptions.
+- Require an audit path for every dispatch outcome. Generating helpers alone provides no evidence of active logging.
+- Bind `AUDIT_DB`, apply the migration and wrap the validated handler once. Explicitly account for denied and rate-limited calls that never enter the handler.
+- Use a registered tool name, server name and opaque actor ID. Restrict access to these identifiers and argument digests. Set a documented retention schedule per deployment.
+- The generated helper attempts a best-effort write. For mandatory evidence, require durable admission before dispatch and reconcile outcomes independently. Never repeat a side effect because logging failed.
+- Follow the [integration reference](../reference/mcp-server-hardening.md) and verify stored rows with synthetic calls.
 
-- Log columns: `tool_name`, `args_sha256` (SHA-256 of scrubbed args JSON), `response_status` (`success|error|rate_limited|auth_denied`), `latency_ms`, `user_id` (CF Access JWT sub or `stdio:parent`), `server_name`, `error_code`.
-- Always pass `scrubbedArgs` (post-`redactPii()`) to `logToolCall` — never raw args.
-- **Retention**: nightly cron deletes rows older than **90 days** (`DELETE FROM mcp_tool_calls WHERE timestamp < datetime('now', '-90 days')`).
+## 3. Secret handling
 
-See `reference/mcp-server-hardening.md` for the full D1 DDL and `logToolCall` TypeScript helper.
-
----
-
-## 3. Secret-scrubbing on tool inputs/outputs
-
-Apply `redactPii()` from `template/utils/scrub-pii.ts` to BOTH the request args AND the response body before any logging or error serialization. Raw values never enter the audit trail.
-
-Fields automatically redacted: credit card patterns, SSN, API keys, bearer tokens, password-like fields, email addresses, phone numbers, and any key matching `/^(token|secret|key|password|auth|bearer|ssn|cc_number|card)/i`.
-
-```ts
-import { redactPii } from '../utils/scrub-pii.js';
-
-const scrubbedArgs = redactPii(toolArgs);          // before logging + rate-limit key
-const scrubbedResult = redactPii(toolResult);      // before logging response preview
-```
+- The MCP scaffold uses the structured scrubber in its own `src/scrub-pii.ts`. The separate application template has a string-only redactor.
+- Validate and minimize input before dispatch. Record only a digest of screened arguments. Exclude raw inputs, results, headers and provider errors from diagnostics.
+- Pattern matching cannot identify every secret. Use an explicit field allowlist and exclude free text and credentials from any separate telemetry.
 
 ---
 
@@ -99,7 +88,7 @@ See `reference/mcp-server-hardening.md` for `src/config.ts` and the `assertDestr
 
 Every tool's input schema MUST use `.strict()` — unknown fields cause an immediate parse error. No `passthrough()`, no `catchall()`, no bare `z.object({})` without `.strict()`.
 
-- All validation errors MUST be logged (with scrubbed args) before the error is thrown.
+- Record validation failures with a fixed code and empty arguments. Keep schema details and submitted values private.
 
 See `reference/mcp-server-hardening.md` for the dispatch enforcement pattern.
 
@@ -161,7 +150,7 @@ See `reference/mcp-server-hardening.md` for the dispatch enforcement code.
 
 - [ ] DO rate limiter wired + `wrangler.toml` binding added
 - [ ] `mcp_tool_calls` D1 table migration created + applied
-- [ ] `redactPii()` applied to all args + responses before logging
+- [ ] Audit integration verified with synthetic success, tool error, rejection and unavailable storage
 - [ ] Destructive allowlist gate in tool dispatch
 - [ ] All tool schemas use `.strict()`
 - [ ] All tools have 1-line description

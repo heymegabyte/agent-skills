@@ -54,46 +54,22 @@ class_name = "McpRateLimiter"
 
 ## 2. Audit logging — `mcp_tool_calls` D1 schema + `logToolCall` helper
 
-D1 DDL and the `logToolCall` wrapper. Hash args with SHA-256 before storing — never raw values.
-Nightly cron purges rows older than 90 days.
-
-```sql
-CREATE TABLE IF NOT EXISTS mcp_tool_calls (
-  id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  timestamp   TEXT    NOT NULL DEFAULT (datetime('now')),
-  tool_name   TEXT    NOT NULL,
-  args_sha256 TEXT    NOT NULL,           -- SHA-256 of scrubbed args JSON, hex-encoded
-  response_status TEXT NOT NULL,          -- 'success' | 'error' | 'rate_limited' | 'auth_denied'
-  latency_ms  INTEGER NOT NULL,
-  user_id     TEXT    NOT NULL,           -- CF Access JWT sub claim, or 'stdio:parent' for stdio transport
-  server_name TEXT    NOT NULL,           -- from package.json "name"
-  error_code  TEXT                        -- MCP ErrorCode string, null on success
-);
-
-CREATE INDEX IF NOT EXISTS idx_mcp_tool_calls_timestamp ON mcp_tool_calls(timestamp);
-CREATE INDEX IF NOT EXISTS idx_mcp_tool_calls_tool      ON mcp_tool_calls(tool_name, timestamp);
-CREATE INDEX IF NOT EXISTS idx_mcp_tool_calls_user      ON mcp_tool_calls(user_id, timestamp);
-```
+The generator supplies `src/audit-log.ts`, `src/scrub-pii.ts` and `migrations/0001_mcp_tool_calls.sql` with `--harden`. Apply that migration to the intended D1 database and verify the table, status constraint and indexes before binding `AUDIT_DB`. Existing tables may need a reviewed migration.
 
 ```ts
-async function logToolCall(env: Env, entry: {
-  toolName: string;
-  scrubbedArgs: unknown;
-  status: 'success' | 'error' | 'rate_limited' | 'auth_denied';
-  latencyMs: number;
-  userId: string;
-  errorCode?: string;
-}): Promise<void> {
-  const argsJson = JSON.stringify(entry.scrubbedArgs);
-  const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(argsJson));
-  const argsSha256 = [...new Uint8Array(hashBuf)].map(b => b.toString(16).padStart(2, '0')).join('');
+import { logToolCall, withAuditLog } from './audit-log.js'
 
-  await env.DB.prepare(
-    `INSERT INTO mcp_tool_calls (tool_name, args_sha256, response_status, latency_ms, user_id, server_name, error_code)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`
-  ).bind(entry.toolName, argsSha256, entry.status, entry.latencyMs, entry.userId, SERVER_NAME, entry.errorCode ?? null).run();
-}
+// Bind a trusted actor per request. Apply authentication and validation first.
+const invoke = withAuditLog(handler, env, registeredServer, opaqueActorId)
+const result = await invoke(registeredTool, validatedArgs)
 ```
+
+- The wrapper preserves the returned result or thrown value. It records a resolved MCP failure with `isError: true` as an error. It never serializes response content.
+- Pass empty arguments to `logToolCall` for denials before dispatch. Map status to `auth_denied` or `rate_limited` and never store raw exception details.
+- The helper hashes screened JSON, including truncation markers. Keys and order affect the digest. Do not use it as a unique request ID, authorization decision or proof that sensitive data is anonymous.
+- The wrapper stops waiting after 2500 ms. Storage may still finish. A returned tool result does not prove delivery. Reconcile required audit records independently and do not replay tools.
+- Exercise the [D1 binding](https://developers.cloudflare.com/d1/worker-api/prepared-statements/) with synthetic calls. Verify stored status, identity and absence of raw arguments or results. Separately test a failed and stalled sink.
+- Apply [the audit retention policy](pii-handling-discipline.md) to identifiers, backups and exports.
 
 ---
 
@@ -221,8 +197,8 @@ const schema = z.object({ id: z.string() }).strict();
 // Enforcement in dispatch:
 const parsed = schema.safeParse(toolArgs);
 if (!parsed.success) {
-  await logToolCall(env, { toolName, scrubbedArgs: redactPii(toolArgs), status: 'error',
-    latencyMs: 0, userId, errorCode: 'InvalidParams' });
-  throw new McpError(ErrorCode.InvalidParams, parsed.error.message);
+  await logToolCall(env, { toolName, scrubbedArgs: {}, status: 'error',
+    latencyMs: 0, userId, serverName: registeredServer, errorCode: 'InvalidParams' });
+  throw new McpError(ErrorCode.InvalidParams, 'Invalid tool arguments');
 }
 ```

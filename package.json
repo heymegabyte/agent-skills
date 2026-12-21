@@ -259,6 +259,7 @@
     "template/utils/scrub-pii.ts",
     "reference/pii-handling-discipline.md",
     "reference/right-to-deletion.md",
+    "reference/mcp-server-hardening.md",
     "!**/__pycache__/**",
     "!**/*.py[co]"
   ],

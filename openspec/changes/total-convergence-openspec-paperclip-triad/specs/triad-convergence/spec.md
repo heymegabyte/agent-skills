@@ -8,7 +8,7 @@ Connect iterative verification with accountable design decisions and reusable im
 
 ### Requirement: Extracted Micro-Task Convergence Loops
 
-Every UI widget, sub-feature, business rule, performance path, and security boundary SHALL execute the `CREATE → RENDER/EXECUTE → EXPERIENCE → CRITIQUE → MODIFY → COMPARE` micro-loop across all 16 visual states and 10 critique lenses.
+Every UI widget, sub-feature, business rule, performance path, and security boundary SHALL execute the `CREATE → RENDER/EXECUTE → EXPERIENCE → CRITIQUE → MODIFY → COMPARE` micro-loop using the applicable critique lenses. For interactive components, check each supported state in the 16-state matrix. Verify business rules, performance paths and security boundaries with relevant behavioral evidence.
 
 #### Scenario: Interaction review
 
