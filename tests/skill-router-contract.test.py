@@ -95,6 +95,40 @@ class RouteTest(unittest.TestCase):
             self.assertEqual(router.match_triggers("close file", db), ["one"])
             self.assertEqual(router.trigger_pattern.cache_info().maxsize, 2048)
 
+    def test_phrase_specificity_and_ties_are_independent_of_catalog_order(self):
+        with closing(router.sqlite3.connect(":memory:")) as db:
+            db.executescript(router.SCHEMA)
+            entries = []
+            for sid, name, priority, triggers in [
+                ("broad", "broad", 2, ["blue"]),
+                ("z", "other", 2, ["blue", "blue sky"]),
+                ("a", "another", 2, ["blue sky", "blue"]),
+                ("named", "blue-sky", 3, ["blue", "blue sky"]),
+                ("incidental", "blue-sky", 2, ["unrelated"]),
+            ]:
+                entries.append(
+                    {
+                        "id": sid,
+                        "type": "skill",
+                        "name": name,
+                        "path": sid,
+                        "description": name,
+                        "priority": priority,
+                        "paths": [],
+                        "pack": "",
+                        "depends_on": [],
+                        "triggers": triggers,
+                        "body": "x" * 40,
+                    }
+                )
+            for order in (entries, entries[::-1]):
+                router.publish_index(db, order, {})
+                with patch.object(router, "DEFAULT_BUDGET_TOKENS", 30):
+                    result = router._route_snapshot(
+                        db, "Blue Sky", str(self.root), False, "", "", None, "initial", True
+                    )
+                self.assertEqual(result["shortlist"], ["named", "a", "z"])
+
     def test_requested_group_precedes_pack_fill_after_reservations(self):
         with closing(router.sqlite3.connect(":memory:")) as conn:
             conn.executescript(router.SCHEMA)

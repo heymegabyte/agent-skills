@@ -76,7 +76,9 @@ if os.environ.get('FAIL') == 'route':
     sys.exit(5)
 assert sys.argv[1:] == ['route', '--prompt-stdin', '--cwd', os.getcwd(), '--pass', 'initial', '--offline']
 assert prompt in ('--offline', 'private-fragment 🚀')
-print(json.dumps({'selected': [{'id':'fixture','reason':'trigger-match'}], 'shortlist':['fixture']}))
+extra = ['fixture','bad label','rules/one','rules/one','skills/two','three','four'] if os.environ.get('FAIL') == 'defer' else []
+print(json.dumps({'selected': [{'id':'fixture','reason':'trigger-match'}], 'shortlist':['fixture'],
+                  'dropped_for_budget':extra, 'deferred_references':extra + ['unverified']}))
 `);
   return (input, fail = '') => spawnSync(process.execPath, ['bin/prompt-hydration-hook.mjs'], {
     cwd: dir, encoding: 'utf8', input, timeout: 10000,
@@ -119,4 +121,32 @@ test('native intake rejects invalid records and bytes before maintenance suppres
     assert.equal(result.stdout, '');
     assert.doesNotMatch(result.stderr, /private-fragment|TypeError|SyntaxError/);
   }
+});
+
+test('a lean site request distinguishes the primary skill from deferred integration guidance', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'site-deferred-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const result = spawnSync(process.execPath, ['bin/prompt-hydration-hook.mjs'], {
+    cwd: root, encoding: 'utf8', timeout: 20000,
+    input: JSON.stringify({ prompt: 'site generation', cwd: dir }),
+    env: {
+      PATH: process.env.PATH, HOME: process.env.HOME, ANTHROPIC_MODEL: 'deepseek',
+      AGENT_SKILLS_ROOT: root, AGENT_SKILLS_STATE_ROOT: dir, AGENT_SKILLS_DISABLE_EMBEDDINGS: '1',
+    },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const section = JSON.parse(result.stdout).hookSpecificOutput.additionalContext.split('## Skill router')[1];
+  assert.match(section, /^- `15-site-generation` — trigger-match/m);
+  const secondary = '28-cf-integrations-reference';
+  const selected = section.includes('- `' + secondary + '`');
+  const deferred = section.includes('Deferred for budget. Read on demand if needed — `' + secondary + '`');
+  assert.notEqual(selected, deferred);
+});
+
+test('deferred hook references are bounded, distinct, safe and confirmed dropped', t => {
+  const result = nativeHookFixture(t)(JSON.stringify({ prompt: '--offline' }), 'defer');
+  assert.equal(result.status, 0, result.stderr);
+  const context = JSON.parse(result.stdout).hookSpecificOutput.additionalContext;
+  const line = context.split('\n').find(text => text.startsWith('Deferred for budget.'));
+  assert.equal(line, 'Deferred for budget. Read on demand if needed — `rules/one`, `skills/two`, `three`');
 });

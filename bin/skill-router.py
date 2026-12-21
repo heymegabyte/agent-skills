@@ -764,21 +764,36 @@ def explicit_skills(prompt: str, conn: sqlite3.Connection) -> list[str]:
     return list(dict.fromkeys(lookup[name.lower()] for name in refs if name.lower() in lookup))
 
 
-def match_triggers(prompt: str, conn: sqlite3.Connection) -> list[str]:
-    """Return skill IDs whose trigger phrases match the prompt."""
+def matching_phrases(prompt: str, conn: sqlite3.Connection) -> dict[str, list[str]]:
+    """Collect all matching declarations, independent of frontmatter order."""
     prompt_lower = prompt.lower()
     cur = conn.execute("SELECT id, triggers FROM skills WHERE triggers != '[]'")
-    out = []
+    out: dict[str, list[str]] = {}
     for sid, triggers_json in cur.fetchall():
         try:
             triggers = json.loads(triggers_json)
         except json.JSONDecodeError:
             continue
         for trig in triggers:
-            if trigger_pattern(trig.lower()).search(prompt_lower):
-                out.append(sid)
-                break
+            phrase = trig.lower()
+            if trigger_pattern(phrase).search(prompt_lower):
+                out.setdefault(sid, []).append(phrase)
     return out
+
+
+def match_triggers(prompt: str, conn: sqlite3.Connection) -> list[str]:
+    """Return matching IDs once, including when several phrases match."""
+    return list(matching_phrases(prompt, conn))
+
+
+def phrase_specificity(phrases: list[str], skill_name: str) -> tuple[int, bool]:
+    """Rank literal words, breaking ties with the declared skill name."""
+    best = (0, False)
+    for phrase in phrases:
+        words = re.sub(r"\{[^}]+\}", " ", phrase).split()
+        exact = bool(skill_name) and "-".join(phrase.split()) == skill_name.lower()
+        best = max(best, (len(words), exact))
+    return best
 
 
 # -----------------------------------------------------------------------------
@@ -906,6 +921,7 @@ def apply_budget(
     budget_tokens: int = DEFAULT_BUDGET_TOKENS,
     reserved=(),
     named=(),
+    phrases: dict[str, list[str]] | None = None,
 ) -> list[str]:
     """Fit complete groups in mandatory, reserved, direct, then supporting order.
     selections = [(skill_id, reason)]"""
@@ -915,12 +931,12 @@ def apply_budget(
     reason_map = dict(selections)
     rank = {sid: index for index, sid in enumerate(named)}
     cur = conn.execute(
-        f"SELECT id, priority, tokens, depends_on FROM skills WHERE id IN ({','.join('?' * len(skill_ids))})",
+        f"SELECT id, priority, tokens, depends_on, type, name FROM skills WHERE id IN ({','.join('?' * len(skill_ids))})",
         skill_ids,
     )
     rows = []
     dependencies = {}
-    for sid, pri, toks, raw in cur.fetchall():
+    for sid, pri, toks, raw, kind, name in cur.fetchall():
         dependencies[sid] = json.loads(raw)
         reason = reason_map[sid]
         if reason == "tier-1 always":
@@ -932,7 +948,10 @@ def apply_budget(
         else:
             tier = 3
         order = rank.get(sid, len(rank)) if tier == 2 else 0
-        rows.append((sid, (tier, order, reason_priority(reason, pri)), toks))
+        words, exact = (0, False)
+        if tier == 2 and phrases:
+            words, exact = phrase_specificity(phrases.get(sid, []), name if kind == "skill" else "")
+        rows.append((sid, (tier, order, -words, not exact, reason_priority(reason, pri)), toks))
     # Size and stable ID break ties only within the same class and priority.
     rows.sort(key=lambda r: (r[1], r[2], r[0]))
     costs = {sid: tokens for sid, _, tokens in rows}
@@ -1254,7 +1273,8 @@ def _route_snapshot(
 
     # A supporting topic (logo, UI, translation) does not imply a site build.
     # Use the same snapshot for prompt intent and subsequent phrase routing.
-    triggered = [] if cache_only else match_triggers(prompt, conn)
+    phrases = {} if cache_only else matching_phrases(prompt, conn)
+    triggered = list(phrases)
     named = [] if cache_only else explicit_skills(prompt, conn)
     triggered.extend(named)
     manifest = "rules/website-build-manifest"
@@ -1391,10 +1411,20 @@ def _route_snapshot(
 
     # Reserve only on an explicit site manifest trigger. Narrow fixes stay narrow.
     reserved = SITE_RECOVERY if selected.get("rules/website-build-manifest") == "trigger-match" else ()
-    final = apply_budget(list(selected.items()), conn, DEFAULT_BUDGET_TOKENS, reserved, named)
-    shortlist = sorted(final, key=lambda sid: (sid not in reserved, selected[sid] != "trigger-match"))[:15]
+    final = apply_budget(list(selected.items()), conn, DEFAULT_BUDGET_TOKENS, reserved, named, phrases)
+    # A matching mandatory rule retains its tier-1 reason but is still relevant to the hook.
+    direct = set(triggered)
+    shortlist = sorted(final, key=lambda sid: (sid not in reserved, sid not in named, sid not in direct))[:15]
     final_set = set(final)
     dropped = [sid for sid in selected if sid not in final_set]
+
+    # Expose specific references separately. A deferred ID is never loaded evidence.
+    named_rank = {sid: i for i, sid in enumerate(named)}
+    deferred = []
+    for sid in dropped:
+        words, _ = phrase_specificity(phrases.get(sid, []), "")
+        if sid in named_rank or words > 1:
+            deferred.append((named_rank.get(sid, len(named)), -words, sid))
 
     # Token total
     if final:
@@ -1428,6 +1458,7 @@ def _route_snapshot(
         ],
         "shortlist": shortlist,
         "dropped_for_budget": dropped,
+        "deferred_references": [sid for _, _, sid in sorted(deferred)],
         "fingerprint": fp,
         "total_tokens": total,
         "budget": DEFAULT_BUDGET_TOKENS,

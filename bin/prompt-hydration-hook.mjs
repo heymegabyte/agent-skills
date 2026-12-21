@@ -101,6 +101,17 @@ try {
     if (selected.length > 0) {
       routerSection = `\n## Skill router — top matches for this prompt\n(Token use: ${Number(parsed.total_tokens || 0).toLocaleString()} / ${Number(parsed.budget || 0).toLocaleString()} budget)\n\n${selected.map((entry) => `- \`${entry.id}\` — ${entry.reason}`).join('\n')}\n`;
     }
+    if (Array.isArray(parsed.deferred_references) && Array.isArray(parsed.dropped_for_budget)) {
+      const dropped = new Set(parsed.dropped_for_budget);
+      const deferred = [...new Set(parsed.deferred_references)].filter(id =>
+        typeof id === 'string' && /^(?:(?:rules|skills)\/)?[a-z0-9][a-z0-9-]{0,127}$/.test(id) &&
+        dropped.has(id) && !byId.has(id)
+      ).slice(0, 3);
+      if (deferred.length) {
+        routerSection += '\nDeferred for budget. Read on demand if needed — ' +
+          deferred.map(id => '`' + id + '`').join(', ') + '\n';
+      }
+    }
   }
 
   process.stdout.write(`${JSON.stringify({

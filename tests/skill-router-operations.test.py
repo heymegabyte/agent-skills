@@ -3,11 +3,12 @@
 import importlib.util
 import json
 import os
-from pathlib import Path
+import sqlite3
 import tempfile
 import unittest
+from contextlib import closing
+from pathlib import Path
 from unittest.mock import patch
-
 
 ROOT = Path(__file__).resolve().parents[1]
 MCP = "mcp-estate-control-plane"
@@ -22,17 +23,75 @@ class OperationsRouting(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.project = directory.name
-        env = patch.dict(os.environ, {
-            "AGENT_SKILLS_ROOT": str(ROOT),
-            "AGENT_SKILLS_STATE_ROOT": str(Path(self.project) / "state"),
-            "AGENT_SKILLS_TELEMETRY_PATH": "",
-            "EMDASH_ROUTER_BUDGET": "54000",
-        })
+        env = patch.dict(
+            os.environ,
+            {
+                "AGENT_SKILLS_ROOT": str(ROOT),
+                "AGENT_SKILLS_STATE_ROOT": str(Path(self.project) / "state"),
+                "AGENT_SKILLS_TELEMETRY_PATH": "",
+                "EMDASH_ROUTER_BUDGET": "54000",
+            },
+        )
         env.start()
         self.addCleanup(env.stop)
         spec = importlib.util.spec_from_file_location("router", ROOT / "bin/skill-router.py")
         self.router = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self.router)
+
+    def test_overlapping_website_and_mandatory_triggers(self):
+        for budget in (54000, 200000):
+            self.router.DEFAULT_BUDGET_TOKENS = budget
+            for prompt, target in [
+                ("Site generation", "15-site-generation"),
+                ("Build a website", "rules/build-validators-manifest"),
+                ("Use $cf-integrations-reference for site generation", "28-cf-integrations-reference"),
+                ("Deploy", "rules/complete-saas-before-first-review"),
+            ]:
+                with self.subTest(budget=budget, prompt=prompt):
+                    result = self.router.cmd_route(prompt, self.project, offline=True)
+                    reasons = {row["id"]: row["reason"] for row in result["selected"]}
+                    self.assertLessEqual(result["total_tokens"], budget)
+                    self.assertLessEqual(len(result["shortlist"]), 15)
+                    self.assertIn(target, result["shortlist"])
+                    self.assertEqual(reasons[target], "tier-1 always" if prompt == "Deploy" else "trigger-match")
+                    if prompt != "Deploy":
+                        self.assertTrue(set(self.router.SITE_RECOVERY).issubset(result["shortlist"]))
+
+    def test_shared_literals_and_explicit_names_in_both_profiles(self):
+        declarations = {}
+        cases = {}
+        for item in self.router.discover_skills():
+            if item["type"] == "skill":
+                cases["$" + item["name"]] = {item["id"]}
+            for phrase in item["triggers"]:
+                if "{" not in phrase:
+                    declarations.setdefault(phrase.strip().lower(), set()).add(item["id"])
+        cases.update({phrase: ids for phrase, ids in declarations.items() if len(ids) > 1})
+        self.assertIn("site generation", cases)
+        self.assertIn("$site-generation", cases)
+        with closing(sqlite3.connect(":memory:")) as conn:
+            self.router.cmd_sync_metadata(quiet=True, snapshot=conn)
+            for budget in (54000, 200000):
+                self.router.DEFAULT_BUDGET_TOKENS = budget
+                for prompt, expected in cases.items():
+                    with self.subTest(prompt=prompt, budget=budget):
+                        result = self.router._route_snapshot(
+                            conn, prompt, self.project, False, "", "", None, "initial", True
+                        )
+                        shown = set(result["shortlist"])
+                        deferred = set(result["deferred_references"])
+                        selected = {row["id"] for row in result["selected"]}
+                        self.assertLessEqual(result["total_tokens"], budget)
+                        self.assertFalse(result["dependency_errors"])
+                        self.assertLessEqual(len(result["shortlist"]), 15)
+                        self.assertTrue(shown <= selected)
+                        self.assertFalse(deferred & selected)
+                        self.assertTrue(deferred <= set(result["dropped_for_budget"]))
+                        if budget == 200000 or prompt.startswith("$"):
+                            self.assertFalse(expected - shown)
+                        else:
+                            self.assertTrue(expected & shown)
+                            self.assertFalse(expected - shown - deferred)
 
     def test_direct_requests(self):
         for skill, prompt in [
@@ -51,8 +110,7 @@ class OperationsRouting(unittest.TestCase):
                 self.router.DEFAULT_BUDGET_TOKENS = budget
                 with self.subTest(prompt=prompt, budget=budget):
                     result = self.router.cmd_route(prompt, self.project, offline=True)
-                    matches = {entry["id"] for entry in result["selected"]
-                               if entry["reason"] == "trigger-match"}
+                    matches = {entry["id"] for entry in result["selected"] if entry["reason"] == "trigger-match"}
                     self.assertEqual(matches & SKILLS, {skill})
                     self.assertIn(skill, result["shortlist"])
 
@@ -61,8 +119,7 @@ class OperationsRouting(unittest.TestCase):
         links = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(links)
         home = Path(self.project)
-        roots = [home / path / "skills" for path in
-                 (".codex", ".agents", ".claude", ".config/opencode", ".openclaw")]
+        roots = [home / path / "skills" for path in (".codex", ".agents", ".claude", ".config/opencode", ".openclaw")]
         for target in roots:
             (target / "paperclip").mkdir(parents=True)
             (target / "paperclip/SKILL.md").write_text("vendor")
@@ -72,9 +129,9 @@ class OperationsRouting(unittest.TestCase):
         (alternate / "paperclip").symlink_to(roots[0] / "paperclip")
         (alternate / OPS).symlink_to(home / "owner-override")
         (home / ".claw-router").mkdir()
-        (home / ".claw-router/config.json").write_text(json.dumps({
-            "accounts": [{"provider": "claude", "configDir": str(account)}]
-        }))
+        (home / ".claw-router/config.json").write_text(
+            json.dumps({"accounts": [{"provider": "claude", "configDir": str(account)}]})
+        )
         links.synchronize(ROOT, home)
         self.assertEqual((alternate / "paperclip").readlink(), roots[0] / "paperclip")
         self.assertEqual((alternate / OPS).readlink(), home / "owner-override")
