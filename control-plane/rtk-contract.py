@@ -3,29 +3,37 @@
 
 import argparse
 import itertools
-from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
 import json
 import math
 import os
 import re
 import runpy
-import shutil
 import shlex
+import shutil
 import signal
 import subprocess
 import sys
 import tempfile
 import time
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from rtk_artifacts import (Artifacts, LIFETIME_SECONDS, MAX_ARTIFACTS, MAX_RECOVERY_JOURNAL_BYTES,
-                           RECOVERY_JOURNAL, create_run, prune_runs)
+from rtk_artifacts import (
+    LIFETIME_SECONDS,
+    MAX_ARTIFACTS,
+    MAX_RECOVERY_JOURNAL_BYTES,
+    RECOVERY_JOURNAL,
+    Artifacts,
+    create_run,
+    prune_runs,
+)
 from rtk_output import present
 
 
 def _report_value(payload):
     """Return a parsed report, distinguishing malformed data from JSON null."""
+
     def unique_fields(pairs):
         result = dict(pairs)
         if len(result) != len(pairs):
@@ -39,8 +47,9 @@ def _report_value(payload):
         return number
 
     try:
-        return json.loads(payload, object_pairs_hook=unique_fields,
-                          parse_float=finite_number, parse_constant=finite_number)
+        return json.loads(
+            payload, object_pairs_hook=unique_fields, parse_float=finite_number, parse_constant=finite_number
+        )
     except (ValueError, RecursionError):
         return _INVALID_REPORT
 
@@ -62,10 +71,14 @@ def _git_fixture_env(root):
     # Git hooks export GIT_DIR, GIT_WORK_TREE and GIT_INDEX_FILE to children.
     # Supplying only fixture settings keeps init, config and commits local.
     return {
-        "HOME": str(root), "PATH": os.defpath, "LC_ALL": "C",
-        "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+        "HOME": str(root),
+        "PATH": os.defpath,
+        "LC_ALL": "C",
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": os.devnull,
         "RTK_DB_PATH": str(root / "tracking.db"),
-        "XDG_CONFIG_HOME": str(root / "config"), "XDG_DATA_HOME": str(root / "data"),
+        "XDG_CONFIG_HOME": str(root / "config"),
+        "XDG_DATA_HOME": str(root / "data"),
     }
 
 
@@ -104,13 +117,15 @@ def probe(binary, root, expected_version):
         permissions = {} if decision == "unconfigured" else {decision: ["Bash(git status:*)"]}
         settings.write_text(json.dumps({"permissions": permissions}))
         result = run([binary, "rewrite", "--", command])
-        checks.append({
-            "case": f"rewrite-{decision}",
-            "exit": result.returncode,
-            "candidate": result.stdout.decode("utf-8", errors="replace"),
-            "stderr_present": bool(result.stderr),
-            "passed": (result.returncode, result.stdout.strip()) == (status, output),
-        })
+        checks.append(
+            {
+                "case": f"rewrite-{decision}",
+                "exit": result.returncode,
+                "candidate": result.stdout.decode("utf-8", errors="replace"),
+                "stderr_present": bool(result.stderr),
+                "passed": (result.returncode, result.stdout.strip()) == (status, output),
+            }
+        )
 
     settings.write_text("{}")
     for name, original, expected in (
@@ -119,34 +134,42 @@ def probe(binary, root, expected_version):
         ("unknown", "printf test", (1, b"")),
     ):
         result = run([binary, "rewrite", "--", original])
-        checks.append({
-            "case": name,
-            "exit": result.returncode,
-            "passed": (result.returncode, result.stdout.strip()) == expected,
-        })
+        checks.append(
+            {
+                "case": name,
+                "exit": result.returncode,
+                "passed": (result.returncode, result.stdout.strip()) == expected,
+            }
+        )
 
     for name, original, mode, expected in (
         ("codex-candidate", command, "default", {"command": "rtk git status --short"}),
         ("codex-redirect", "git status > status.txt", "default", None),
         ("codex-unknown-mode", command, "unknown", None),
     ):
-        payload = json.dumps({
-            "hook_event_name": "PreToolUse",
-            "tool_name": "Bash",
-            "permission_mode": mode,
-            "tool_input": {"command": original},
-        }).encode()
+        payload = json.dumps(
+            {
+                "hook_event_name": "PreToolUse",
+                "tool_name": "Bash",
+                "permission_mode": mode,
+                "tool_input": {"command": original},
+            }
+        ).encode()
         result = run([binary, "hook", "codex"], payload=payload)
         response = _report_value(result.stdout) if result.stdout else {}
         specific = response.get("hookSpecificOutput", {}) if isinstance(response, dict) else None
         hook = specific if isinstance(specific, dict) else {}
-        checks.append({
-            "case": name,
-            "exit": result.returncode,
-            "decision": hook.get("permissionDecision"),
-            "passed": result.returncode == 0 and isinstance(specific, dict) and hook.get("updatedInput") == expected
-            and hook.get("permissionDecision") == ("allow" if expected else None),
-        })
+        checks.append(
+            {
+                "case": name,
+                "exit": result.returncode,
+                "decision": hook.get("permissionDecision"),
+                "passed": result.returncode == 0
+                and isinstance(specific, dict)
+                and hook.get("updatedInput") == expected
+                and hook.get("permissionDecision") == ("allow" if expected else None),
+            }
+        )
 
     project = root / "gemini-project"
     project_settings = project / ".gemini/settings.json"
@@ -163,18 +186,24 @@ def probe(binary, root, expected_version):
     ):
         if settings_text is not None:
             global_settings.write_text(settings_text)
-        payload = json.dumps({
-            "tool_name": "run_shell_command", "tool_input": {"command": original},
-        }).encode()
+        payload = json.dumps(
+            {
+                "tool_name": "run_shell_command",
+                "tool_input": {"command": original},
+            }
+        ).encode()
         result = run([binary, "hook", "gemini"], cwd=project if settings_text is not None else root, payload=payload)
         hook = _report_object(result.stdout)
-        checks.append({
-            "case": name,
-            "exit": result.returncode,
-            "decision": hook.get("decision"),
-            "passed": result.returncode == 0 and hook.get("decision") == "ask_user"
-            and hook.get("hookSpecificOutput") == expected,
-        })
+        checks.append(
+            {
+                "case": name,
+                "exit": result.returncode,
+                "decision": hook.get("decision"),
+                "passed": result.returncode == 0
+                and hook.get("decision") == "ask_user"
+                and hook.get("hookSpecificOutput") == expected,
+            }
+        )
 
     repo = root / "repo"
     repo.mkdir()
@@ -184,26 +213,30 @@ def probe(binary, root, expected_version):
     args = ["git", "status", "--porcelain=v1", "-z"]
     raw = run(args, cwd=repo)
     bypass = run([binary, "bypass", *args], cwd=repo)
-    checks.append({
-        "case": "bypass-nul-unicode",
-        "exit": bypass.returncode,
-        "stdout_bytes": len(bypass.stdout),
-        "passed": raw.returncode == 0 and b"\xc3\xa9 note.txt\x00" in raw.stdout
-        and (raw.returncode, raw.stdout, raw.stderr)
-        == (bypass.returncode, bypass.stdout, bypass.stderr),
-    })
+    checks.append(
+        {
+            "case": "bypass-nul-unicode",
+            "exit": bypass.returncode,
+            "stdout_bytes": len(bypass.stdout),
+            "passed": raw.returncode == 0
+            and b"\xc3\xa9 note.txt\x00" in raw.stdout
+            and (raw.returncode, raw.stdout, raw.stderr) == (bypass.returncode, bypass.stdout, bypass.stderr),
+        }
+    )
     for name, args, expected in (
         ("no-match", ["grep", "absent-pattern", "é note.txt"], 1),
         ("git-failure", ["git", "show", "absent-revision"], 128),
     ):
         raw = run(args, cwd=repo)
         bypass = run([binary, "bypass", *args], cwd=repo)
-        checks.append({
-            "case": name,
-            "exit": bypass.returncode,
-            "passed": raw.returncode == expected and (raw.returncode, raw.stdout, raw.stderr)
-            == (bypass.returncode, bypass.stdout, bypass.stderr),
-        })
+        checks.append(
+            {
+                "case": name,
+                "exit": bypass.returncode,
+                "passed": raw.returncode == expected
+                and (raw.returncode, raw.stdout, raw.stderr) == (bypass.returncode, bypass.stdout, bypass.stderr),
+            }
+        )
     return checks
 
 
@@ -225,9 +258,7 @@ def probe_accounting(binary, root):
         }
 
         def invoke(*args):
-            return subprocess.run(
-                [binary, *args], cwd=repo, env=env, capture_output=True, timeout=10, check=True
-            )
+            return subprocess.run([binary, *args], cwd=repo, env=env, capture_output=True, timeout=10, check=True)
 
         invoke("git", "status")
         gain = _report_object(invoke("gain", "--all", "--format", "json").stdout)
@@ -249,12 +280,16 @@ def probe_parallel_recovery(binary, root):
 
     def lane(index):
         store = Artifacts(create_run(shared, os.getpid()))
-        raw = "".join(f"fixture.txt:{line + 1}:NEEDLE worker {index} match {line}\n"
-                      for line in range(250)).encode()
+        raw = "".join(f"fixture.txt:{line + 1}:NEEDLE worker {index} match {line}\n" for line in range(250)).encode()
         diagnostics = []
         output, classification = present(
-            "rg -nH -- NEEDLE fixture.txt", raw, exit_code=0, truncated=False,
-            binary=binary, retain=store.retain, diagnose=diagnostics.append,
+            "rg -nH -- NEEDLE fixture.txt",
+            raw,
+            exit_code=0,
+            truncated=False,
+            binary=binary,
+            retain=store.retain,
+            diagnose=diagnostics.append,
         )
         reference = re.search(rb"Raw output artifact: ([a-f0-9]{32})", output)
         if classification != "filtered" or reference is None:
@@ -278,11 +313,18 @@ def probe_parallel_recovery(binary, root):
     expected_checks = len(lanes) * (len(lanes) - 1)
     isolated = denied == attempted if attempted else None
     degradation_reasons = Counter(reason for _, _, _, diagnostics in lanes for reason in diagnostics)
-    return {"case": "parallel-recovery", "lanes": len(lanes), "max_concurrent": 8,
-            "verified": verified, "distinct_stores": distinct, "cross_run_isolated": isolated,
-            "cross_run_checks_attempted": attempted, "cross_run_checks_denied": denied,
-            "degradation_reasons": degradation_reasons,
-            "passed": verified == distinct == len(lanes) and attempted == denied == expected_checks}
+    return {
+        "case": "parallel-recovery",
+        "lanes": len(lanes),
+        "max_concurrent": 8,
+        "verified": verified,
+        "distinct_stores": distinct,
+        "cross_run_isolated": isolated,
+        "cross_run_checks_attempted": attempted,
+        "cross_run_checks_denied": denied,
+        "degradation_reasons": degradation_reasons,
+        "passed": verified == distinct == len(lanes) and attempted == denied == expected_checks,
+    }
 
 
 def probe_adapter_recovery_ownership(binary, root):
@@ -291,25 +333,36 @@ def probe_adapter_recovery_ownership(binary, root):
     recall_db = root / "unexpected-native-recall.db"
     tee_dir = root / "unexpected-native-tee"
     shim = root / "rtk-recovery-probe"
-    shim.write_text("#!/bin/sh\n"
-                    f"export RTK_DB_PATH={shlex.quote(str(tracking_db))}\n"
-                    f"export RTK_RECALL_DB={shlex.quote(str(recall_db))}\n"
-                    f"export RTK_TEE_DIR={shlex.quote(str(tee_dir))}\n"
-                    f"exec {shlex.quote(str(binary))} \"$@\"\n")
+    shim.write_text(
+        "#!/bin/sh\n"
+        f"export RTK_DB_PATH={shlex.quote(str(tracking_db))}\n"
+        f"export RTK_RECALL_DB={shlex.quote(str(recall_db))}\n"
+        f"export RTK_TEE_DIR={shlex.quote(str(tee_dir))}\n"
+        f'exec {shlex.quote(str(binary))} "$@"\n'
+    )
     shim.chmod(0o700)
-    raw = "".join(f"fixture.txt:{line + 1}:NEEDLE match {line}\n"
-                  for line in range(250)).encode()
+    raw = "".join(f"fixture.txt:{line + 1}:NEEDLE match {line}\n" for line in range(250)).encode()
     output, classification = present(
-        "rg -nH -- NEEDLE fixture.txt", raw, exit_code=0, truncated=False,
-        binary=shim, retain=store.retain,
+        "rg -nH -- NEEDLE fixture.txt",
+        raw,
+        exit_code=0,
+        truncated=False,
+        binary=shim,
+        retain=store.retain,
     )
     reference = re.search(rb"Raw output artifact: ([a-f0-9]{32})", output)
-    return {"case": "adapter-recovery-ownership", "passed": (
-        classification == "filtered" and reference is not None
-        and store.recover(reference[1].decode()) == raw
-        and b"rtk recall " not in output and not recall_db.exists() and not tracking_db.exists()
-        and (not tee_dir.exists() or not any(tee_dir.iterdir()))
-    )}
+    return {
+        "case": "adapter-recovery-ownership",
+        "passed": (
+            classification == "filtered"
+            and reference is not None
+            and store.recover(reference[1].decode()) == raw
+            and b"rtk recall " not in output
+            and not recall_db.exists()
+            and not tracking_db.exists()
+            and (not tee_dir.exists() or not any(tee_dir.iterdir()))
+        ),
+    }
 
 
 def vitest_fixture():
@@ -329,12 +382,16 @@ def probe_recovery_retention_limit(binary, root):
             artifact.write(b"prior output")
     raw = vitest_fixture()
     diagnostics = []
-    options = {"exit_code": 0, "truncated": False, "binary": binary,
-               "retain": store.retain, "diagnose": diagnostics.append}
+    options = {
+        "exit_code": 0,
+        "truncated": False,
+        "binary": binary,
+        "retain": store.retain,
+        "diagnose": diagnostics.append,
+    }
     command = "pnpm exec vitest run"
     full = present(command, raw, **options)
-    count_unchanged = sum(path.is_file() for path in store.directory.iterdir()
-                          if path.name != ".lock") == MAX_ARTIFACTS
+    count_unchanged = sum(path.is_file() for path in store.directory.iterdir() if path.name != ".lock") == MAX_ARTIFACTS
     expired = store.directory / names[0]
     stale = time.time() - LIFETIME_SECONDS - 60
     os.utime(expired, (stale, stale))
@@ -350,9 +407,13 @@ def probe_recovery_retention_limit(binary, root):
         "case": "recovery-retention-limit",
         "cap": MAX_ARTIFACTS,
         "expiry_detected": expiry_detected,
-        "passed": full == (raw, "degraded") and count_unchanged and expiry_detected
-        and diagnostics == ["storage-unavailable"] and not expired.exists()
-        and status == "filtered" and reference is not None
+        "passed": full == (raw, "degraded")
+        and count_unchanged
+        and expiry_detected
+        and diagnostics == ["storage-unavailable"]
+        and not expired.exists()
+        and status == "filtered"
+        and reference is not None
         and store.recover(reference[1].decode()) == raw,
     }
 
@@ -372,8 +433,11 @@ def probe_recovery_pruning(root):
             os.utime(path, (old_time, old_time))
 
     removed = prune_runs(directory)
-    return {"case": "recovery-pruning", "removed": removed,
-            "passed": removed == 1 and not stale.exists() and fresh.is_dir() and active.is_dir()}
+    return {
+        "case": "recovery-pruning",
+        "removed": removed,
+        "passed": removed == 1 and not stale.exists() and fresh.is_dir() and active.is_dir(),
+    }
 
 
 def probe_recovery_cli(root):
@@ -385,12 +449,12 @@ def probe_recovery_cli(root):
     reference = store.retain(raw)
 
     def recover(directory, *options):
-        return subprocess.run([sys.executable, script, "--store", str(directory), *options, reference],
-                              capture_output=True, timeout=5)
+        return subprocess.run(
+            [sys.executable, script, "--store", str(directory), *options, reference], capture_output=True, timeout=5
+        )
 
     def stats(directory):
-        return subprocess.run([sys.executable, script, "--stats-store", str(directory)],
-                              capture_output=True, timeout=5)
+        return subprocess.run([sys.executable, script, "--stats-store", str(directory)], capture_output=True, timeout=5)
 
     unknown = stats(store.directory)
     absent = recover(missing)
@@ -411,10 +475,12 @@ def probe_recovery_cli(root):
     metrics = Path(__file__).with_name("rtk-metrics.py")
     other = Artifacts(root / "unobserved-cli-store").directory
     aggregate_args = [sys.executable, metrics, "--adapter-recovery-store", str(store.directory)]
-    aggregate = subprocess.run(aggregate_args + ["--adapter-recovery-store", str(other)],
-                               capture_output=True, timeout=5)
-    duplicate = subprocess.run(aggregate_args + ["--adapter-recovery-store", str(store.directory)],
-                               capture_output=True, timeout=5)
+    aggregate = subprocess.run(
+        [*aggregate_args, "--adapter-recovery-store", str(other)], capture_output=True, timeout=5
+    )
+    duplicate = subprocess.run(
+        [*aggregate_args, "--adapter-recovery-store", str(store.directory)], capture_output=True, timeout=5
+    )
     journal.chmod(0o644)
     public_stats = stats(store.directory)
     journal.chmod(0o600)
@@ -423,28 +489,49 @@ def probe_recovery_cli(root):
     os.utime(store.directory / reference, None)
     capped_recovery = recover(store.directory)
     capped_unchanged = journal.read_bytes() == capped
-    prune = subprocess.run([sys.executable, script, "--prune-root", str(missing)],
-                           capture_output=True, timeout=5)
+    prune = subprocess.run([sys.executable, script, "--prune-root", str(missing)], capture_output=True, timeout=5)
     return {
         "case": "recovery-cli",
-        "passed": absent.returncode == 1 and not absent.stdout and untouched
-        and unknown.returncode == 0 and _report_value(unknown.stdout) is None
-        and all(result.returncode == 0 and result.stdout == raw and not result.stderr
-                for result in (intact, repeated))
-        and subset.returncode == 0 and subset.stdout == selected and not subset.stderr
-        and empty.returncode == 0 and not empty.stdout and not empty.stderr
-        and invalid.returncode == 2 and not invalid.stdout
-        and observed.returncode == 0 and _matches_report(_report_value(observed.stdout), totals)
-        and aggregate.returncode == 0 and _matches_report(_report_value(aggregate.stdout), {
-            "schema_version": 1, "source": "observed-adapter-recovery",
-            "stores_observed": 1, "stores_unknown": 1,
-            "retrieval_totals": totals,
-        })
-        and duplicate.returncode == 1 and not duplicate.stdout
-        and private_journal and public_stats.returncode == 1 and not public_stats.stdout
-        and capped_recovery.returncode == 0 and capped_recovery.stdout == raw and capped_unchanged
-        and expired.returncode == 1 and not expired.stdout and b"expired" in expired.stderr
-        and prune.returncode == 0 and not missing.exists(),
+        "passed": absent.returncode == 1
+        and not absent.stdout
+        and untouched
+        and unknown.returncode == 0
+        and _report_value(unknown.stdout) is None
+        and all(result.returncode == 0 and result.stdout == raw and not result.stderr for result in (intact, repeated))
+        and subset.returncode == 0
+        and subset.stdout == selected
+        and not subset.stderr
+        and empty.returncode == 0
+        and not empty.stdout
+        and not empty.stderr
+        and invalid.returncode == 2
+        and not invalid.stdout
+        and observed.returncode == 0
+        and _matches_report(_report_value(observed.stdout), totals)
+        and aggregate.returncode == 0
+        and _matches_report(
+            _report_value(aggregate.stdout),
+            {
+                "schema_version": 1,
+                "source": "observed-adapter-recovery",
+                "stores_observed": 1,
+                "stores_unknown": 1,
+                "retrieval_totals": totals,
+            },
+        )
+        and duplicate.returncode == 1
+        and not duplicate.stdout
+        and private_journal
+        and public_stats.returncode == 1
+        and not public_stats.stdout
+        and capped_recovery.returncode == 0
+        and capped_recovery.stdout == raw
+        and capped_unchanged
+        and expired.returncode == 1
+        and not expired.stdout
+        and b"expired" in expired.stderr
+        and prune.returncode == 0
+        and not missing.exists(),
     }
 
 
@@ -459,13 +546,15 @@ def probe_presentation(binary, root):
         "classification": status,
         "raw_bytes": len(raw),
         "presented_bytes": len(output),
-        "passed": status == "filtered" and store.recover(reference) == raw
-        and (store.directory / reference).stat().st_mode & 0o777 == 0o600 and b"PASS (100)" in output and len(output) < len(raw)
+        "passed": status == "filtered"
+        and store.recover(reference) == raw
+        and (store.directory / reference).stat().st_mode & 0o777 == 0o600
+        and b"PASS (100)" in output
+        and len(output) < len(raw)
         and present("pnpm exec vitest run --reporter=json", raw, **options) == (raw, "exact")
         and present("pnpm exec vitest run", raw, **dict(options, exit_code=1)) == (raw, "raw")
         and present("pnpm exec vitest run", raw, **dict(options, truncated=True)) == (raw, "raw")
-        and present("pnpm exec vitest run", raw, **dict(options, binary=root / "missing"))
-        == (raw, "degraded"),
+        and present("pnpm exec vitest run", raw, **dict(options, binary=root / "missing")) == (raw, "degraded"),
     }
 
 
@@ -479,16 +568,17 @@ def probe_filter_stderr(binary, root):
         lines = ["#!/bin/sh", f"printf '%s\\n' {shlex.quote(notice)} >&2"]
         if extra:
             lines.append("printf '%s\\n' 'unexpected warning' >&2")
-        lines.append(f"exec {shlex.quote(str(binary))} \"$@\"")
+        lines.append(f'exec {shlex.quote(str(binary))} "$@"')
         shim.write_text("\n".join(lines) + "\n")
         shim.chmod(0o700)
-        return present("pnpm exec vitest run", raw, exit_code=0, truncated=False,
-                       binary=shim, retain=store.retain)
+        return present("pnpm exec vitest run", raw, exit_code=0, truncated=False, binary=shim, retain=store.retain)
 
     output, status = run(False)
     warning = run(True)
-    return {"case": "filter-stderr-notice", "passed": status == "filtered"
-            and len(output) < len(raw) and warning == (raw, "degraded")}
+    return {
+        "case": "filter-stderr-notice",
+        "passed": status == "filtered" and len(output) < len(raw) and warning == (raw, "degraded"),
+    }
 
 
 def probe_claude_presentation(binary, root):
@@ -497,14 +587,17 @@ def probe_claude_presentation(binary, root):
     adapter = Path(__file__).with_name("rtk-claude.py")
     env = dict(os.environ, EMDASH_RTK_BIN=str(binary), EMDASH_RTK_STORE=str(directory))
     env.pop("RTK_DISABLED", None)
-    response = {"stdout": raw.decode(), "stderr": "", "interrupted": False,
-                "isImage": False, "noOutputExpected": False}
+    response = {"stdout": raw.decode(), "stderr": "", "interrupted": False, "isImage": False, "noOutputExpected": False}
 
     def invoke(command, tool_response, event="PostToolUse"):
-        payload = json.dumps({
-            "hook_event_name": event, "tool_name": "Bash",
-            "tool_input": {"command": command}, "tool_response": tool_response,
-        }).encode()
+        payload = json.dumps(
+            {
+                "hook_event_name": event,
+                "tool_name": "Bash",
+                "tool_input": {"command": command},
+                "tool_response": tool_response,
+            }
+        ).encode()
         return subprocess.check_output([sys.executable, adapter], input=payload, env=env, timeout=8)
 
     command = "pnpm exec vitest run"
@@ -521,20 +614,36 @@ def probe_claude_presentation(binary, root):
         EMDASH_RTK_CLAUDE_RECOVERY=str(root / "gateway-recovery"),
     )
     ownership.pop("EMDASH_RTK_STORE", None)
-    payload = json.dumps({
-        "hook_event_name": "PostToolUse", "tool_name": "Bash",
-        "session_id": "00000000-0000-4000-8000-000000000001",
-        "tool_input": {"command": command}, "tool_response": response,
-    }).encode()
-    profile = [sys.executable, adapter, "--rtk", binary, "--store-root", root / "profile-recovery",
-               "--yield-to-gateway"]
+    payload = json.dumps(
+        {
+            "hook_event_name": "PostToolUse",
+            "tool_name": "Bash",
+            "session_id": "00000000-0000-4000-8000-000000000001",
+            "tool_input": {"command": command},
+            "tool_response": response,
+        }
+    ).encode()
+    profile = [
+        sys.executable,
+        adapter,
+        "--rtk",
+        binary,
+        "--store-root",
+        root / "profile-recovery",
+        "--yield-to-gateway",
+    ]
     profile_yielded = not subprocess.check_output(profile, input=payload, env=ownership, timeout=8)
     profile_kept = subprocess.check_output(
-        profile, input=payload, env=dict(ownership, EMDASH_RTK_CLAUDE_RECOVERY=""), timeout=8,
+        profile,
+        input=payload,
+        env=dict(ownership, EMDASH_RTK_CLAUDE_RECOVERY=""),
+        timeout=8,
     )
     gateway_result = subprocess.check_output(
         [sys.executable, gateway, "--rtk", binary, "--store-root", root / "gateway-recovery"],
-        input=payload, env=ownership, timeout=8,
+        input=payload,
+        env=ownership,
+        timeout=8,
     )
     hook = _report_object(output).get("hookSpecificOutput")
     updated = hook.get("updatedToolOutput") if isinstance(hook, dict) else None
@@ -545,7 +654,9 @@ def probe_claude_presentation(binary, root):
     return {
         "case": "claude-post-execution-presentation",
         "passed": hook.get("hookEventName") == "PostToolUse"
-        and profile_yielded and bool(profile_kept) and bool(gateway_result)
+        and profile_yielded
+        and bool(profile_kept)
+        and bool(gateway_result)
         and shown.startswith("PASS (100)")
         and f"Recovery store: {json.dumps(str(directory))}" in shown
         and Artifacts(directory).recover(reference) == raw
@@ -582,20 +693,20 @@ def probe_exact_output(binary):
     )
     results = []
     for command, raw, expected in cases:
-        actual, state = present(
-            command, raw, exit_code=0, truncated=False, binary=binary, retain=retain
-        )
-        results.append({"command": command, "classification": state,
-                        "passed": actual == raw and state == expected})
-    return {"case": "exact-output-corpus", "scenarios": results,
-            "passed": not retained and all(result["passed"] for result in results)}
+        actual, state = present(command, raw, exit_code=0, truncated=False, binary=binary, retain=retain)
+        results.append({"command": command, "classification": state, "passed": actual == raw and state == expected})
+    return {
+        "case": "exact-output-corpus",
+        "scenarios": results,
+        "passed": not retained and all(result["passed"] for result in results),
+    }
 
 
 def probe_custom_filter(binary, root):
     project = root / "custom-filter"
     config = project / ".rtk" / "filters.toml"
     config.parent.mkdir(parents=True)
-    config.write_text(r'''schema_version = 1
+    config.write_text(r"""schema_version = 1
 [filters.emdash-fixture]
 match_command = "^emdash-fixture(?: fail)?$"
 strip_lines_matching = ["^progress:"]
@@ -604,9 +715,9 @@ strip_lines_matching = ["^progress:"]
 name = "keeps warnings and unfamiliar lines"
 input = "progress: 1\nwarning: review\nunknown format"
 expected = "warning: review\nunknown format"
-''')
+""")
     executable = project / "emdash-fixture"
-    executable.write_text('''#!/bin/sh
+    executable.write_text("""#!/bin/sh
 i=0
 while [ "$i" -lt 100 ]; do
   printf 'progress: fixture %s\\n' "$i"
@@ -617,11 +728,13 @@ if [ "${1:-}" = fail ]; then
   printf 'diagnostic: fixture failure\\n' >&2
   exit 7
 fi
-''')
+""")
     executable.chmod(0o700)
     env = {
-        "HOME": str(project), "XDG_CONFIG_HOME": str(project / "config"),
-        "XDG_DATA_HOME": str(project / "data"), "RTK_DB_PATH": str(project / "tracking.db"),
+        "HOME": str(project),
+        "XDG_CONFIG_HOME": str(project / "config"),
+        "XDG_DATA_HOME": str(project / "data"),
+        "RTK_DB_PATH": str(project / "tracking.db"),
         "PATH": str(project) + os.pathsep + os.defpath,
     }
 
@@ -641,12 +754,17 @@ fi
         "untrusted_stdout_bytes": len(before.stdout),
         "trusted_stdout_bytes": len(after.stdout),
         "edited_stdout_bytes": len(edited.stdout),
-        "passed": before.returncode == 0 and trust.returncode == 0
-        and inline.returncode == 0 and b"1/1 tests passed" in inline.stdout
-        and after.returncode == 0 and b"progress:" not in after.stdout
+        "passed": before.returncode == 0
+        and trust.returncode == 0
+        and inline.returncode == 0
+        and b"1/1 tests passed" in inline.stdout
+        and after.returncode == 0
+        and b"progress:" not in after.stdout
         and b"warning: review\nunknown format" in after.stdout
-        and failure.returncode == 7 and b"fixture failure" in failure.stderr
-        and edited.returncode == 0 and edited.stdout == before.stdout,
+        and failure.returncode == 7
+        and b"fixture failure" in failure.stderr
+        and edited.returncode == 0
+        and edited.stdout == before.stdout,
     }
 
 
@@ -657,7 +775,12 @@ def probe_git_conflict(binary, root):
 
     def git(*args, check=True):
         return subprocess.run(
-            ["git", *args], cwd=workspace, env=env, capture_output=True, check=check, timeout=10,
+            ["git", *args],
+            cwd=workspace,
+            env=env,
+            capture_output=True,
+            check=check,
+            timeout=10,
         )
 
     git("init", "-b", "main")
@@ -677,19 +800,29 @@ def probe_git_conflict(binary, root):
     status = git("status")
     store = Artifacts(root / "git-conflict-artifacts")
     output, state = present(
-        "git status", status.stdout, exit_code=status.returncode, truncated=False,
-        binary=binary, retain=store.retain,
+        "git status",
+        status.stdout,
+        exit_code=status.returncode,
+        truncated=False,
+        binary=binary,
+        retain=store.retain,
     )
     exact = git("status", "--porcelain=v1", "-z")
     exact_output = present(
-        "git status --porcelain=v1 -z", exact.stdout, exit_code=exact.returncode, truncated=False,
-        binary=binary, retain=store.retain,
+        "git status --porcelain=v1 -z",
+        exact.stdout,
+        exit_code=exact.returncode,
+        truncated=False,
+        binary=binary,
+        retain=store.retain,
     )
     return {
         "case": "real-git-conflict",
         "presentation": state,
-        "passed": merge.returncode == 1 and b"CONFLICT" in merge.stdout
-        and b"conflict.txt" in output and exact.stdout == b"UU conflict.txt\0"
+        "passed": merge.returncode == 1
+        and b"CONFLICT" in merge.stdout
+        and b"conflict.txt" in output
+        and exact.stdout == b"UU conflict.txt\0"
         and exact_output == (exact.stdout, "exact"),
     }
 
@@ -713,13 +846,21 @@ def probe_interruption(binary, root):
             raw, exit_code = error.stdout, 124
             observed = truncated
         presented = present(
-            "tsc --noEmit", raw or b"", exit_code=exit_code, truncated=truncated,
-            binary=binary, retain=retained.append,
+            "tsc --noEmit",
+            raw or b"",
+            exit_code=exit_code,
+            truncated=truncated,
+            binary=binary,
+            retain=retained.append,
         )
-        runs.append({"scenario": name, "exit": exit_code,
-                     "passed": observed and raw == b"partial diagnostic\n" and presented == (raw, "raw")})
-    return {"case": "shell-interruption", "runs": runs,
-            "passed": not retained and all(run["passed"] for run in runs)}
+        runs.append(
+            {
+                "scenario": name,
+                "exit": exit_code,
+                "passed": observed and raw == b"partial diagnostic\n" and presented == (raw, "raw"),
+            }
+        )
+    return {"case": "shell-interruption", "runs": runs, "passed": not retained and all(run["passed"] for run in runs)}
 
 
 def probe_missing_executable(binary, root):
@@ -727,22 +868,32 @@ def probe_missing_executable(binary, root):
     empty_path.mkdir()
     command = "rg -nH -- NEEDLE fixture.txt"
     result = subprocess.run(
-        ["/bin/sh", "-c", command], cwd=root,
+        ["/bin/sh", "-c", command],
+        cwd=root,
         env={"PATH": str(empty_path), "LC_ALL": "C"},
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=5,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        timeout=5,
     )
     retained = []
     presented, classification = present(
-        command, result.stdout, exit_code=result.returncode, truncated=False,
-        binary=binary, retain=retained.append,
+        command,
+        result.stdout,
+        exit_code=result.returncode,
+        truncated=False,
+        binary=binary,
+        retain=retained.append,
     )
     return {
         "case": "missing-executable",
         "exit": result.returncode,
         "diagnostic_bytes": len(result.stdout),
         "passed": result.returncode == 127
-        and b"rg" in result.stdout and b"not found" in result.stdout
-        and presented == result.stdout and classification == "raw" and not retained,
+        and b"rg" in result.stdout
+        and b"not found" in result.stdout
+        and presented == result.stdout
+        and classification == "raw"
+        and not retained,
     }
 
 
@@ -754,11 +905,15 @@ def probe_typecheck(binary, root, tsc, pnpm=None):
     if pnpm:
         (workspace_root / "pnpm-workspace.yaml").write_text("packages:\n  - 'packages/*'\n")
         (workspace_root / "package.json").write_text('{"name":"rtk-fixture","private":true}')
-        (workspace / "package.json").write_text(json.dumps({
-            "name": "rtk-typecheck-fixture",
-            "private": True,
-            "scripts": {"verify": "tsc --noEmit"},
-        }))
+        (workspace / "package.json").write_text(
+            json.dumps(
+                {
+                    "name": "rtk-typecheck-fixture",
+                    "private": True,
+                    "scripts": {"verify": "tsc --noEmit"},
+                }
+            )
+        )
         bin_dir = workspace / "node_modules" / ".bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "tsc").symlink_to(tsc)
@@ -767,39 +922,56 @@ def probe_typecheck(binary, root, tsc, pnpm=None):
             (workspace_root, ["--filter", "rtk-typecheck-fixture", "run", "verify"]),
         ):
             commands.append((cwd, [pnpm, *arguments], shlex.join(["pnpm", *arguments])))
-    (workspace / "tsconfig.json").write_text(json.dumps({
-        "compilerOptions": {"strict": True, "pretty": False},
-        "files": ["fixture.ts"],
-    }))
+    (workspace / "tsconfig.json").write_text(
+        json.dumps(
+            {
+                "compilerOptions": {"strict": True, "pretty": False},
+                "files": ["fixture.ts"],
+            }
+        )
+    )
     source = workspace / "fixture.ts"
     store = Artifacts(root / "typecheck-artifacts")
     results = []
-    for succeeds, code in ((True, "export const value: string = 'ok';"),
-                           (False, "export const value: string = 42;")):
+    for succeeds, code in ((True, "export const value: string = 'ok';"), (False, "export const value: string = 42;")):
         source.write_text(code)
         for cwd, argv, command in commands:
             result = subprocess.run(
-                argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=30,
+                argv,
+                cwd=cwd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                timeout=30,
             )
             presented, state = present(
-                command, result.stdout, exit_code=result.returncode,
-                truncated=False, binary=binary, retain=store.retain,
+                command,
+                result.stdout,
+                exit_code=result.returncode,
+                truncated=False,
+                binary=binary,
+                retain=store.retain,
             )
             if succeeds:
                 evidence = state in ("raw", "unqualified") and not re.search(rb"error TS\d+:", result.stdout)
             else:
-                evidence = state == "raw" and bool(re.search(
-                    rb"(?:^|[\s/\\])fixture\.ts\(1,\d+\): error TS2322:", result.stdout,
-                ))
-            results.append({
-                "command": command, "exit": result.returncode, "presentation": state,
-                "passed": result.returncode == (0 if succeeds else 1)
-                and presented == result.stdout
-                and not source.with_suffix(".js").exists()
-                and evidence,
-            })
-    return {"case": "real-typescript", "runs": results,
-            "passed": all(result["passed"] for result in results)}
+                evidence = state == "raw" and bool(
+                    re.search(
+                        rb"(?:^|[\s/\\])fixture\.ts\(1,\d+\): error TS2322:",
+                        result.stdout,
+                    )
+                )
+            results.append(
+                {
+                    "command": command,
+                    "exit": result.returncode,
+                    "presentation": state,
+                    "passed": result.returncode == (0 if succeeds else 1)
+                    and presented == result.stdout
+                    and not source.with_suffix(".js").exists()
+                    and evidence,
+                }
+            )
+    return {"case": "real-typescript", "runs": results, "passed": all(result["passed"] for result in results)}
 
 
 def _eslint_warning(payload, fixture):
@@ -812,7 +984,8 @@ def _eslint_warning(payload, fixture):
     messages = report.get("messages")
     return (
         report.get("filePath") in (str(fixture.absolute()), str(fixture.resolve()))
-        and isinstance(messages, list) and len(messages) == 1
+        and isinstance(messages, list)
+        and len(messages) == 1
         and _fixture_counts(messages[0], severity=1)
         and messages[0].get("ruleId") == "no-unused-vars"
     )
@@ -821,9 +994,7 @@ def _eslint_warning(payload, fixture):
 def probe_eslint(binary, root, eslint):
     workspace = root / "eslint"
     workspace.mkdir()
-    (workspace / "eslint.config.mjs").write_text(
-        "export default [{ rules: { 'no-unused-vars': 'warn' } }];\n"
-    )
+    (workspace / "eslint.config.mjs").write_text("export default [{ rules: { 'no-unused-vars': 'warn' } }];\n")
     (workspace / "fixture.js").write_text("const unused = 1;\n")
     retained = []
     cases = (
@@ -833,29 +1004,96 @@ def probe_eslint(binary, root, eslint):
     )
     results = []
     for name, arguments, expected_exit, expected_state in cases:
-        result = subprocess.run([eslint, "fixture.js", *arguments], cwd=workspace,
-                                capture_output=True, timeout=15)
+        result = subprocess.run([eslint, "fixture.js", *arguments], cwd=workspace, capture_output=True, timeout=15)
         presented, state = present(
             shlex.join(("eslint", "fixture.js", *arguments)),
-            result.stdout, exit_code=result.returncode, truncated=False,
-            binary=binary, retain=retained.append,
+            result.stdout,
+            exit_code=result.returncode,
+            truncated=False,
+            binary=binary,
+            retain=retained.append,
         )
         diagnostic = b"no-unused-vars" in result.stdout
         if name == "json":
             diagnostic = _eslint_warning(presented, workspace / "fixture.js")
         if name == "warning-budget":
             diagnostic = diagnostic and b"maximum" in result.stderr.lower()
-        results.append({"scenario": name, "exit": result.returncode, "presentation": state,
-                        "passed": result.returncode == expected_exit and state == expected_state
-                        and presented == result.stdout and diagnostic})
-    return {"case": "real-eslint", "runs": results,
-            "passed": not retained and all(row["passed"] for row in results)}
+        results.append(
+            {
+                "scenario": name,
+                "exit": result.returncode,
+                "presentation": state,
+                "passed": result.returncode == expected_exit
+                and state == expected_state
+                and presented == result.stdout
+                and diagnostic,
+            }
+        )
+    return {"case": "real-eslint", "runs": results, "passed": not retained and all(row["passed"] for row in results)}
 
 
 def _fixture_counts(report, **counts):
     # Python considers True == 1 and False == 0. Reporter counts must be integers.
     return isinstance(report, dict) and all(
         type(report.get(key)) is int and report[key] == value for key, value in counts.items()
+    )
+
+
+def _only_object(items):
+    if isinstance(items, list) and len(items) == 1 and isinstance(items[0], dict):
+        return items[0]
+    return {}
+
+
+def _playwright_fixture(report, filename):
+    suite = _only_object(report.get("suites"))
+    specs = suite.get("specs")
+    if suite.get("file") != filename or suite.get("suites", []) != [] or not isinstance(specs, list):
+        return False
+    expected = {f"passing fixture {i}" for i in range(20)} | {"RTK assertion fixture"}
+    for spec in specs:
+        title = spec.get("title") if isinstance(spec, dict) else None
+        if not isinstance(title, str) or title not in expected:
+            return False
+        expected.remove(title)
+        failing = title == "RTK assertion fixture"
+        test = _only_object(spec.get("tests"))
+        result = _only_object(test.get("results"))
+        if (
+            spec.get("ok") is not (not failing)
+            or test.get("expectedStatus") != "passed"
+            or test.get("status") != ("unexpected" if failing else "expected")
+            or result.get("status") != ("failed" if failing else "passed")
+        ):
+            return False
+        if failing:
+            error = result.get("error")
+            message = error.get("message") if isinstance(error, dict) else None
+            if not isinstance(message, str) or not all(marker in message for marker in ('"actual"', '"expected"')):
+                return False
+    return not expected
+
+
+def _jest_fixture(report, expected_exit, workspace):
+    suite = _only_object(report.get("testResults"))
+    test = _only_object(suite.get("assertionResults"))
+    name = "failure" if expected_exit else "pass"
+    status = "failed" if expected_exit else "passed"
+    messages = test.get("failureMessages")
+    if (
+        suite.get("name") != str(workspace.resolve() / f"{name}.test.js")
+        or suite.get("status") != status
+        or test.get("status") != status
+        or test.get("fullName") != ("RTK assertion fixture" if expected_exit else "pass fixture")
+    ):
+        return False
+    if not expected_exit:
+        return messages == []
+    return (
+        isinstance(messages, list)
+        and len(messages) == 1
+        and isinstance(messages[0], str)
+        and all(marker in messages[0] for marker in ("actual-fixture", "expected-fixture"))
     )
 
 
@@ -883,9 +1121,13 @@ def probe_playwright(binary, root, playwright):
     }
 
     def invoke(executable, reporter):
-        return subprocess.run([*executable, "test", fixture.name, "--workers=1",
-                               "--reporter", reporter], cwd=workspace, env=env,
-                              capture_output=True, timeout=30)
+        return subprocess.run(
+            [*executable, "test", fixture.name, "--workers=1", "--reporter", reporter],
+            cwd=workspace,
+            env=env,
+            capture_output=True,
+            timeout=30,
+        )
 
     checks = []
     for expected_exit in (0, 1):
@@ -895,25 +1137,43 @@ def probe_playwright(binary, root, playwright):
         raw = invoke((playwright,), "list")
         wrapped = invoke((binary, "playwright"), "list")
         output = wrapped.stdout + wrapped.stderr
-        diagnostic = b"PASS (20)" in output and (not expected_exit or all(
-            marker in output for marker in (b"RTK assertion fixture", b"actual", b"expected")
-        ))
-        checks.append({"exit": wrapped.returncode, "passed": raw.returncode == wrapped.returncode
-                       == expected_exit and diagnostic and len(output) < len(raw.stdout + raw.stderr)})
+        diagnostic = b"PASS (20)" in output and (
+            not expected_exit or all(marker in output for marker in (b"RTK assertion fixture", b"actual", b"expected"))
+        )
+        checks.append(
+            {
+                "exit": wrapped.returncode,
+                "passed": raw.returncode == wrapped.returncode == expected_exit
+                and diagnostic
+                and len(output) < len(raw.stdout + raw.stderr),
+            }
+        )
     structured = invoke((playwright,), "json")
     retained = []
     presented, classification = present(
         f"playwright test {fixture.name} --workers=1 --reporter json",
-        structured.stdout, exit_code=structured.returncode, truncated=False,
-        binary=binary, retain=retained.append,
+        structured.stdout,
+        exit_code=structured.returncode,
+        truncated=False,
+        binary=binary,
+        retain=retained.append,
     )
     report = _report_object(presented)
-    exact = (structured.returncode == 1 and classification == "exact"
-             and presented == structured.stdout and not retained
-             and report.get("errors") == []
-             and _fixture_counts(report.get("stats"), expected=20, unexpected=1, skipped=0, flaky=0))
-    return {"case": "real-playwright", "runs": checks, "exact_json": exact,
-            "passed": exact and all(row["passed"] for row in checks)}
+    exact = (
+        structured.returncode == 1
+        and classification == "exact"
+        and presented == structured.stdout
+        and not retained
+        and report.get("errors") == []
+        and _playwright_fixture(report, fixture.name)
+        and _fixture_counts(report.get("stats"), expected=20, unexpected=1, skipped=0, flaky=0)
+    )
+    return {
+        "case": "real-playwright",
+        "runs": checks,
+        "exact_json": exact,
+        "passed": exact and all(row["passed"] for row in checks),
+    }
 
 
 def probe_jest(binary, root, jest, pnpm=None):
@@ -939,11 +1199,20 @@ def probe_jest(binary, root, jest, pnpm=None):
 
     def matches_fixture(result, expected_exit):
         report = _report_object(result.stdout)
-        return (report.get("success") is (expected_exit == 0)
-                and report.get("wasInterrupted") is False
-                and _fixture_counts(report, numPassedTests=1 - expected_exit, numFailedTests=expected_exit,
-                                    numTotalTests=1, numPendingTests=0, numTodoTests=0,
-                                    numRuntimeErrorTestSuites=0))
+        return (
+            report.get("success") is (expected_exit == 0)
+            and report.get("wasInterrupted") is False
+            and _jest_fixture(report, expected_exit, workspace)
+            and _fixture_counts(
+                report,
+                numPassedTests=1 - expected_exit,
+                numFailedTests=expected_exit,
+                numTotalTests=1,
+                numPendingTests=0,
+                numTodoTests=0,
+                numRuntimeErrorTestSuites=0,
+            )
+        )
 
     runs = []
     for name, expected_exit in (("pass", 0), ("failure", 1)):
@@ -955,20 +1224,25 @@ def probe_jest(binary, root, jest, pnpm=None):
         wrapped_output = wrapped.stdout + wrapped.stderr
         json_parity = all(matches_fixture(result, expected_exit) for result in (native_json, bypass_json))
         diagnostic_preserved = name == "pass" or all(
-            marker in wrapped_output for marker in
-            (b"RTK assertion fixture", b"actual-fixture", b"expected-fixture")
+            marker in wrapped_output for marker in (b"RTK assertion fixture", b"actual-fixture", b"expected-fixture")
         )
-        runs.append({
-            "scenario": name,
-            "exit": wrapped.returncode,
-            "raw_bytes": len(raw.stdout) + len(raw.stderr),
-            "wrapped_bytes": len(wrapped_output),
-            "diagnostic_preserved": diagnostic_preserved,
-            "json_bypass_parity": json_parity,
-            "passed": raw.returncode == wrapped.returncode == native_json.returncode
-            == bypass_json.returncode == expected_exit
-            and diagnostic_preserved and json_parity,
-        })
+        runs.append(
+            {
+                "scenario": name,
+                "exit": wrapped.returncode,
+                "raw_bytes": len(raw.stdout) + len(raw.stderr),
+                "wrapped_bytes": len(wrapped_output),
+                "diagnostic_preserved": diagnostic_preserved,
+                "json_bypass_parity": json_parity,
+                "passed": raw.returncode
+                == wrapped.returncode
+                == native_json.returncode
+                == bypass_json.returncode
+                == expected_exit
+                and diagnostic_preserved
+                and json_parity,
+            }
+        )
     if pnpm:
         node = shutil.which("node")
         if not node:
@@ -976,11 +1250,15 @@ def probe_jest(binary, root, jest, pnpm=None):
         workspace_bin = workspace / "node_modules" / ".bin"
         workspace_bin.mkdir(parents=True)
         (workspace_bin / "jest").symlink_to(jest.resolve())
-        (workspace / "package.json").write_text(json.dumps({
-            "name": "rtk-jest-fixture",
-            "private": True,
-            "scripts": {"verify": "jest --runInBand --runTestsByPath"},
-        }))
+        (workspace / "package.json").write_text(
+            json.dumps(
+                {
+                    "name": "rtk-jest-fixture",
+                    "private": True,
+                    "scripts": {"verify": "jest --runInBand --runTestsByPath"},
+                }
+            )
+        )
         workspace_env = env | {"PATH": os.pathsep.join((str(Path(node).parent), os.defpath))}
         if shutil.which("jest", path=workspace_env["PATH"]):
             raise ValueError("Jest fixture requires an isolated parent PATH with no Jest")
@@ -993,12 +1271,14 @@ def probe_jest(binary, root, jest, pnpm=None):
                 native = invoke(arguments, workspace_env)
                 bypass = invoke([binary, "bypass", *arguments], workspace_env)
                 json_parity = all(matches_fixture(result, expected_exit) for result in (native, bypass))
-                runs.append({
-                    "scenario": f"{form}-{name}",
-                    "exit": bypass.returncode,
-                    "json_bypass_parity": json_parity,
-                    "passed": native.returncode == bypass.returncode == expected_exit and json_parity,
-                })
+                runs.append(
+                    {
+                        "scenario": f"{form}-{name}",
+                        "exit": bypass.returncode,
+                        "json_bypass_parity": json_parity,
+                        "passed": native.returncode == bypass.returncode == expected_exit and json_parity,
+                    }
+                )
     return {"case": "real-jest", "runs": runs, "passed": all(run["passed"] for run in runs)}
 
 
@@ -1008,7 +1288,8 @@ def probe_native_recall(binary, root, expected_version):
     fixture = workspace / "fixture.txt"
     fixture.write_text("".join(f"match fixture line {index:04d}\n" for index in range(250)))
     env = {
-        "HOME": str(workspace), "PATH": os.defpath,
+        "HOME": str(workspace),
+        "PATH": os.defpath,
         "XDG_CONFIG_HOME": str(workspace / "config"),
         "XDG_DATA_HOME": str(workspace / "data"),
         "RTK_DB_PATH": str(workspace / "history.db"),
@@ -1032,10 +1313,28 @@ def probe_native_recall(binary, root, expected_version):
     missing = invoke("recall", "ffffffffffffffff")
     metrics = Path(__file__).with_name("rtk-metrics.py")
     exported = subprocess.run(
-        [sys.executable, metrics, "--rtk", binary, "--database", env["RTK_DB_PATH"],
-         "--run", "fixture", "--profile", "local", "--harness", "shell",
-         "--model-route", "none", "--project", "fixture", "--native-recall-accounting"],
-        env=env, capture_output=True, timeout=15,
+        [
+            sys.executable,
+            metrics,
+            "--rtk",
+            binary,
+            "--database",
+            env["RTK_DB_PATH"],
+            "--run",
+            "fixture",
+            "--profile",
+            "local",
+            "--harness",
+            "shell",
+            "--model-route",
+            "none",
+            "--project",
+            "fixture",
+            "--native-recall-accounting",
+        ],
+        env=env,
+        capture_output=True,
+        timeout=15,
     )
     accounting = "missing"
     export_state = "ok"
@@ -1066,11 +1365,14 @@ def probe_native_recall(binary, root, expected_version):
         "recalled_bytes": len(recalled.stdout) if recalled else None,
         "passed": setup.returncode == baseline.returncode == filtered.returncode == 0
         and not baseline.stderr
-        and recalled is not None and recalled.returncode == 0
+        and recalled is not None
+        and recalled.returncode == 0
         and recalled.stdout == baseline.stdout
         and b"match fixture line 0249" not in filtered.stdout
-        and missing.returncode != 0 and not missing.stdout
-        and verified and not exported.stderr
+        and missing.returncode != 0
+        and not missing.stdout
+        and verified
+        and not exported.stderr
         and b"match fixture line" not in exported.stdout
         and str(workspace).encode() not in exported.stdout
         and match[1] not in exported.stdout,
@@ -1081,23 +1383,29 @@ def probe_antigravity_init(binary, root):
     workspace = root / "antigravity-init"
     workspace.mkdir()
     env = {
-        "HOME": str(workspace), "PATH": os.defpath,
+        "HOME": str(workspace),
+        "PATH": os.defpath,
         "XDG_CONFIG_HOME": str(workspace / "config"),
         "XDG_DATA_HOME": str(workspace / "data"),
     }
     result = subprocess.run(
         [binary, "init", "--global", "--agent", "antigravity", "--no-patch"],
-        cwd=workspace, env=env, capture_output=True, timeout=10,
+        cwd=workspace,
+        env=env,
+        capture_output=True,
+        timeout=10,
     )
     hooks_path = workspace / ".gemini/config/plugins/rtk/hooks.json"
     hooks = _report_object(hooks_path.read_bytes()) if hooks_path.is_file() else {}
     expected = {
         "rtk-rewrite": {
             "enabled": True,
-            "PreToolUse": [{
-                "matcher": "run_command",
-                "hooks": [{"type": "command", "command": "rtk hook antigravity", "timeout": 10}],
-            }],
+            "PreToolUse": [
+                {
+                    "matcher": "run_command",
+                    "hooks": [{"type": "command", "command": "rtk hook antigravity", "timeout": 10}],
+                }
+            ],
         },
     }
     return {
@@ -1129,40 +1437,59 @@ def probe_codex_init(binary, root):
         path.chmod(0o600)
 
     env = {
-        "HOME": str(workspace), "PATH": os.defpath, "CODEX_HOME": str(profile),
+        "HOME": str(workspace),
+        "PATH": os.defpath,
+        "CODEX_HOME": str(profile),
         "XDG_CONFIG_HOME": str(workspace / "config"),
         "XDG_DATA_HOME": str(workspace / "data"),
     }
     attempts = []
     for _ in range(2):
         result = subprocess.run(
-            [binary, "init", "--global", "--codex"], cwd=workspace, env=env,
-            input=b"", capture_output=True, timeout=10, umask=0o022,
+            [binary, "init", "--global", "--codex"],
+            cwd=workspace,
+            env=env,
+            input=b"",
+            capture_output=True,
+            timeout=10,
+            umask=0o022,
         )
         registry = _report_object(hooks.read_bytes()).get("hooks") if hooks.is_file() else None
         registry = registry if isinstance(registry, dict) else {}
         entries = registry.get("PreToolUse")
-        bash_hooks = [entry for entry in entries if isinstance(entry, dict) and entry.get("matcher") == "Bash"] \
-            if isinstance(entries, list) else []
+        bash_hooks = (
+            [entry for entry in entries if isinstance(entry, dict) and entry.get("matcher") == "Bash"]
+            if isinstance(entries, list)
+            else []
+        )
         commands = bash_hooks[0].get("hooks") if len(bash_hooks) == 1 else None
-        registered = (isinstance(commands, list) and len(commands) == 1
-                      and isinstance(commands[0], dict) and commands[0].get("type") == "command"
-                      and commands[0].get("command") == "rtk hook codex")
-        attempts.append({
-            "exit": result.returncode,
-            "private_modes_preserved": all(path.is_file() and path.stat().st_mode & 0o7777 == 0o600 for path in fixtures),
-            "config_preserved": config.is_file() and config.read_bytes() == config_bytes,
-            "instructions_preserved": instructions.is_file() and instruction in instructions.read_text(),
-            "unrelated_hook_preserved": registry.get("PostToolUse") == [unrelated_hook],
-            "bash_registration": registered,
-            "rtk_instructions_present": (profile / "RTK.md").is_file(),
-        })
+        registered = (
+            isinstance(commands, list)
+            and len(commands) == 1
+            and isinstance(commands[0], dict)
+            and commands[0].get("type") == "command"
+            and commands[0].get("command") == "rtk hook codex"
+        )
+        attempts.append(
+            {
+                "exit": result.returncode,
+                "private_modes_preserved": all(
+                    path.is_file() and path.stat().st_mode & 0o7777 == 0o600 for path in fixtures
+                ),
+                "config_preserved": config.is_file() and config.read_bytes() == config_bytes,
+                "instructions_preserved": instructions.is_file() and instruction in instructions.read_text(),
+                "unrelated_hook_preserved": registry.get("PostToolUse") == [unrelated_hook],
+                "bash_registration": registered,
+                "rtk_instructions_present": (profile / "RTK.md").is_file(),
+            }
+        )
     return {
         "case": "codex-init-private-files",
         "attempts": attempts,
-        "passed": all(attempt["exit"] == 0 and all(
-            value for key, value in attempt.items() if key != "exit"
-        ) for attempt in attempts),
+        "passed": all(
+            attempt["exit"] == 0 and all(value for key, value in attempt.items() if key != "exit")
+            for attempt in attempts
+        ),
     }
 
 
@@ -1170,18 +1497,21 @@ def probe_ripgrep(binary, root, rg):
     workspace = root / "ripgrep"
     workspace.mkdir()
     fixture = workspace / "é fixture.txt"
-    fixture.write_text("".join(f"match fixture line {index:04d}\n" for index in range(249))
-                       + "match final value 8f2a781a\n")
+    fixture.write_text(
+        "".join(f"match fixture line {index:04d}\n" for index in range(249)) + "match final value 8f2a781a\n"
+    )
     env = dict(os.environ)
     env.pop("RIPGREP_CONFIG_PATH", None)
     store = Artifacts(root / "ripgrep-artifacts")
 
     def run(pattern, *paths):
-        result = subprocess.run([rg, "-nH", "--", pattern, *paths], cwd=workspace,
-                                env=env, capture_output=True, timeout=10)
+        result = subprocess.run(
+            [rg, "-nH", "--", pattern, *paths], cwd=workspace, env=env, capture_output=True, timeout=10
+        )
         command = shlex.join(["rg", "-nH", "--", pattern, *paths])
-        shown, state = present(command, result.stdout, exit_code=result.returncode,
-                               truncated=False, binary=binary, retain=store.retain)
+        shown, state = present(
+            command, result.stdout, exit_code=result.returncode, truncated=False, binary=binary, retain=store.retain
+        )
         return result, shown, state
 
     matches, shown, state = run("match", fixture.name)
@@ -1192,7 +1522,8 @@ def probe_ripgrep(binary, root, rg):
     reference = shown.split(b"Raw output artifact: ")[-1].strip().decode()
     multi_reference = multi_shown.split(b"Raw output artifact: ")[-1].strip().decode()
     native_env = {
-        "HOME": str(workspace), "PATH": str(rg.parent) + os.pathsep + os.defpath,
+        "HOME": str(workspace),
+        "PATH": str(rg.parent) + os.pathsep + os.defpath,
         "XDG_CONFIG_HOME": str(workspace / "native-config"),
         "XDG_DATA_HOME": str(workspace / "native-data"),
         "RTK_DB_PATH": str(workspace / "native-history.db"),
@@ -1208,7 +1539,7 @@ def probe_ripgrep(binary, root, rg):
     for width, flag in ((80, "-n"), (80, "-nH"), (81, "-nH")):
         wide = workspace / f"width-{width}{flag}.txt"
         lines = ["match ".ljust(width, "x") for _ in range(240)]
-        lines[120] = lines[120][:-len(marker)] + marker
+        lines[120] = lines[120][: -len(marker)] + marker
         wide.write_text("\n".join(lines) + "\n")
         args = (flag, "match", wide.name)
         raw = invoke(rg, *args)
@@ -1216,19 +1547,22 @@ def probe_ripgrep(binary, root, rg):
         hint = re.search(rb"rtk recall ([a-f0-9]{16})", preview.stdout)
         replay = invoke(binary, "recall", hint[1].decode(), "--full") if hint else None
         bypass = invoke(binary, "bypass", "rg", *args)
-        exact_paths.append({
-            "source_width": width,
-            "search_flag": flag,
-            "raw_includes_filename": raw.stdout.startswith(wide.name.encode() + b":"),
-            "native_recall_includes_filename": replay is not None
-            and replay.stdout.startswith(wide.name.encode() + b":"),
-            "native_recall_equals_raw": replay is not None and replay.stdout == raw.stdout,
-            "native_recall_has_middle_marker": replay is not None and marker.encode() in replay.stdout,
-            "exact_bypass": raw.returncode == bypass.returncode == 0
-            and raw.stdout == bypass.stdout and raw.stderr == bypass.stderr
-            and marker.encode() in bypass.stdout,
-            "recall_observed": preview.returncode == 0 and replay is not None and replay.returncode == 0,
-        })
+        exact_paths.append(
+            {
+                "source_width": width,
+                "search_flag": flag,
+                "raw_includes_filename": raw.stdout.startswith(wide.name.encode() + b":"),
+                "native_recall_includes_filename": replay is not None
+                and replay.stdout.startswith(wide.name.encode() + b":"),
+                "native_recall_equals_raw": replay is not None and replay.stdout == raw.stdout,
+                "native_recall_has_middle_marker": replay is not None and marker.encode() in replay.stdout,
+                "exact_bypass": raw.returncode == bypass.returncode == 0
+                and raw.stdout == bypass.stdout
+                and raw.stderr == bypass.stderr
+                and marker.encode() in bypass.stdout,
+                "recall_observed": preview.returncode == 0 and replay is not None and replay.returncode == 0,
+            }
+        )
     return {
         "case": "real-ripgrep-presentation",
         "raw_bytes": len(matches.stdout),
@@ -1236,15 +1570,22 @@ def probe_ripgrep(binary, root, rg):
         "native_exact_paths": exact_paths,
         "passed": configured.returncode == 0
         and all(row["exact_bypass"] and row["recall_observed"] for row in exact_paths)
-        and matches.returncode == 0 and not matches.stderr
-        and state == "filtered" and len(shown) < len(matches.stdout)
-        and "é fixture.txt".encode() in shown and b"match final value 8f2a781a" in shown
+        and matches.returncode == 0
+        and not matches.stderr
+        and state == "filtered"
+        and len(shown) < len(matches.stdout)
+        and "é fixture.txt".encode() in shown
+        and b"match final value 8f2a781a" in shown
         and store.recover(reference) == matches.stdout
-        and multi.returncode == 0 and not multi.stderr and multi_state == "filtered"
+        and multi.returncode == 0
+        and not multi.stderr
+        and multi_state == "filtered"
         and b"second.txt:1:match second path final 7a4b91c2" in multi.stdout
         and multi.stdout.rstrip(b"\n").rsplit(b"\n", 1)[-1] in multi_shown
         and store.recover(multi_reference) == multi.stdout
-        and no_match.returncode == 1 and no_match_state == "raw" and missing == no_match.stdout,
+        and no_match.returncode == 1
+        and no_match_state == "raw"
+        and missing == no_match.stdout,
     }
 
 
@@ -1252,11 +1593,9 @@ def probe_mise(binary, root, mise):
     workspace = (root / "mise-workspace").resolve()
     workspace.mkdir()
     (workspace / "mise.toml").write_text(
-        "[tasks.fixture-ok]\nrun = \"pwd\"\n"
-        "[tasks.fixture-fail]\nrun = \"echo 'fixture diagnostic' >&2; exit 7\"\n"
+        '[tasks.fixture-ok]\nrun = "pwd"\n[tasks.fixture-fail]\nrun = "echo \'fixture diagnostic\' >&2; exit 7"\n'
     )
-    env = dict(os.environ, MISE_TRUSTED_CONFIG_PATHS=str(workspace),
-               RTK_DB_PATH=str(root / "mise.db"))
+    env = dict(os.environ, MISE_TRUSTED_CONFIG_PATHS=str(workspace), RTK_DB_PATH=str(root / "mise.db"))
     env["PATH"] = str(mise.parent) + os.pathsep + env.get("PATH", os.defpath)
     cases = []
     for target, expected, marker in (
@@ -1264,15 +1603,18 @@ def probe_mise(binary, root, mise):
         ("fixture-fail", 7, b"fixture diagnostic"),
     ):
         raw, filtered = [
-            subprocess.run(prefix + [command, "run", target], cwd=workspace, env=env,
-                           capture_output=True, timeout=15)
+            subprocess.run([*prefix, command, "run", target], cwd=workspace, env=env, capture_output=True, timeout=15)
             for prefix, command in (([], mise), ([binary], "mise"))
         ]
-        cases.append({
-            "target": target, "raw_exit": raw.returncode, "filtered_exit": filtered.returncode,
-            "passed": raw.returncode == filtered.returncode == expected
-            and all(marker in result.stdout + result.stderr for result in (raw, filtered)),
-        })
+        cases.append(
+            {
+                "target": target,
+                "raw_exit": raw.returncode,
+                "filtered_exit": filtered.returncode,
+                "passed": raw.returncode == filtered.returncode == expected
+                and all(marker in result.stdout + result.stderr for result in (raw, filtered)),
+            }
+        )
     return {"case": "real-mise-task", "runs": cases, "passed": all(case["passed"] for case in cases)}
 
 
@@ -1290,20 +1632,25 @@ def probe_git_branch_inventory(binary, root, expected_version):
     }
     for args in (
         ("init", "-qb", "local-main"),
-        ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
-         "commit", "-qm", "seed", "--allow-empty"),
+        (
+            "-c",
+            "user.name=Fixture",
+            "-c",
+            "user.email=fixture@example.invalid",
+            "commit",
+            "-qm",
+            "seed",
+            "--allow-empty",
+        ),
         ("branch", "local-side"),
         ("update-ref", "refs/remotes/origin/remote-only", "HEAD"),
         ("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/remote-only"),
     ):
-        subprocess.run(["git", *args], cwd=repository, env=env, check=True,
-                       capture_output=True, timeout=10)
+        subprocess.run(["git", *args], cwd=repository, env=env, check=True, capture_output=True, timeout=10)
     checks = []
-    for flags, raw_remote, raw_alias in (([], False, False), (["--all"], True, True),
-                                         (["--remotes"], True, True)):
+    for flags, raw_remote, raw_alias in (([], False, False), (["--all"], True, True), (["--remotes"], True, True)):
         raw, filtered = [
-            subprocess.run(prefix + ["git", "branch", *flags], cwd=repository, env=env,
-                           capture_output=True, timeout=10)
+            subprocess.run([*prefix, "git", "branch", *flags], cwd=repository, env=env, capture_output=True, timeout=10)
             for prefix in ([], [binary])
         ]
         wrapped_remote = b"remote-only" in filtered.stdout
@@ -1311,29 +1658,31 @@ def probe_git_branch_inventory(binary, root, expected_version):
         expected_wrapped_remote = raw_remote or expected_version == "1.2.1"
         # Both qualified releases collapse the alias in the combined display.
         expected_wrapped_alias = flags == ["--remotes"]
-        checks.append({
-            "flags": flags,
-            "raw_alias": b"origin/HEAD" in raw.stdout,
-            "wrapped_alias": wrapped_alias,
-            "wrapped_remote": wrapped_remote,
-            "passed": raw.returncode == filtered.returncode == 0
-            and (b"remote-only" in raw.stdout) == raw_remote
-            and (b"origin/HEAD" in raw.stdout) == raw_alias
-            and (b"local-main" in raw.stdout) == (b"local-main" in filtered.stdout) == (flags != ["--remotes"])
-            and (b"local-side" in raw.stdout) == (b"local-side" in filtered.stdout) == (flags != ["--remotes"])
-            and wrapped_remote == expected_wrapped_remote
-            and wrapped_alias == expected_wrapped_alias,
-        })
-    return {"case": "git-branch-inventory", "runs": checks,
-            "passed": all(case["passed"] for case in checks)}
+        checks.append(
+            {
+                "flags": flags,
+                "raw_alias": b"origin/HEAD" in raw.stdout,
+                "wrapped_alias": wrapped_alias,
+                "wrapped_remote": wrapped_remote,
+                "passed": raw.returncode == filtered.returncode == 0
+                and (b"remote-only" in raw.stdout) == raw_remote
+                and (b"origin/HEAD" in raw.stdout) == raw_alias
+                and (b"local-main" in raw.stdout) == (b"local-main" in filtered.stdout) == (flags != ["--remotes"])
+                and (b"local-side" in raw.stdout) == (b"local-side" in filtered.stdout) == (flags != ["--remotes"])
+                and wrapped_remote == expected_wrapped_remote
+                and wrapped_alias == expected_wrapped_alias,
+            }
+        )
+    return {"case": "git-branch-inventory", "runs": checks, "passed": all(case["passed"] for case in checks)}
 
 
 def probe_git_status_clean_phrase(binary, root, expected_version):
     repository = root / "status-clean-phrase"
     repository.mkdir()
     env = dict(_git_fixture_env(root), RTK_RECALL="0", RTK_TEE="0")
-    subprocess.run(["git", "init", "-qb", "fixture"], cwd=repository, env=env, check=True,
-                   capture_output=True, timeout=10)
+    subprocess.run(
+        ["git", "init", "-qb", "fixture"], cwd=repository, env=env, check=True, capture_output=True, timeout=10
+    )
     (repository / "nothing to commit, working tree clean").touch()
     later = b"zz-after.txt"
     (repository / later.decode()).touch()
@@ -1349,15 +1698,20 @@ def probe_git_status_clean_phrase(binary, root, expected_version):
         return "fixture-status-clean-phrase"
 
     presented, classification = present(
-        "git status --long", raw.stdout, exit_code=raw.returncode, truncated=False,
-        binary=binary, retain=retain,
+        "git status --long",
+        raw.stdout,
+        exit_code=raw.returncode,
+        truncated=False,
+        binary=binary,
+        retain=retain,
     )
     return {
         "case": "git-status-clean-phrase-filename",
         "wrapped_preserved_later_entry": later in wrapped.stdout,
         "adapter_preserved_later_entry": later in presented,
         "passed": raw.returncode == wrapped.returncode == 0
-        and later in raw.stdout and later in presented
+        and later in raw.stdout
+        and later in presented
         and (later in wrapped.stdout) == (expected_version != "1.2.1")
         and classification in {"filtered", "unchanged"}
         and (presented == raw.stdout or retained == [raw.stdout]),
@@ -1371,8 +1725,7 @@ def probe_pnpm_stdout_failure(binary, root, expected_version):
     progress = b"Progress: resolved 1\n"
     diagnostic = b"ERR_PNPM_FIXTURE stdout-only reason\n"
     pnpm.write_bytes(
-        b"#!/bin/sh\nprintf '%s\\n' '" + progress.rstrip(b"\n")
-        + b"' '" + diagnostic.rstrip(b"\n") + b"'\nexit 17\n"
+        b"#!/bin/sh\nprintf '%s\\n' '" + progress.rstrip(b"\n") + b"' '" + diagnostic.rstrip(b"\n") + b"'\nexit 17\n"
     )
     pnpm.chmod(0o700)
     env = {
@@ -1383,13 +1736,16 @@ def probe_pnpm_stdout_failure(binary, root, expected_version):
         "PATH": str(fixture) + os.pathsep + os.defpath,
     }
     raw, filtered = [
-        subprocess.run(command + ["install"], cwd=fixture, env=env,
-                       capture_output=True, timeout=10)
+        subprocess.run([*command, "install"], cwd=fixture, env=env, capture_output=True, timeout=10)
         for command in ([pnpm], [binary, "pnpm"])
     ]
     restored, classification = present(
-        "pnpm install", raw.stdout, exit_code=raw.returncode, truncated=False,
-        binary=binary, retain=lambda _: None,
+        "pnpm install",
+        raw.stdout,
+        exit_code=raw.returncode,
+        truncated=False,
+        binary=binary,
+        retain=lambda _: None,
     )
     # Record the active pin's known limitation so future pins are expected to fix it.
     expected_stdout = b"" if expected_version == "1.2.1" else diagnostic
@@ -1413,12 +1769,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--rtk", default="rtk", help="Executable path or command name")
     releases = parser.add_mutually_exclusive_group()
-    releases.add_argument("--expected-version",
-                          help="Expected version of an independently verified executable")
-    releases.add_argument("--candidate", action="store_true",
-                          help="Use the candidate version declared by the canonical installer")
+    releases.add_argument("--expected-version", help="Expected version of an independently verified executable")
+    releases.add_argument(
+        "--candidate", action="store_true", help="Use the candidate version declared by the canonical installer"
+    )
     parser.add_argument("--tsc", help="Optional TypeScript executable for a real pass/fail typecheck")
-    parser.add_argument("--pnpm", help="Run workspace typechecks through pnpm with --tsc")
+    parser.add_argument("--pnpm", help="Run workspace checks with --tsc or --jest")
     parser.add_argument("--mise", help="Optional mise executable for a real task pass/fail check")
     parser.add_argument("--jest", help="Optional Jest executable for test and JSON bypass parity")
     parser.add_argument("--playwright", help="Optional npm-installed Playwright Test executable")
@@ -1430,8 +1786,8 @@ def main():
             parser.error(f"--{option.replace('_', '-')} requires a nonempty value")
     if args.expected_version and not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", args.expected_version):
         parser.error("--expected-version requires a numeric major.minor.patch release")
-    if args.pnpm and not args.tsc:
-        parser.error("--pnpm requires --tsc")
+    if args.pnpm and not (args.tsc or args.jest):
+        parser.error("--pnpm requires --tsc or --jest")
     expected_version = args.expected_version
     if expected_version is None:
         pin = runpy.run_path(str(Path(__file__).resolve().parents[1] / "bootstrap/install-rtk.py"))
@@ -1464,14 +1820,15 @@ def main():
             checks.append(probe_interruption(binary, root))
             checks.append(probe_missing_executable(binary, root))
             checks.append(probe_pnpm_stdout_failure(binary, root, expected_version))
-            pnpm = None
+            pnpm = shutil.which(args.pnpm) if args.pnpm else None
+            if args.pnpm and not pnpm:
+                raise ValueError("requested pnpm executable unavailable")
+            if pnpm:
+                pnpm = str(Path(pnpm).absolute())
             if args.tsc:
                 tsc = shutil.which(args.tsc)
                 if not tsc:
                     raise ValueError("requested TypeScript executable unavailable")
-                pnpm = shutil.which(args.pnpm) if args.pnpm else None
-                if args.pnpm and not pnpm:
-                    raise ValueError("requested pnpm executable unavailable")
                 checks.append(probe_typecheck(binary, root, Path(tsc).absolute(), pnpm))
             if args.mise:
                 mise = shutil.which(args.mise)

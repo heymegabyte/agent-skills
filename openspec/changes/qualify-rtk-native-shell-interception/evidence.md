@@ -1,6 +1,6 @@
 # Initial qualification
 
-Repository baseline `1394085d6f4a8e7008be2a40a87e2643a64ac645`. The local host reported Darwin arm64, Codex 0.172.0, Claude Code 2.1.197, and OpenCode 1.19.4. Gemini was absent from the shell PATH.
+Historical observations below describe only the named versions, hosts and runs. See the [isolated reporter checks](../verify-rtk-reporter-identity/design.md) and [event replay rules](../reject-conflicting-rtk-events/design.md) before interpreting current results. Repository baseline `1394085d6f4a8e7008be2a40a87e2643a64ac645`. The local host reported Darwin arm64, Codex 0.172.0, Claude Code 2.1.197, and OpenCode 1.19.4. Gemini was absent from the shell PATH.
 
 Selected [RTK release v1.2.1](https://github.com/rtk-ai/rtk/releases/tag/v1.2.1) at source commit `d0f0399a5ff8cd1d81325a033f0b2d8864d665f6`. Downloaded and SHA-256 verified `rtk-oss-aarch64-apple-darwin.tar.gz` against release metadata digest `5a37e5e8e016b559597024900e7b21cff7a0015aa189ac6ac80d461cbb4be65b`. The archive contained `rtk` and `LICENSE`. The binary reported Mach-O arm64 and `rtk 1.2.1`.
 
@@ -66,7 +66,7 @@ Read-only probes reached the three registered Claw Router configuration director
 
 ### Gemini discovery and protocol qualification
 
-Gemini 1.5.20 is available on Ubuntu Proxmox. Gemini was absent from the observed SSH PATH on Legion and OMEN. Zen continued to time out. On Ubuntu the pinned initializer still proposed changing the default `~/.gemini` location when `GEMINI_CLI_HOME` was overridden. A real initializer run under a disposable synthetic home generated the hook script there and required manual settings registration with `--no-patch`.
+The Ubuntu Proxmox `gemini` entry point reported Antigravity (`agy`) 1.5.20. The alias was absent from the observed SSH PATH on Legion and OMEN. The following Gemini CLI initializer observations are a separate protocol check. Zen continued to time out. On Ubuntu the pinned initializer still proposed changing the default `~/.gemini` location when `GEMINI_CLI_HOME` was overridden. A real initializer run under a disposable synthetic home generated the hook script there and required manual settings registration with `--no-patch`.
 
 The isolated CLI protocol test returned `ask_user` with a candidate for human Git status and `ask_user` without a candidate for a file redirect. A separate probe confirmed that native RTK also proposes a candidate for NUL-delimited porcelain. The fleet Gemini profile remains unverified for loading, original-command permission parity, and model-issued shell interception.
 
@@ -76,7 +76,7 @@ Ten isolated adapter cases preserved original bytes without retaining an artifac
 
 ### Isolated metrics export
 
-`pnpm rtk:metrics` reads an explicitly selected private completed-run database with `rtk gain --all --format json`. The receipt carries run, host, profile, harness, model route, project, policy digest and RTK version, plus allowlisted numeric estimates. A real one-command history returned one tracked command. The receipt omitted history paths and raw command text, and the exporter rejected a database with group/world permissions. Eligible shell totals and provider usage remain unknown in this export. Fleet launcher wiring, the OpenCode post-output counters and Langfuse ingestion remain open.
+`pnpm rtk:metrics --database "$PRIVATE_DB" --run "$RUN" --profile "$PROFILE" --harness "$HARNESS" --model-route "$MODEL_ROUTE" --project "$PROJECT"` reads an explicitly selected private completed-run database with `rtk gain --all --format json`. The receipt carries run, host, profile, harness, model route, project, policy digest and RTK version, plus allowlisted numeric estimates. A real one-command history returned one tracked command. The receipt omitted history paths and raw command text, and the exporter rejected a database with group/world permissions. Eligible shell totals and provider usage remain unknown in this export. Fleet launcher wiring, the OpenCode post-output counters and Langfuse ingestion remain open.
 
 ### Opt-in OpenCode adapter counters
 
@@ -116,7 +116,7 @@ The follow-up step reported 49,116 total tokens disabled and 47,641 enabled. Bot
 
 ### Launcher opt-in
 
-For a canary with a single interception owner, set `EMDASH_RTK_ENABLE=1` and set `EMDASH_RTK_STORE` to an absolute run-owned directory with an existing parent. The existing DeepSeek launcher supplies the post-execution plugin through a process-only config overlay. Existing inline configuration takes precedence and leaves the RTK path degraded. Process-level `RTK_DISABLED=1` skips activation. A launcher fixture confirmed plugin overlay construction and private store creation. The launcher regression test verified that an existing inline Bash deny is preserved. The installed CLI's local debug-config checks did not yield a complete configuration report, so this launch path still needs a model-issued canary.
+For a canary with a single interception owner, omit `--pure`, set `EMDASH_RTK_ENABLE=1` and set `EMDASH_RTK_STORE` to an absolute run-owned directory with an existing parent. The existing DeepSeek launcher supplies the post-execution plugin through a process-only config overlay. Existing inline configuration takes precedence and leaves the RTK path degraded. Process-level `RTK_DISABLED=1` skips activation. A launcher fixture confirmed plugin overlay construction and private store creation. The launcher regression test verified that an existing inline Bash deny is preserved. The installed CLI's local debug-config checks did not yield a complete configuration report, so this launch path still needs a model-issued canary.
 
 ### Published launcher canary
 
@@ -130,7 +130,7 @@ Legion OpenCode 1.19.5 used the published launcher at `fc90ccee` with RTK enable
 
 OpenCode receipts now distinguish recognized exact-output exemptions from unqualified command forms. The exact bucket covers common structured flags, Git patch commands, pipe/redirection boundaries, NUL bytes, and structured output recognized on an eligible invocation. Unqualified commands still pass through unchanged. The 19-check contract suite and OpenCode callback test passed with the revised classification. Fleet denominator aggregation remains open.
 
-`rtk:metrics --opencode-events <private-jsonl>` now exports observed Bash coverage and provider step counters for one completed OpenCode session. It deduplicates stable event IDs, counts observed exact and unqualified cases separately, and reports confirmed eligible commands as a lower bound. Missing adapter receipts are counted. The exporter emits no event IDs, tool inputs, output bodies, or log paths. Fixture checks verified deduplication, counts, provider usage, and private file enforcement. Fleet collection and ingestion remain open.
+`pnpm rtk:metrics --opencode-events "$PRIVATE_JSONL" --run "$RUN" --profile "$PROFILE" --harness opencode --model-route "$MODEL_ROUTE" --project "$PROJECT"` now exports observed Bash coverage and provider step counters for one completed OpenCode session. It deduplicates stable event IDs, counts observed exact and unqualified cases separately, and reports confirmed eligible commands as a lower bound. Missing adapter receipts are counted. The exporter emits no event IDs, tool inputs, output bodies, or log paths. Fixture checks verified deduplication, counts, provider usage, and private file enforcement. Fleet collection and ingestion remain open.
 
 ### Live OpenCode metrics export
 
@@ -194,7 +194,7 @@ Codex 0.172.0 recognizes the PostToolUse event, but its release's `PostToolUseOu
 
 ### Claude missed-opportunity export
 
-The pinned CLI describes `discover` and `session` as Claude Code history commands. The project-scoped discover returned zero sessions for the selected checkout. The opt-in seven-day `rtk:metrics --claude-discover` cross-project export observed 132 sessions and 9,068 commands. Among the allowlisted unsupported families, Git surfaced 84 calls, npm 7, Wrangler 6, pnpm 4, and OpenSpec and GitHub CLI 3 each. The report contains aggregate counts and no command examples, paths, or session identifiers.
+The pinned CLI describes `discover` and `session` as Claude Code history commands. The project-scoped discover returned zero sessions for the selected checkout. The opt-in seven-day `pnpm rtk:metrics --claude-discover --run "$RUN" --profile "$PROFILE" --harness claude --model-route "$MODEL_ROUTE" --project "$PROJECT"` cross-project export observed 132 sessions and 9,068 commands. Among the allowlisted unsupported families, Git surfaced 84 calls, npm 7, Wrangler 6, pnpm 4, and OpenSpec and GitHub CLI 3 each. The report contains aggregate counts and no command examples, paths, or session identifiers.
 
 The upstream discover adoption fields reported zero despite the session overview showing RTK entries. The export preserves the upstream values as observations and leaves eligible-shell and uncovered-byte denominators unknown. Frequency alone does not establish a high-volume custom filter candidate.
 
@@ -212,7 +212,7 @@ The installed Ubuntu OpenClaw 2026.9.8 SDK exposes an asynchronous `after_tool_c
 
 ### OpenSpec output and upstream filter review
 
-In the current checkout, OpenSpec 1.15.0 validated 70 items with 67 passed and three failed. Both the full and native findings reports exited 1 with those totals. The findings option reduced stdout from 3,108 to 136 bytes and retained the detail command. Stderr was 3,396 bytes for full and 3,348 bytes for findings. This repository already has unrelated strict-validation failures. The results support reusing the native findings report for human scanning rather than adding an OpenSpec custom filter.
+At the time of this fixture, OpenSpec 1.15.0 validated 70 items with 67 passed and three failed. Both the full and native findings reports exited 1 with those totals. The findings option reduced stdout from 3,108 to 136 bytes and retained the detail command. Stderr was 3,396 bytes for full and 3,348 bytes for findings. This repository already has unrelated strict-validation failures. The results support reusing the native findings report for human scanning rather than adding an OpenSpec custom filter.
 
 The pinned RTK source includes core TOML filters for mise and Nx. The mise example identifies exact line patterns, limits, and inline success/error tests. The on-demand capability map links the verified Git, TypeScript, Vitest and OpenSpec forms to the correct raw exceptions. Wrangler and Storybook remain unqualified for a custom filter.
 
@@ -473,7 +473,7 @@ These repeated turns verify output reduction and equivalent completion on the te
 
 A paired Ubuntu default OpenCode task used installed TypeScript 7.0.2 and an intentional TS2322 fixture. Direct TypeScript exited 1. The first preflight incorrectly expected exit 2 and was corrected to check the observed nonzero compiler result. Both model-issued turns preserved tool exit 1 and the compiler output byte for byte, and each model returned TS2322. RTK classified the enabled result as raw. The disabled result emitted no RTK receipt. This adds a representative failing task beyond the ripgrep-only pairs.
 
-The existing control-plane CI workflow now runs a dedicated pinned RTK regression job on a hosted Ubuntu runner. It verifies the managed release archive and installed executable, runs the command-output contract, and runs the OpenCode callback test with the actual pinned binary. The initial GitHub run `46374984395` passed both the RTK job and the existing control-plane tests. This makes release pin or core adapter regressions observable in normal repository CI. Live provider canaries remain separate.
+The control-plane workflow at that revision ran a dedicated pinned RTK regression job on a hosted Ubuntu runner. It verifies the managed release archive and installed executable, runs the command-output contract, and runs the OpenCode callback test with the actual pinned binary. The initial GitHub run `46374984395` passed both the RTK job and the existing control-plane tests. The [current workflow](../../../.github/workflows/control-plane-tests.yml) is manual dispatch only. Live provider canaries remain separate.
 
 The burst-target inventory review found repository references to a Paperclip Daytona provider and a multi-driver sandbox bridge supporting Daytona and E2B. The checked fleet manifests and Ubuntu fleet configuration expose no approved live image or profile identifiers. Neither provider CLI appeared on the Ubuntu host PATH. These are configuration leads only. Live registration and runtime evidence require access to the applicable provider or bridge inventory. No sandbox was provisioned for this check.
 
@@ -934,7 +934,7 @@ A read-only rendering sweep ran the published `b9f71375` Markdown reporter again
 
 A disposable Python 3.12 environment installed pytest 8.4.2 and ran a real 60-test fixture. The pinned RTK OSS 1.2.1 pytest pipe reduced a clean result from 5,266 to 26 bytes while retaining the 60-pass count. It reduced a warning-bearing result from 5,630 to the same 26 bytes and omitted the warning marker. It retained the failed assertion and one-failure count in 229 of 5,672 bytes. On pytest exit 5 it omitted the 60-deselected evidence. The pipe itself exited 0 in all four cases, while native pytest exited 0, 0, 1, and 5 respectively. The command map now documents these limits. The active completed-output eligibility grammar is unchanged. The test environment and cache were removed.
 
-The existing Control Plane Tests workflow at `46065a4c` now offers a manual RTK runner choice and retains Ubuntu x86_64 for push and PR checks. Native Linux arm64 job `142205264298` in run `46519826166` and native Intel macOS job `142205263848` in run `46519826007` both passed. Each verified the architecture-specific RTK OSS 1.2.1 archive through the installer and doctor, executed 32 contract cases including TypeScript through pnpm and real ripgrep, and passed the Node OpenCode callback test. GitHub's job API reported `ubuntu-24.04-arm` and `macos-15-intel` respectively. This adds native execution evidence for the pinned release on both architectures. It does not qualify the 1.3.0 candidate on either native runner or represent live coding-agent interception there.
+The existing Control Plane Tests workflow at `46065a4c` offered a manual RTK runner choice and retained Ubuntu x86_64 for push and PR checks. Native Linux arm64 job `142205264298` in run `46519826166` and native Intel macOS job `142205263848` in run `46519826007` both passed. Each verified the architecture-specific RTK OSS 1.2.1 archive through the installer and doctor, executed 32 contract cases including TypeScript through pnpm and real ripgrep, and passed the Node OpenCode callback test. GitHub's job API reported `ubuntu-24.04-arm` and `macos-15-intel` respectively. This adds native execution evidence for the pinned release on both architectures. It does not qualify the 1.3.0 candidate on either native runner or represent live coding-agent interception there.
 
 The exact-output classifier at `53b3bc51d2f111de6f1e527f47d306bd91da8bad` passed hosted control-plane run `46523847029`. A scoped Mac OpenCode launcher canary on LiteLLM DeepSeek Flash first verified that one direct `git show HEAD:fixture` call returned all 65 original bytes, classified exact and retained no recovery artifact. The six-file immutable native bundle was then staged from that commit and read back byte for byte. The Mac default activation switched atomically, and native session `ses_dd17f038effej2ZuOwcOtZtcw7` repeated the test through ordinary profile loading with RTK 1.2.1. The model returned the correct final marker, Bash exited 0, and raw and presented output each measured 65 bytes and matched independent Git. The previous declaration is retained as `opencode-exact-rollback-tf82gl01`. This qualifies the Mac native OpenCode profile. Other native profiles and the gateway still require separate synchronization.
 
@@ -1389,8 +1389,8 @@ standalone Langfuse RTK transport tests.
 
 ### Repeatable Playwright contract
 
-The existing Playwright result is now reproducible through
-`rtk:verify --playwright <node_modules/.bin/playwright>`. The fixture runs a
+The Playwright result is reproducible from a source checkout through
+`pnpm rtk:verify --playwright "$TOOLS/node_modules/.bin/playwright"`. The fixture runs a
 real npm-installed Playwright Test runner with 20 passing assertions and
 one intentional failure. It checks native and wrapped exit parity, passing
 counts, failure details, smaller human-readable output, and byte-exact JSON

@@ -2,34 +2,41 @@
 """Export sanitized estimates for one completed run's private RTK history."""
 
 import argparse
-from collections import Counter
-from contextlib import closing
 import hashlib
 import json
 import os
 import platform
 import re
 import shlex
-import sys
 import shutil
 import sqlite3
 import stat
 import subprocess
+import sys
+from collections import Counter
+from contextlib import closing
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CODEX_COMMAND_FIELDS = (
-    "completed_command_events", "explicit_rtk_eligible", "raw_eligible",
-    "exact_output", "failed_or_declined", "unknown",
+    "completed_command_events",
+    "explicit_rtk_eligible",
+    "raw_eligible",
+    "exact_output",
+    "failed_or_declined",
+    "unknown",
 )
 SHELL_SYNTAX = re.compile(r"[|;&<>\n`]|\$\(")
 CODEX_RTK_PREFIX = re.compile(
-    r'^(?:(?:RTK_DB_PATH|RTK_RECALL_DB|RTK_TEE_DIR)=[A-Za-z0-9_./-]+ )*'
+    r"^(?:(?:RTK_DB_PATH|RTK_RECALL_DB|RTK_TEE_DIR)=[A-Za-z0-9_./-]+ )*"
     r'(?:(?:\./|/[A-Za-z0-9_./-]+/)?rtk|"\$HOME/\.local/bin/rtk") '
 )
 CODEX_USAGE_FIELDS = (
-    "input_tokens", "cached_input_tokens", "cache_write_input_tokens",
-    "output_tokens", "reasoning_output_tokens",
+    "input_tokens",
+    "cached_input_tokens",
+    "cache_write_input_tokens",
+    "output_tokens",
+    "reasoning_output_tokens",
 )
 FIELDS = {
     "total_commands": "tracked_commands",
@@ -39,6 +46,13 @@ FIELDS = {
     "total_time_ms": "tracked_time_ms",
     "oversized_excluded": "oversized_excluded",
 }
+
+
+def _counter_map(fields, values):
+    """Check lengths explicitly for hosts using Python 3.9 without strict zip."""
+    if len(fields) != len(values):
+        raise ValueError("inconsistent metric dimensions")
+    return {field: values[index] for index, field in enumerate(fields)}
 
 
 def label(value):
@@ -68,7 +82,10 @@ def collect(binary, database, *, recall_accounting=False):
         command.append("--history")
     result = subprocess.run(
         command,
-        env=env, capture_output=True, check=True, timeout=10,
+        env=env,
+        capture_output=True,
+        check=True,
+        timeout=10,
     )
     report = json.loads(result.stdout)
     summary = report.get("summary") if isinstance(report, dict) else None
@@ -88,7 +105,7 @@ def collect(binary, database, *, recall_accounting=False):
     if values is None or values[1] > values[0] or type(accounting.get("measurement_complete")) is not bool:
         raise ValueError("invalid RTK recall accounting")
     return counters, {
-        **dict(zip(keys, values)),
+        **_counter_map(keys, values),
         "measurement_complete": accounting["measurement_complete"],
     }
 
@@ -105,19 +122,29 @@ def counters_from(value, keys):
     return values
 
 
+def _event_fields(pairs):
+    fields = {}
+    for key, value in pairs:
+        if key in fields:
+            raise ValueError("duplicate event field")
+        fields[key] = value
+    return fields
+
+
 def read_events(path):
     require_private(path)
     with path.open("rb") as stream:
         for line in iter(lambda: stream.readline(1024 * 1024 + 1), b""):
             if len(line) > 1024 * 1024:
                 raise ValueError("event exceeds size bound")
-            yield json.loads(line)
+            yield json.loads(line, object_pairs_hook=_event_fields)
 
 
 def read_paperclip_opencode_log(path):
     require_private(path)
     if path.stat().st_size > 32 * 1024 * 1024:
         raise ValueError("Paperclip log exceeds size bound")
+
     def stdout_lines():
         pending = ""
         for row in read_events(path):
@@ -135,8 +162,8 @@ def read_paperclip_opencode_log(path):
         if len(line.encode("utf-8")) > 1024 * 1024:
             raise ValueError("Paperclip stdout event exceeds size bound")
         try:
-            event = json.loads(line)
-        except ValueError:
+            event = json.loads(line, object_pairs_hook=_event_fields)
+        except json.JSONDecodeError:
             continue
         if isinstance(event, dict) and event.get("type") in ("tool_use", "step_finish"):
             yield event
@@ -148,7 +175,8 @@ def read_opencode_tree(database, root_session):
         raise ValueError("OpenCode database must be an owned regular file")
     with closing(sqlite3.connect(database.absolute().as_uri() + "?mode=ro", uri=True, timeout=2)) as db:
         db.execute("BEGIN")
-        sessions = db.execute("""
+        sessions = db.execute(
+            """
             WITH RECURSIVE tree(id) AS (
                 SELECT id FROM session WHERE id = ?
                 UNION
@@ -156,12 +184,15 @@ def read_opencode_tree(database, root_session):
                 LIMIT 257
             )
             SELECT id FROM tree
-        """, (root_session,)).fetchall()
+        """,
+            (root_session,),
+        ).fetchall()
         if not 1 <= len(sessions) <= 256:
             raise ValueError("OpenCode session tree unavailable or exceeds bound")
         count = 0
         for (session_id,) in sessions:
-            rows = db.execute("""
+            rows = db.execute(
+                """
                 SELECT part.id,
                        CASE WHEN length(CAST(part.data AS BLOB)) <= 1048576 THEN part.data END,
                        json_extract(message.data, '$.providerID'),
@@ -169,22 +200,27 @@ def read_opencode_tree(database, root_session):
                 FROM part LEFT JOIN message
                   ON message.id = part.message_id AND message.session_id = part.session_id
                 WHERE part.session_id = ?
-            """, (session_id,))
+            """,
+                (session_id,),
+            )
             for part_id, encoded, provider, model in rows:
                 count += 1
                 if count > 100_000:
                     raise ValueError("OpenCode part count exceeds bound")
                 if encoded is None:
                     raise ValueError("OpenCode part exceeds size bound")
-                part = json.loads(encoded)
+                part = json.loads(encoded, object_pairs_hook=_event_fields)
                 event_type = {"tool": "tool_use", "step-finish": "step_finish"}.get(part.get("type"))
                 if event_type:
                     if event_type == "tool_use" and part.get("state", {}).get("status") not in ("completed", "error"):
                         if part.get("tool") != "bash":
                             continue
                         event_type = "unfinished_bash"
-                    yield {"type": event_type, "part": {**part, "id": part_id, "sessionID": session_id},
-                           "native_route": (provider, model)}
+                    yield {
+                        "type": event_type,
+                        "part": {**part, "id": part_id, "sessionID": session_id},
+                        "native_route": (provider, model),
+                    }
 
 
 def collect_events(events, *, include_children=False, include_shell_shapes=False):
@@ -196,36 +232,49 @@ def collect_events(events, *, include_children=False, include_shell_shapes=False
     native_exits = Counter()
     shell_shapes = Counter(dict.fromkeys(("standalone", "shell_syntax", "unavailable"), 0))
     unknown_route_steps = 0
-    seen = set()
+    seen = {}
     sessions = set()
     raw_bytes = presented_bytes = duration = observations = missing = steps = incomplete_steps = 0
     native_truncated = unfinished_bash = missing_native_exits = native_errors_without_receipt = 0
     for event in events:
+        if not isinstance(event, dict):
+            raise ValueError("invalid event payload")
         event_type = event.get("type")
-        if event_type not in ("tool_use", "step_finish") and not (
-            include_children and event_type == "unfinished_bash"
-        ):
+        if event_type not in ("tool_use", "step_finish") and not (include_children and event_type == "unfinished_bash"):
             continue
         part = event.get("part", {})
+        if not isinstance(part, dict):
+            raise ValueError("event lacks stable identity")
         key = (part.get("sessionID"), part.get("id"))
         if not all(isinstance(item, str) and item for item in key):
             raise ValueError("event lacks stable identity")
         sessions.add(key[0])
         if not include_children and len(sessions) != 1:
             raise ValueError("expected one completed run")
+        # Ignore transport timestamps. Keep only a fixed-size digest of the observed part.
+        route = event.get("native_route") if include_children else None
+        try:
+            encoded = json.dumps([event_type, part, route], sort_keys=True, separators=(",", ":"), allow_nan=False)
+        except (TypeError, ValueError, RecursionError):
+            raise ValueError("invalid event payload") from None
+        fingerprint = hashlib.sha256(encoded.encode()).digest()
         if key in seen:
+            if seen[key] != fingerprint:
+                raise ValueError("conflicting duplicate event")
             continue
         if len(seen) >= 100_000:
             raise ValueError("event count exceeds bound")
-        seen.add(key)
+        seen[key] = fingerprint
         if event["type"] == "unfinished_bash":
             unfinished_bash += 1
             continue
         if event["type"] == "step_finish":
             if include_children:
                 provider, model = event["native_route"]
-                if all(isinstance(item, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:/@-]{0,127}", item)
-                       for item in (provider, model)):
+                if all(
+                    isinstance(item, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:/@-]{0,127}", item)
+                    for item in (provider, model)
+                ):
                     observed_routes[(provider, model)] += 1
                 else:
                     unknown_route_steps += 1
@@ -236,7 +285,7 @@ def collect_events(events, *, include_children=False, include_shell_shapes=False
             if base is None or cache is None:
                 incomplete_steps += 1
                 continue
-            usage.update(dict(zip(fields + ("cache_read", "cache_write"), base + cache)))
+            usage.update(_counter_map((*fields, "cache_read", "cache_write"), base + cache))
             steps += 1
             continue
         if part.get("tool") != "bash":
@@ -278,49 +327,82 @@ def collect_events(events, *, include_children=False, include_shell_shapes=False
         presented_bytes += values[1]
         duration += values[2]
     eligible_observed = classes["filtered"] + classes["unchanged"]
-    routes = {
-        "observed_model_routes": [
-            {"provider": provider, "model": model, "steps": count}
-            for (provider, model), count in sorted(observed_routes.items())
-        ],
-        "steps_missing_model_route": unknown_route_steps,
-        "unfinished_bash_parts": unfinished_bash,
-    } if include_children else {}
-    return ({
-        **routes,
-        **({"retained_shell_shapes": dict(shell_shapes)} if include_shell_shapes else {}),
-        "provider_step_events": steps + incomplete_steps,
-        "provider_steps_missing_usage": incomplete_steps,
-        "bash_tool_events": observations,
-        "native_truncated_bash_events": native_truncated,
-        "native_bash_exit_counts": dict(sorted(native_exits.items())),
-        "bash_events_missing_native_exit": missing_native_exits,
-        "native_bash_errors_without_receipt": native_errors_without_receipt,
-        "missing_receipts": missing,
-        "classifications": {name: classes[name] for name in CLASSES},
-        "confirmed_eligible_commands": eligible_observed,
-        "unqualified_by_raw_bytes": [
-            {"family": family, "raw_bytes": size, "commands": uncovered_commands[family]}
-            for family, size in uncovered_bytes.most_common()
-        ],
-        "raw_bytes_observed": raw_bytes,
-        "presented_bytes_observed": presented_bytes,
-        "presentation_ms_observed": duration,
-    }, {"observed_steps": steps, "steps_missing_usage": incomplete_steps, **usage} if steps else None)
+    routes = (
+        {
+            "observed_model_routes": [
+                {"provider": provider, "model": model, "steps": count}
+                for (provider, model), count in sorted(observed_routes.items())
+            ],
+            "steps_missing_model_route": unknown_route_steps,
+            "unfinished_bash_parts": unfinished_bash,
+        }
+        if include_children
+        else {}
+    )
+    return (
+        {
+            **routes,
+            **({"retained_shell_shapes": dict(shell_shapes)} if include_shell_shapes else {}),
+            "provider_step_events": steps + incomplete_steps,
+            "provider_steps_missing_usage": incomplete_steps,
+            "bash_tool_events": observations,
+            "native_truncated_bash_events": native_truncated,
+            "native_bash_exit_counts": dict(sorted(native_exits.items())),
+            "bash_events_missing_native_exit": missing_native_exits,
+            "native_bash_errors_without_receipt": native_errors_without_receipt,
+            "missing_receipts": missing,
+            "classifications": {name: classes[name] for name in CLASSES},
+            "confirmed_eligible_commands": eligible_observed,
+            "unqualified_by_raw_bytes": [
+                {"family": family, "raw_bytes": size, "commands": uncovered_commands[family]}
+                for family, size in uncovered_bytes.most_common()
+            ],
+            "raw_bytes_observed": raw_bytes,
+            "presented_bytes_observed": presented_bytes,
+            "presentation_ms_observed": duration,
+        },
+        {"observed_steps": steps, "steps_missing_usage": incomplete_steps, **usage} if steps else None,
+    )
 
 
-DISCOVERY_FAMILIES = ("wrangler", "nx", "storybook", "openspec", "mise", "git", "gh",
-                      "pnpm", "npm", "tsc", "eslint", "vitest", "jest", "playwright", "rg", "sed", "tail", "wc")
+DISCOVERY_FAMILIES = (
+    "wrangler",
+    "nx",
+    "storybook",
+    "openspec",
+    "mise",
+    "git",
+    "gh",
+    "pnpm",
+    "npm",
+    "tsc",
+    "eslint",
+    "vitest",
+    "jest",
+    "playwright",
+    "rg",
+    "sed",
+    "tail",
+    "wc",
+)
 
 
 def collect_discovery(binary):
     probe = subprocess.run(
         [binary, "discover", "--all", "--since", "7", "--format", "json"],
-        capture_output=True, check=True, timeout=25,
+        capture_output=True,
+        check=True,
+        timeout=25,
     )
     report = json.loads(probe.stdout)
-    fields = ("sessions_scanned", "total_commands", "already_rtk", "already_rtk_estimated",
-              "parse_errors", "rtk_disabled_count")
+    fields = (
+        "sessions_scanned",
+        "total_commands",
+        "already_rtk",
+        "already_rtk_estimated",
+        "parse_errors",
+        "rtk_disabled_count",
+    )
     counters = counters_from(report, fields)
     if counters is None:
         raise ValueError("unsupported Claude discovery summary")
@@ -336,25 +418,21 @@ def collect_discovery(binary):
     return {
         "scope": "local-claude-history-all-projects",
         "lookback_days": 7,
-        "upstream_counts": dict(zip(fields, counters)),
+        "upstream_counts": _counter_map(fields, counters),
         "unsupported_families_by_frequency": [
-            {"family": family, "observed_commands": count}
-            for family, count in families.most_common()
+            {"family": family, "observed_commands": count} for family, count in families.most_common()
         ],
         "uncovered_output_bytes": None,
         "eligible_shell_commands": None,
     }
 
 
-CLAUDE_USAGE_FIELDS = ("input_tokens", "output_tokens",
-                       "cache_read_input_tokens", "cache_creation_input_tokens")
+CLAUDE_USAGE_FIELDS = ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
 
 
 def retained_claude_usage(logdir, transcript):
     session = transcript.stem
-    if transcript.suffix != ".jsonl" or not re.fullmatch(
-        r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", session
-    ):
+    if transcript.suffix != ".jsonl" or not re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", session):
         raise ValueError("invalid Claude transcript name")
     recovery = logdir / "rtk-claude-recovery" / session
     info = recovery.lstat()
@@ -396,7 +474,9 @@ def retained_claude_usage(logdir, transcript):
         "observed_messages": len(snapshots),
         "messages_missing_usage": len(snapshots) - len(complete),
         "malformed_rows": malformed,
-        "totals": dict(zip(CLAUDE_USAGE_FIELDS, map(sum, zip(*complete)))) if complete else None,
+        "totals": {key: sum(row[i] for row in complete) for i, key in enumerate(CLAUDE_USAGE_FIELDS)}
+        if complete
+        else None,
     }
 
 
@@ -409,11 +489,19 @@ def validated_claude_usage(entry):
     values = counters_from(events[0], CLAUDE_USAGE_FIELDS)
     if values is None:
         return None
-    return entry["runtime"], dict(zip(CLAUDE_USAGE_FIELDS, values))
+    return entry["runtime"], _counter_map(CLAUDE_USAGE_FIELDS, values)
 
 
-OPENCODE_USAGE_FIELDS = ("observed_steps", "steps_missing_usage", "input", "output",
-                         "reasoning", "total", "cache_read", "cache_write")
+OPENCODE_USAGE_FIELDS = (
+    "observed_steps",
+    "steps_missing_usage",
+    "input",
+    "output",
+    "reasoning",
+    "total",
+    "cache_read",
+    "cache_write",
+)
 
 
 def validated_opencode_usage(entry):
@@ -423,12 +511,15 @@ def validated_opencode_usage(entry):
     # collect_events counts complete and missing steps in disjoint buckets.
     if values is None or values[0] == 0:
         return None
-    return dict(zip(OPENCODE_USAGE_FIELDS, values))
+    return _counter_map(OPENCODE_USAGE_FIELDS, values)
 
 
 HTTP_FALLBACK_USAGE_FIELDS = (
-    "prompt_tokens", "completion_tokens", "total_tokens",
-    "prompt_cache_hit_tokens", "prompt_cache_miss_tokens",
+    "prompt_tokens",
+    "completion_tokens",
+    "total_tokens",
+    "prompt_cache_hit_tokens",
+    "prompt_cache_miss_tokens",
 )
 
 
@@ -445,7 +536,7 @@ def http_fallback_usage(entry):
     prompt, completion, total, cache_hit, cache_miss = values
     if total != prompt + completion or cache_hit + cache_miss != prompt:
         return None
-    return dict(zip(HTTP_FALLBACK_USAGE_FIELDS, values))
+    return _counter_map(HTTP_FALLBACK_USAGE_FIELDS, values)
 
 
 def observed_claude_failures(observation):
@@ -460,7 +551,7 @@ def observed_claude_failures(observation):
 def validated_codex_commands(entry):
     counts = counters_from(entry.get("codexCommandObservations"), CODEX_COMMAND_FIELDS)
     if counts is not None and counts[0] > 0 and counts[0] == sum(counts[1:]):
-        return dict(zip(CODEX_COMMAND_FIELDS, counts))
+        return _counter_map(CODEX_COMMAND_FIELDS, counts)
     return None
 
 
@@ -477,14 +568,14 @@ def codex_provider_usage(entry):
     if entry.get("runtime") not in ("codex", "codex-1"):
         return None
     counts = counters_from(entry.get("codexProviderUsage"), CODEX_USAGE_FIELDS)
-    return dict(zip(CODEX_USAGE_FIELDS, counts)) if counts is not None else None
+    return _counter_map(CODEX_USAGE_FIELDS, counts) if counts is not None else None
 
 
 def codex_native_estimates(entry):
     fields = tuple(FIELDS.values())
     counts = counters_from(entry.get("rtkCodexEstimates"), fields)
     if counts is not None and counts[0] > 0 and counts[-1] <= counts[0]:
-        return dict(zip(fields, counts))
+        return _counter_map(fields, counts)
     return None
 
 
@@ -531,10 +622,11 @@ def summarize_fleet_records(paths):
             raise ValueError("duplicate fleet run identity")
         runs.add(run)
         compute = record.get("compute")
-        matching_compute = [
-            entry for entry in compute
-            if isinstance(entry, dict) and entry.get("runId") == run
-        ] if isinstance(compute, list) else []
+        matching_compute = (
+            [entry for entry in compute if isinstance(entry, dict) and entry.get("runId") == run]
+            if isinstance(compute, list)
+            else []
+        )
         if len(matching_compute) == 1:
             entry = matching_compute[0]
             counts = validated_codex_commands(entry)
@@ -561,7 +653,7 @@ def summarize_fleet_records(paths):
             if attempt_counts is not None:
                 runs_with_cli_attempt_counts += 1
                 http_fallback_runs_with_cli_attempt_counts += int(is_http_fallback)
-                cli_attempt_outcomes.update(dict(zip(cli_attempt_fields, attempt_counts)))
+                cli_attempt_outcomes.update(_counter_map(cli_attempt_fields, attempt_counts))
             observed_usage = validated_claude_usage(entry)
             if observed_usage is not None:
                 runtime, usage = observed_usage
@@ -581,19 +673,24 @@ def summarize_fleet_records(paths):
                 continue
             received.add(run)
             if "provider_step_events" in adapter or "provider_steps_missing_usage" in adapter:
-                opencode_step_counts.append(counters_from(
-                    adapter, ("provider_step_events", "provider_steps_missing_usage")
-                ))
+                opencode_step_counts.append(
+                    counters_from(adapter, ("provider_step_events", "provider_steps_missing_usage"))
+                )
             count = counters_from(adapter, ("bash_tool_events",))
             claude = receipt.get("harness") == "claude"
             if claude and count is None:
                 count = counters_from(adapter, ("observed_completed_bash_payloads",))
             observed = adapter.get("classifications")
             valid_classes = (*CLASSES, "native_persisted") if claude else CLASSES
-            counters = {
-                name: number for name, number in observed.items()
-                if name in valid_classes and type(number) is int and 0 <= number <= 2**53 - 1
-            } if isinstance(observed, dict) else {}
+            counters = (
+                {
+                    name: number
+                    for name, number in observed.items()
+                    if name in valid_classes and type(number) is int and 0 <= number <= 2**53 - 1
+                }
+                if isinstance(observed, dict)
+                else {}
+            )
             missing_receipts = counters_from(adapter, ("missing_receipts",))
             missing_count = missing_receipts[0] if missing_receipts is not None else 0
             errors = counters_from(adapter, ("native_bash_errors_without_receipt",))
@@ -671,7 +768,8 @@ def summarize_fleet_records(paths):
             "runs_observed": fallback_usage["runs_observed"],
             "runs_unknown": http_fallback_runs - fallback_usage["runs_observed"],
             "totals": {field: fallback_usage[field] for field in HTTP_FALLBACK_USAGE_FIELDS}
-            if fallback_usage["runs_observed"] else None,
+            if fallback_usage["runs_observed"]
+            else None,
         },
         "runs": len(runs),
         "backend_runtime_observations": {
@@ -770,7 +868,7 @@ def summarize_telemetry_journal(path):
         coverage["confirmed_eligible_commands"] += eligible[0]
         if byte_counts is not None and byte_counts[1] <= byte_counts[0]:
             coverage["traces_with_byte_observations"] += 1
-            sizes.update(dict(zip(byte_fields, byte_counts)))
+            sizes.update(_counter_map(byte_fields, byte_counts))
     totals = Counter()
     usage_runs = 0
     for run, usage in reported_usage.items():
@@ -855,7 +953,9 @@ def collect_codex_commands(stream, *, retained=False):
     unknown = {}
     shell_shapes = Counter(dict.fromkeys(("standalone", "shell_syntax", "unavailable"), 0))
     audit_families = {*COMMAND_FAMILIES, "cat", "python", "python3", "node", "rtk"}
-    simple_rg = re.compile(r"rg -nH [A-Za-z0-9_][A-Za-z0-9_.-]* (?:[A-Za-z0-9_./][A-Za-z0-9_./-]*)(?: [A-Za-z0-9_./][A-Za-z0-9_./-]*)*")
+    simple_rg = re.compile(
+        r"rg -nH [A-Za-z0-9_][A-Za-z0-9_.-]* (?:[A-Za-z0-9_./][A-Za-z0-9_./-]*)(?: [A-Za-z0-9_./][A-Za-z0-9_./-]*)*"
+    )
     for line in stream:
         try:
             event = json.loads(line)
@@ -865,7 +965,11 @@ def collect_codex_commands(stream, *, retained=False):
             continue
         if retained:
             payload = event.get("payload")
-            if event.get("type") != "event_msg" or not isinstance(payload, dict) or payload.get("type") != "item_completed":
+            if (
+                event.get("type") != "event_msg"
+                or not isinstance(payload, dict)
+                or payload.get("type") != "item_completed"
+            ):
                 continue
             item = payload.get("item")
             if not isinstance(item, dict) or item.get("type") != "CommandExecution":
@@ -895,7 +999,13 @@ def collect_codex_commands(stream, *, retained=False):
         command = item.get("command")
         if retained and isinstance(command, list) and command and all(isinstance(part, str) for part in command):
             command = shlex.join(command)
-        if status != "completed" or type(exit_code) is not int or exit_code != 0 or not isinstance(command, str) or len(command) > 16384:
+        if (
+            status != "completed"
+            or type(exit_code) is not int
+            or exit_code != 0
+            or not isinstance(command, str)
+            or len(command) > 16384
+        ):
             counts["unknown"] += 1
             continue
         try:
@@ -907,14 +1017,16 @@ def collect_codex_commands(stream, *, retained=False):
             command = parts[2]
         prefix = CODEX_RTK_PREFIX.match(command)
         if prefix:
-            command = command[prefix.end():]
+            command = command[prefix.end() :]
         # One exact invocation cannot establish how a compound shell item ran.
         standalone = not SHELL_SYNTAX.search(command)
         if standalone and command.startswith("bypass ") and prefix:
             counts["exact_output"] += 1
         elif standalone and EXACT_INVOCATION.search(command):
             counts["exact_output"] += 1
-        elif standalone and (simple_rg.fullmatch(command) or any(pattern.fullmatch(command) for pattern, _ in PATTERNS)):
+        elif standalone and (
+            simple_rg.fullmatch(command) or any(pattern.fullmatch(command) for pattern, _ in PATTERNS)
+        ):
             counts["explicit_rtk_eligible" if prefix else "raw_eligible"] += 1
         else:
             counts["unknown"] += 1
@@ -934,8 +1046,11 @@ def collect_codex_commands(stream, *, retained=False):
                 else:
                     aggregate["missing_output"] += 1
     if retained:
-        return {"command_observations": dict(counts), "retained_shell_shapes": dict(shell_shapes),
-                "unknown_output_by_leading_command": unknown}
+        return {
+            "command_observations": dict(counts),
+            "retained_shell_shapes": dict(shell_shapes),
+            "unknown_output_by_leading_command": unknown,
+        }
     return dict(counts)
 
 
@@ -948,17 +1063,24 @@ def main():
     source.add_argument("--adapter-recovery-store", type=Path, action="append")
     source.add_argument("--database", type=Path)
     source.add_argument("--codex-events-stdin", action="store_true")
-    source.add_argument("--codex-session-file", type=Path,
-                        help="Read a matching private Codex session and aggregate retained command output")
+    source.add_argument(
+        "--codex-session-file",
+        type=Path,
+        help="Read a matching private Codex session and aggregate retained command output",
+    )
     source.add_argument("--opencode-events", type=Path)
     source.add_argument("--opencode-session-db", type=Path)
-    parser.add_argument("--native-recall-accounting", action="store_true",
-                        help="Export aggregate native recall observations from --database when supported")
+    parser.add_argument(
+        "--native-recall-accounting",
+        action="store_true",
+        help="Export aggregate native recall observations from --database when supported",
+    )
     parser.add_argument("--opencode-root-session", type=label)
     source.add_argument("--claude-discover", action="store_true")
     source.add_argument("--claude-run-dir", type=Path, help="Read retained Claude RTK observations")
-    parser.add_argument("--claude-transcript", type=Path,
-                        help="Recover counters from a matching private native Claude transcript")
+    parser.add_argument(
+        "--claude-transcript", type=Path, help="Recover counters from a matching private native Claude transcript"
+    )
     labels = ("run", "profile", "harness", "model-route", "project")
     for field in labels:
         parser.add_argument(f"--{field}", type=label)
@@ -1030,7 +1152,7 @@ def main():
             if args.claude_transcript:
                 usage = retained_claude_usage(args.claude_run_dir, args.claude_transcript)
         discovery = collect_discovery(binary) if args.claude_discover else None
-    except (OSError, ValueError, TypeError, AttributeError, sqlite3.Error, subprocess.SubprocessError):
+    except (OSError, ValueError, TypeError, AttributeError, RecursionError, sqlite3.Error, subprocess.SubprocessError):
         parser.exit(1, "RTK metrics unavailable for the supplied private history\n")
     source_name = "rtk-gain-isolated-history" if args.database else "opencode-tool-events"
     if args.opencode_session_db:
@@ -1039,28 +1161,33 @@ def main():
         source_name = "rtk-claude-discover"
     if args.claude_run_dir:
         source_name = "claude-retained-observations"
-    print(json.dumps({
-        "schema_version": 1,
-        "source": source_name,
-        "run": args.run,
-        "host": platform.node(),
-        "profile": args.profile,
-        "harness": args.harness,
-        "model_route": args.model_route,
-        "project": args.project,
-        "policy_sha256": hashlib.sha256(
-            (ROOT / "policies/operational-prompt-hydration.md").read_bytes()
-        ).hexdigest(),
-        "rtk_version": version,
-        **({"observed_provenance": observed_provenance} if observed_provenance else {}),
-        **({"observed_run_binding": observed_run_binding} if observed_run_binding else {}),
-        "rtk_estimates": counters,
-        **({"native_recall_accounting": native_recalls} if args.native_recall_accounting else {}),
-        "eligible_shell_commands": None,
-        "adapter_observations": adapter,
-        "discovery_observations": discovery,
-        "actual_provider_usage": usage,
-    }, indent=2))
+    print(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "source": source_name,
+                "run": args.run,
+                "host": platform.node(),
+                "profile": args.profile,
+                "harness": args.harness,
+                "model_route": args.model_route,
+                "project": args.project,
+                "policy_sha256": hashlib.sha256(
+                    (ROOT / "policies/operational-prompt-hydration.md").read_bytes()
+                ).hexdigest(),
+                "rtk_version": version,
+                **({"observed_provenance": observed_provenance} if observed_provenance else {}),
+                **({"observed_run_binding": observed_run_binding} if observed_run_binding else {}),
+                "rtk_estimates": counters,
+                **({"native_recall_accounting": native_recalls} if args.native_recall_accounting else {}),
+                "eligible_shell_commands": None,
+                "adapter_observations": adapter,
+                "discovery_observations": discovery,
+                "actual_provider_usage": usage,
+            },
+            indent=2,
+        )
+    )
     return 0
 
 
