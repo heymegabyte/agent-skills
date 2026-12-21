@@ -44,15 +44,17 @@ test('damaged digest metadata cannot be repaired as a bare legacy block', () => 
 function fixtureCli(t) {
   const dir = mkdtempSync(join(tmpdir(), 'policy blocks '));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const rev = 'a'.repeat(40);
-  writeFileSync(join(dir, 'git'), "#!/bin/sh\nprintf '%s\\n' " + rev + '\n', { mode: 0o700 });
-  writeFileSync(join(dir, 'policy.md'), canonical);
+  const root = join(import.meta.dirname, '..');
+  const rev = spawnSync('git', ['-C', root, 'rev-parse', 'HEAD'], { encoding: 'utf8', timeout: 5000 });
+  assert.ifError(rev.error);
+  assert.equal(rev.status, 0, rev.stderr);
+  const source = join(root, 'bin/__tests__/fixtures/prompt-policy-distribution', contracts.canonical);
   const file = join(dir, 'target.md');
   function install(...extra) {
     const child = spawnSync(process.execPath, [
       join(import.meta.dirname, '../bin/manage-policy-blocks.ts'), 'install', '--in-place',
-      '--target', file, '--canonical', 'policy.md', '--source-root', dir, '--expected-revision', rev, '--json', ...extra,
-    ], { cwd: dir, env: { HOME: dir, PATH: dir }, encoding: 'utf8', timeout: 5000 });
+      '--target', file, '--canonical', source, '--source-root', root, '--expected-revision', rev.stdout.trim(), '--json', ...extra,
+    ], { cwd: dir, env: { HOME: dir, PATH: process.env.PATH }, encoding: 'utf8', timeout: 5000 });
     assert.ifError(child.error);
     return { code: child.status, receipt: JSON.parse(child.status === 0 ? child.stdout : child.stderr) };
   }

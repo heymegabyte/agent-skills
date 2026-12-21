@@ -1,26 +1,9 @@
-import { constants, open, unlink } from "node:fs/promises";
+import { open, unlink } from "node:fs/promises";
 import { isAbsolute, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { publishGraphAdmission } from "./graph-admission.mjs";
+import { publishGraphAdmission, readGraphFile } from "./graph-admission.mjs";
 
-// Limit the actual read even when the file grows after its initial stat.
-export async function readGraphFile(path, limit) {
-  const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
-  try {
-    const info = await file.stat();
-    if (!info.isFile() || info.size > limit) throw new Error("Expected regular graph file within byte limit");
-    const bytes = Buffer.alloc(limit + 1);
-    let size = 0;
-    while (size <= limit) {
-      const { bytesRead } = await file.read(bytes, size, bytes.length - size, null);
-      if (!bytesRead) return bytes.subarray(0, size);
-      size += bytesRead;
-    }
-    throw new Error("Graph file exceeds byte limit");
-  } finally {
-    await file.close();
-  }
-}
+export { readGraphFile };
 
 export async function readGraphPrompt(path) {
   const message = new TextDecoder("utf-8", { fatal: true }).decode(await readGraphFile(path, 1024 * 1024));

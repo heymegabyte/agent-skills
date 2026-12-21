@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { createHash, randomUUID } from 'node:crypto';
-import { closeSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, fsyncSync, lstatSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { isRecordedInstant, validateSchemaInstance } from './validate-schema-instance.ts';
 
@@ -222,6 +222,7 @@ function withReadiness(tasks: DurableTaskState[]): DurableTaskState[] {
 
 function checkpoint(state: RunState, action: string, recordedAt: string, evidenceRefs: string[], context?: ContextCheckpoint): RunState {
   leaseTimestamp(recordedAt, 'checkpoint time');
+  if (evidenceRefs.some(ref => !ref.trim())) throw new Error('empty evidence reference');
   const priorCheckpointId = state.checkpoints.at(-1)?.checkpointId ?? null;
   const payload = {
     priorCheckpointId,
@@ -864,6 +865,7 @@ function verifyDurableState(state: RunState): void {
   if (!state.maintenance?.triggerId?.trim() || !state.maintenance.kind || !state.maintenance.evidenceRevision?.trim() || !Number.isInteger(state.maintenance.recursionDepth) || state.maintenance.recursionDepth < 0) throw new Error('invalid maintenance context');
   if (new Set(state.maintenance.coveredTriggerIds).size !== state.maintenance.coveredTriggerIds.length) throw new Error('duplicate covered maintenance trigger');
   const tasksById = dependencyIndex(state.taskStates);
+  const evidence = new Set(state.evidenceReferences);
   const dispatchIds = new Set<string>();
   for (const task of state.taskStates) {
     if (!task.taskId.trim() || !task.owner.trim()) throw new Error('invalid durable task identity or ownership');
@@ -874,12 +876,14 @@ function verifyDurableState(state: RunState): void {
     if (new Set(task.dependsOn).size !== task.dependsOn.length || task.dependsOn.includes(task.taskId)) throw new Error('invalid task dependencies');
     if (task.dependencyReadiness !== readiness(task, tasksById)) throw new Error('dependency readiness mismatch');
     if (task.status === 'running' && task.dependencyReadiness !== 'ready') throw new Error('running task dependencies are not ready');
+    if (task.evidenceRefs.some(ref => !evidence.has(ref))) throw new Error('task evidence missing from run');
     if (task.status === 'succeeded' && task.evidenceRefs.length === 0) throw new Error('succeeded task has no evidence reference');
   }
   let priorCheckpointId: string | null = null;
   for (const item of state.checkpoints) {
     const { checkpointId, ...payload } = item;
     if (item.context !== undefined) assertContextCheckpoint(item.context, item.recordedAt);
+    if (item.evidenceRefs.some(ref => !ref.trim())) throw new Error('empty evidence reference');
     if (item.priorCheckpointId !== priorCheckpointId || checkpointId !== digest(payload)) throw new Error('invalid checkpoint chain');
     requireDigest(item.taskStateDigest, 'checkpoint taskStateDigest');
     requireDigest(item.maintenanceDigest, 'checkpoint maintenanceDigest');
@@ -1059,6 +1063,21 @@ function validateSnapshot(value: unknown): asserts value is RunState {
   verifyRunState(value as RunState);
 }
 
+// A file flush covers contents. The rename also changes the parent directory.
+function syncRunDirectory(path: string): void {
+  if (process.platform === 'win32') return;
+  try {
+    const directory = openSync(dirname(path), 'r');
+    try {
+      fsyncSync(directory);
+    } finally {
+      closeSync(directory);
+    }
+  } catch (cause) {
+    throw new Error('run snapshot visible but durability uncertain: directory sync failed', { cause });
+  }
+}
+
 function publishRunState(path: string, state: RunState, current?: RunState): void {
   validateSnapshot(state);
   // JSON drops undefined object properties. Validate exactly what recovery
@@ -1068,7 +1087,7 @@ function publishRunState(path: string, state: RunState, current?: RunState): voi
   validateSnapshot(snapshot);
   if (snapshot.stateDigest !== state.stateDigest) throw new Error('snapshot digest changed in serialization');
   if (current) {
-    if (current.stateDigest === snapshot.stateDigest) return;
+    if (current.stateDigest === snapshot.stateDigest) return syncRunDirectory(path);
     if (current.runId !== snapshot.runId || current.changeId !== snapshot.changeId ||
         digest(current.assumptionLedger) !== digest(snapshot.assumptionLedger)) throw new Error('run identity mismatch');
     const advanced = snapshot.receipts.length > current.receipts.length || snapshot.checkpoints.length > current.checkpoints.length;
@@ -1090,6 +1109,8 @@ function publishRunState(path: string, state: RunState, current?: RunState): voi
     unlinkSync(temporary);
     throw error;
   }
+  // The rename consumed the temporary path. A failed flush must not remove the published file.
+  syncRunDirectory(path);
 }
 
 export function saveRunState(path: string, state: RunState): void {
