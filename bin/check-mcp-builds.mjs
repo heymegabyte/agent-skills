@@ -19,14 +19,24 @@ export function checkLock(manifest, lock) {
   for (const key of ['name', 'version', 'dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies']) {
     assert.deepEqual(root[key], manifest[key], label + ' lock root ' + key);
   }
-  for (const name of Object.keys({ ...manifest.dependencies, ...manifest.devDependencies })) {
+  for (const name of Object.keys({ ...manifest.dependencies, ...manifest.devDependencies, ...manifest.optionalDependencies })) {
     assert.ok(lock.packages['node_modules/' + name], label + ' missing ' + name);
   }
   for (const [path, pkg] of Object.entries(lock.packages)) {
     if (!path) continue;
-    assert.ok(pkg.version && path.startsWith('node_modules/'), label + ' invalid record ' + path);
-    assert.match(pkg.integrity, /^sha512-[a-zA-Z0-9+/]{86}==$/, label + ' integrity ' + path);
-    assert.equal(new URL(pkg.resolved).origin, 'https://registry.npmjs.org', label + ' resolution ' + path);
+    // These builds use unaliased registry tarballs, including nested and scoped packages.
+    const names = path.split('/node_modules/');
+    names[0] = names[0].slice('node_modules/'.length);
+    const name = names.at(-1);
+    const filename = name.split('/').at(-1);
+    const expected = 'https://registry.npmjs.org/' + name + '/-/' + filename + '-' + pkg.version + '.tgz';
+    assert.ok(path.startsWith('node_modules/') && names.every(part => /^(?:@[\w-][\w.-]*\/)?[\w-][\w.-]*$/.test(part))
+      && typeof pkg.version === 'string' && /^\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/.test(pkg.version)
+      && !pkg.link && pkg.resolved === expected, label + ' invalid registry record ' + path);
+    const digest = typeof pkg.integrity === 'string' && pkg.integrity.startsWith('sha512-')
+      ? pkg.integrity.slice(7) : '';
+    assert.ok(digest.length === 88 && digest.endsWith('==')
+      && Buffer.from(digest, 'base64').toString('base64') === digest, label + ' integrity ' + path);
   }
 }
 
@@ -70,6 +80,7 @@ export function checkResendBuild(target, dir) {
     const output = join('dist', file);
     assert.ok(readFileSync(join(target, output)).equals(readFileSync(join(dir, output))), 'Resend build differs at ' + output);
   }
+  assert.deepEqual(readdirSync(join(dir, 'dist')).sort(), outputs, 'Review tracked Resend build outputs');
 }
 
 function build(work, reference, jobs, offline) {

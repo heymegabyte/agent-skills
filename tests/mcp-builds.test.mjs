@@ -51,3 +51,44 @@ test('tracked Resend entry and helper must both match the compiled package', t =
     assert.throws(() => checkResendBuild(join(root, 'compiled'), tracked), { code: 'ENOENT' });
   }
 });
+
+test('registry records identify the expected package and version without echoing the URL', () => {
+  const key = 'node_modules/@modelcontextprotocol/sdk';
+  for (const mutate of [
+    pkg => { pkg.resolved = lock.packages['node_modules/zod'].resolved; },
+    pkg => { pkg.version = '0.0.0'; },
+    pkg => { pkg.resolved = pkg.resolved.replace('https://', 'https://PRIVATE@'); },
+    pkg => { pkg.resolved += '?PRIVATE'; },
+    pkg => { pkg.resolved = 'PRIVATE'; },
+    pkg => { pkg.integrity = 'sha512-' + 'B'.repeat(86) + '=='; },
+    pkg => { pkg.link = true; },
+  ]) {
+    const copy = structuredClone(lock);
+    mutate(copy.packages[key]);
+    assert.throws(() => checkLock(manifest, copy), error => {
+      assert.doesNotMatch(String(error), /PRIVATE/);
+      return /registry record|integrity/.test(error.message);
+    });
+  }
+});
+
+test('optional root dependencies need lock entries even when installation omits them', () => {
+  const copy = structuredClone(lock);
+  const optionalDependencies = { 'missing-optional': '^1.0.0' };
+  copy.packages[''].optionalDependencies = optionalDependencies;
+  assert.throws(() => checkLock({ ...manifest, optionalDependencies }, copy), /missing missing-optional/);
+});
+
+test('extra distribution files on either side prevent a successful comparison', t => {
+  const root = mkdtempSync(join(tmpdir(), 'resend-extra-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const source = new URL('../mcp-servers/resend-mcp/mcp-server/dist/', import.meta.url);
+  const dirs = ['compiled', 'tracked'].map(name => join(root, name));
+  for (const dir of dirs) cpSync(source, join(dir, 'dist'), { recursive: true });
+  for (const dir of dirs) {
+    const extra = join(dir, 'dist', 'extra.js');
+    writeFileSync(extra, 'drift');
+    assert.throws(() => checkResendBuild(...dirs), /Resend build outputs/);
+    rmSync(extra);
+  }
+});

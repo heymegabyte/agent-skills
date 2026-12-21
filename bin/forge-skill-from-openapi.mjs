@@ -410,6 +410,13 @@ function buildCurlExample(method, path, params, bodySchema, baseUrl, variables) 
 
 // ── generate command markdown ─────────────────────────────────────────────────
 
+// Python splits headers on Unicode line breaks before YAML decoding. Escape
+// those breaks and characters that YAML cannot accept literally in a scalar.
+function metadataValue(value) {
+  return JSON.stringify(value, (_, item) => typeof item === 'string' ? item.toWellFormed() : item)
+    .replace(/[\u007f-\u009f\u2028\u2029\ufffe\uffff]/g, char => '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0'));
+}
+
 function buildCommandMd(method, path, operation, params, bodySchema, responseSchema, baseUrl, allSchemas) {
   const opId = operation.operationId ?? `${method}-${slugify(path)}`;
   const summary = operation.summary ?? operation.description ?? `${method.toUpperCase()} ${path}`;
@@ -451,8 +458,8 @@ function buildCommandMd(method, path, operation, params, bodySchema, responseSch
         '\n';
 
   return `---
-description: ${JSON.stringify(summary)}
-argument-hint: ${JSON.stringify(argumentHint || '<args>')}
+description: ${metadataValue(summary)}
+argument-hint: ${metadataValue(argumentHint || '<args>')}
 allowed-tools: Bash
 ---
 
@@ -675,18 +682,18 @@ function buildSkillMd(spec, apiName, skillName, triggers, commands, baseUrl) {
   const context = (spec.info?.description ?? '').replace(/\s+/g, ' ').trim();
   const purpose = 'Use when integrating ' + subject + ' or checking endpoint parameters, response types and client methods.';
   const description = (purpose + ' ' + [...context].slice(0, 240).join('')).trim();
-  const triggerList = [...new Set(triggers.filter(Boolean))];
+  const triggerList = [...new Set(triggers.map(item => item.toWellFormed()).filter(item => /[^\s\u0085\u001c-\u001f]/.test(item)))];
   if (!triggerList.length) triggerList.push(apiName + ' API', 'working with ' + subject);
   const commandList = commands.map((c) => `- \`/${c.slug}\` — ${c.summary}`).join('\n');
 
   return `---
-name: ${JSON.stringify(skillName)}
-description: ${JSON.stringify(description)}
-triggers: ${JSON.stringify(triggerList)}
+name: ${metadataValue(skillName)}
+description: ${metadataValue(description)}
+triggers: ${metadataValue(triggerList)}
 version: 1.0.0
 forged-from: openapi
-api-title: ${JSON.stringify(title)}
-api-version: ${JSON.stringify(String(version))}
+api-title: ${metadataValue(title)}
+api-version: ${metadataValue(String(version))}
 ---
 
 # ${title} API Skill
