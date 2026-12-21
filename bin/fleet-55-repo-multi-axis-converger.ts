@@ -3,38 +3,66 @@
  * Fleet 55-Repository Multi-Axis Converger (`bin/fleet-55-repo-multi-axis-converger.ts`)
  *
  * Bootstraps repository files and independently checks nine required artifacts. Optional edits are counted separately.
- *   1. `AGENTS.md` — DeepSeek-first parallel execution, `@theme.tools/*` 28-library thin-shell, VoiceKit ($17k credits),
+ *   1. `AGENTS.md` — DeepSeek-first parallel execution, `@theme.tools/*` 28-library thin-shell, VoiceKit planning,
  *      13-dimension Cloudflare Free-Tier hardening, and Sovereign 8-Pillar Telemetry contract.
  *   2. `CLAUDE.md` — Canonical Claude Code & OpenSpec Architect entrypoint.
  *   3. `openspec/project.md` — OpenSpec project specification, capability bindings & 16-state OKLCH convergence contract.
  *   4. `public/.well-known/security.txt` — RFC 9116 vulnerability disclosure policy.
  *   5. `public/llms.txt` — GEO / AI crawler discovery specification (`llmstxt.org`).
- *   6. `public/robots.txt` — Search & AI crawler policy protecting `/api/`, `/admin/`, `/webhook/`, `/mcp/`.
+ *   6. `public/robots.txt` — Search & AI crawler directives for `/api/`, `/admin/`, `/webhook/`, `/mcp/`.
  *   7. Web Entrypoint (`index.html`) Enhancement — Chromium Speculation Rules API (`<script type="speculationrules">`),
  *      dark-first `#060610` `<meta name="theme-color">`, Google Consent Mode v2 default-deny (`gcs=G100`), and 8-pillar meta marker.
- *   8. Consumer Code, Screen & Component Migration to VoiceKit ($17,000 Startup Credits Grant replacing ElevenLabs)
+ *   8. Consumer documentation and additive VoiceKit settings
  *      across `bricklabor.com`, `projectsites.dev`, `mission.megabyte.space`, and `install.doctor`.
  */
 
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { isRecordedInstant } from "./validate-schema-instance.ts";
 
-const DEFAULT_REPOS_ROOT = existsSync("/home/professormanhattan/ai/repos")
-  ? "/home/professormanhattan/ai/repos"
-  : "/Users/Apple/emdash/repositories";
+function defaultReposRoot(): string {
+  const linux = "/home/professormanhattan/ai/repos";
+  return existsSync(linux) ? linux : "/Users/Apple/emdash/repositories";
+}
 
-const localSpeechPolicy = "Use local Piper for narration only after verifying its runtime, voice model, license and sample audio.";
+function projectDomain(repoName: string): string {
+  const domain = repoName.includes(".") ? repoName : `${repoName}.megabyte.space`;
+  if (domain.length > 253 || !domain.split(".").every(label =>
+    /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label))) {
+    throw new Error("Expected a repository name suitable for a hostname");
+  }
+  return domain;
+}
+
+// Only fixed, repository-relative artifact paths are accepted. Worktrees must be quiescent.
+function artifactPath(repoDir: string, relative: string, directory = false): string {
+  const parts = relative.split("/");
+  let path = repoDir;
+  for (const [index, part] of parts.entries()) {
+    if (!part || part === "." || part === "..") throw new Error("Invalid artifact path");
+    path = join(path, part);
+    const entry = lstatSync(path, { throwIfNoEntry: false });
+    if (!entry) continue;
+    const wantDirectory = directory || index < parts.length - 1;
+    if (wantDirectory ? !entry.isDirectory() : !entry.isFile() || entry.nlink !== 1) {
+      throw new Error(`Unsafe artifact location: ${relative}`);
+    }
+  }
+  return path;
+}
+
+const localSpeechPolicy = "Verify VoiceKit capacity and spending approval before dispatch. Use local Piper for narration only after verifying its runtime, voice model, license and sample audio.";
 
 function buildAgentsMd(repoName: string): string {
-  const domain = repoName.includes(".") ? repoName : `${repoName}.megabyte.space`;
+  const domain = projectDomain(repoName);
   return `# AGENTS.md — ${repoName}
 
 This repository (\`${repoName}\` · \`https://${domain}\`) is part of the Sovereign 55-Repository Emdash & Paperclip (\`swarml.ink\`) Engineering Fleet.
 
 ## 1. Stack & \`@theme.tools/*\` Thin-Shell Architecture
 
-- **Runtime & Edge**: Cloudflare Workers + Hono + D1/Neon + Drizzle ORM + Better Auth + Stripe + VoiceKit (\`$17,000\` Startup Credits Grant).
+- **Runtime & Edge**: Cloudflare Workers + Hono + D1/Neon + Drizzle ORM + Better Auth + Stripe + VoiceKit.
 - **Frontend**: React 19 + Vite with \`@theme.tools/ui\` (\`ui.theme.tools\`) as the exclusive component system for sites, apps, dashboards, admin consoles, calendars, and portals. Use a dark-first \`#060610\` background & \`#00E5FF\` accent, \`0.333s\` OKLCH transitions across all 16 interaction states, APCA \`Lc >= 60\`.
 - **Canonical Shared Libraries (\`@theme.tools/*\` 28 Default Packages)**: Extract all reusable UI components, calculators, workflows, auth, billing, CRM, media/video, SEO/GEO, and telemetry logic into \`heymegabyte/theme.tools\`. Keep this repository a clean thin-shell composition layer.
 
@@ -45,13 +73,13 @@ This repository (\`${repoName}\` · \`https://${domain}\`) is part of the Sovere
 - **DeepSeek-first routing**: Delegate suitable whole OpenSpec changes to OpenCode with DeepSeek via LiteLLM when it meets the acceptance bar and improves throughput. Use Codex, Gemini, or Claude when specialist capability or independent review materially improves the result. Record concrete reasons for premium routing or limited dispatch.
 - **Policy source**: Load \`~/.agentskills/policies/operational-prompt-hydration.md\` for the canonical operating policy.
 
-## 3. VoiceKit (\`$17,000\` Credits Tier — Replaces ElevenLabs Everywhere)
+## 3. VoiceKit delivery requirements
 
 - Use **VoiceKit** (\`voicekit-mcp\`, \`@theme.tools/media-video\` \`buildVoiceKitTtsRequest\` / \`buildVoiceKitPodcastStudioRequest\`, \`VOICEKIT_API_KEY\`, \`VOICEKIT_AGENT_ID\`) for all real-time voice agents, two-host podcast conversations (\`voicekit-sage\` + \`voicekit-river\`), and TTS narration. ${localSpeechPolicy} Never introduce new ElevenLabs dependencies.
 
 ## 4. Cloudflare 13-Dimension Free-Tier Edge Security & Sovereign 8-Pillar Telemetry
 
-- **Edge Security**: Protected by 5 Free WAF Custom Rules, 1 Auth Rate Limit Rule, 4 Edge Security Headers, 2 Edge Cache Rules, Zstd+Brotli+Gzip Compression Rule, API-Safe Email-Obfuscation-Bypass Config Rule, Smart Tiered Cache, Bot Fight Mode + AI Scraper Block, Leaked Credential Checks, Page Shield, DNSSEC, RFC-3986 URL Normalization (\`scope: "both"\`), and 25 Zone Settings (including 1-year HSTS Preload, Post-Quantum ML-KEM \`pq_keyex\`, ECH, and Speed Brain).
+- **Edge Security**: Verify available plan limits and actual settings before claiming protection. Target 5 WAF Custom Rules, 1 Auth Rate Limit Rule, 4 Edge Security Headers, 2 Edge Cache Rules, Zstd+Brotli+Gzip Compression Rule, API-Safe Email-Obfuscation-Bypass Config Rule, Smart Tiered Cache, Bot Fight Mode + AI Scraper Block, Leaked Credential Checks, Page Shield, DNSSEC, RFC-3986 URL Normalization (\`scope: "both"\`), and 25 Zone Settings (including 1-year HSTS Preload, Post-Quantum ML-KEM \`pq_keyex\`, ECH, and Speed Brain).
 - **8-Pillar Telemetry**: PostHog 4-Event AI Tree, Sentry Envelope v7, GA4 Measurement Protocol, GTM Consent Mode v2 default-deny (\`gcs=G100\`), Langfuse Cloud v4 OTLP (\`2500ms\` \`AbortSignal.timeout(2500)\` fail-open + 3-strike circuit breaker), Cloudflare First-Party RUM Proxy, W3C \`traceparent\`, and Promptfoo 25/25 Synthetic Evals.
 `;
 }
@@ -65,7 +93,7 @@ Load \`~/.agentskills/CONVENTIONS.md\` and \`~/.agentskills/_router.md\` for Emd
 }
 
 function buildOpenSpecProjectMd(repoName: string): string {
-  const domain = repoName.includes(".") ? repoName : `${repoName}.megabyte.space`;
+  const domain = projectDomain(repoName);
   return `# OpenSpec Project Specification — ${repoName}
 
 ## 1. Overview & Domain
@@ -78,7 +106,7 @@ function buildOpenSpecProjectMd(repoName: string): string {
 
 - **Tier 1 (Core UI & Content)**: \`@theme.tools/themes\`, \`@theme.tools/ui\`, \`@theme.tools/blog\`, \`@theme.tools/catalog\`, \`@theme.tools/testing\`
 - **Tier 2 (CF-Native SaaS Engines)**: \`@theme.tools/workflows\`, \`@theme.tools/integrations\`, \`@theme.tools/forms\`, \`@theme.tools/crm\`, \`@theme.tools/billing\`, \`@theme.tools/status\`, \`@theme.tools/kb\`
-- **Tier 3 (Foundational Utilities)**: \`@theme.tools/telemetry\`, \`@theme.tools/auth\`, \`@theme.tools/flags\`, \`@theme.tools/agent-ui\`, \`@theme.tools/seo-geo\`, \`@theme.tools/media-video\` (VoiceKit \`$17,000\` Credits Tier), \`@theme.tools/crawl-research\`, \`@theme.tools/i18n-a11y\`
+- **Tier 3 (Foundational Utilities)**: \`@theme.tools/telemetry\`, \`@theme.tools/auth\`, \`@theme.tools/flags\`, \`@theme.tools/agent-ui\`, \`@theme.tools/seo-geo\`, \`@theme.tools/media-video\` (VoiceKit), \`@theme.tools/crawl-research\`, \`@theme.tools/i18n-a11y\`
 
 ## 3. Verification & Multi-Axis Convergence Gates
 
@@ -89,7 +117,7 @@ function buildOpenSpecProjectMd(repoName: string): string {
 }
 
 function buildSecurityTxt(repoName: string): string {
-  const domain = repoName.includes(".") ? repoName : `${repoName}.megabyte.space`;
+  const domain = projectDomain(repoName);
   return `Contact: mailto:security@megabyte.space
 Contact: https://swarml.ink/security
 Expires: ${new Date(Date.now() + 180 * 86400000).toISOString()}
@@ -100,15 +128,15 @@ Policy: https://megabyte.space/security-policy
 }
 
 function buildLlmsTxt(repoName: string): string {
-  const domain = repoName.includes(".") ? repoName : `${repoName}.megabyte.space`;
+  const domain = projectDomain(repoName);
   return `# ${repoName} (${domain})
 
-> Sovereign Cloudflare-native web property & application powered by the 28 canonical \`@theme.tools/*\` libraries, Paperclip (\`swarml.ink\`), OpenClaw (\`openclaw.swarml.ink\`), and VoiceKit (\`$17,000\` startup credits voice/audio platform).
+> Sovereign Cloudflare-native web property & application powered by the 28 canonical \`@theme.tools/*\` libraries, Paperclip (\`swarml.ink\`), OpenClaw (\`openclaw.swarml.ink\`), and VoiceKit.
 
 ## Architecture & Capabilities
 
 - **Edge Runtime**: Cloudflare Workers + Hono + D1/Neon + R2 + Queues + AI Gateway.
-- **Voice & Media**: VoiceKit Neural TTS & Conversational Voice AI (\`$17,000\` credits tier) + HyperFrames 4K video pipeline. ${localSpeechPolicy}
+- **Voice & Media**: VoiceKit speech and voice agents + HyperFrames 4K video pipeline. ${localSpeechPolicy}
 - **Observability**: Sovereign 8-Pillar Telemetry (\`@theme.tools/telemetry\`, W3C \`traceparent\`, GTM Consent Mode v2, Langfuse v4 \`2500ms\` fail-open, PostHog, Sentry Envelope v7).
 - **Security**: RFC 9116 \`/.well-known/security.txt\`, 13-dimension Cloudflare Free-Tier Edge Hardening (5 WAF rules, Rate Limiting, 4 Security Headers, Cache Rules, Zstd Compression, HSTS Preload, Post-Quantum ML-KEM, Page Shield, DNSSEC, URL Normalization \`scope=both\`).
 
@@ -121,7 +149,7 @@ function buildLlmsTxt(repoName: string): string {
 }
 
 function buildRobotsTxt(repoName: string): string {
-  const domain = repoName.includes(".") ? repoName : `${repoName}.megabyte.space`;
+  const domain = projectDomain(repoName);
   return `User-agent: *
 Allow: /
 Disallow: /api/
@@ -188,7 +216,7 @@ function classifyRepoArchetype(repoName: string): RepoArchetype {
 
 export function buildThemeToolsJsonV2(repoName: string): string {
   const archetype = classifyRepoArchetype(repoName);
-  const primaryDomain = repoName.includes(".") ? repoName : `${repoName}.megabyte.space`;
+  const primaryDomain = projectDomain(repoName);
   const tier1 = [
     "@theme.tools/themes",
     "@theme.tools/ui",
@@ -334,6 +362,8 @@ export function buildThemeToolsJsonV2(repoName: string): string {
       package: "@theme.tools/media-video",
       primaryProvider: "voicekit",
       creditsGrantUsd: 17000,
+      balanceVerified: false,
+      remainingUsd: null,
       fallbackChain: ["voicekit", "piper-local"],
       replacesDeprecated: "elevenlabs",
     },
@@ -375,7 +405,7 @@ export function buildThemeToolsJsonV2(repoName: string): string {
 
 function buildThinShellRuntimeAdapterTs(repoName: string): string {
   const archetype = classifyRepoArchetype(repoName);
-  const primaryDomain = repoName.includes(".") ? repoName : `${repoName}.megabyte.space`;
+  const primaryDomain = projectDomain(repoName);
   return `// @file src/theme-tools-thin-shell.ts
 // @description Streamlined @theme.tools v2 Thin-Shell Runtime Composition Adapter for ${repoName} (${primaryDomain})
 // Generated by ~/.agentskills/bin/fleet-55-repo-multi-axis-converger.ts
@@ -399,6 +429,8 @@ export const THEME_TOOLS_THIN_SHELL_CONFIG = {
     package: "@theme.tools/media-video",
     primaryProvider: "voicekit",
     creditsGrantUsd: 17000,
+    balanceVerified: false,
+    remainingUsd: null,
     replacesDeprecated: "elevenlabs",
     fallbackChain: ["voicekit", "piper-local"],
   },
@@ -432,7 +464,7 @@ export function buildStreamlinedPageContext(routePath = "/", incomingTraceparent
     traceparent,
     gtmConsentDefaultGcs: "G100",
     themeTokens: THEME_TOOLS_THIN_SHELL_CONFIG.themeTokens,
-    voicekitCreditsUsd: THEME_TOOLS_THIN_SHELL_CONFIG.voicekitEngine.creditsGrantUsd,
+    voicekitCreditsUsd: THEME_TOOLS_THIN_SHELL_CONFIG.voicekitEngine.remainingUsd,
     langfuseTimeoutMs: THEME_TOOLS_THIN_SHELL_CONFIG.telemetry8Pillar.langfuseTimeoutMs,
   };
 }
@@ -465,7 +497,7 @@ function buildOpenSpecThemeToolsProposalMd(repoName: string): string {
    - \`UniversalMegaMenuNavbar\`, \`BrandLogoLockup\`, \`SpotlightBentoCard\`, \`PillCluster\`, \`BtfReveal\` with dark-first \`#060610\` / \`#00E5FF\` OKLCH tokens (\`0.333s\` transitions across all 16 interaction states, APCA \`Lc >= 60\`).
 2. **Editorial & 100-Component Blog Catalog (\`@theme.tools/blog\`)**:
    - Full component registry (\`renderComponent\`, \`COMPONENT_TYPES\`, \`ALL_BLOG_CSS\`) and PlateJS editor at \`/blog/*\`.
-3. **VoiceKit \`$17,000\` Credits Voice & Media Pipeline (\`@theme.tools/media-video\` & \`@theme.tools/workflows\`)**:
+3. **VoiceKit Voice & Media Pipeline (\`@theme.tools/media-video\` & \`@theme.tools/workflows\`)**:
    - \`buildVoiceKitTtsRequest()\`, \`buildVoiceKitPodcastStudioRequest()\`, and \`buildZeroCostVideoCreditExecutionPlan()\` replacing ElevenLabs everywhere. ${localSpeechPolicy}
 4. **Sovereign 8-Pillar Telemetry (\`@theme.tools/telemetry\`) & 13-Dimension Cloudflare Free-Tier Edge**:
    - W3C \`traceparent\`, Langfuse v4 OTLP (\`2500ms\` fail-open + 3-strike circuit breaker), PostHog 4-Event AI Tree, Sentry Envelope v7, GA4, GTM Consent Mode v2 (\`gcs=G100\`), Chromium Speculation Rules API, and Zstandard (\`zstd\`) edge compression.
@@ -490,14 +522,14 @@ function enhanceIndexHtmlFile(htmlPath: string): boolean {
         '  <meta name="x-sovereign-telemetry-pillars" content="posthog,sentry,ga4,gtm-consent-v2,langfuse-2500ms,cf-rum,w3c-traceparent,promptfoo" />',
       );
     }
-    if (!next.includes("ad_storage") && !next.includes("consent")) {
-      injectBlocks.push(
+    if (!/gtag\s*\(\s*['"]consent['"]\s*,\s*['"]default['"]/.test(next) && !next.includes("setDefaultConsentState(")) {
+      next = next.replace(/<head(?:\s[^>]*)?>/i, opening => opening + "\n" +
         `  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',security_storage:'granted',wait_for_update:500});</script>`,
       );
     }
     if (!next.includes("speculationrules")) {
       injectBlocks.push(
-        `  <script type="speculationrules">{"prefetch":[{"source":"document","where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/api/*"}},{"not":{"href_matches":"/admin*"}},{"not":{"href_matches":"/webhook*"}},{"not":{"href_matches":"/mcp*"}},{"not":{"href_matches":"/logout*"}}]},"eagerness":"conservative"}]}</script>`,
+        `  <script type="speculationrules">{"prefetch":[{"source":"document","where":{"and":[{"selector_matches":"a[data-prefetch]"},{"href_matches":"/*"},{"not":{"href_matches":"/api/*"}},{"not":{"href_matches":"/admin*"}},{"not":{"href_matches":"/webhook*"}},{"not":{"href_matches":"/mcp*"}},{"not":{"href_matches":"/logout*"}}]},"eagerness":"conservative"}]}</script>`,
       );
     }
     if (injectBlocks.length > 0) {
@@ -516,73 +548,30 @@ function migrateConsumerRepoVoiceKit(repoDir: string, repoName: string, edits: {
 
   // 1. bricklabor.com voice-ai-intake & AGENTS.md
   if (repoName === "bricklabor.com") {
-    const agentsMd = join(repoDir, "AGENTS.md");
+    const agentsMd = artifactPath(repoDir, "AGENTS.md");
     if (existsSync(agentsMd)) {
       const src = readFileSync(agentsMd, "utf8");
       const next = src.replace(
         /\*\*Voice storytelling:\*\*[^\n]+/g,
-        "**Voice storytelling & intake:** use VoiceKit (`voicekit-mcp`, `$17,000` startup credits grant, replacing ElevenLabs) for stories, voice booking and audio summaries. " + localSpeechPolicy,
+        "**Voice storytelling & intake:** use VoiceKit (`voicekit-mcp`, replacing ElevenLabs) for stories, voice booking and audio summaries. " + localSpeechPolicy,
       );
       if (next !== src) {
         writeFileSync(agentsMd, next, "utf8");
         edits.voice++;
       }
     }
-    const svcPath = join(repoDir, "workers/main/src/features/voice-ai-intake/service.ts");
-    if (existsSync(svcPath)) {
-      const src = readFileSync(svcPath, "utf8");
-      const next = src
-        .replace(
-          /interface ElevenLabsEnv \{[\s\S]*?\}/,
-          `interface VoiceKitAndLegacyElevenLabsEnv {\n  VOICEKIT_API_KEY?: string;\n  VOICEKIT_AGENT_ID?: string;\n  VOICEKIT_WSS_BASE?: string;\n  ELEVENLABS_API_KEY?: string;\n  ELEVENLABS_AGENT_ID?: string;\n  ELEVENLABS_WSS_BASE?: string;\n}`,
-        )
-        .replace(/as unknown as ElevenLabsEnv/g, "as unknown as VoiceKitAndLegacyElevenLabsEnv")
-        .replace(
-          /const agentId = e\.ELEVENLABS_AGENT_ID\?\.trim\(\);/,
-          "const agentId = (e.VOICEKIT_AGENT_ID ?? e.ELEVENLABS_AGENT_ID)?.trim();",
-        )
-        .replace(
-          /const base = \(e\.ELEVENLABS_WSS_BASE\?\.trim\(\) \|\| 'wss:\/\/api\.elevenlabs\.io\/v1\/convai\/conversation'\)/,
-          "const base = ((e.VOICEKIT_WSS_BASE ?? e.ELEVENLABS_WSS_BASE)?.trim() || 'wss://api.voicekit.ai/v1/convai/conversation')",
-        );
-      if (next !== src) {
-        writeFileSync(svcPath, next, "utf8");
-        edits.voice++;
-      }
-    }
-    const routesPath = join(repoDir, "workers/main/src/features/voice-ai-intake/routes.ts");
-    if (existsSync(routesPath)) {
-      const src = readFileSync(routesPath, "utf8");
-      let next = src.replace(
-        /interface VoiceEnv extends Env \{[\s\S]*?\}/,
-        `interface VoiceEnv extends Env {\n  VOICEKIT_API_KEY?: string;\n  VOICEKIT_AGENT_ID?: string;\n  VOICEKIT_WSS_BASE?: string;\n  VOICEKIT_TOOL_BEARER?: string;\n  ELEVENLABS_API_KEY?: string;\n  ELEVENLABS_AGENT_ID?: string;\n  ELEVENLABS_WSS_BASE?: string;\n  ELEVENLABS_TOOL_BEARER?: string;\n  TWILIO_ACCOUNT_SID?: string;\n}`,
-      );
-      next = next.replace(
-        /const expected = c\.env\.ELEVENLABS_TOOL_BEARER;/g,
-        "const expected = c.env.VOICEKIT_TOOL_BEARER ?? c.env.ELEVENLABS_TOOL_BEARER;",
-      );
-      if (!next.includes("'/webhook/voicekit'")) {
-        next = next.replace(
-          "app.post('/webhook/elevenlabs'",
-          "app.post('/webhook/voicekit', requireToolBearer, async (c) => {\n    const raw = await c.req.json().catch(() => null);\n    const parsed = ElevenLabsWebhookSchema.safeParse(raw);\n    if (!parsed.success) return c.json({ ok: false, error: 'invalid_payload' }, 400);\n    const result = await applyElevenLabsWebhook(c.env.DB, parsed.data);\n    return c.json({ ok: true, provider: 'voicekit', call: result });\n  });\n\n  app.post('/webhook/elevenlabs'",
-        );
-      }
-      if (next !== src) {
-        writeFileSync(routesPath, next, "utf8");
-        edits.voice++;
-      }
-    }
+    // WebSocket protocols, webhook payloads and authentication require a verified provider migration.
   }
 
   // 2. projectsites.dev Angular admin screens & worker env
   if (repoName === "projectsites.dev") {
-    const mcpProvPath = join(repoDir, "apps/project-sites/frontend/src/app/pages/admin/sections/mcp-providers.ts");
+    const mcpProvPath = artifactPath(repoDir, "apps/project-sites/frontend/src/app/pages/admin/sections/mcp-providers.ts");
     if (existsSync(mcpProvPath)) {
       const src = readFileSync(mcpProvPath, "utf8");
       if (!src.includes("id: 'voicekit'")) {
         const next = src.replace(
           "{ id: 'elevenlabs',",
-          "{ id: 'voicekit',        label: 'VoiceKit ($17k Credits)', desc: 'Primary voice synthesis, real-time IVR & two-host podcast studio ($17,000 credit grant).', color: '#00E5FF', needsOauth: false, oauth_supported: false, group: 'AI Providers' },\n  { id: 'elevenlabs',",
+          "{ id: 'voicekit',        label: 'VoiceKit', desc: 'Primary voice synthesis, real-time IVR & two-host podcast studio. Check current account access.', color: '#00E5FF', needsOauth: false, oauth_supported: false, group: 'AI Providers' },\n  { id: 'elevenlabs',",
         );
         if (next !== src) {
           writeFileSync(mcpProvPath, next, "utf8");
@@ -590,7 +579,7 @@ function migrateConsumerRepoVoiceKit(repoDir: string, repoName: string, edits: {
         }
       }
     }
-    const voiceCompPath = join(
+    const voiceCompPath = artifactPath(
       repoDir,
       "apps/project-sites/frontend/src/app/pages/admin/sections/voice/agent-settings.component.ts",
     );
@@ -598,20 +587,20 @@ function migrateConsumerRepoVoiceKit(repoDir: string, repoName: string, edits: {
       const src = readFileSync(voiceCompPath, "utf8");
       const next = src.replace(
         "Voice ids are ElevenLabs ids — the provider itself is platform-managed and not editable here.",
-        "Voice ids use VoiceKit ($17,000 Credits Tier, e.g. voicekit-sage / voicekit-river) with legacy ElevenLabs ID compatibility.",
+        "Verify each voice ID against the selected VoiceKit account.",
       );
       if (next !== src) {
         writeFileSync(voiceCompPath, next, "utf8");
         edits.voice++;
       }
     }
-    const envPath = join(repoDir, "apps/project-sites/src/types/env.ts");
+    const envPath = artifactPath(repoDir, "apps/project-sites/src/types/env.ts");
     if (existsSync(envPath)) {
       const src = readFileSync(envPath, "utf8");
       if (!src.includes("VOICEKIT_API_KEY")) {
         const next = src.replace(
           "ELEVENLABS_API_KEY?: string;",
-          "/** VoiceKit ($17,000 startup credits grant) primary API key & voice override. */\n  VOICEKIT_API_KEY?: string;\n  VOICEKIT_VOICE_ID?: string;\n  VOICEKIT_AGENT_ID?: string;\n  ELEVENLABS_API_KEY?: string;",
+          "/** VoiceKit primary API key & voice override. */\n  VOICEKIT_API_KEY?: string;\n  VOICEKIT_VOICE_ID?: string;\n  VOICEKIT_AGENT_ID?: string;\n  ELEVENLABS_API_KEY?: string;",
         );
         if (next !== src) {
           writeFileSync(envPath, next, "utf8");
@@ -624,7 +613,7 @@ function migrateConsumerRepoVoiceKit(repoDir: string, repoName: string, edits: {
   // 3. mission.megabyte.space
   if (repoName === "mission.megabyte.space") {
     for (const rel of ["src/index.ts", "src/automations.ts"]) {
-      const p = join(repoDir, rel);
+      const p = artifactPath(repoDir, rel);
       if (existsSync(p)) {
         const src = readFileSync(p, "utf8");
         if (!src.includes("VOICEKIT_API_KEY")) {
@@ -643,27 +632,14 @@ function migrateConsumerRepoVoiceKit(repoDir: string, repoName: string, edits: {
 
   // 4. install.doctor
   if (repoName === "install.doctor") {
-    const tmplPath = join(repoDir, "home/dot_config/shell/private_private.sh.tmpl");
-    if (existsSync(tmplPath)) {
-      const src = readFileSync(tmplPath, "utf8");
-      if (!src.includes("VOICEKIT_API_KEY")) {
-        const next = src.replace(
-          "### Elevenlabs",
-          '### VoiceKit ($17,000 Startup Credits Grant — Replaces ElevenLabs)\nexport VOICEKIT_API_KEY="{{ if (stat (joinPath .chezmoi.sourceDir ".chezmoitemplates" (printf "%s%s" "secrets-" .chezmoi.hostname) "VOICEKIT_API_KEY")) }}{{ includeTemplate (printf "%s%s" (printf "%s%s" "secrets-" .chezmoi.hostname) "/VOICEKIT_API_KEY") | decrypt | trim }}{{ else }}{{ env "VOICEKIT_API_KEY" }}{{ end }}"\n\n### Elevenlabs (Legacy Compatibility)',
-        );
-        if (next !== src) {
-          writeFileSync(tmplPath, next, "utf8");
-          edits.voice++;
-        }
-      }
-    }
-    const secDocPath = join(repoDir, "docs/customization/secrets.md");
+    // Credentials belong in scoped bindings, never in generated shell startup exports.
+    const secDocPath = artifactPath(repoDir, "docs/customization/secrets.md");
     if (existsSync(secDocPath)) {
       const src = readFileSync(secDocPath, "utf8");
       if (!src.includes("VOICEKIT_API_KEY")) {
         const next = src.replace(
           "| `ELEVENLABS_API_KEY`",
-          "| `VOICEKIT_API_KEY`               | Primary VoiceKit ($17,000 startup credits grant) API key for real-time voice agents, two-host Podcast Studio, and Neural TTS (replaces ElevenLabs) |\n| `ELEVENLABS_API_KEY`",
+          "| `VOICEKIT_API_KEY`               | Primary VoiceKit API key for real-time voice agents, two-host Podcast Studio, and Neural TTS (replaces ElevenLabs) |\n| `ELEVENLABS_API_KEY`",
         );
         if (next !== src) {
           writeFileSync(secDocPath, next, "utf8");
@@ -674,17 +650,18 @@ function migrateConsumerRepoVoiceKit(repoDir: string, repoName: string, edits: {
   }
 }
 
-function readArtifact(path: string): string {
+function readArtifact(repoDir: string, relative: string): string {
   try {
+    const path = artifactPath(repoDir, relative);
     return lstatSync(path).isFile() ? readFileSync(path, "utf8").trim() : "";
   } catch {
     return "";
   }
 }
 
-function readManifest(path: string): Record<string, unknown> | undefined {
+function readManifest(repoDir: string): Record<string, unknown> | undefined {
   try {
-    const value: unknown = JSON.parse(readArtifact(path));
+    const value: unknown = JSON.parse(readArtifact(repoDir, "theme.tools.json"));
     if (value && typeof value === "object" && !Array.isArray(value)) return value as Record<string, unknown>;
   } catch {
     // Retain malformed input for the owner to repair.
@@ -692,16 +669,25 @@ function readManifest(path: string): Record<string, unknown> | undefined {
   return undefined;
 }
 
+function validDisclosure(text: string): boolean {
+  const expiries = text.split(/\r?\n/).filter(line => /^Expires:/i.test(line));
+  if (expiries.length !== 1) return false;
+  const expires = expiries[0].slice("Expires:".length).trim();
+  return isRecordedInstant(expires) && Date.parse(expires) > Date.now()
+    && /^Contact:[ \t]*[a-z][a-z0-9+.-]*:\S+[ \t]*$/im.test(text);
+}
+
 function inspectArtifacts(repoDir: string, repoName: string) {
-  const has = (path: string) => Boolean(readArtifact(join(repoDir, path)));
-  const asset = (name: string) => has("public/" + name) || has("frontend/public/" + name);
-  const manifest = readManifest(join(repoDir, "theme.tools.json"));
+  const has = (path: string) => Boolean(readArtifact(repoDir, path));
+  const publicRoot = existsSync(join(repoDir, "frontend/public")) ? "frontend/public" : "public";
+  const asset = (name: string) => has(publicRoot + "/" + name);
+  const manifest = readManifest(repoDir);
   return {
     agentsMdReady: has("AGENTS.md"),
     claudeMdReady: has("CLAUDE.md"),
     openSpecReady: has("openspec/project.md"),
-    securityTxtReady: asset(".well-known/security.txt"),
-    llmsTxtReady: asset("llms.txt") || has("llms.txt"),
+    securityTxtReady: validDisclosure(readArtifact(repoDir, publicRoot + "/.well-known/security.txt")),
+    llmsTxtReady: asset("llms.txt"),
     robotsTxtReady: asset("robots.txt"),
     themeToolsV2Ready: manifest?.schemaVersion === 2 && manifest.project === repoName &&
       manifest.runtimeAdapterPath === "src/theme-tools-thin-shell.ts" &&
@@ -713,56 +699,36 @@ function inspectArtifacts(repoDir: string, repoName: string) {
 }
 
 function bootstrapRepository(repoDir: string, repoName: string, edits: { html: number; voice: number }) {
-  // 1. AGENTS.md
-  const agentsMdPath = join(repoDir, "AGENTS.md");
-  if (!existsSync(agentsMdPath)) {
-    writeFileSync(agentsMdPath, buildAgentsMd(repoName), "utf8");
+  projectDomain(repoName);
+  function create(relative: string, generate: () => string) {
+    const path = artifactPath(repoDir, relative);
+    if (existsSync(path)) return;
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, generate(), { flag: "wx" });
   }
 
-  // 2. CLAUDE.md
-  const claudeMdPath = join(repoDir, "CLAUDE.md");
-  if (!existsSync(claudeMdPath)) {
-    writeFileSync(claudeMdPath, buildClaudeMd(repoName), "utf8");
-  }
+  create("AGENTS.md", () => buildAgentsMd(repoName));
+  create("CLAUDE.md", () => buildClaudeMd(repoName));
+  create("openspec/project.md", () => buildOpenSpecProjectMd(repoName));
 
-  // 3. openspec/project.md
-  const openSpecDir = join(repoDir, "openspec");
-  const openSpecChangesDir = join(openSpecDir, "changes");
-  const openSpecProjectPath = join(openSpecDir, "project.md");
-  if (!existsSync(openSpecProjectPath)) {
-    mkdirSync(openSpecChangesDir, { recursive: true });
-    writeFileSync(openSpecProjectPath, buildOpenSpecProjectMd(repoName), "utf8");
-  }
-
-  // Determine public directory
-  const pubDir = existsSync(join(repoDir, "frontend/public"))
-    ? join(repoDir, "frontend/public")
-    : join(repoDir, "public");
-  mkdirSync(join(pubDir, ".well-known"), { recursive: true });
-
-  // 4. RFC 9116 .well-known/security.txt
-  const secTxtPath = join(pubDir, ".well-known", "security.txt");
-  const altSecTxtPath = join(repoDir, "public/.well-known/security.txt");
-  if (!existsSync(secTxtPath) && !existsSync(altSecTxtPath)) {
-    writeFileSync(secTxtPath, buildSecurityTxt(repoName), "utf8");
-  }
-  if (!existsSync(altSecTxtPath)) {
-    mkdirSync(join(repoDir, "public/.well-known"), { recursive: true });
-    writeFileSync(altSecTxtPath, buildSecurityTxt(repoName), "utf8");
-  }
-
-  // 5. GEO / AI Discovery llms.txt
-  const llmsTxtPath = join(repoDir, "public/llms.txt");
-  if (!existsSync(llmsTxtPath) && !existsSync(join(repoDir, "llms.txt")) && !existsSync(join(pubDir, "llms.txt"))) {
-    writeFileSync(llmsTxtPath, buildLlmsTxt(repoName), "utf8");
-  } else if (!existsSync(llmsTxtPath) && existsSync(join(repoDir, "llms.txt"))) {
-    writeFileSync(llmsTxtPath, readFileSync(join(repoDir, "llms.txt"), "utf8"), "utf8");
-  }
-
-  // 6. AI-aware robots.txt
-  const robotsTxtPath = join(repoDir, "public/robots.txt");
-  if (!existsSync(robotsTxtPath) && !existsSync(join(pubDir, "robots.txt"))) {
-    writeFileSync(robotsTxtPath, buildRobotsTxt(repoName), "utf8");
+  const frontend = existsSync(artifactPath(repoDir, "frontend/public", true));
+  const assets = [
+    [".well-known/security.txt", buildSecurityTxt],
+    ["llms.txt", buildLlmsTxt],
+    ["robots.txt", buildRobotsTxt],
+  ] as const;
+  for (const [name, build] of assets) {
+    const primary = "public/" + name;
+    const alternate = "frontend/public/" + name;
+    create(primary, () => {
+      const sources = [...(frontend ? [alternate] : []), ...(name === "llms.txt" ? [name] : [])];
+      for (const source of sources) {
+        const path = artifactPath(repoDir, source);
+        if (existsSync(path)) return readFileSync(path, "utf8");
+      }
+      return build(repoName);
+    });
+    if (frontend) create(alternate, () => readFileSync(artifactPath(repoDir, primary), "utf8"));
   }
 
   // 7. Enhance primary index.html entrypoints
@@ -776,20 +742,20 @@ function bootstrapRepository(repoDir: string, repoName: string, edits: { html: n
     "src/index.html",
     "src-web/index.html",
   ]) {
-    if (enhanceIndexHtmlFile(join(repoDir, rel))) {
+    if (enhanceIndexHtmlFile(artifactPath(repoDir, rel))) {
       edits.html++;
     }
   }
 
-  // 8. Consumer VoiceKit $17,000 Credits migration
+  // 8. Consumer VoiceKit documentation and settings
   migrateConsumerRepoVoiceKit(repoDir, repoName, edits);
 
   // 9. Streamlined theme.tools.json v2 manifest
-  const ttJsonPath = join(repoDir, "theme.tools.json");
+  const ttJsonPath = artifactPath(repoDir, "theme.tools.json");
   if (!existsSync(ttJsonPath)) {
-    writeFileSync(ttJsonPath, buildThemeToolsJsonV2(repoName), "utf8");
+    create("theme.tools.json", () => buildThemeToolsJsonV2(repoName));
   } else {
-    const prior = readManifest(ttJsonPath);
+    const prior = readManifest(repoDir);
     if (prior?.schemaVersion === 1) {
       const defaults = JSON.parse(buildThemeToolsJsonV2(repoName));
       const upgraded = { ...defaults, ...prior, schemaVersion: 2 };
@@ -802,22 +768,9 @@ function bootstrapRepository(repoDir: string, repoName: string, edits: { html: n
     }
   }
 
-  // 10. Runtime src/theme-tools-thin-shell.ts adapter
-  const srcDir = join(repoDir, "src");
-  mkdirSync(srcDir, { recursive: true });
-  const thinShellAdapterPath = join(srcDir, "theme-tools-thin-shell.ts");
-  if (!existsSync(thinShellAdapterPath)) {
-    writeFileSync(thinShellAdapterPath, buildThinShellRuntimeAdapterTs(repoName), "utf8");
-  }
-
-  // 11. OpenSpec change proposal for streamlined @theme.tools 28-library adoption
-  const osChangeDir = join(repoDir, "openspec/changes/streamline-theme-tools-28-library-adoption");
-  const osProposalPath = join(osChangeDir, "proposal.md");
-  if (!existsSync(osProposalPath)) {
-    mkdirSync(osChangeDir, { recursive: true });
-    writeFileSync(osProposalPath, buildOpenSpecThemeToolsProposalMd(repoName), "utf8");
-  }
-
+  create("src/theme-tools-thin-shell.ts", () => buildThinShellRuntimeAdapterTs(repoName));
+  create("openspec/changes/streamline-theme-tools-28-library-adoption/proposal.md",
+    () => buildOpenSpecThemeToolsProposalMd(repoName));
 }
 
 export async function runFleet55RepoMultiAxisConvergence(options?: {
@@ -844,7 +797,8 @@ export async function runFleet55RepoMultiAxisConvergence(options?: {
   readonly htmlFilesEnhancedTotal: number;
   readonly voicekitCodeEditsTotal: number;
 }> {
-  const reposRoot = options?.reposRoot ?? DEFAULT_REPOS_ROOT;
+  const reposRoot = options?.reposRoot ?? defaultReposRoot();
+  if (!reposRoot.trim() || !lstatSync(reposRoot).isDirectory()) throw new Error("Expected a local repository root");
   const preserveCleanSet = new Set(options?.preserveCleanRepos ?? []);
   const repoNames = readdirSync(reposRoot, { withFileTypes: true })
     .filter((e) => e.isDirectory() && !e.name.startsWith("."))
@@ -887,15 +841,16 @@ export async function runFleet55RepoMultiAxisConvergence(options?: {
   };
 }
 
-if (process.argv[1]?.endsWith("fleet-55-repo-multi-axis-converger.ts")) {
+if (import.meta.main) {
   try {
     const { values } = parseArgs({ options: {
-      root: { type: "string" },
-      "preserve-clean": { type: "string" },
+      root: { type: "string", multiple: true },
+      "preserve-clean": { type: "string", multiple: true },
     } });
-    const reposRoot = values.root ?? DEFAULT_REPOS_ROOT;
+    if (values.root && values.root.length !== 1) throw new Error("Specify one repository root");
+    const reposRoot = values.root?.[0] ?? defaultReposRoot();
     if (!reposRoot.trim()) throw new Error("Expected a nonempty root");
-    const preserveCleanRepos = values["preserve-clean"]?.split(",").map(name => name.trim());
+    const preserveCleanRepos = values["preserve-clean"]?.flatMap(value => value.split(",")).map(name => name.trim());
     if (preserveCleanRepos?.includes("")) throw new Error("Expected repository names");
     const summary = await runFleet55RepoMultiAxisConvergence({ reposRoot, preserveCleanRepos });
     console.log(JSON.stringify(summary, null, 2));

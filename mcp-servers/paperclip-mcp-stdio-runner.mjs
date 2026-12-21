@@ -10,7 +10,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import readline from "node:readline";
-import { spawn, execSync, execFile } from "node:child_process";
+import { spawn, execFileSync, execFile } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { promisify } from "node:util";
 import { pathToFileURL } from "node:url";
@@ -1252,8 +1252,9 @@ function runGmailMcpServer() {
 }
 
 function runPaperclipSql(sql) {
-  return execSync(
-    "docker exec -i agent-paperclip-database-1 psql -U paperclip -d paperclip -t -A",
+  return execFileSync(
+    "docker", ["exec", "-i", "agent-paperclip-database-1", "psql", "-X", "-q", "-v", "ON_ERROR_STOP=1",
+      "-U", "paperclip", "-d", "paperclip", "-t", "-A"],
     {
       input: sql,
       encoding: "utf8",
@@ -1271,10 +1272,10 @@ function runPaperclipControlPlaneMcpServer() {
       title: "List Paperclip Issues",
       description: "List active Paperclip issues filtered by status or limit.",
       inputSchema: {
-        type: "object",
+        type: "object", additionalProperties: false,
         properties: {
           status: { type: "string", description: "Optional status filter" },
-          limit: { type: "number", description: "Max issues to return (default 25)" },
+          limit: { type: "integer", minimum: 1, description: "Max issues to return (1 to 100, default 25)" },
         },
       },
       annotations: { readOnlyHint: true },
@@ -1284,7 +1285,7 @@ function runPaperclipControlPlaneMcpServer() {
       title: "Get Paperclip Issue Details & Comments",
       description: "Fetch a Paperclip issue by identifier (e.g. MEG-1147) or UUID.",
       inputSchema: {
-        type: "object",
+        type: "object", additionalProperties: false,
         properties: {
           identifier: { type: "string", description: "Issue identifier or UUID" },
         },
@@ -1297,7 +1298,7 @@ function runPaperclipControlPlaneMcpServer() {
       title: "Update Paperclip Issue Status",
       description: "Update the status of a Paperclip issue and optionally post a comment.",
       inputSchema: {
-        type: "object",
+        type: "object", additionalProperties: false,
         properties: {
           identifier: { type: "string" },
           status: { type: "string", enum: ["todo", "in_progress", "in_review", "done", "blocked", "cancelled"] },
@@ -1311,7 +1312,7 @@ function runPaperclipControlPlaneMcpServer() {
       title: "Post Comment on Paperclip Issue",
       description: "Post a markdown comment on a Paperclip issue thread.",
       inputSchema: {
-        type: "object",
+        type: "object", additionalProperties: false,
         properties: {
           identifier: { type: "string" },
           body: { type: "string" },
@@ -1323,18 +1324,25 @@ function runPaperclipControlPlaneMcpServer() {
       name: "paperclip_memory_wiki_sync",
       title: "Sync Paperclip Backlog, 8-Pillar Telemetry & @theme.tools 28 Packages to OpenClaw Memory Wiki",
       description: "Compile active Paperclip backlog, Sovereign 8-Pillar Telemetry architecture, and @theme.tools 28 canonical libraries into ~/.openclaw/wiki.",
-      inputSchema: { type: "object", properties: {} },
+      inputSchema: { type: "object", additionalProperties: false, properties: {} },
     },
   ];
 
   runBuiltInMcpServer("paperclip-control-plane-mcp", tools, async (name, args) => {
+    const uuid = value => typeof value === "string" &&
+      /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value);
+    const text = value => typeof value === "string" && value.trim() && !value.includes("\0") && value.isWellFormed();
+    // psql reads stdin as a script. Keep caller text out of both SQL syntax and process arguments.
+    const literal = value => "convert_from(decode('" + Buffer.from(value).toString("hex") + "', 'hex'), 'UTF8')";
     if (name === "paperclip_list_issues") {
+      if (args.status !== undefined && !/^[a-z_]+$/.test(args.status)) return localToolError("Invalid status.");
       const statusFilter = args.status
-        ? `AND i.status = '${String(args.status).replace(/[^a-z_]/g, "")}'`
+        ? "AND i.status = " + literal(args.status)
         : "AND i.status NOT IN ('done', 'cancelled')";
-      const limit = Math.min(Math.max(Number(args.limit) || 25, 1), 100);
-      const out = runPaperclipSql(`
-        SELECT json_agg(t) FROM (
+      const limit = args.limit ?? 25;
+      if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) return localToolError("Expected a limit from 1 to 100.");
+      const rows = JSON.parse(runPaperclipSql(`
+        SELECT COALESCE(json_agg(t), '[]'::json) FROM (
           SELECT i.identifier, i.status, i.priority, i.title, a.name AS assignee_agent, i.updated_at
           FROM issues i
           LEFT JOIN agents a ON a.id = i.assignee_agent_id
@@ -1342,57 +1350,72 @@ function runPaperclipControlPlaneMcpServer() {
           ORDER BY i.issue_number DESC
           LIMIT ${limit}
         ) t;
-      `);
-      return { content: [{ type: "text", text: out || "[]" }] };
+      `));
+      if (!Array.isArray(rows) || rows.length > limit || rows.some(row => !record(row) ||
+          !text(row.identifier) || !text(row.status) || typeof row.title !== "string" ||
+          (args.status ? row.status !== args.status : ["done", "cancelled"].includes(row.status))) ||
+          new Set(rows.map(row => row.identifier)).size !== rows.length) return localToolError("Unconfirmed issue list.");
+      return localToolText(rows);
     }
-    if (name === "paperclip_get_issue") {
-      const idOrKey = String(args.identifier ?? "").replace(/'/g, "''");
-      const out = runPaperclipSql(`
-        SELECT row_to_json(t) FROM (
-          SELECT i.id, i.identifier, i.status, i.priority, i.title, i.description,
-                 a.name AS assignee_agent, i.project_id, i.goal_id, i.billing_code,
-                 (SELECT COALESCE(json_agg(json_build_object('author', COALESCE(c.author_user_id, c.author_agent_id::text), 'body', c.body, 'created_at', c.created_at) ORDER BY c.created_at), '[]'::json)
-                  FROM issue_comments c WHERE c.issue_id = i.id) AS comments
-          FROM issues i
-          LEFT JOIN agents a ON a.id = i.assignee_agent_id
-          WHERE i.company_id = '${COMPANY_ID}'
-            AND (i.identifier = '${idOrKey}' OR i.id::text = '${idOrKey}')
-          LIMIT 1
-        ) t;
-      `);
-      return { content: [{ type: "text", text: out || '{"error":"Issue not found"}' }] };
-    }
-    if (name === "paperclip_update_issue_status") {
-      const idOrKey = String(args.identifier ?? "").replace(/'/g, "''");
-      const nextStatus = String(args.status ?? "in_progress").replace(/[^a-z_]/g, "");
-      const updated = runPaperclipSql(`
-        UPDATE issues
-        SET status = '${nextStatus}', updated_at = now()
-        WHERE company_id = '${COMPANY_ID}'
-          AND (identifier = '${idOrKey}' OR id::text = '${idOrKey}')
-        RETURNING id, identifier, status;
-      `);
-      if (args.comment && updated) {
-        const issueId = updated.split("|")[0];
-        const bodyEsc = String(args.comment).replace(/'/g, "''");
-        runPaperclipSql(`
-          INSERT INTO issue_comments (id, company_id, issue_id, body, created_at, updated_at)
-          VALUES (gen_random_uuid(), '${COMPANY_ID}', '${issueId}', '${bodyEsc}', now(), now());
-        `);
+    if (name !== "paperclip_memory_wiki_sync") {
+      const key = args.identifier;
+      if (!text(key) || key.trim() !== key) return localToolError("Expected an issue identifier or UUID.");
+      const matches = row => record(row) && uuid(row.id) && text(row.identifier) &&
+        (uuid(key) ? row.id.toLowerCase() === key.toLowerCase() : row.identifier === key);
+      const predicate = uuid(key) ? "id = " + literal(key) + "::uuid" : "identifier = " + literal(key);
+      // A scalar subquery rejects ambiguous selectors instead of modifying several rows.
+      const selected = "(SELECT id FROM issues WHERE company_id = '" + COMPANY_ID + "' AND " + predicate + ")";
+      if (name === "paperclip_get_issue") {
+        const row = JSON.parse(runPaperclipSql(`
+          SELECT row_to_json(t) FROM (
+            SELECT i.id, i.identifier, i.status, i.priority, i.title, i.description,
+                   a.name AS assignee_agent, i.project_id, i.goal_id, i.billing_code,
+                   (SELECT COALESCE(json_agg(json_build_object('author', COALESCE(c.author_user_id, c.author_agent_id::text), 'body', c.body, 'created_at', c.created_at) ORDER BY c.created_at, c.id), '[]'::json)
+                    FROM issue_comments c WHERE c.issue_id = i.id AND c.company_id = i.company_id) AS comments
+            FROM issues i
+            LEFT JOIN agents a ON a.id = i.assignee_agent_id
+            WHERE i.id = ${selected} AND i.company_id = '${COMPANY_ID}'
+          ) t;
+        `));
+        if (!matches(row) || !text(row.status) || typeof row.title !== "string" || !Array.isArray(row.comments) ||
+            row.comments.some(comment => !record(comment) || typeof comment.body !== "string")) {
+          return localToolError("Issue not found or response incomplete.");
+        }
+        return localToolText(row);
       }
-      return { content: [{ type: "text", text: JSON.stringify({ ok: Boolean(updated), updated }) }] };
-    }
-    if (name === "paperclip_post_comment") {
-      const idOrKey = String(args.identifier ?? "").replace(/'/g, "''");
-      const bodyEsc = String(args.body ?? "").replace(/'/g, "''");
-      const res = runPaperclipSql(`
+      const update = name === "paperclip_update_issue_status";
+      const comment = update ? args.comment : args.body;
+      if (comment !== undefined && !text(comment)) return localToolError("Expected nonblank comment text.");
+      const target = update
+        ? "UPDATE issues SET status = " + literal(args.status) + ", updated_at = now()"
+        : "SELECT id, identifier, status FROM issues";
+      const where = " WHERE company_id = '" + COMPANY_ID + "' AND id = " + selected;
+      const changed = target + where + (update ? " RETURNING id, identifier, status" : "");
+      const withComment = comment !== undefined;
+      const insert = withComment ? `, posted AS (
         INSERT INTO issue_comments (id, company_id, issue_id, body, created_at, updated_at)
-        SELECT gen_random_uuid(), '${COMPANY_ID}', id, '${bodyEsc}', now(), now()
-        FROM issues
-        WHERE company_id = '${COMPANY_ID}' AND (identifier = '${idOrKey}' OR id::text = '${idOrKey}')
-        RETURNING id;
-      `);
-      return { content: [{ type: "text", text: JSON.stringify({ ok: Boolean(res), commentId: res }) }] };
+        SELECT gen_random_uuid(), '${COMPANY_ID}', id, ${literal(comment)}, now(), now() FROM chosen
+        RETURNING id, issue_id
+      )` : "";
+      const postedId = withComment ? "(SELECT id FROM posted WHERE issue_id = chosen.id)" : "NULL::uuid";
+      const uncertain = () => localToolError("Issue write unconfirmed. Check issue and comments before retrying.");
+      let row;
+      try {
+        row = JSON.parse(runPaperclipSql(`
+          WITH chosen AS (${changed})${insert}
+          SELECT json_build_object('id', id, 'identifier', identifier, 'status', status,
+                                   'commentId', ${postedId}) FROM chosen;
+        `));
+      } catch {
+        return uncertain();
+      }
+      if (!matches(row) || (update && row.status !== args.status) ||
+          (withComment ? !uuid(row.commentId) : row.commentId !== null)) return uncertain();
+      return localToolText({
+        ok: true,
+        ...(update ? { updated: [row.id, row.identifier, row.status].join("|") } : {}),
+        ...(withComment ? { commentId: row.commentId } : {}),
+      });
     }
     if (name === "paperclip_memory_wiki_sync") {
       const wikiDir = path.join(HOME_DIR, ".openclaw", "wiki");

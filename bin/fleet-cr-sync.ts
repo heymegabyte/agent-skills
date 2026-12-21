@@ -32,6 +32,9 @@ function reconcile(
       throw new Error('Expected settings object');
     return value as Record<string, unknown>;
   }
+  function readText(path: string): string {
+    return new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(path));
+  }
   let changes = 0;
   let stage = 'router';
   function recordChange() {
@@ -69,12 +72,14 @@ function reconcile(
     const cbPath = join(crHome, 'circuit-breaker.json');
     if (existsSync(cbPath)) {
       try {
-        const parsed = JSON.parse(readFileSync(cbPath, 'utf8')) as {
+        const parsed = JSON.parse(readText(cbPath)) as {
           accounts?: Record<string, { cooldownUntilMs?: number }>;
         };
-        if (parsed && typeof parsed.accounts === 'object') {
+        objectSettings(parsed);
+        if (parsed.accounts !== undefined) {
+          objectSettings(parsed.accounts);
           const now = Date.now();
-          const active: Record<string, unknown> = {};
+          const active: Record<string, unknown> = Object.create(null);
           let changed = false;
           for (const [k, v] of Object.entries(parsed.accounts)) {
             if (v && typeof v.cooldownUntilMs === 'number' && v.cooldownUntilMs <= now) {
@@ -103,8 +108,8 @@ function reconcile(
 cr_find_gemini() {
   local d IFS=:
   for d in "$HOME/.local/bin" $PATH; do
-    if [[ -x "$d/agy" ]]; then printf '%s' "$d/agy"; return 0; fi
-    if [[ -x "$d/gemini" ]]; then printf '%s' "$d/gemini"; return 0; fi
+    if [[ -f "$d/agy" && -x "$d/agy" ]]; then printf '%s' "$d/agy"; return 0; fi
+    if [[ -f "$d/gemini" && -x "$d/gemini" ]]; then printf '%s' "$d/gemini"; return 0; fi
   done
   return 1
 }
@@ -118,11 +123,11 @@ cr_gemini_prepare_env() {
     const opencodeProviderSh = `#!/usr/bin/env bash
 # OpenCode (DeepSeek + LiteLLM + Ollama) provider adapter for Claw Router (cr).
 cr_find_opencode() {
-  if [[ -x "$HOME/ai/repos/agent-skills/bin/opencode-deepseek.sh" ]]; then
+  if [[ -f "$HOME/ai/repos/agent-skills/bin/opencode-deepseek.sh" && -x "$HOME/ai/repos/agent-skills/bin/opencode-deepseek.sh" ]]; then
     printf '%s' "$HOME/ai/repos/agent-skills/bin/opencode-deepseek.sh"
     return 0
   fi
-  if [[ -x "$HOME/.agentskills/bin/opencode-deepseek.sh" ]]; then
+  if [[ -f "$HOME/.agentskills/bin/opencode-deepseek.sh" && -x "$HOME/.agentskills/bin/opencode-deepseek.sh" ]]; then
     printf '%s' "$HOME/.agentskills/bin/opencode-deepseek.sh"
     return 0
   fi
@@ -137,7 +142,7 @@ cr_find_opencode() {
 
     const crBinPath = join(crToolDir, 'cr');
     if (existsSync(crBinPath)) {
-      let crSrc = readFileSync(crBinPath, 'utf8');
+      let crSrc = readText(crBinPath);
       let crChanged = false;
 
       if (!crSrc.includes('providers/gemini.sh')) {
@@ -189,7 +194,7 @@ cr_normalize_account_alias() {
 `;
       const commonShPath = join(crToolDir, 'lib', 'common.sh');
       if (existsSync(commonShPath)) {
-        let cSrc = readFileSync(commonShPath, 'utf8');
+        let cSrc = readText(commonShPath);
         if (!cSrc.includes('cr_normalize_account_alias()')) {
           cSrc += '\n' + aliasNormalizer;
         }
@@ -233,7 +238,7 @@ cr_normalize_account_alias() {
 
   // 3. Preserve enrolled accounts, observed usage and configured rotation.
   if (existsSync(crConfigPath)) {
-    const cfg = JSON.parse(readFileSync(crConfigPath, 'utf8')) as {
+    const cfg = JSON.parse(readText(crConfigPath)) as {
       selection?: string;
       accounts?: Array<Record<string, unknown>>;
       providers?: Record<string, unknown>;
@@ -247,9 +252,11 @@ cr_normalize_account_alias() {
       (cfg.accounts !== undefined && !Array.isArray(cfg.accounts))
     )
       throw new Error('Invalid router settings');
+    if (cfg.providers !== undefined) objectSettings(cfg.providers);
     const accounts = cfg.accounts ?? [];
 
     for (const acc of accounts) {
+      objectSettings(acc);
       const provider = String(acc.provider ?? 'claude');
       const email = String(acc.email ?? acc.name ?? '');
       if (provider === 'codex' || acc.name === 'codex-primary') {
@@ -258,7 +265,7 @@ cr_normalize_account_alias() {
         acc.alias = 'gemini';
       } else if (provider === 'opencode' || acc.name === 'opencode-primary') {
         acc.alias = 'opencode';
-      } else if (provider === 'claude' && EMAIL_TO_ALIAS[email]) {
+      } else if (provider === 'claude' && Object.hasOwn(EMAIL_TO_ALIAS, email)) {
         acc.alias = EMAIL_TO_ALIAS[email];
       }
     }
@@ -408,7 +415,7 @@ cr_normalize_account_alias() {
     const sPath = join(cDir, 'settings.json');
     if (!existsSync(cDir)) continue;
     try {
-      const cur = existsSync(sPath) ? objectSettings(JSON.parse(readFileSync(sPath, 'utf8'))) : {};
+      const cur = existsSync(sPath) ? objectSettings(JSON.parse(readText(sPath))) : {};
       const nextSettings = {
         autoUpdatesChannel: 'latest',
         theme: 'dark',
@@ -445,7 +452,7 @@ cr_normalize_account_alias() {
   if (existsSync(opencodeConfigPath)) {
     try {
       const jsonc: typeof import('jsonc-parser') = require('jsonc-parser');
-      let text = readFileSync(opencodeConfigPath, 'utf8');
+      let text = readText(opencodeConfigPath);
       const errors: ParseError[] = [];
       const parse = () => {
         const result: unknown = jsonc.parse(text, errors, { allowTrailingComma: true });
@@ -480,7 +487,7 @@ cr_normalize_account_alias() {
   const geminiSettingsPath = join(home, '.gemini', 'settings.json');
   if (existsSync(geminiSettingsPath)) {
     try {
-      const gem = objectSettings(JSON.parse(readFileSync(geminiSettingsPath, 'utf8')));
+      const gem = objectSettings(JSON.parse(readText(geminiSettingsPath)));
       gem.mcpServers = {
         'skills-gateway': {
           command: process.execPath,
@@ -528,7 +535,7 @@ cr_normalize_account_alias() {
   if (existsSync(codexConfigPath)) {
     try {
       const { parse }: typeof import('smol-toml') = require('smol-toml');
-      let text = readFileSync(codexConfigPath, 'utf8');
+      let text = readText(codexConfigPath);
       const current = parse(text);
       function add(group: string, name: string, body: string) {
         const entries = current[group];
@@ -561,10 +568,24 @@ cr_normalize_account_alias() {
   const openclawJsonPath = join(home, '.openclaw', 'openclaw.json');
   let patchLegacyFleetCaptures = false;
   if (existsSync(openclawJsonPath)) {
-    const oc = objectSettings(JSON.parse(readFileSync(openclawJsonPath, 'utf8'))) as Record<
+    const oc = objectSettings(JSON.parse(readText(openclawJsonPath))) as Record<
       string,
       any
     >;
+    // Reject malformed containers before a spread or keyed write can erase operator data.
+    for (const group of [
+      oc.agents, oc.agents?.defaults, oc.agents?.defaults?.models, oc.agents?.entries,
+      oc.models, oc.models?.providers, oc.models?.providers?.['fleet-cli'],
+      oc.plugins, oc.plugins?.load, oc.plugins?.entries, oc.mcp, oc.mcp?.servers,
+    ]) {
+      if (group !== undefined) objectSettings(group);
+    }
+    for (const entry of Object.values(oc.agents?.entries ?? {})) objectSettings(entry);
+    for (const entry of Object.values(oc.plugins?.entries ?? {})) objectSettings(entry);
+    for (const list of [oc.plugins?.load?.paths, oc.plugins?.allow, oc.skills?.load?.extraDirs]) {
+      if (list !== undefined && (!Array.isArray(list) || !list.every(value => typeof value === 'string')))
+        throw new Error('Invalid OpenClaw list');
+    }
     const extraModels = [
       'claude-1',
       'claude-2',
@@ -611,9 +632,9 @@ cr_normalize_account_alias() {
       );
     }
 
-    // Raise bootstrapMaxChars to 64000 so OpenClaw never silently truncates workspace AGENTS.md / SOUL.md
-    oc.agents.defaults.bootstrapMaxChars = 64000;
-    oc.agents.defaults.model = {
+    // Keep operator-selected context budgets and model routing.
+    oc.agents.defaults.bootstrapMaxChars ??= 64000;
+    oc.agents.defaults.model ??= {
       primary: 'fleet-cli/codex',
       fallbacks: [
         'fleet-cli/claude-1',
@@ -970,16 +991,17 @@ cr_normalize_account_alias() {
     ];
 
     if (oc.agents.entries && typeof oc.agents.entries === 'object') {
-      if (oc.agents.entries.main) {
-      }
       for (const id of ['main', 'architect', 'fullstack']) {
-        if (oc.agents.entries[id]) {
-          oc.agents.entries[id].cwd = join(home, 'ai', 'workspace');
+        const agent = oc.agents.entries[id];
+        const defaults = oc.agents.defaults;
+        const sandbox = agent?.sandbox?.mode ?? defaults.sandbox?.mode ?? 'off';
+        if (agent && sandbox === 'off' && !agent.workspace && !defaults.workspace && !defaults.cwd) {
+          agent.cwd ??= join(home, 'ai', 'workspace');
         }
       }
       for (const id of deepseekProAgents) {
         if (oc.agents.entries[id]) {
-          oc.agents.entries[id].model = {
+          oc.agents.entries[id].model ??= {
             primary: 'fleet-cli/deepseek-v4-pro',
             fallbacks: [
               'fleet-cli/claude-deepseek',
@@ -994,7 +1016,7 @@ cr_normalize_account_alias() {
       }
       for (const id of claude1Agents) {
         if (oc.agents.entries[id]) {
-          oc.agents.entries[id].model = {
+          oc.agents.entries[id].model ??= {
             primary: 'fleet-cli/claude-1',
             fallbacks: [
               'fleet-cli/claude-2',
@@ -1009,7 +1031,7 @@ cr_normalize_account_alias() {
       }
       for (const id of claude2Agents) {
         if (oc.agents.entries[id]) {
-          oc.agents.entries[id].model = {
+          oc.agents.entries[id].model ??= {
             primary: 'fleet-cli/claude-2',
             fallbacks: [
               'fleet-cli/claude-3',
@@ -1024,7 +1046,7 @@ cr_normalize_account_alias() {
       }
       for (const id of claude3Agents) {
         if (oc.agents.entries[id]) {
-          oc.agents.entries[id].model = {
+          oc.agents.entries[id].model ??= {
             primary: 'fleet-cli/claude-3',
             fallbacks: [
               'fleet-cli/claude-1',
@@ -1041,20 +1063,6 @@ cr_normalize_account_alias() {
 
     save(openclawJsonPath, JSON.stringify(oc, null, 2), 'utf8');
     patchLegacyFleetCaptures = selectedFleetPath === fleetPluginPath;
-    if (
-      existsSync('/home/professormanhattan/.volta/bin/openclaw') ||
-      existsSync('/home/professormanhattan/.openclaw/openclaw.json')
-    ) {
-      try {
-        if (!dryRun)
-          execFileSync('openclaw', ['plugins', 'registry', '--refresh'], {
-            stdio: 'ignore',
-            timeout: 15_000,
-          });
-      } catch {
-        failures.add('registry-refresh');
-      }
-    }
   }
 
   stage = 'catalog';
@@ -1123,7 +1131,7 @@ cr_normalize_account_alias() {
   const cliMjsPath = join(fleetDir, 'cli.mjs');
   const indexJsPath = join(fleetDir, 'index.js');
   if (existsSync(cliTsPath)) {
-    const tsSource = readFileSync(cliTsPath, 'utf8').replace(/^#![^\r\n]+\r?\n/, '');
+    const tsSource = readText(cliTsPath).replace(/^#![^\r\n]+\r?\n/, '');
     // Keep line numbers without padding erased type declarations with spaces.
     const sourceLines = tsSource.split('\n');
     const body = stripTypeScriptTypes(tsSource).split('\n')
@@ -1131,7 +1139,7 @@ cr_normalize_account_alias() {
     const mjsSource = `#!/usr/bin/env node\n${body}`;
     save(cliMjsPath, mjsSource, { encoding: 'utf8', mode: 0o755 });
     if (existsSync(indexJsPath)) {
-      const idxSrc = readFileSync(indexJsPath, 'utf8');
+      const idxSrc = readText(indexJsPath);
       if (idxSrc.includes('cli.py') || idxSrc.includes('python3')) {
         const healedIdx = idxSrc
           .replace(/command:\s*["']python3["']/, 'command: process.execPath || "node"')
@@ -1164,12 +1172,12 @@ cr_normalize_account_alias() {
                 encoding: 'utf8',
                 mode: 0o755,
               });
-              save(join(targetPkgDir, 'cli.ts'), readFileSync(cliTsPath, 'utf8'), {
+              save(join(targetPkgDir, 'cli.ts'), readText(cliTsPath), {
                 encoding: 'utf8',
                 mode: 0o755,
               });
               if (existsSync(indexJsPath)) {
-                save(join(targetPkgDir, 'index.js'), readFileSync(indexJsPath, 'utf8'), 'utf8');
+                save(join(targetPkgDir, 'index.js'), readText(indexJsPath), 'utf8');
               }
             }
           }
@@ -1202,17 +1210,39 @@ cr_normalize_account_alias() {
   return changes;
 }
 
+function refreshRegistry(dryRun: boolean, offline: boolean, failures: Set<string>): string {
+  if (failures.size) return 'sync-failed';
+  if (dryRun) return 'preview';
+  if (!existsSync(join(homedir(), '.openclaw', 'openclaw.json'))) {
+    if (offline) failures.add('registry-not-configured');
+    return 'not-configured';
+  }
+  if (!offline) return 'requires-offline-opt-in';
+  try {
+    execFileSync('openclaw', ['plugins', 'registry', '--refresh'], {
+      stdio: 'ignore',
+      timeout: 15_000,
+    });
+    return 'refreshed';
+  } catch {
+    failures.add('registry-refresh');
+    return 'failed';
+  }
+}
+
 if (isCliEntrypoint(import.meta.url)) {
   const args = process.argv.slice(2);
   const usage =
-    'Usage: fleet-cr-sync.ts [--dry-run]\nPreview local file changes without refreshing plugins or rotating telemetry.';
+    'Usage: fleet-cr-sync.ts [--dry-run | --refresh-offline]\n' +
+    'Preview local file changes with --dry-run. Ordinary sync skips registry refresh.\n' +
+    'Use --refresh-offline only after stopping the gateway and securing exclusive offline access.';
   if (args.length === 1 && ['-h', '--help'].includes(args[0])) {
     console.log(usage);
-  } else if (args.length && (args.length !== 1 || args[0] !== '--dry-run')) {
+  } else if (args.length && (args.length !== 1 || !['--dry-run', '--refresh-offline'].includes(args[0]!))) {
     console.error(usage);
     process.exitCode = 2;
   } else {
-    const dryRun = args.length === 1;
+    const dryRun = args[0] === '--dry-run';
     const failures = new Set<string>();
     const changesByStage: Record<string, number> = {};
     const aliases = new Set<string>();
@@ -1222,11 +1252,13 @@ if (isCliEntrypoint(import.meta.url)) {
     } catch {
       failures.add('reconciliation');
     }
+    const registryRefresh = refreshRegistry(dryRun, args[0] === '--refresh-offline', failures);
     const ok = failures.size === 0;
     console.log(
       JSON.stringify({
         ok,
         dryRun,
+        registryRefresh,
         changes,
         changesByStage,
         failures: [...failures],

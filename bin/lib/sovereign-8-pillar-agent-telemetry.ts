@@ -187,9 +187,15 @@ export function encodeGoogleConsentGcsGcd(state: ConsentModeV2State): {
   return { gcs, gcd };
 }
 
-export function extractGa4ClientIdFromCookie(cookieHeader: string): string {
-  const match = cookieHeader.match(/(?:^|;\s*)_ga=GA1\.\d+\.(\d+\.\d+)/);
-  return match?.[1] ?? "ga4_sovereign_fleet";
+// Only recognize a single complete legacy cookie. Prefer a consented gtag get result.
+export function extractGa4ClientIdFromCookie(cookieHeader: string): string | null {
+  const candidates = cookieHeader.split(";").map(part => part.trim()).filter(part => part.startsWith("_ga="));
+  if (candidates.length !== 1) return null;
+  return /^_ga=GA1\.\d+\.(\d+\.\d+)$/.exec(candidates[0])?.[1] ?? null;
+}
+
+function validAnalyticsId(value: string): boolean {
+  return !!value.trim() && !/[\r\n]/.test(value) && scrubTelemetryText(value) === value;
 }
 
 export function buildGa4ServerPurchaseEvent(input: {
@@ -200,23 +206,29 @@ export function buildGa4ServerPurchaseEvent(input: {
   readonly traceId: string;
   readonly items?: ReadonlyArray<{ readonly item_id: string; readonly item_name: string; readonly price: number }>;
 }): Record<string, unknown> {
-  const consent = buildGtmConsentModeV2State({ analytics: true, marketing: false });
-  const { gcs, gcd } = encodeGoogleConsentGcsGcd(consent);
+  if (!validAnalyticsId(input.clientId) || !validAnalyticsId(input.transactionId) ||
+      !/^(?!0{32})[0-9a-f]{32}$/.test(input.traceId)) throw new TypeError("Invalid purchase identity");
+  const currency = input.currency ?? "USD";
+  if (!/^[A-Z]{3}$/.test(currency) || !Number.isFinite(input.value) || input.value < 0)
+    throw new RangeError("Invalid purchase amount or currency");
+  if ((input.items?.length ?? 0) > 200) throw new RangeError("Too many purchase items");
+  const items = (input.items ?? []).map(({ item_id, item_name, price }) => {
+    if (!validAnalyticsId(item_id) || !item_name.trim() || !Number.isFinite(price) || price < 0)
+      throw new TypeError("Invalid purchase item");
+    return { item_id, item_name: scrubTelemetryText(item_name), price };
+  });
   return {
     client_id: input.clientId,
-    consent: { ad_personalization: "DENIED" },
-    gcs,
-    gcd,
+    consent: { ad_user_data: "DENIED", ad_personalization: "DENIED" },
     events: [
       {
         name: "purchase",
         params: {
-          transaction_id: scrubTelemetryText(input.transactionId),
-          value: Number(input.value) || 0,
-          currency: input.currency ?? "USD",
+          transaction_id: input.transactionId,
+          value: input.value,
+          currency,
           trace_id: input.traceId,
-          engagement_time_msec: 100,
-          items: input.items ?? [],
+          items,
         },
       },
     ],
@@ -250,17 +262,30 @@ export function buildPublicObservabilityEnv(
   envRecord: Readonly<Record<string, unknown>> = {},
 ): Record<string, string | boolean> {
   const allowKeys = ["SENTRY_DSN", "SENTRY_RELEASE", "POSTHOG_PROJECT_API_KEY", "POSTHOG_HOST", "OTLP_ENABLED"];
-  const secretPrefixRe = /^(?:sk_live_|sk_test_|sk-lf-|whsec_|rk_live_|rk_test_|sk-ant-|sk-proj-|ghp_)/i;
   const out: Record<string, string | boolean> = {};
   for (const key of allowKeys) {
     const val = envRecord[key] ?? envRecord[`VITE_${key}`];
-    if (typeof val === "boolean") {
-      out[key] = val;
-    } else if (typeof val === "string") {
-      const trimmed = val.trim();
-      if (trimmed.length > 0 && !secretPrefixRe.test(trimmed)) {
-        out[key] = trimmed;
-      }
+    if (key === "OTLP_ENABLED") {
+      if (typeof val === "boolean" || val === "true" || val === "false") out[key] = val;
+      continue;
+    }
+    if (typeof val !== "string" || !val.trim() || /[\r\n]/.test(val)) continue;
+    const value = val.trim();
+    if (/(?:phx_|sk[-_](?:live|test|ant|proj|lf)[-_]|rk_(?:live|test)_|whsec_|ghp_|github_pat_)/i.test(value)) continue;
+    if (key === "POSTHOG_PROJECT_API_KEY") {
+      if (/^phc_[a-zA-Z0-9_-]+$/.test(value)) out[key] = value;
+    } else if (key === "SENTRY_RELEASE") {
+      if (scrubTelemetryText(value) === value)
+        out[key] = value;
+    } else {
+      const url = URL.parse(value);
+      if (!url || url.password || /[?#]/.test(value) || scrubTelemetryText(url.pathname) !== url.pathname) continue;
+      const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+      if (url.protocol !== "https:" && !(local && url.protocol === "http:")) continue;
+      if (key === "SENTRY_DSN") {
+        if (!/^[a-zA-Z0-9_-]+$/.test(url.username) || !/\/\d+\/?$/.test(url.pathname)) continue;
+      } else if (url.username) continue;
+      out[key] = value;
     }
   }
   return out;
@@ -409,6 +434,8 @@ export function evaluateVoiceKitCreditRunway(input: {
 }
 
 export function buildCloudflareFreeTierSecurityManifest(): {
+  readonly scope: "configuration-plan";
+  readonly liveVerified: false;
   readonly wafCustomRulesCount: 5;
   readonly rateLimitRulesCount: 1;
   readonly securityHeadersCount: 4;
@@ -434,6 +461,8 @@ export function buildCloudflareFreeTierSecurityManifest(): {
   readonly securityHeaders: readonly string[];
 } {
   return {
+    scope: "configuration-plan",
+    liveVerified: false,
     wafCustomRulesCount: 5,
     rateLimitRulesCount: 1,
     securityHeadersCount: 4,
@@ -691,7 +720,7 @@ export function buildGa4MeasurementProtocolPayload(input: {
 }): Record<string, unknown> {
   const validName = (name: string) => /^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(name);
   const session = Number(input.sessionId);
-  if (!input.clientId.trim() || !validName(input.eventName) ||
+  if (!validAnalyticsId(input.clientId) || !validName(input.eventName) ||
       !/^[1-9][0-9]*$/.test(input.sessionId) || !Number.isSafeInteger(session) ||
       !/^[0-9a-f]{32}$/.test(input.traceId) || /^0+$/.test(input.traceId)) {
     throw new TypeError("Invalid GA4 event identity");
@@ -1362,7 +1391,15 @@ export function runTelemetryContractChecks(): {
     "claude-1": { trippedAtMs: 100, cooldownUntilMs: 200, reason: "429", consecutiveFailures: 3 },
     "claude-2": { trippedAtMs: 100, cooldownUntilMs: 900, reason: "429", consecutiveFailures: 1 },
   }, 500);
+  const purchase = buildGa4ServerPurchaseEvent({ clientId: "fixture", transactionId: "order", value: 0, traceId });
+  const purchaseParams = (purchase.events as { params: Record<string, unknown> }[])[0].params;
   const checks = [
+    {
+      id: "ga4-purchase-evidence",
+      passed: extractGa4ClientIdFromCookie("") === null && purchaseParams.value === 0 &&
+        !("engagement_time_msec" in purchaseParams) && !("gcs" in purchase) && !("gcd" in purchase),
+      detail: "No shared identity, synthetic engagement or tag encodings",
+    },
     { id: "pii-and-secret-redaction", passed: piiPassed, detail: scrubbed },
     { id: "w3c-otel-traceparent-level1", passed: tpPassed, detail: tp },
     { id: "gtm-consent-mode-v2-default-deny", passed: consentPassed, detail: JSON.stringify(consentDefault) },
@@ -1452,6 +1489,7 @@ export function runTelemetryContractChecks(): {
     {
       id: "cloudflare-settings-manifest",
       passed:
+        buildCloudflareFreeTierSecurityManifest().liveVerified === false &&
         buildCloudflareFreeTierSecurityManifest().leakedCredentialChecks === true &&
         buildCloudflareFreeTierSecurityManifest().pageShield === true &&
         buildCloudflareFreeTierSecurityManifest().dnssec === "active" &&
