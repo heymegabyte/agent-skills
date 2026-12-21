@@ -124,3 +124,107 @@ test('reject Python caches anywhere in the release inventory', (t) => {
     );
   }
 });
+
+test('verify optional archive members even when the required list is smaller', (t) => {
+  const { source, unpacked, names, files } = fixture(t);
+  const required = new Set([names[0]]);
+  verifyArchive(source, unpacked, required, files);
+  writeFileSync(join(unpacked, names[1]), Buffer.from([0, 2, 255]));
+  assert.throws(
+    () => verifyArchive(source, unpacked, required, files),
+    /"changed": \[\s+"\.client/,
+  );
+  rmSync(join(unpacked, names[1]));
+  assert.throws(
+    () => verifyArchive(source, unpacked, required, files),
+    /"excluded": \[\s+"\.client/,
+  );
+});
+
+test('reject duplicates, invalid member names and unlisted extracted files', (t) => {
+  const { source, unpacked, names, files } = fixture(t);
+  for (const path of [
+    names[0],
+    '..',
+    'one/../file',
+    'one//two',
+    '/root',
+    './file',
+    'a\\b',
+    'drive:file',
+    '',
+  ]) {
+    assert.throws(() => verifyArchive(source, unpacked, [], [...files, { path }]), /archive path/);
+  }
+  assert.throws(() => verifyArchive(source, unpacked, ['../member'], files), /archive path/);
+  writeFileSync(join(unpacked, 'extra'), 'unreported');
+  assert.throws(() => verifyArchive(source, unpacked, [], files), /extra/);
+  writeFileSync(join(unpacked, '.env.private-marker'), 'fixture');
+  assert.throws(
+    () => verifyArchive(source, unpacked, [], files),
+    (error) => {
+      assert.match(error.message, /Local configuration/);
+      assert.doesNotMatch(error.message, /private-marker/);
+      return true;
+    },
+  );
+});
+
+test('reject links in extracted trees and source parent paths', async (t) => {
+  const { symlinkSync, renameSync } = await import('node:fs');
+  const { source, unpacked, names, files } = fixture(t);
+  for (const base of [source, unpacked]) {
+    const path = join(base, '.client');
+    renameSync(path, path + '-moved');
+    symlinkSync(path + '-moved', path, 'dir');
+    assert.throws(() => verifyArchive(source, unpacked, names, files), /regular|directory/);
+    rmSync(path);
+    renameSync(path + '-moved', path);
+  }
+});
+
+test('consumer checks cover every packed file and tolerate generated shims', async (t) => {
+  const { verifyInstalled } = await import('../bin/lib/package-inventory.mjs');
+  const { source, unpacked, names, files } = fixture(t);
+  const packed = verifyArchive(source, unpacked, [names[0]], files);
+  assert.equal(packed.size, names.length);
+  writeFileSync(join(source, 'installer-generated'), 'shim');
+  verifyInstalled(unpacked, source, packed);
+  writeFileSync(join(source, names[2]), Buffer.from([0, 9, 255]));
+  assert.throws(() => verifyInstalled(unpacked, source, packed), /Installed package mismatch/);
+  rmSync(join(source, names[2]));
+  assert.throws(() => verifyInstalled(unpacked, source, packed), /Installed package mismatch/);
+  assert.throws(() => verifyArchive(source, unpacked, [], []), /Empty archive/);
+});
+
+test('selected Git files remain required even when missing from both npm inventories', async (t) => {
+  const { releaseSources } = await import('../bin/lib/package-inventory.mjs');
+  const { symlinkSync } = await import('node:fs');
+  const { source, unpacked, names, files } = fixture(t);
+  const patterns = ['GUIDE.md', '.client/**', '!.client/excluded.md'];
+  assert.deepEqual(releaseSources(source, patterns), new Set(['GUIDE.md']));
+  const git = (...args) =>
+    execFileSync('git', args, {
+      cwd: source,
+      env: { PATH: process.env.PATH, HOME: source, GIT_CONFIG_NOSYSTEM: '1' },
+    });
+  git('init', '-q');
+  writeFileSync(join(source, '.client/excluded.md'), 'excluded');
+  symlinkSync('../GUIDE.md', join(source, '.client/alias.md'));
+  git('add', '.');
+  const required = releaseSources(source, patterns);
+  assert.deepEqual(required, new Set(names));
+  rmSync(join(unpacked, names[1]));
+  assert.throws(
+    () =>
+      verifyArchive(
+        source,
+        unpacked,
+        required,
+        files.filter((f) => f.path !== names[1]),
+      ),
+    /"excluded": \[\s+"\.client/,
+  );
+  rmSync(join(source, names[1]));
+  assert.deepEqual(releaseSources(source, patterns), required);
+});

@@ -58,25 +58,117 @@ export function verifyJsrCatalog(manifest, npm, documents) {
   if (missing.length) throw new Error('Missing JSR catalog sources: ' + missing.join(', '));
 }
 
-export function verifyArchive(root, unpacked, required, files) {
-  const packed = new Set(files.map((entry) => entry.path));
-  for (const path of packed) {
-    if (path.split('/').some((part) => /^\.(?:env|dev\.vars)(?:\.|$)/i.test(part)))
-      throw new Error('Local configuration in archive');
-    if (path.split('/').includes('__pycache__') || /\.py[co]$/.test(path))
-      throw new Error('Python cache in archive ' + path);
+function checkPath(path) {
+  if (typeof path !== 'string') throw new Error('Invalid archive path');
+  const parts = path.split('/');
+  if (parts.some((part) => /^\.(?:env|dev\.vars)(?:\.|$)/i.test(part)))
+    throw new Error('Local configuration in archive');
+  if (/[\\:\0]/.test(path) || parts.some((part) => !part || part === '.' || part === '..'))
+    throw new Error('Invalid archive path');
+  if (parts.includes('__pycache__') || /\.py[co]$/.test(path))
+    throw new Error('Python cache in archive ' + path);
+}
+
+function extractedFiles(root) {
+  const paths = new Set();
+  function walk(prefix) {
+    for (const entry of readdirSync(join(root, prefix), { withFileTypes: true })) {
+      const path = prefix + entry.name;
+      checkPath(path);
+      if (entry.isDirectory()) walk(path + '/');
+      else if (entry.isFile()) paths.add(path);
+      else throw new Error('Expected a regular archive member: ' + path);
+    }
   }
+  walk('');
+  return paths;
+}
+
+// Inspect each ancestor before testing the leaf. A regular leaf alone cannot
+// distinguish a real directory from a link into a different package.
+function regularFiles(root) {
+  const directories = new Set();
+  return (path) => {
+    const parts = path.split('/');
+    let dir = root;
+    for (const part of ['', ...parts.slice(0, -1)]) {
+      dir = join(dir, part);
+      if (directories.has(dir)) continue;
+      const stat = lstatSync(dir, { throwIfNoEntry: false });
+      if (!stat) return false;
+      if (!stat.isDirectory()) throw new Error('Expected a directory: ' + dir);
+      directories.add(dir);
+    }
+    return file(join(root, path));
+  };
+}
+
+export function verifyArchive(root, unpacked, required, files) {
+  if (!Array.isArray(files) || !files.length) throw new Error('Empty archive inventory');
+  const packed = new Set();
+  for (const entry of files) {
+    const path = entry?.path;
+    checkPath(path);
+    if (packed.has(path)) throw new Error('Duplicate archive path: ' + path);
+    packed.add(path);
+  }
+  const expected = new Set([...required, ...packed]);
+  for (const path of expected) checkPath(path);
+  if (!lstatSync(unpacked).isDirectory()) throw new Error('Expected an unpacked directory');
+  const actual = extractedFiles(unpacked);
+  const unexpected = [...actual].filter((path) => !packed.has(path));
+  const sourceFile = regularFiles(root);
   const missing = [];
   const excluded = [];
   const changed = [];
-  for (const path of required) {
-    const source = join(root, path);
-    const member = join(unpacked, path);
-    const present = file(source);
+  for (const path of expected) {
+    const present = sourceFile(path);
     if (!present) missing.push(path);
-    if (!packed.has(path) || !file(member)) excluded.push(path);
-    else if (present && !readFileSync(member).equals(readFileSync(source))) changed.push(path);
+    if (!packed.has(path) || !actual.has(path)) excluded.push(path);
+    else if (present && !readFileSync(join(unpacked, path)).equals(readFileSync(join(root, path))))
+      changed.push(path);
   }
-  if (missing.length || excluded.length || changed.length)
-    throw new Error(JSON.stringify({ status: 'fail', missing, excluded, changed }, null, 2));
+  if (missing.length || excluded.length || changed.length || unexpected.length)
+    throw new Error(
+      JSON.stringify({ status: 'fail', missing, excluded, changed, unexpected }, null, 2),
+    );
+  return packed;
+}
+
+// npm may add dependency shims. Verify all declared members before running
+// installed commands without treating installer-generated files as source.
+export function verifyInstalled(unpacked, installed, packed) {
+  if (!packed.size) throw new Error('Empty archive inventory');
+  const installedFile = regularFiles(installed);
+  for (const path of packed) {
+    checkPath(path);
+    if (
+      !installedFile(path) ||
+      !readFileSync(join(unpacked, path)).equals(readFileSync(join(installed, path)))
+    )
+      throw new Error('Installed package mismatch: ' + path);
+  }
+}
+
+// Match this repository's explicit files and positive globs with final exclusions.
+// Use index modes so deleted regular files still count and Git link aliases do not.
+export function releaseSources(root, patterns) {
+  const excluded = patterns.filter((p) => p.startsWith('!')).map((p) => p.slice(1));
+  const selected = patterns.filter((p) => !p.startsWith('!'));
+  const included = (path) => !excluded.some((pattern) => matchesGlob(path, pattern));
+  const glob = (p) => /[*?{\[]/.test(p);
+  const globs = selected.filter(glob);
+  const sources = new Set(selected.filter((p) => !glob(p) && included(p)));
+  if (!existsSync(join(root, '.git'))) return sources;
+  const index = execFileSync('git', ['ls-files', '--stage', '-z'], {
+    cwd: root,
+    encoding: 'utf8',
+    maxBuffer: 8388608,
+  });
+  for (const entry of index.split('\0')) {
+    if (!entry.startsWith('100')) continue;
+    const path = entry.slice(entry.indexOf('\t') + 1);
+    if (globs.some((pattern) => matchesGlob(path, pattern)) && included(path)) sources.add(path);
+  }
+  return sources;
 }

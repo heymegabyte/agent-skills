@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { checkInstalledHydration } from './lib/check-installed-hydration.mjs';
 import { hydrationModules } from './lib/hydration-modules.mjs';
 import { discoverSkills } from './lib/skill-catalog.mjs';
-import { platformMembers, verifyArchive, verifyJsrCatalog } from './lib/package-inventory.mjs';
+import { platformMembers, releaseSources, verifyArchive, verifyJsrCatalog } from './lib/package-inventory.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const required = new Set(['reference/e2e-visual-inspection.md', '15-site-generation/_visual-evidence.mjs', '15-site-generation/_offline-document.mjs', '15-site-generation/validate-brand-colors.mjs', '15-site-generation/validate-source-fidelity.mjs', 'CHANGELOG.md', 'bin/session-recap.sh', 'bin/lib/session_recap.py', 'bin/lib/emit-json.sh', 'scripts/visual-review.py', 'scripts/visual-tdd-loop.sh', 'scripts/gpt4o-vision-analyze.sh', 'bin/with-subscription-cli.sh', 'bin/lib/skill_metadata.py', 'bin/lib/skill_audit.py', 'scripts/validate-skills.sh', 'package.json', 'README.md', 'LICENSE', 'CLAUDE.md', 'platforms.json', 'control-plane/FLEET.md', 'control-plane/INSTRUCTION-POLICY.md']);
 for (const file of ['control-plane/rtk-telemetry-journal.mjs', 'schemas/hydrated-prompt.schema.json', 'reference/hydration-evidence.md', 'reference/fleet-sync.md', 'bin/lib/fleet_profiles.py', 'bin/sync-paperclip-fleet.mjs', 'reference/multi-harness-portability.md', 'config/theme-tools-skill-map.json', 'forge-templates/SKILL.md.tpl', 'forge-templates/command.md.tpl', 'forge-templates/types.ts.tpl', 'forge-templates/client.ts.tpl', 'forge-templates/mcp-fields.ts.tpl', 'forge-templates/mcp-multipart.ts.tpl', 'template/utils/mcp-error-response.ts', 'fixtures/forge-client-inventory.json', 'bin/forge-skill-from-openapi.mjs', 'bin/forge-skill-from-openapi.test.mjs', 'bin/verify-square-snapshot.mjs', 'bin/lib/forge-model-docs.mjs']) required.add(file);
@@ -21,6 +21,9 @@ const probe = 'fixtures/theme-tools-release/controlled-registry/';
 for (const path of ['scenario.json', 'registry-metadata.json', 'probe/package.json', 'probe/index.mjs',
   'consumer/package.json', 'consumer/package-lock.json', 'consumer/verify.mjs', 'theme.tools-prompt-hydration-probe-1.0.1.tgz']) required.add(probe + path);
 const npm = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+for (const source of releaseSources(ROOT, npm.files)) required.add(source);
+// Hidden plugin config and nested READMEs are not selected by the positive globs.
+for (const file of ['.claude-plugin/.lsp.json', 'control-plane/README.md', 'reference/README.md']) required.add(file);
 const manifestBins = npm.bin;
 const platforms = JSON.parse(readFileSync(join(ROOT, 'platforms.json'), 'utf8'));
 for (const member of platformMembers(ROOT, platforms.variants)) required.add(member);
@@ -248,9 +251,9 @@ try {
   const archivePath = join(destination, archive.filename);
   execFileSync('tar', ['-xzf', archivePath, '-C', destination]);
   const unpacked = join(destination, 'package');
-  verifyArchive(ROOT, unpacked, required, archive.files);
-  checkInstalledHydration(destination, archivePath);
-  execFileSync(process.execPath, [join(unpacked, 'bin/sync-llms.mjs'), '--check']);
+  const packed = verifyArchive(ROOT, unpacked, required, archive.files);
+  checkInstalledHydration(destination, archivePath, packed);
+  execFileSync(process.execPath, [join(unpacked, 'bin/sync-llms.mjs'), '--check'], { cwd: unpacked });
   const project = join(destination, 'fresh-project');
   execFileSync(process.execPath, [join(unpacked, 'bin/sync-run-the-loop.mjs'), '--init', project, '--apply'],
     { cwd: destination, stdio: 'pipe' });
@@ -263,13 +266,15 @@ try {
     }
   }
   execFileSync('python3', [join(unpacked, 'bin/audit-doctrine.py'), '--gate'], { cwd: destination });
-  execFileSync(process.execPath, [join(unpacked, routeHealth), '--ci'], { stdio: 'inherit' });
-  execFileSync(process.execPath, [join(unpacked, packCheck)], { stdio: 'inherit' });
+  execFileSync(process.execPath, [join(unpacked, routeHealth), '--ci'], { cwd: unpacked, stdio: 'inherit' });
+  execFileSync(process.execPath, [join(unpacked, packCheck)], { cwd: unpacked, stdio: 'inherit' });
   execFileSync(process.execPath, ['--test', join(unpacked, 'bin/forge-skill-from-openapi.test.mjs')], { cwd: unpacked, stdio: 'inherit' });
-  execFileSync('bash', [join(unpacked, 'scripts/validate-skills.sh'), unpacked, '--archive-content'], { stdio: 'inherit' });
+  execFileSync('bash', [join(unpacked, 'scripts/validate-skills.sh'), unpacked, '--archive-content'], { cwd: unpacked, stdio: 'inherit' });
   const fleet = JSON.parse(execFileSync(process.execPath, [join(unpacked, 'bin/sync-paperclip-fleet.mjs')], { cwd: unpacked, encoding: 'utf8' }));
-  if (fleet.status !== 'offline' || !fleet.agents || fleet.runtimes < fleet.agents) throw new Error('Unverified fleet package');
-  console.log(`✓ package closure: ${required.size} required files in the verified npm archive`);
+  if (fleet.status !== 'offline' || !Number.isSafeInteger(fleet.agents) || fleet.agents < 1 ||
+      !Number.isSafeInteger(fleet.runtimes) || fleet.runtimes < fleet.agents)
+    throw new Error('Unverified fleet package');
+  console.log(`✓ package closure: ${required.size} required files, ${packed.size} verified in archive and offline install`);
 } finally {
   rmSync(destination, { recursive: true, force: true });
 }

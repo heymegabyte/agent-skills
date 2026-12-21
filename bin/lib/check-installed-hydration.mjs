@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
+import { verifyInstalled } from './package-inventory.mjs';
 
-export function checkInstalledHydration(destination, archive) {
+export function checkInstalledHydration(destination, archive, packed) {
   const consumer = join(destination, 'npm consumer');
   const home = join(destination, 'empty home');
   const project = join(consumer, 'project');
@@ -27,6 +28,7 @@ export function checkInstalledHydration(destination, archive) {
   const modules = join(consumer, 'node_modules');
   const cli = join(modules, '.bin', 'emdash-hydrate-prompt');
   const bin = join(modules, '@heymegabyte', 'agent-skills', 'bin');
+  verifyInstalled(join(destination, 'package'), dirname(bin), packed);
   const starter = join(bin, '..', 'templates', 'qa-report.json');
   const qa = spawnSync(process.execPath, [join(bin, 'check-qa-report.mjs'), starter, starter], opts);
   assert.equal(qa.status, 2, qa.stderr);
