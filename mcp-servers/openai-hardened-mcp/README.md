@@ -20,8 +20,10 @@ The table distinguishes handler checks from optional integrations. Audit logging
 
 | Surface | Implementation |
 |---|---|
-| Resource limits | 64KB args + 1MB response hard caps per handler |
-| Request timeout | 30s `AbortController` on every fetch |
+| Resource limits | 65,536 UTF-8 bytes of serialized arguments and 1,048,576 response bytes. Both use `SIZE_LIMIT_EXCEEDED`. |
+| Request timeout | 30 seconds via `AbortSignal.timeout` through response reads. Transport failures return `FETCH_ERROR`. |
+| Tool errors | Check `isError`. Match `HTTP_ERROR` and numeric status instead of provider messages. |
+| JSON | Empty 204 and 205 results produce `{}`. Malformed responses return `INVALID_JSON`. Invalid inputs return `VALIDATION_ERROR`. |
 | Strict Zod schemas | `.strict()` on all 12 input schemas — unknown keys rejected |
 | Rate-limiter scaffold | `src/rate-limiter.ts` — sliding-window DO (wire up when HTTP transport used) |
 | Audit-log scaffold | `src/audit-log.ts` provides best-effort writes after integration with `AUDIT_DB` |

@@ -35,7 +35,10 @@ for (const { name: server, toolCount } of registry.servers) {
     assert.equal(report.tools.length, toolCount);
     assert.ok(JSON.parse(read(dir + '/mcp-server/tsconfig.json')).compilerOptions.types.includes('node'));
     const source = read(dir + '/mcp-server/src/index.ts');
-    const runtime = recordingServer(source);
+    let reply = () => Response.json({ ok: true });
+    const runtime = recordingServer(source, {}, () => reply());
+    const bounded = server.endsWith('-hardened-mcp') && provider !== 'posthog';
+    if (bounded) assert.equal(read(dir + '/mcp-server/src/mcp-error-response.ts'), read(root + '../template/utils/mcp-error-response.ts'));
     const built = server === 'resend-mcp' ? recordingServer(read(dir + '/mcp-server/dist/index.js')) : null;
     const docs = read(root + '../skills/' + provider + '/references/operations.md');
     const routes = [...docs.matchAll(/^- `\w+` · `([A-Z]+) ([^`]+)`/gm)];
@@ -58,6 +61,25 @@ for (const { name: server, toolCount } of registry.servers) {
         if (name === 'orgs/get') await assert.rejects(runtime.send(name, {}));
         if (name === 'createFile') args.body = { file: { filename: 'a.jsonl', base64: 'e30K' }, purpose: 'batch' };
         if (name === 'patch-emails-email-id') args.scheduled_at = '2030-01-01T00:00:00Z';
+        if (bounded) {
+          const check = async (input, code, count) => {
+            runtime.requests.length = 0;
+            const result = await runtime.call({ params: { name, arguments: input } });
+            assert.equal(runtime.requests.length, count);
+            assert.equal(result.isError, true);
+            assert.equal(JSON.parse(result.content[0].text).code, code);
+            assert.doesNotMatch(JSON.stringify(result), /private-marker/);
+          };
+          reply = () => Response.json({ detail: 'private-marker' }, { status: 429 });
+          await check(args, 'HTTP_ERROR', 1);
+          reply = () => { throw new Error('private-marker'); };
+          await check(args, 'FETCH_ERROR', 1);
+          reply = () => new Response('private-marker');
+          await check(args, 'INVALID_JSON', 1);
+          await check({ 'private-marker': true }, 'VALIDATION_ERROR', 0);
+          await check({ 'private-marker': 'é'.repeat(32768) }, 'SIZE_LIMIT_EXCEEDED', 0);
+          reply = () => Response.json({ ok: true });
+        }
         const req = await runtime.send(name, args);
         const url = new URL(req.url);
         const pathArgs = { project_id: 'project', environment_id: 'environment', ...args };

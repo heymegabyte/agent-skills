@@ -6,6 +6,7 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
+import { mcpFetch, mcpValidationError, mcpSizeLimitError, mcpCaughtError } from './mcp-error-response.js';
 
 function requestFields(input: object, indexed = false): URLSearchParams {
   const fields = new URLSearchParams();
@@ -2349,1957 +2350,1509 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
 
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "ListAlphaSender") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ListAlphaSenderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/AlphaSenders";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      const qs = new URLSearchParams();
-      if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
-      if (input.Page !== undefined) qs.set('Page', String(input.Page));
-      if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ListAlphaSenderInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/AlphaSenders";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        const qs = new URLSearchParams();
+        if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
+        if (input.Page !== undefined) qs.set('Page', String(input.Page));
+        if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CreateAlphaSender") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = CreateAlphaSenderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/AlphaSenders";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      const bodyKeys = new Set<string>(["ServiceSid"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateAlphaSenderInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/AlphaSenders";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        const bodyKeys = new Set<string>(["ServiceSid"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchAlphaSender") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = FetchAlphaSenderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/AlphaSenders/{Sid}";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = FetchAlphaSenderInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/AlphaSenders/{Sid}";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "DeleteAlphaSender") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = DeleteAlphaSenderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/AlphaSenders/{Sid}";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = DeleteAlphaSenderInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/AlphaSenders/{Sid}";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "DELETE",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CreateBrandRegistrationOtp") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = CreateBrandRegistrationOtpInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations/{BrandRegistrationSid}/SmsOtp";
-      url = url.replace('{BrandRegistrationSid}', encodeURIComponent(String(input.BrandRegistrationSid)));
+      const parsed = CreateBrandRegistrationOtpInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations/{BrandRegistrationSid}/SmsOtp";
+        url = url.replace('{BrandRegistrationSid}', encodeURIComponent(String(input.BrandRegistrationSid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchBrandRegistrations") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = FetchBrandRegistrationsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations/{Sid}";
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = FetchBrandRegistrationsInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations/{Sid}";
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "UpdateBrandRegistrations") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = UpdateBrandRegistrationsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations/{Sid}";
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = UpdateBrandRegistrationsInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations/{Sid}";
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "ListBrandRegistrations") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ListBrandRegistrationsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations";
-      const qs = new URLSearchParams();
-      if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
-      if (input.Page !== undefined) qs.set('Page', String(input.Page));
-      if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ListBrandRegistrationsInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations";
+        const qs = new URLSearchParams();
+        if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
+        if (input.Page !== undefined) qs.set('Page', String(input.Page));
+        if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CreateBrandRegistrations") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = CreateBrandRegistrationsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateBrandRegistrationsInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations";
+        const bodyKeys = new Set<string>([]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "ListBrandVetting") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ListBrandVettingInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations/{BrandSid}/Vettings";
-      url = url.replace('{BrandSid}', encodeURIComponent(String(input.BrandSid)));
-      const qs = new URLSearchParams();
-      if (input.VettingProvider !== undefined) qs.set('VettingProvider', String(input.VettingProvider));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ListBrandVettingInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations/{BrandSid}/Vettings";
+        url = url.replace('{BrandSid}', encodeURIComponent(String(input.BrandSid)));
+        const qs = new URLSearchParams();
+        if (input.VettingProvider !== undefined) qs.set('VettingProvider', String(input.VettingProvider));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CreateBrandVetting") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = CreateBrandVettingInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations/{BrandSid}/Vettings";
-      url = url.replace('{BrandSid}', encodeURIComponent(String(input.BrandSid)));
-      const bodyKeys = new Set<string>(["BrandSid"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateBrandVettingInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations/{BrandSid}/Vettings";
+        url = url.replace('{BrandSid}', encodeURIComponent(String(input.BrandSid)));
+        const bodyKeys = new Set<string>(["BrandSid"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchBrandVetting") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = FetchBrandVettingInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations/{BrandSid}/Vettings/{BrandVettingSid}";
-      url = url.replace('{BrandSid}', encodeURIComponent(String(input.BrandSid)));
-      url = url.replace('{BrandVettingSid}', encodeURIComponent(String(input.BrandVettingSid)));
+      const parsed = FetchBrandVettingInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/a2p/BrandRegistrations/{BrandSid}/Vettings/{BrandVettingSid}";
+        url = url.replace('{BrandSid}', encodeURIComponent(String(input.BrandSid)));
+        url = url.replace('{BrandVettingSid}', encodeURIComponent(String(input.BrandVettingSid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "ListChannelSender") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ListChannelSenderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/ChannelSenders";
-      url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
-      const qs = new URLSearchParams();
-      if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
-      if (input.Page !== undefined) qs.set('Page', String(input.Page));
-      if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ListChannelSenderInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/ChannelSenders";
+        url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+        const qs = new URLSearchParams();
+        if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
+        if (input.Page !== undefined) qs.set('Page', String(input.Page));
+        if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CreateChannelSender") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = CreateChannelSenderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/ChannelSenders";
-      url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
-      const bodyKeys = new Set<string>(["MessagingServiceSid"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateChannelSenderInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/ChannelSenders";
+        url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+        const bodyKeys = new Set<string>(["MessagingServiceSid"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchChannelSender") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = FetchChannelSenderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/ChannelSenders/{Sid}";
-      url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = FetchChannelSenderInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/ChannelSenders/{Sid}";
+        url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "DeleteChannelSender") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = DeleteChannelSenderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/ChannelSenders/{Sid}";
-      url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = DeleteChannelSenderInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/ChannelSenders/{Sid}";
+        url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "DELETE",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchDeactivation") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = FetchDeactivationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Deactivations";
-      const qs = new URLSearchParams();
-      if (input.Date !== undefined) qs.set('Date', String(input.Date));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = FetchDeactivationInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Deactivations";
+        const qs = new URLSearchParams();
+        if (input.Date !== undefined) qs.set('Date', String(input.Date));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "ListDestinationAlphaSender") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ListDestinationAlphaSenderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/DestinationAlphaSenders";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      const qs = new URLSearchParams();
-      if (input.IsoCountryCode !== undefined) qs.set('IsoCountryCode', String(input.IsoCountryCode));
-      if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
-      if (input.Page !== undefined) qs.set('Page', String(input.Page));
-      if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ListDestinationAlphaSenderInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/DestinationAlphaSenders";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        const qs = new URLSearchParams();
+        if (input.IsoCountryCode !== undefined) qs.set('IsoCountryCode', String(input.IsoCountryCode));
+        if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
+        if (input.Page !== undefined) qs.set('Page', String(input.Page));
+        if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CreateDestinationAlphaSender") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = CreateDestinationAlphaSenderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/DestinationAlphaSenders";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      const bodyKeys = new Set<string>(["ServiceSid"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateDestinationAlphaSenderInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/DestinationAlphaSenders";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        const bodyKeys = new Set<string>(["ServiceSid"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchDestinationAlphaSender") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = FetchDestinationAlphaSenderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/DestinationAlphaSenders/{Sid}";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = FetchDestinationAlphaSenderInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/DestinationAlphaSenders/{Sid}";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "DeleteDestinationAlphaSender") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = DeleteDestinationAlphaSenderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/DestinationAlphaSenders/{Sid}";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = DeleteDestinationAlphaSenderInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/DestinationAlphaSenders/{Sid}";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "DELETE",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchDomainCertV4") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = FetchDomainCertV4InputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/Certificate";
-      url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
+      const parsed = FetchDomainCertV4InputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/Certificate";
+        url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "UpdateDomainCertV4") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = UpdateDomainCertV4InputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/Certificate";
-      url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
-      const bodyKeys = new Set<string>(["DomainSid"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = UpdateDomainCertV4InputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/Certificate";
+        url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
+        const bodyKeys = new Set<string>(["DomainSid"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "DeleteDomainCertV4") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = DeleteDomainCertV4InputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/Certificate";
-      url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
+      const parsed = DeleteDomainCertV4InputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/Certificate";
+        url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "DELETE",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchDomainConfig") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = FetchDomainConfigInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/Config";
-      url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
+      const parsed = FetchDomainConfigInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/Config";
+        url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "UpdateDomainConfig") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = UpdateDomainConfigInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/Config";
-      url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
-      const bodyKeys = new Set<string>(["DomainSid"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = UpdateDomainConfigInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/Config";
+        url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
+        const bodyKeys = new Set<string>(["DomainSid"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchDomainConfigMessagingService") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = FetchDomainConfigMessagingServiceInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/LinkShortening/MessagingService/{MessagingServiceSid}/DomainConfig";
-      url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+      const parsed = FetchDomainConfigMessagingServiceInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/LinkShortening/MessagingService/{MessagingServiceSid}/DomainConfig";
+        url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchDomainDnsValidation") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = FetchDomainDnsValidationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/ValidateDns";
-      url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
+      const parsed = FetchDomainDnsValidationInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/ValidateDns";
+        url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CreateExternalCampaign") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = CreateExternalCampaignInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/PreregisteredUsa2p";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateExternalCampaignInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/PreregisteredUsa2p";
+        const bodyKeys = new Set<string>([]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CreateLinkshorteningMessagingService") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = CreateLinkshorteningMessagingServiceInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/MessagingServices/{MessagingServiceSid}";
-      url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
-      url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+      const parsed = CreateLinkshorteningMessagingServiceInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/MessagingServices/{MessagingServiceSid}";
+        url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
+        url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "DeleteLinkshorteningMessagingService") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = DeleteLinkshorteningMessagingServiceInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/MessagingServices/{MessagingServiceSid}";
-      url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
-      url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+      const parsed = DeleteLinkshorteningMessagingServiceInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/MessagingServices/{MessagingServiceSid}";
+        url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
+        url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "DELETE",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchLinkshorteningMessagingServiceDomainAssociation") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = FetchLinkshorteningMessagingServiceDomainAssociationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/LinkShortening/MessagingServices/{MessagingServiceSid}/Domain";
-      url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+      const parsed = FetchLinkshorteningMessagingServiceDomainAssociationInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/LinkShortening/MessagingServices/{MessagingServiceSid}/Domain";
+        url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "ListPhoneNumber") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ListPhoneNumberInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/PhoneNumbers";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      const qs = new URLSearchParams();
-      if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
-      if (input.Page !== undefined) qs.set('Page', String(input.Page));
-      if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ListPhoneNumberInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/PhoneNumbers";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        const qs = new URLSearchParams();
+        if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
+        if (input.Page !== undefined) qs.set('Page', String(input.Page));
+        if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CreatePhoneNumber") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = CreatePhoneNumberInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/PhoneNumbers";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      const bodyKeys = new Set<string>(["ServiceSid"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreatePhoneNumberInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/PhoneNumbers";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        const bodyKeys = new Set<string>(["ServiceSid"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchPhoneNumber") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = FetchPhoneNumberInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/PhoneNumbers/{Sid}";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = FetchPhoneNumberInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/PhoneNumbers/{Sid}";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "DeletePhoneNumber") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = DeletePhoneNumberInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/PhoneNumbers/{Sid}";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = DeletePhoneNumberInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/PhoneNumbers/{Sid}";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "DELETE",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "UpdateRequestManagedCert") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = UpdateRequestManagedCertInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/RequestManagedCert";
-      url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
+      const parsed = UpdateRequestManagedCertInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/LinkShortening/Domains/{DomainSid}/RequestManagedCert";
+        url = url.replace('{DomainSid}', encodeURIComponent(String(input.DomainSid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "ListService") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ListServiceInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services";
-      const qs = new URLSearchParams();
-      if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
-      if (input.Page !== undefined) qs.set('Page', String(input.Page));
-      if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ListServiceInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services";
+        const qs = new URLSearchParams();
+        if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
+        if (input.Page !== undefined) qs.set('Page', String(input.Page));
+        if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CreateService") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = CreateServiceInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateServiceInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services";
+        const bodyKeys = new Set<string>([]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchService") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = FetchServiceInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{Sid}";
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = FetchServiceInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{Sid}";
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "UpdateService") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = UpdateServiceInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{Sid}";
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
-      const bodyKeys = new Set<string>(["Sid"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = UpdateServiceInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{Sid}";
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        const bodyKeys = new Set<string>(["Sid"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "DeleteService") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = DeleteServiceInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{Sid}";
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = DeleteServiceInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{Sid}";
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "DELETE",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "ListShortCode") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ListShortCodeInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/ShortCodes";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      const qs = new URLSearchParams();
-      if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
-      if (input.Page !== undefined) qs.set('Page', String(input.Page));
-      if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ListShortCodeInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/ShortCodes";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        const qs = new URLSearchParams();
+        if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
+        if (input.Page !== undefined) qs.set('Page', String(input.Page));
+        if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CreateShortCode") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = CreateShortCodeInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/ShortCodes";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      const bodyKeys = new Set<string>(["ServiceSid"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateShortCodeInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/ShortCodes";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        const bodyKeys = new Set<string>(["ServiceSid"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchShortCode") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = FetchShortCodeInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/ShortCodes/{Sid}";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = FetchShortCodeInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/ShortCodes/{Sid}";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "DeleteShortCode") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = DeleteShortCodeInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/ShortCodes/{Sid}";
-      url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = DeleteShortCodeInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{ServiceSid}/ShortCodes/{Sid}";
+        url = url.replace('{ServiceSid}', encodeURIComponent(String(input.ServiceSid)));
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "DELETE",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchTollfreeVerification") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = FetchTollfreeVerificationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Tollfree/Verifications/{Sid}";
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = FetchTollfreeVerificationInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Tollfree/Verifications/{Sid}";
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "UpdateTollfreeVerification") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = UpdateTollfreeVerificationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Tollfree/Verifications/{Sid}";
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
-      const bodyKeys = new Set<string>(["Sid"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = UpdateTollfreeVerificationInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Tollfree/Verifications/{Sid}";
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        const bodyKeys = new Set<string>(["Sid"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "DeleteTollfreeVerification") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = DeleteTollfreeVerificationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Tollfree/Verifications/{Sid}";
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = DeleteTollfreeVerificationInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Tollfree/Verifications/{Sid}";
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "DELETE",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "ListTollfreeVerification") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ListTollfreeVerificationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Tollfree/Verifications";
-      const qs = new URLSearchParams();
-      if (input.TollfreePhoneNumberSid !== undefined) qs.set('TollfreePhoneNumberSid', String(input.TollfreePhoneNumberSid));
-      if (input.Status !== undefined) qs.set('Status', String(input.Status));
-      if (input.ExternalReferenceId !== undefined) qs.set('ExternalReferenceId', String(input.ExternalReferenceId));
-      if (input.IncludeSubAccounts !== undefined) qs.set('IncludeSubAccounts', String(input.IncludeSubAccounts));
-      if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
-      if (input.Page !== undefined) qs.set('Page', String(input.Page));
-      if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
-      if (input.TrustProductSid !== undefined) qs.set('TrustProductSid', String(input.TrustProductSid));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ListTollfreeVerificationInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Tollfree/Verifications";
+        const qs = new URLSearchParams();
+        if (input.TollfreePhoneNumberSid !== undefined) qs.set('TollfreePhoneNumberSid', String(input.TollfreePhoneNumberSid));
+        if (input.Status !== undefined) qs.set('Status', String(input.Status));
+        if (input.ExternalReferenceId !== undefined) qs.set('ExternalReferenceId', String(input.ExternalReferenceId));
+        if (input.IncludeSubAccounts !== undefined) qs.set('IncludeSubAccounts', String(input.IncludeSubAccounts));
+        if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
+        if (input.Page !== undefined) qs.set('Page', String(input.Page));
+        if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
+        if (input.TrustProductSid !== undefined) qs.set('TrustProductSid', String(input.TrustProductSid));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CreateTollfreeVerification") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = CreateTollfreeVerificationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Tollfree/Verifications";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateTollfreeVerificationInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Tollfree/Verifications";
+        const bodyKeys = new Set<string>([]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "ListUsAppToPerson") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ListUsAppToPersonInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/Compliance/Usa2p";
-      url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
-      const qs = new URLSearchParams();
-      if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
-      if (input.Page !== undefined) qs.set('Page', String(input.Page));
-      if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ListUsAppToPersonInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/Compliance/Usa2p";
+        url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+        const qs = new URLSearchParams();
+        if (input.PageSize !== undefined) qs.set('PageSize', String(input.PageSize));
+        if (input.Page !== undefined) qs.set('Page', String(input.Page));
+        if (input.PageToken !== undefined) qs.set('PageToken', String(input.PageToken));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "CreateUsAppToPerson") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = CreateUsAppToPersonInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/Compliance/Usa2p";
-      url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
-      const bodyKeys = new Set<string>(["MessagingServiceSid"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = CreateUsAppToPersonInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/Compliance/Usa2p";
+        url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+        const bodyKeys = new Set<string>(["MessagingServiceSid"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchUsAppToPerson") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = FetchUsAppToPersonInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/Compliance/Usa2p/{Sid}";
-      url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = FetchUsAppToPersonInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/Compliance/Usa2p/{Sid}";
+        url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "UpdateUsAppToPerson") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = UpdateUsAppToPersonInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/Compliance/Usa2p/{Sid}";
-      url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
-      const bodyKeys = new Set<string>(["MessagingServiceSid","Sid"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = UpdateUsAppToPersonInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/Compliance/Usa2p/{Sid}";
+        url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        const bodyKeys = new Set<string>(["MessagingServiceSid","Sid"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestFields(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "DeleteUsAppToPerson") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = DeleteUsAppToPersonInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/Compliance/Usa2p/{Sid}";
-      url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
-      url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+      const parsed = DeleteUsAppToPersonInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/Compliance/Usa2p/{Sid}";
+        url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+        url = url.replace('{Sid}', encodeURIComponent(String(input.Sid)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "DELETE",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchUsAppToPersonUsecase") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = FetchUsAppToPersonUsecaseInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/Compliance/Usa2p/Usecases";
-      url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
-      const qs = new URLSearchParams();
-      if (input.BrandRegistrationSid !== undefined) qs.set('BrandRegistrationSid', String(input.BrandRegistrationSid));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = FetchUsAppToPersonUsecaseInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/{MessagingServiceSid}/Compliance/Usa2p/Usecases";
+        url = url.replace('{MessagingServiceSid}', encodeURIComponent(String(input.MessagingServiceSid)));
+        const qs = new URLSearchParams();
+        if (input.BrandRegistrationSid !== undefined) qs.set('BrandRegistrationSid', String(input.BrandRegistrationSid));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "FetchUsecase") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = FetchUsecaseInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://messaging.twilio.com/v1/Services/Usecases";
+      const parsed = FetchUsecaseInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://messaging.twilio.com/v1/Services/Usecases";
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 

@@ -6,6 +6,7 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
+import { mcpFetch, mcpValidationError, mcpSizeLimitError, mcpCaughtError } from './mcp-error-response.js';
 
 function requestParts(input: object): FormData {
   const parts = new FormData();
@@ -1569,393 +1570,304 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
 
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "createChatCompletion") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = CreateChatCompletionInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/chat/completions";
-      const bodyPayload = input.body;
+      const parsed = CreateChatCompletionInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/chat/completions";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "createCompletion") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = CreateCompletionInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/completions";
-      const bodyPayload = input.body;
+      const parsed = CreateCompletionInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/completions";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "createEmbedding") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = CreateEmbeddingInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/embeddings";
-      const bodyPayload = input.body;
+      const parsed = CreateEmbeddingInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/embeddings";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "listFiles") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ListFilesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/files";
-      const qs = new URLSearchParams();
-      if (input.purpose !== undefined) qs.set('purpose', String(input.purpose));
-      if (input.limit !== undefined) qs.set('limit', String(input.limit));
-      if (input.order !== undefined) qs.set('order', String(input.order));
-      if (input.after !== undefined) qs.set('after', String(input.after));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ListFilesInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/files";
+        const qs = new URLSearchParams();
+        if (input.purpose !== undefined) qs.set('purpose', String(input.purpose));
+        if (input.limit !== undefined) qs.set('limit', String(input.limit));
+        if (input.order !== undefined) qs.set('order', String(input.order));
+        if (input.after !== undefined) qs.set('after', String(input.after));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "createFile") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = CreateFileInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/files";
-      const bodyPayload = input.body;
+      const parsed = CreateFileInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/files";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: requestParts(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "deleteFile") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = DeleteFileInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/files/{file_id}";
-      url = url.replace('{file_id}', encodeURIComponent(String(input.file_id)));
+      const parsed = DeleteFileInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/files/{file_id}";
+        url = url.replace('{file_id}', encodeURIComponent(String(input.file_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "DELETE",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "listPaginatedFineTuningJobs") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ListPaginatedFineTuningJobsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/fine_tuning/jobs";
-      const qs = new URLSearchParams();
-      if (input.after !== undefined) qs.set('after', String(input.after));
-      if (input.limit !== undefined) qs.set('limit', String(input.limit));
-      for (const [key, value] of Object.entries(input.metadata ?? {})) qs.set('metadata[' + key + ']', String(value));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ListPaginatedFineTuningJobsInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/fine_tuning/jobs";
+        const qs = new URLSearchParams();
+        if (input.after !== undefined) qs.set('after', String(input.after));
+        if (input.limit !== undefined) qs.set('limit', String(input.limit));
+        for (const [key, value] of Object.entries(input.metadata ?? {})) qs.set('metadata[' + key + ']', String(value));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "createFineTuningJob") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = CreateFineTuningJobInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/fine_tuning/jobs";
-      const bodyPayload = input.body;
+      const parsed = CreateFineTuningJobInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/fine_tuning/jobs";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "createImage") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = CreateImageInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/images/generations";
-      const bodyPayload = input.body;
+      const parsed = CreateImageInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/images/generations";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "listModels") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ListModelsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/models";
+      const parsed = ListModelsInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/models";
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "retrieveModel") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = RetrieveModelInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/models/{model}";
-      url = url.replace('{model}', encodeURIComponent(String(input.model)));
+      const parsed = RetrieveModelInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/models/{model}";
+        url = url.replace('{model}', encodeURIComponent(String(input.model)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "createModeration") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = CreateModerationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.openai.com/v1/moderations";
-      const bodyPayload = input.body;
+      const parsed = CreateModerationInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.openai.com/v1/moderations";
+        const bodyPayload = input.body;
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 

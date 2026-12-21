@@ -69,6 +69,8 @@ test('tool names reserve explicit IDs before assigning unique fallback slugs', a
     assert.ok(files.text('mcp-server/README.md').includes('`' + name + '`'));
     assert.equal(new URL((await runtime.send(name, {})).url).pathname, Object.keys(paths)[i]);
   }
+  const result = await runtime.call({ params: { name: names[0], arguments: { extra: 'é'.repeat(32768) } } });
+  assert.equal(JSON.parse(result.content[0].text).code, 'SIZE_LIMIT_EXCEEDED');
   assert.match(files.log, /scaffold/i);
   assert.doesNotMatch(files.log, /Hardening: ENABLED/);
 });

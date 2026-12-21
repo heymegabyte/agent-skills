@@ -33,16 +33,18 @@ for (const [provider, count] of Object.entries(counts)) {
         ? { body: { file: { filename: 'fixture.jsonl', base64: 'e30K' }, purpose: 'batch' } }
         : Object.fromEntries((inputSchema.required ?? []).map(key =>
           [key, sample(server.parsers[schemas.get(name)].shape[key])]));
-      for (const status of [200, 204, 299, 300, 404, 429, 503]) {
+      for (const status of [200, 204, 205, 299, 300, 404, 429, 503]) {
         // Keep the payload shape independent of HTTP status.
         const payload = { name, detail: { preserved: true } };
-        response = status === 204 ? new Response(null, { status }) : Response.json(payload, { status });
+        response = [204, 205].includes(status) ? new Response(null, { status }) : Response.json(payload, { status });
         server.requests.length = 0;
         const result = await server.call({ params: { name, arguments: args } });
         assert.equal(server.requests.length, 1, name);
         assert.equal(result.content.length, 1, name);
         assert.equal(result.content[0].type, 'text', name);
-        assert.deepEqual(JSON.parse(result.content[0].text), status === 204 ? {} : payload, name);
+        const expected = status >= 300 ? { code: 'HTTP_ERROR', status, message: 'HTTP ' + status }
+          : [204, 205].includes(status) ? {} : payload;
+        assert.deepEqual(JSON.parse(result.content[0].text), expected, name);
         if ((result.isError ?? false) !== (status >= 300)) failures.push([name, status]);
       }
     }
@@ -50,3 +52,25 @@ for (const [provider, count] of Object.entries(counts)) {
       ', first ' + JSON.stringify(failures[0]));
   });
 }
+
+test('a deadline remains effective after headers while waiting for body data', { timeout: 3000 }, async () => {
+  const source = readFileSync(new URL('../mcp-servers/github-hardened-mcp/mcp-server/src/index.ts', import.meta.url), 'utf8');
+  const deadline = new AbortController();
+  let seconds;
+  let reading = false;
+  const server = recordingServer(source, {
+    AbortSignal: { timeout(ms) { seconds = ms / 1000; return deadline.signal; } },
+  }, request => new Response(new ReadableStream({
+    pull(controller) {
+      reading = true;
+      request.signal.addEventListener('abort', () => controller.error(new Error('private-marker')), { once: true });
+      deadline.abort();
+    },
+  }, { highWaterMark: 0 })));
+  const result = await server.call({ params: { name: 'repos/get', arguments: { owner: 'example', repo: 'demo' } } });
+  assert.equal(seconds, 30);
+  assert.equal(reading, true);
+  assert.equal(result.isError, true);
+  assert.equal(JSON.parse(result.content[0].text).code, 'FETCH_ERROR');
+  assert.doesNotMatch(JSON.stringify(result), /private-marker/);
+});

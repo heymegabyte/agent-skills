@@ -23,9 +23,11 @@
       },
       "scoring": "error-shape",
       "expected": {
-        "isError": true
+        "isError": true,
+        "code": "HTTP_ERROR",
+        "status": 400
       },
-      "expected_message_contains": "Limit must be at most 100"
+      "expected_message_contains": "HTTP 400"
     },
     {
       "id": "busy-list",
@@ -46,9 +48,11 @@
       },
       "scoring": "error-shape",
       "expected": {
-        "isError": true
+        "isError": true,
+        "code": "HTTP_ERROR",
+        "status": 429
       },
-      "expected_message_contains": "Too many requests"
+      "expected_message_contains": "HTTP 429"
     }
   ]
 }

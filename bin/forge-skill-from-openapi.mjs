@@ -851,8 +851,8 @@ function buildHandlerStr(op, baseUrl, harden = false) {
 
   // Resource limits + Zod validation (harden only — uses helper functions)
   const argsCheck = harden
-    ? `      if (JSON.stringify(request.params.arguments ?? {}).length > 65_536) {\n` +
-      `        return mcpSizeLimitError('Input', '64KB');\n` +
+    ? `      if (new TextEncoder().encode(JSON.stringify(request.params.arguments ?? {})).byteLength > 65_536) {\n` +
+      `        return mcpSizeLimitError('Input', '65536 bytes');\n` +
       `      }\n`
     : '';
 
@@ -1319,7 +1319,7 @@ async function generateMcpServer(specSource, flags, outputDir, allOps, baseUrl, 
     console.log(`   - .strict() on all Zod schemas`);
     console.log(`   - safeParse + mcpValidationError (Zod validation before fetch)`);
     console.log(`   - @dangerous tags on destructive tools`);
-    console.log(`   - Resource limits (64KB args / 1MB response / 30s timeout)`);
+    console.log(`   - Resource limits (65,536 argument bytes / 1,048,576 response bytes / 30s timeout)`);
   }
 
   if (transport === 'stdio') {

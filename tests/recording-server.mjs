@@ -1,3 +1,4 @@
+import * as responseHelpers from '../template/utils/mcp-error-response.ts';
 import assert from 'node:assert/strict';
 import { stripTypeScriptTypes } from 'node:module';
 import { runInNewContext } from 'node:vm';
@@ -13,12 +14,13 @@ export function recordingServer(source, helpers = {}, reply = () => Response.jso
   const code = source.split(/^async function main\(/m)[0].replace(/^import .*$/gm, '').replace(/^export const /gm, 'const ');
   const schemas = [...source.matchAll(/^export const (\w+InputSchema) =/gm)].map(m => m[1]);
   const parsers = runInNewContext(stripTypeScriptTypes(code) + '\n;({' + schemas.join(',') + '})', {
-    ...helpers, AbortSignal, z, Server, CallToolRequestSchema: 'call', ListToolsRequestSchema: 'list',
+    ...(source.includes("from './mcp-error-response.js'") ? responseHelpers : {}),
+    AbortSignal, ...helpers, z, Server, CallToolRequestSchema: 'call', ListToolsRequestSchema: 'list',
     URL, URLSearchParams, FormData, Blob, File, atob, Buffer, AbortController, TextEncoder, TextDecoder, process: { env: { POSTHOG_PERSONAL_API_KEY: 'fixture-posthog', POSTHOG_PROJECT_ID: 'project', POSTHOG_ENVIRONMENT_ID: 'environment' } },
     setTimeout: () => 1, clearTimeout: () => {},
     fetch: async (url, init) => {
       requests.push(new Request(url, init));
-      return reply();
+      return reply(requests.at(-1));
     },
   });
   return { requests, list: handlers.get('list'), parsers, call: handlers.get('call'), async send(name, args) {

@@ -6,6 +6,7 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
+import { mcpFetch, mcpValidationError, mcpSizeLimitError, mcpCaughtError } from './mcp-error-response.js';
 
 // ── Zod input schemas (one per operation) ────────────────────────────────────
 
@@ -2627,2009 +2628,1573 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
 
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (request.params.name === "issues/list") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = IssuesListInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/issues";
-      const qs = new URLSearchParams();
-      if (input.filter !== undefined) qs.set('filter', String(input.filter));
-      if (input.state !== undefined) qs.set('state', String(input.state));
-      if (input.sort !== undefined) qs.set('sort', String(input.sort));
-      if (input.collab !== undefined) qs.set('collab', String(input.collab));
-      if (input.orgs !== undefined) qs.set('orgs', String(input.orgs));
-      if (input.owned !== undefined) qs.set('owned', String(input.owned));
-      if (input.pulls !== undefined) qs.set('pulls', String(input.pulls));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = IssuesListInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/issues";
+        const qs = new URLSearchParams();
+        if (input.filter !== undefined) qs.set('filter', String(input.filter));
+        if (input.state !== undefined) qs.set('state', String(input.state));
+        if (input.sort !== undefined) qs.set('sort', String(input.sort));
+        if (input.collab !== undefined) qs.set('collab', String(input.collab));
+        if (input.orgs !== undefined) qs.set('orgs', String(input.orgs));
+        if (input.owned !== undefined) qs.set('owned', String(input.owned));
+        if (input.pulls !== undefined) qs.set('pulls', String(input.pulls));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "orgs/get") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = OrgsGetInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/orgs/{org}";
-      url = url.replace('{org}', encodeURIComponent(String(input.org)));
+      const parsed = OrgsGetInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/orgs/{org}";
+        url = url.replace('{org}', encodeURIComponent(String(input.org)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "orgs/list-members") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = OrgsListMembersInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/orgs/{org}/members";
-      url = url.replace('{org}', encodeURIComponent(String(input.org)));
-      const qs = new URLSearchParams();
-      if (input.filter !== undefined) qs.set('filter', String(input.filter));
-      if (input.role !== undefined) qs.set('role', String(input.role));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = OrgsListMembersInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/orgs/{org}/members";
+        url = url.replace('{org}', encodeURIComponent(String(input.org)));
+        const qs = new URLSearchParams();
+        if (input.filter !== undefined) qs.set('filter', String(input.filter));
+        if (input.role !== undefined) qs.set('role', String(input.role));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "repos/list-for-org") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ReposListForOrgInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/orgs/{org}/repos";
-      url = url.replace('{org}', encodeURIComponent(String(input.org)));
-      const qs = new URLSearchParams();
-      if (input.type !== undefined) qs.set('type', String(input.type));
-      if (input.sort !== undefined) qs.set('sort', String(input.sort));
-      if (input.direction !== undefined) qs.set('direction', String(input.direction));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ReposListForOrgInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/orgs/{org}/repos";
+        url = url.replace('{org}', encodeURIComponent(String(input.org)));
+        const qs = new URLSearchParams();
+        if (input.type !== undefined) qs.set('type', String(input.type));
+        if (input.sort !== undefined) qs.set('sort', String(input.sort));
+        if (input.direction !== undefined) qs.set('direction', String(input.direction));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "repos/create-in-org") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ReposCreateInOrgInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/orgs/{org}/repos";
-      url = url.replace('{org}', encodeURIComponent(String(input.org)));
-      const bodyKeys = new Set<string>(["org"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = ReposCreateInOrgInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/orgs/{org}/repos";
+        url = url.replace('{org}', encodeURIComponent(String(input.org)));
+        const bodyKeys = new Set<string>(["org"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "repos/get") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ReposGetInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      const parsed = ReposGetInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "repos/update") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ReposUpdateInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      const bodyKeys = new Set<string>(["owner", "repo"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = ReposUpdateInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        const bodyKeys = new Set<string>(["owner", "repo"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "PATCH",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "repos/delete") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ReposDeleteInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      const parsed = ReposDeleteInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "DELETE",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "actions/get-workflow-run") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ActionsGetWorkflowRunInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/actions/runs/{run_id}";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      url = url.replace('{run_id}', encodeURIComponent(String(input.run_id)));
+      const parsed = ActionsGetWorkflowRunInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/actions/runs/{run_id}";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        url = url.replace('{run_id}', encodeURIComponent(String(input.run_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "actions/cancel-workflow-run") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ActionsCancelWorkflowRunInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/actions/runs/{run_id}/cancel";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      url = url.replace('{run_id}', encodeURIComponent(String(input.run_id)));
+      const parsed = ActionsCancelWorkflowRunInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/actions/runs/{run_id}/cancel";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        url = url.replace('{run_id}', encodeURIComponent(String(input.run_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "actions/re-run-workflow") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ActionsReRunWorkflowInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/actions/runs/{run_id}/rerun";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      url = url.replace('{run_id}', encodeURIComponent(String(input.run_id)));
-      const bodyKeys = new Set<string>(["owner", "repo", "run_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = ActionsReRunWorkflowInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/actions/runs/{run_id}/rerun";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        url = url.replace('{run_id}', encodeURIComponent(String(input.run_id)));
+        const bodyKeys = new Set<string>(["owner", "repo", "run_id"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "actions/list-repo-workflows") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ActionsListRepoWorkflowsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/actions/workflows";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      const parsed = ActionsListRepoWorkflowsInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/actions/workflows";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "actions/get-workflow") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ActionsGetWorkflowInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/actions/workflows/{workflow_id}";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      url = url.replace('{workflow_id}', encodeURIComponent(String(input.workflow_id)));
+      const parsed = ActionsGetWorkflowInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/actions/workflows/{workflow_id}";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        url = url.replace('{workflow_id}', encodeURIComponent(String(input.workflow_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "actions/create-workflow-dispatch") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ActionsCreateWorkflowDispatchInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/actions/workflows/{workflow_id}/dispatches";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      url = url.replace('{workflow_id}', encodeURIComponent(String(input.workflow_id)));
-      const bodyKeys = new Set<string>(["owner", "repo", "workflow_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = ActionsCreateWorkflowDispatchInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/actions/workflows/{workflow_id}/dispatches";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        url = url.replace('{workflow_id}', encodeURIComponent(String(input.workflow_id)));
+        const bodyKeys = new Set<string>(["owner", "repo", "workflow_id"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "actions/list-workflow-runs") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ActionsListWorkflowRunsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/actions/workflows/{workflow_id}/runs";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      url = url.replace('{workflow_id}', encodeURIComponent(String(input.workflow_id)));
+      const parsed = ActionsListWorkflowRunsInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/actions/workflows/{workflow_id}/runs";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        url = url.replace('{workflow_id}', encodeURIComponent(String(input.workflow_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "repos/list-branches") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ReposListBranchesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/branches";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      const qs = new URLSearchParams();
-      if (input.protected !== undefined) qs.set('protected', String(input.protected));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ReposListBranchesInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/branches";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        const qs = new URLSearchParams();
+        if (input.protected !== undefined) qs.set('protected', String(input.protected));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "repos/get-branch") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ReposGetBranchInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      url = url.replace('{branch}', encodeURIComponent(String(input.branch)));
+      const parsed = ReposGetBranchInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        url = url.replace('{branch}', encodeURIComponent(String(input.branch)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "repos/get-branch-protection") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ReposGetBranchProtectionInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      url = url.replace('{branch}', encodeURIComponent(String(input.branch)));
+      const parsed = ReposGetBranchProtectionInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        url = url.replace('{branch}', encodeURIComponent(String(input.branch)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "repos/update-branch-protection") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ReposUpdateBranchProtectionInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      url = url.replace('{branch}', encodeURIComponent(String(input.branch)));
-      const bodyKeys = new Set<string>(["owner", "repo", "branch"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = ReposUpdateBranchProtectionInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        url = url.replace('{branch}', encodeURIComponent(String(input.branch)));
+        const bodyKeys = new Set<string>(["owner", "repo", "branch"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "PUT",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "repos/list-commits") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ReposListCommitsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/commits";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      const qs = new URLSearchParams();
-      if (input.sha !== undefined) qs.set('sha', String(input.sha));
-      if (input.path !== undefined) qs.set('path', String(input.path));
-      if (input.author !== undefined) qs.set('author', String(input.author));
-      if (input.committer !== undefined) qs.set('committer', String(input.committer));
-      if (input.since !== undefined) qs.set('since', String(input.since));
-      if (input.until !== undefined) qs.set('until', String(input.until));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ReposListCommitsInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/commits";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        const qs = new URLSearchParams();
+        if (input.sha !== undefined) qs.set('sha', String(input.sha));
+        if (input.path !== undefined) qs.set('path', String(input.path));
+        if (input.author !== undefined) qs.set('author', String(input.author));
+        if (input.committer !== undefined) qs.set('committer', String(input.committer));
+        if (input.since !== undefined) qs.set('since', String(input.since));
+        if (input.until !== undefined) qs.set('until', String(input.until));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "repos/get-commit") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ReposGetCommitInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/commits/{ref}";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      url = url.replace('{ref}', encodeURIComponent(String(input.ref)));
+      const parsed = ReposGetCommitInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/commits/{ref}";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        url = url.replace('{ref}', encodeURIComponent(String(input.ref)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "repos/compare-commits") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ReposCompareCommitsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/compare/{basehead}";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      url = url.replace('{basehead}', encodeURIComponent(String(input.basehead)));
+      const parsed = ReposCompareCommitsInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/compare/{basehead}";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        url = url.replace('{basehead}', encodeURIComponent(String(input.basehead)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "repos/get-content") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ReposGetContentInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/contents/{path}";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      url = url.replace('{path}', encodeURIComponent(String(input.path)));
-      const qs = new URLSearchParams();
-      if (input.ref !== undefined) qs.set('ref', String(input.ref));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ReposGetContentInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/contents/{path}";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        url = url.replace('{path}', encodeURIComponent(String(input.path)));
+        const qs = new URLSearchParams();
+        if (input.ref !== undefined) qs.set('ref', String(input.ref));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "repos/create-or-update-file-contents") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ReposCreateOrUpdateFileContentsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/contents/{path}";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      url = url.replace('{path}', encodeURIComponent(String(input.path)));
-      const bodyKeys = new Set<string>(["path", "owner", "repo"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = ReposCreateOrUpdateFileContentsInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/contents/{path}";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        url = url.replace('{path}', encodeURIComponent(String(input.path)));
+        const bodyKeys = new Set<string>(["path", "owner", "repo"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "PUT",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "issues/list-for-repo") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = IssuesListForRepoInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/issues";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      const qs = new URLSearchParams();
-      if (input.milestone !== undefined) qs.set('milestone', String(input.milestone));
-      if (input.state !== undefined) qs.set('state', String(input.state));
-      if (input.assignee !== undefined) qs.set('assignee', String(input.assignee));
-      if (input.type !== undefined) qs.set('type', String(input.type));
-      if (input.creator !== undefined) qs.set('creator', String(input.creator));
-      if (input.mentioned !== undefined) qs.set('mentioned', String(input.mentioned));
-      if (input.issue_field_values !== undefined) qs.set('issue_field_values', String(input.issue_field_values));
-      if (input.sort !== undefined) qs.set('sort', String(input.sort));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = IssuesListForRepoInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/issues";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        const qs = new URLSearchParams();
+        if (input.milestone !== undefined) qs.set('milestone', String(input.milestone));
+        if (input.state !== undefined) qs.set('state', String(input.state));
+        if (input.assignee !== undefined) qs.set('assignee', String(input.assignee));
+        if (input.type !== undefined) qs.set('type', String(input.type));
+        if (input.creator !== undefined) qs.set('creator', String(input.creator));
+        if (input.mentioned !== undefined) qs.set('mentioned', String(input.mentioned));
+        if (input.issue_field_values !== undefined) qs.set('issue_field_values', String(input.issue_field_values));
+        if (input.sort !== undefined) qs.set('sort', String(input.sort));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "issues/create") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = IssuesCreateInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/issues";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      const bodyKeys = new Set<string>(["owner", "repo"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = IssuesCreateInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/issues";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        const bodyKeys = new Set<string>(["owner", "repo"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "issues/get-comment") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = IssuesGetCommentInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/issues/comments/{comment_id}";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      url = url.replace('{comment_id}', encodeURIComponent(String(input.comment_id)));
+      const parsed = IssuesGetCommentInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/issues/comments/{comment_id}";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        url = url.replace('{comment_id}', encodeURIComponent(String(input.comment_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "issues/update-comment") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = IssuesUpdateCommentInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/issues/comments/{comment_id}";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      url = url.replace('{comment_id}', encodeURIComponent(String(input.comment_id)));
-      const bodyKeys = new Set<string>(["owner", "repo", "comment_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = IssuesUpdateCommentInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/issues/comments/{comment_id}";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        url = url.replace('{comment_id}', encodeURIComponent(String(input.comment_id)));
+        const bodyKeys = new Set<string>(["owner", "repo", "comment_id"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "PATCH",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "issues/delete-comment") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = IssuesDeleteCommentInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/issues/comments/{comment_id}";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      url = url.replace('{comment_id}', encodeURIComponent(String(input.comment_id)));
+      const parsed = IssuesDeleteCommentInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/issues/comments/{comment_id}";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        url = url.replace('{comment_id}', encodeURIComponent(String(input.comment_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "DELETE",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "issues/get") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = IssuesGetInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      url = url.replace('{issue_number}', encodeURIComponent(String(input.issue_number)));
+      const parsed = IssuesGetInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        url = url.replace('{issue_number}', encodeURIComponent(String(input.issue_number)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "issues/update") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = IssuesUpdateInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      url = url.replace('{issue_number}', encodeURIComponent(String(input.issue_number)));
-      const bodyKeys = new Set<string>(["owner", "repo", "issue_number"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = IssuesUpdateInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        url = url.replace('{issue_number}', encodeURIComponent(String(input.issue_number)));
+        const bodyKeys = new Set<string>(["owner", "repo", "issue_number"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "PATCH",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "issues/list-comments") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = IssuesListCommentsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/comments";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      url = url.replace('{issue_number}', encodeURIComponent(String(input.issue_number)));
+      const parsed = IssuesListCommentsInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/comments";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        url = url.replace('{issue_number}', encodeURIComponent(String(input.issue_number)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "issues/create-comment") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = IssuesCreateCommentInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/comments";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      url = url.replace('{issue_number}', encodeURIComponent(String(input.issue_number)));
-      const bodyKeys = new Set<string>(["owner", "repo", "issue_number"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = IssuesCreateCommentInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/comments";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        url = url.replace('{issue_number}', encodeURIComponent(String(input.issue_number)));
+        const bodyKeys = new Set<string>(["owner", "repo", "issue_number"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "issues/lock") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = IssuesLockInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/lock";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      url = url.replace('{issue_number}', encodeURIComponent(String(input.issue_number)));
-      const bodyKeys = new Set<string>(["owner", "repo", "issue_number"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = IssuesLockInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/lock";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        url = url.replace('{issue_number}', encodeURIComponent(String(input.issue_number)));
+        const bodyKeys = new Set<string>(["owner", "repo", "issue_number"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "PUT",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "issues/unlock") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = IssuesUnlockInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/lock";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      url = url.replace('{issue_number}', encodeURIComponent(String(input.issue_number)));
+      const parsed = IssuesUnlockInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/lock";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        url = url.replace('{issue_number}', encodeURIComponent(String(input.issue_number)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "DELETE",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "pulls/list") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = PullsListInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/pulls";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      const qs = new URLSearchParams();
-      if (input.state !== undefined) qs.set('state', String(input.state));
-      if (input.head !== undefined) qs.set('head', String(input.head));
-      if (input.base !== undefined) qs.set('base', String(input.base));
-      if (input.sort !== undefined) qs.set('sort', String(input.sort));
-      if (input.direction !== undefined) qs.set('direction', String(input.direction));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = PullsListInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/pulls";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        const qs = new URLSearchParams();
+        if (input.state !== undefined) qs.set('state', String(input.state));
+        if (input.head !== undefined) qs.set('head', String(input.head));
+        if (input.base !== undefined) qs.set('base', String(input.base));
+        if (input.sort !== undefined) qs.set('sort', String(input.sort));
+        if (input.direction !== undefined) qs.set('direction', String(input.direction));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "pulls/create") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = PullsCreateInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/pulls";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      const bodyKeys = new Set<string>(["owner", "repo"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PullsCreateInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/pulls";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        const bodyKeys = new Set<string>(["owner", "repo"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "pulls/get") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = PullsGetInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      url = url.replace('{pull_number}', encodeURIComponent(String(input.pull_number)));
+      const parsed = PullsGetInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        url = url.replace('{pull_number}', encodeURIComponent(String(input.pull_number)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "pulls/update") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = PullsUpdateInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      url = url.replace('{pull_number}', encodeURIComponent(String(input.pull_number)));
-      const bodyKeys = new Set<string>(["owner", "repo", "pull_number"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PullsUpdateInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        url = url.replace('{pull_number}', encodeURIComponent(String(input.pull_number)));
+        const bodyKeys = new Set<string>(["owner", "repo", "pull_number"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "PATCH",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "pulls/merge") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = PullsMergeInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/merge";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      url = url.replace('{pull_number}', encodeURIComponent(String(input.pull_number)));
-      const bodyKeys = new Set<string>(["owner", "repo", "pull_number"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PullsMergeInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/merge";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        url = url.replace('{pull_number}', encodeURIComponent(String(input.pull_number)));
+        const bodyKeys = new Set<string>(["owner", "repo", "pull_number"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "PUT",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "pulls/request-reviewers") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = PullsRequestReviewersInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/requested_reviewers";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      url = url.replace('{pull_number}', encodeURIComponent(String(input.pull_number)));
-      const bodyKeys = new Set<string>(["owner", "repo", "pull_number"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PullsRequestReviewersInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/requested_reviewers";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        url = url.replace('{pull_number}', encodeURIComponent(String(input.pull_number)));
+        const bodyKeys = new Set<string>(["owner", "repo", "pull_number"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "pulls/list-reviews") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = PullsListReviewsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/reviews";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      url = url.replace('{pull_number}', encodeURIComponent(String(input.pull_number)));
+      const parsed = PullsListReviewsInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/reviews";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        url = url.replace('{pull_number}', encodeURIComponent(String(input.pull_number)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "pulls/create-review") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = PullsCreateReviewInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/reviews";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      url = url.replace('{pull_number}', encodeURIComponent(String(input.pull_number)));
-      const bodyKeys = new Set<string>(["owner", "repo", "pull_number"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PullsCreateReviewInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/reviews";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        url = url.replace('{pull_number}', encodeURIComponent(String(input.pull_number)));
+        const bodyKeys = new Set<string>(["owner", "repo", "pull_number"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "pulls/submit-review") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = PullsSubmitReviewInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}/events";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      url = url.replace('{pull_number}', encodeURIComponent(String(input.pull_number)));
-      url = url.replace('{review_id}', encodeURIComponent(String(input.review_id)));
-      const bodyKeys = new Set<string>(["owner", "repo", "pull_number", "review_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = PullsSubmitReviewInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}/events";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        url = url.replace('{pull_number}', encodeURIComponent(String(input.pull_number)));
+        url = url.replace('{review_id}', encodeURIComponent(String(input.review_id)));
+        const bodyKeys = new Set<string>(["owner", "repo", "pull_number", "review_id"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "repos/list-releases") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ReposListReleasesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/releases";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      const parsed = ReposListReleasesInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/releases";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "repos/create-release") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ReposCreateReleaseInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/releases";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      const bodyKeys = new Set<string>(["owner", "repo"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = ReposCreateReleaseInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/releases";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        const bodyKeys = new Set<string>(["owner", "repo"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "repos/get-latest-release") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ReposGetLatestReleaseInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/releases/latest";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+      const parsed = ReposGetLatestReleaseInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/releases/latest";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "repos/get-release") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ReposGetReleaseInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/releases/{release_id}";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      url = url.replace('{release_id}', encodeURIComponent(String(input.release_id)));
+      const parsed = ReposGetReleaseInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/releases/{release_id}";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        url = url.replace('{release_id}', encodeURIComponent(String(input.release_id)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "repos/update-release") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ReposUpdateReleaseInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/repos/{owner}/{repo}/releases/{release_id}";
-      url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
-      url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
-      url = url.replace('{release_id}', encodeURIComponent(String(input.release_id)));
-      const bodyKeys = new Set<string>(["owner", "repo", "release_id"]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = ReposUpdateReleaseInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/repos/{owner}/{repo}/releases/{release_id}";
+        url = url.replace('{owner}', encodeURIComponent(String(input.owner)));
+        url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
+        url = url.replace('{release_id}', encodeURIComponent(String(input.release_id)));
+        const bodyKeys = new Set<string>(["owner", "repo", "release_id"]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "PATCH",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "search/code") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = SearchCodeInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/search/code";
-      const qs = new URLSearchParams();
-      if (input.q !== undefined) qs.set('q', String(input.q));
-      if (input.sort !== undefined) qs.set('sort', String(input.sort));
-      if (input.order !== undefined) qs.set('order', String(input.order));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = SearchCodeInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/search/code";
+        const qs = new URLSearchParams();
+        if (input.q !== undefined) qs.set('q', String(input.q));
+        if (input.sort !== undefined) qs.set('sort', String(input.sort));
+        if (input.order !== undefined) qs.set('order', String(input.order));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "search/issues-and-pull-requests") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = SearchIssuesAndPullRequestsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/search/issues";
-      const qs = new URLSearchParams();
-      if (input.q !== undefined) qs.set('q', String(input.q));
-      if (input.sort !== undefined) qs.set('sort', String(input.sort));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = SearchIssuesAndPullRequestsInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/search/issues";
+        const qs = new URLSearchParams();
+        if (input.q !== undefined) qs.set('q', String(input.q));
+        if (input.sort !== undefined) qs.set('sort', String(input.sort));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "search/repos") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = SearchReposInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/search/repositories";
-      const qs = new URLSearchParams();
-      if (input.q !== undefined) qs.set('q', String(input.q));
-      if (input.sort !== undefined) qs.set('sort', String(input.sort));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = SearchReposInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/search/repositories";
+        const qs = new URLSearchParams();
+        if (input.q !== undefined) qs.set('q', String(input.q));
+        if (input.sort !== undefined) qs.set('sort', String(input.sort));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "users/get-authenticated") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = UsersGetAuthenticatedInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/user";
+      const parsed = UsersGetAuthenticatedInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/user";
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "repos/list-for-authenticated-user") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ReposListForAuthenticatedUserInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/user/repos";
-      const qs = new URLSearchParams();
-      if (input.visibility !== undefined) qs.set('visibility', String(input.visibility));
-      if (input.affiliation !== undefined) qs.set('affiliation', String(input.affiliation));
-      if (input.type !== undefined) qs.set('type', String(input.type));
-      if (input.sort !== undefined) qs.set('sort', String(input.sort));
-      if (input.direction !== undefined) qs.set('direction', String(input.direction));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ReposListForAuthenticatedUserInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/user/repos";
+        const qs = new URLSearchParams();
+        if (input.visibility !== undefined) qs.set('visibility', String(input.visibility));
+        if (input.affiliation !== undefined) qs.set('affiliation', String(input.affiliation));
+        if (input.type !== undefined) qs.set('type', String(input.type));
+        if (input.sort !== undefined) qs.set('sort', String(input.sort));
+        if (input.direction !== undefined) qs.set('direction', String(input.direction));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "repos/create-for-authenticated-user") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ReposCreateForAuthenticatedUserInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/user/repos";
-      const bodyKeys = new Set<string>([]);
-      const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+      const parsed = ReposCreateForAuthenticatedUserInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/user/repos";
+        const bodyKeys = new Set<string>([]);
+        const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "POST",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
           body: JSON.stringify(bodyPayload),
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "users/get-by-username") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = UsersGetByUsernameInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/users/{username}";
-      url = url.replace('{username}', encodeURIComponent(String(input.username)));
+      const parsed = UsersGetByUsernameInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/users/{username}";
+        url = url.replace('{username}', encodeURIComponent(String(input.username)));
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 
     if (request.params.name === "repos/list-for-user") {
-      if (JSON.stringify(request.params.arguments ?? {}).length > 65536) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'ARGS_TOO_LARGE', message: 'Input exceeds 64KB limit.' }) }] };
+      const args = request.params.arguments ?? {};
+      if (new TextEncoder().encode(JSON.stringify(args)).byteLength > 65_536) {
+        return mcpSizeLimitError('Input', '65536 bytes');
       }
-      const input = ReposListForUserInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.github.com/users/{username}/repos";
-      url = url.replace('{username}', encodeURIComponent(String(input.username)));
-      const qs = new URLSearchParams();
-      if (input.type !== undefined) qs.set('type', String(input.type));
-      if (input.sort !== undefined) qs.set('sort', String(input.sort));
-      if (input.direction !== undefined) qs.set('direction', String(input.direction));
-      if (qs.toString()) url += '?' + qs.toString();
+      const parsed = ReposListForUserInputSchema.safeParse(args);
+      if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
+      const input = parsed.data;
       try {
-        const timeoutId = setTimeout(() => controller.abort(), 30_000);
-        const controller = new AbortController();
-        const res = await fetch(url, {
+        let url = "https://api.github.com/users/{username}/repos";
+        url = url.replace('{username}', encodeURIComponent(String(input.username)));
+        const qs = new URLSearchParams();
+        if (input.type !== undefined) qs.set('type', String(input.type));
+        if (input.sort !== undefined) qs.set('sort', String(input.sort));
+        if (input.direction !== undefined) qs.set('direction', String(input.direction));
+        if (qs.toString()) url += '?' + qs.toString();
+        return await mcpFetch(() => fetch(url, {
+          signal: AbortSignal.timeout(30_000),
           method: "GET",
-          signal: controller.signal,
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
           },
-          
-        });
-        clearTimeout(timeoutId);
-        const rawText = await res.text();
-        if (rawText.length > 1_048_576) {
-          return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'RESPONSE_TOO_LARGE', message: 'Response exceeds 1MB limit.' }) }] };
-        }
-        const data = res.status === 204 ? {} : JSON.parse(rawText || '{}');
-        if (!res.ok) return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-        return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+        }));
       } catch (err) {
-        return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ code: 'FETCH_ERROR', message: String(err) }) }] };
+        return mcpCaughtError(err);
       }
     }
 

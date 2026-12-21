@@ -14,7 +14,13 @@ function score(t, result) {
   assert.equal(result.content[0].type, 'text');
   const text = result.content[0].text;
   const body = JSON.parse(text);
-  assert.deepEqual(body, t.mock_response.body);
+  if (error && t.expected.code === 'HTTP_ERROR') {
+    const status = t.mock_response.status;
+    assert.equal(t.expected.status, status);
+    assert.deepEqual(body, { code: 'HTTP_ERROR', status, message: 'HTTP ' + status });
+  } else {
+    assert.deepEqual(body, t.mock_response.body);
+  }
   switch (t.scoring) {
     case 'error-shape':
       assert.equal(t.expected.isError, true);
@@ -101,7 +107,7 @@ async function checkLimit(t, server) {
   assert.equal(result.content.length, 1);
   assert.equal(result.content[0].type, 'text');
   const error = JSON.parse(result.content[0].text);
-  assert.equal(error.code, outbound ? 'RESPONSE_TOO_LARGE' : 'ARGS_TOO_LARGE');
+  assert.equal(error.code, 'SIZE_LIMIT_EXCEEDED');
   assert.ok(error.message?.trim());
 }
 

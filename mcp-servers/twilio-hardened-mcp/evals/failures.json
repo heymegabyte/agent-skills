@@ -22,9 +22,10 @@
       "scoring": "error-shape",
       "expected": {
         "isError": true,
-        "code": 20404
+        "code": "HTTP_ERROR",
+        "status": 404
       },
-      "expected_message_contains": "Resource not found"
+      "expected_message_contains": "HTTP 404"
     },
     {
       "id": "read-throttled",
@@ -49,9 +50,10 @@
       "scoring": "error-shape",
       "expected": {
         "isError": true,
-        "code": 20429
+        "code": "HTTP_ERROR",
+        "status": 429
       },
-      "expected_message_contains": "Too many requests"
+      "expected_message_contains": "HTTP 429"
     }
   ]
 }
