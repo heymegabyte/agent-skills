@@ -44,13 +44,13 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 
 const FRONTIER_DEEP_RE =
-  /(\bopenspec\/changes\/\b|\bproposal\.md\b|\bdesign\.md\b|\btasks\.md\b|\bspecs\/[a-z0-9_-]+\/spec\.md\b|\bADR-\d{4}\b|\bSTRIDE\b|\bthreat\s+model\b|\bzero-day\b|\bcritical\s+incident\b|\barchitecture\s+fixed\s+point\b|\bmulti-repo\s+convergence\b)/i;
+  /(\bopenspec\/changes\/|\bproposal\.md\b|\bdesign\.md\b|\btasks\.md\b|\bspecs\/[a-z0-9_-]+\/spec\.md\b|\bADR-\d{4}\b|\bSTRIDE\b|\badversarial[ -]+review\b|\bthreat\s+model\b|\bzero-day\b|\bcritical\s+incident\b|\barchitecture\s+fixed\s+point\b|\bmulti-repo\s+convergence\b)/i;
 
 const THROUGHPUT_FAST_RE =
   /(\bsummariz|\bsitrep\b|\bheartbeat\b|\broutine\b|\bstatus\s+card\b|\bsummary\s+slot\b|\bhygiene\b|\baudit\s+sweep\b|\bboilerplate\b|\blint\b|\bformat\b|\bseo\s+audit\b|\ba11y\s+audit\b|\bfinops\b|\bcost\s+report\b|\bchangelog\b|\breadme\b)/i;
 
 const VISUAL_OR_MEDIA_RE =
-  /(\bhyperframes\b|\bvideo\b|\bcua-driver\b|\bcomputer-use\b|\bplaywright\s+visual\b|\boklch\b|\b16-state\b|\bfigma\b)/i;
+  /(\bhyperframes\b|\bvideo\b|\bcua-driver\b|\bcomputer-use\b|\bplaywright\s+visual\b|\boklch\b|\b16-state\b|\bfigma\b|\bscreenshots?\b|\bvisual[ -]+(?:qa|review|inspection|diffs?|testing)\b|\brendered[ -]+ui\b|\bmultimodal[ -]+(?:qa|judg[e]?ment)\b|\bdesign[ -]+rubric\b)/i;
 
 const ADVERSARIAL_OR_BACKEND_RE =
   /(\breview\b|\baudit\b|\badversarial\b|\bsecond\s+opinion\b|\bmigration\b|\bdrizzle\b|\bsql\b|\bpostgres\b|\bd1\b|\bqueue\b|\brate\s+limit\b)/i;
@@ -62,9 +62,11 @@ function computeEffortEscalationPlan(
   const wakeReason = (env.PAPERCLIP_WAKE_REASON ?? "").toLowerCase();
   const forceFrontier = env.PAPERCLIP_FORCE_FRONTIER === "1";
   const forceThroughput = env.PAPERCLIP_FORCE_THROUGHPUT === "1";
-
+  const deep = forceFrontier || rawPrompt.length > 64_000 || FRONTIER_DEEP_RE.test(rawPrompt);
+  const isVisual = VISUAL_OR_MEDIA_RE.test(rawPrompt);
+  const isAdversarial = ADVERSARIAL_OR_BACKEND_RE.test(rawPrompt);
   if (
-    !forceFrontier && !FRONTIER_DEEP_RE.test(rawPrompt) &&
+    !deep && !isVisual &&
     (forceThroughput ||
       wakeReason === "heartbeat_timer" ||
       wakeReason === "routine_trigger" ||
@@ -83,9 +85,7 @@ function computeEffortEscalationPlan(
     };
   }
 
-  if (forceFrontier || FRONTIER_DEEP_RE.test(rawPrompt) || rawPrompt.length > 64_000) {
-    const isAdversarial = ADVERSARIAL_OR_BACKEND_RE.test(rawPrompt);
-    const isVisual = VISUAL_OR_MEDIA_RE.test(rawPrompt);
+  if (deep) {
     return {
       tier: "frontier_deep",
       taskTier: "frontier",
@@ -100,19 +100,19 @@ function computeEffortEscalationPlan(
 
   return {
     tier: "standard",
-    taskTier: THROUGHPUT_FAST_RE.test(rawPrompt) ? "throughput" : "frontier",
+    taskTier: !isVisual && !isAdversarial && THROUGHPUT_FAST_RE.test(rawPrompt) ? "throughput" : "frontier",
     maxTurns: 25,
     timeoutSeconds: 300,
     reasoningEffort: "medium",
     opencodeVariant: "balanced",
-    recommendedHarness: VISUAL_OR_MEDIA_RE.test(rawPrompt)
+    recommendedHarness: isVisual
       ? "gemini"
-      : ADVERSARIAL_OR_BACKEND_RE.test(rawPrompt)
+      : isAdversarial
         ? "codex"
         : "opencode",
-    recommendedModel: VISUAL_OR_MEDIA_RE.test(rawPrompt)
+    recommendedModel: isVisual
       ? "gemini-4-hydrogen-high"
-      : ADVERSARIAL_OR_BACKEND_RE.test(rawPrompt)
+      : isAdversarial
         ? "codex"
         : "litellm/deepseek-v4-pro",
   };
