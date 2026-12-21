@@ -61,17 +61,65 @@ def prose(text):
 # Inline Markdown links/images, including angle destinations and optional titles.
 link = re.compile(r'''\[[^\]]*\]\(\s*(?:<([^>]+)>|([^\s)]+))(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)''')
 
-# The loop installer places shared files beside project-owned files.
-loop = root / "run-the-loop"
-manifest = loop / "manifest.json"
-layout = json.loads(manifest.read_text()) if manifest.is_file() else {}
+# Resolve links in the flat namespace created by bin/sync-run-the-loop.mjs.
+def loop_documents(loop):
+    manifest = loop / "manifest.json"
+    if not manifest.exists():
+        if loop.exists():
+            fail("run-the-loop/manifest.json: missing loop manifest")
+        return {}
+    try:
+        layout = json.loads(manifest.read_text())
+        if (not isinstance(layout, dict) or type(layout.get("version")) is not int
+                or layout["version"] != 1 or layout.get("targetDir") != ".claude/run-the-loop"
+                or layout.get("templatesDir") != "_templates" or layout.get("sharedDir") != "_shared"):
+            raise ValueError("unexpected loop layout")
+        documents = {}
+        seen = set()
+        for kind in ("shared", "templates", "projectOwned"):
+            names = layout.get(kind)
+            if not isinstance(names, list) or not names:
+                raise ValueError(f"missing {kind} list")
+            for name in names:
+                if (not isinstance(name, str) or not re.fullmatch(r"[\w.-]+\.md", name, re.ASCII)
+                        or name.lower() in seen):
+                    raise ValueError(f"invalid or duplicate {kind} name")
+                seen.add(name.lower())
+                if kind == "projectOwned":
+                    continue
+                source = loop / layout[kind + "Dir"] / name
+                if source.is_symlink() or not source.is_file():
+                    fail(f"{source.relative_to(root)}: expected regular loop document")
+                else:
+                    documents[name] = source
+        return documents
+    except (OSError, ValueError, RecursionError) as error:
+        fail(f"run-the-loop/manifest.json: {error}")
+        return {}
 
-for path in sorted(set(root.rglob("*.md")).union(aliases)):
+installed = loop_documents(root / "run-the-loop")
+
+documents = set(root.rglob("*.md")).union(aliases)
+llms = root / "llms.txt"
+if llms.exists():
+    documents.add(llms)
+routers = {root / "_router.md", root / "SKILL_PROFILES.md"}
+for path in sorted(documents | routers):
     relative = path.relative_to(root)
     if "node_modules" in relative.parts:
         continue
     portable = relative.parts[0] == "skills"
-    text = path.read_text()
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as error:
+        fail(f"{relative}: unreadable document ({error})")
+        continue
+    if installed.get(path.name) == path and not text.strip():
+        fail(f"{relative}: empty loop document")
+    if path in routers:
+        for prefix, slug in re.findall(r"(\d{2})/([A-Za-z0-9-]+)", text):
+            if slug not in actual_refs.get(prefix, set()):
+                fail(f"{relative}: missing reference {prefix}/{slug}")
     lines = text.splitlines()
     if path.name == "SKILL.md":
         fields, text = parse_skill(relative, text, fail)
@@ -90,44 +138,29 @@ for path in sorted(set(root.rglob("*.md")).union(aliases)):
     for line in prose(text):
         for match in link.finditer(line):
             ref = match.group(1) or match.group(2)
-            url = urlsplit(ref)
-            if url.scheme or url.netloc or not url.path or url.path.startswith("/"):
-                continue
-            name = unquote(url.path)
-            # Legacy root docs contain extensionless placeholder destinations.
-            if not portable and "/" not in name and "." not in name:
-                continue
-            target = (path.parent / name).resolve()
-            if layout and path.parent == loop / layout["templatesDir"]:
-                if target.parent == path.parent and target.name in layout["shared"]:
-                    target = loop / layout["sharedDir"] / target.name
             try:
-                target.relative_to(root)
-            except ValueError:
+                url = urlsplit(ref)
+                if url.scheme or url.netloc or not url.path or url.path.startswith("/"):
+                    continue
+                name = unquote(url.path, errors="strict")
+                if "\0" in name:
+                    raise ValueError("null byte")
+                if installed.get(path.name) == path:
+                    sibling = Path(name)
+                    if sibling.parent != Path(".") or sibling.name not in installed or name.endswith(("/", "/.")):
+                        fail(f"{relative}: broken installed link -> {ref}")
+                    continue
+                # Legacy root docs contain extensionless placeholder destinations.
+                if path != llms and not portable and "/" not in name and "." not in name:
+                    continue
+                target = (path.parent / name).resolve()
+            except (OSError, ValueError, RuntimeError):
+                fail(f"{relative}: invalid link -> {ref}")
+                continue
+            if not target.is_relative_to(root):
                 continue
             if not target.exists():
                 fail(f"{relative}: broken relative link -> {ref}")
-
-for file_name in ("_router.md", "SKILL_PROFILES.md"):
-    text = (root / file_name).read_text()
-    for prefix, slug in re.findall(r"(\d{2})/([A-Za-z0-9-]+)", text):
-        if slug not in actual_refs.get(prefix, set()):
-            fail(f"{file_name}: missing reference {prefix}/{slug}")
-
-llms = root / "llms.txt"
-if llms.exists():
-    text = llms.read_text()
-    for match in re.finditer(r"\[[^\]]+\]\(([^)#]+)\)", text):
-        ref = match.group(1)
-        if ref.startswith(("http://", "https://", "/")):
-            continue
-        target = (llms.parent / ref).resolve()
-        try:
-            target.relative_to(root)
-        except ValueError:
-            continue
-        if not target.exists():
-            fail(f"llms.txt: broken link -> {ref}")
 
 if failures:
     print("Skill validation failed:", file=sys.stderr)

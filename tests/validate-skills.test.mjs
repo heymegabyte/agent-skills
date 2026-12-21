@@ -105,15 +105,7 @@ test('only generated entries are exempt from length checks and links still count
 
 test('template links require installed targets and allow literal project paths', (t) => {
   const { put, run } = fixture(t);
-  put(
-    'run-the-loop/manifest.json',
-    JSON.stringify({
-      templatesDir: '_templates',
-      sharedDir: '_shared',
-      projectOwned: ['BACKLOG.md'],
-      shared: ['CONSTITUTION.md'],
-    }),
-  );
+  loopFixture(put);
   put(
     'run-the-loop/_templates/README.md',
     '[project](./BACKLOG.md) [shared](./CONSTITUTION.md) [typo](./UNKNOWN.md)',
@@ -129,8 +121,8 @@ test('template links require installed targets and allow literal project paths',
   put('run-the-loop/_templates/README.md', '`./BACKLOG.md` [shared](./CONSTITUTION.md) [other](./UNKNOWN.md)');
   put('templates/repo-map.md', '`docs/adr/ADR-001-example.md` [record](docs/adr/real.md) [other](unknown.md)');
   put('templates/docs/adr/real.md');
-  put('run-the-loop/_shared/CONSTITUTION.md');
-  put('run-the-loop/_templates/UNKNOWN.md');
+  put('run-the-loop/_shared/CONSTITUTION.md', '[overview](./README.md?raw=1#title)');
+  put('run-the-loop/_templates/UNKNOWN.md', 'Other template');
   put('templates/unknown.md');
   const fixed = run();
   assert.equal(fixed.status, 0, fixed.stderr);
@@ -224,4 +216,85 @@ test('Unicode limits, multiline content and routing extensions survive', (t) => 
   put('skills/blog/SKILL.md', '---\nname: blog\ndescription: |-\n  Blog\n  ---\n  Guide\n---');
   const result = run();
   assert.equal(result.status, 0, result.stderr);
+});
+
+function loopFixture(put, extra = {}) {
+  put('run-the-loop/manifest.json', JSON.stringify({
+    version: 1, targetDir: '.claude/run-the-loop',
+    templatesDir: '_templates', sharedDir: '_shared',
+    projectOwned: ['BACKLOG.md'], shared: ['CONSTITUTION.md'],
+    templates: ['README.md', 'UNKNOWN.md'], ...extra,
+  }));
+}
+
+test('source-only paths cannot satisfy links in a fresh project', (t) => {
+  const { put, run } = fixture(t);
+  loopFixture(put);
+  put('run-the-loop/_shared/CONSTITUTION.md', 'Shared instructions');
+  put('run-the-loop/_templates/UNKNOWN.md', '[guide](%52EADME.md)');
+  put('run-the-loop/_templates/README.md', [
+    '[source](../_shared/CONSTITUTION.md)', '[note](BACKLOG.md)',
+    '[other](extra.md)', '[missing](missing)', '[shared](./CONSTITUTION.md)',
+  ].join('\n'));
+  put('run-the-loop/_templates/BACKLOG.md', 'Local');
+  put('run-the-loop/_templates/extra.md', 'Local');
+  const result = run();
+  assert.equal(result.status, 1);
+  for (const link of ['../_shared/CONSTITUTION.md', 'BACKLOG.md', 'extra.md', 'missing']) {
+    assert.ok(result.stderr.includes('-> ' + link), result.stderr);
+  }
+  assert.doesNotMatch(result.stderr, /-> \.\/CONSTITUTION|%52EADME/);
+});
+
+test('malformed loop layouts and absent assets report useful errors', (t) => {
+  const { put, run } = fixture(t);
+  for (const data of ['{', 'null', '{}', '{"shared":1}']) {
+    put('run-the-loop/manifest.json', data);
+    const result = run();
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /run-the-loop\/manifest\.json/);
+    assert.doesNotMatch(result.stderr, /Traceback/);
+  }
+  loopFixture(put, { templates: ['constitution.md'] });
+  assert.match(run().stderr, /duplicate/i);
+  loopFixture(put);
+  assert.match(run().stderr, /_templates\/UNKNOWN\.md/);
+});
+
+test('bad link input does not hide other missing files', (t) => {
+  const { put, run } = fixture(t);
+  put('skills/blog/doc.md', '[bad](https://[broken) [null](a%00b) [other](missing.md)');
+  const result = run();
+  assert.equal(result.status, 1);
+  assert.doesNotMatch(result.stderr, /Traceback/);
+  for (const ref of ['https://[broken', 'a%00b', 'missing.md']) {
+    assert.ok(result.stderr.includes('-> ' + ref), result.stderr);
+  }
+});
+
+test('index links support encoded names, query strings and fragments', (t) => {
+  const { put, run } = fixture(t);
+  put('docs/hello world.md');
+  put('llms.txt', '[file](docs/hello%20world.md?raw=1#part) [top](#top)');
+  assert.equal(run().status, 0);
+  put('llms.txt', '[file](docs/missing.md#part) [broken](%00)');
+  const result = run();
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /llms.txt:.*missing.md/);
+  assert.match(result.stderr, /llms.txt:.*%00/);
+  assert.doesNotMatch(result.stderr, /Traceback/);
+});
+
+test('broken loop assets cannot abort remaining validation', (t) => {
+  const { root, put, run } = fixture(t);
+  loopFixture(put);
+  put('run-the-loop/_templates/README.md', '[bad](README.md/.)');
+  put('run-the-loop/_templates/UNKNOWN.md', Buffer.from([255]));
+  symlinkSync('absent', join(root, 'run-the-loop/_templates/broken.md'));
+  const result = run();
+  assert.equal(result.status, 1);
+  assert.doesNotMatch(result.stderr, /Traceback/);
+  for (const name of ['UNKNOWN.md', 'broken.md', 'README.md/.']) {
+    assert.ok(result.stderr.includes(name), result.stderr);
+  }
 });
