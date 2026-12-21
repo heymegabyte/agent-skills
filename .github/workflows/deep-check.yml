@@ -1,8 +1,7 @@
 name: Deep Check (jscpd clone baseline)
 
 # For routine checks see openspec/changes/verify-manual-workflows/design.md.
-# Review-only: jscpd never fails on duplication (no --threshold); the step
-# exits non-zero only if the tool itself fails to run. Reports are the artifact.
+# Clone findings are advisory. Scanner and report validation failures stop publication.
 # Runs the pinned bin/deep-check-knip-jscpd.sh self-baseline against this repo.
 # Cross-repo knip (theme.tools) stays an operator-local invocation because knip
 # resolves the target's installed deps, which a bare checkout here lacks.
@@ -22,16 +21,22 @@ jobs:
           persist-credentials: false
 
       - name: Deep check (jscpd self-baseline, review-only)
+        id: scan
         shell: bash
         run: |
           set -euo pipefail
-          bash bin/deep-check-knip-jscpd.sh --repo . --mode jscpd --out "$RUNNER_TEMP/deep-check"
+          root="$(mktemp -d "$RUNNER_TEMP/deep-check.XXXXXXXX")"
+          bash bin/deep-check-knip-jscpd.sh --repo . --mode jscpd --out "$root"
+          shopt -s nullglob
+          runs=("$root"/*/deep-check-run.*)
+          [[ ${#runs[@]} == 1 && -f "${runs[0]}/jscpd/jscpd-report.json" ]]
+          printf 'reports=%s\n' "${runs[0]}" >> "$GITHUB_OUTPUT"
 
       - name: Upload reports artifact
-        if: always()
+        if: success() && steps.scan.outputs.reports != ''
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: deep-check-reports
-          path: ${{ runner.temp }}/deep-check
+          path: ${{ steps.scan.outputs.reports }}
           if-no-files-found: error
           retention-days: 30

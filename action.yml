@@ -1,5 +1,5 @@
 name: "Emdash Skills"
-description: "Install Emdash autonomous product-building skills for AI coding tools (Claude Code, Codex, Cursor, Copilot, and 32+ more)"
+description: "Install Emdash skills from the action catalog on a Unix runner with Bash and Python 3"
 author: "Brian Zalewski <hey@megabyte.space>"
 
 branding:
@@ -8,11 +8,11 @@ branding:
 
 inputs:
   target:
-    description: "Directory to install skills into"
+    description: "Workspace-relative catalog directory, empty or matching a previous install"
     required: false
     default: ".agentskills"
   tool:
-    description: "Target tool (claude|codex|cursor|copilot|all)"
+    description: "Tool integration (claude|codex|cursor|copilot|all). Existing instructions are preserved."
     required: false
     default: "all"
 
@@ -21,34 +21,9 @@ runs:
   steps:
     - name: Install skills
       shell: bash
+      env:
+        INSTALL_TARGET: ${{ inputs.target }}
+        INSTALL_TOOL: ${{ inputs.tool }}
       run: |
-        TARGET="${{ inputs.target }}"
-        TOOL="${{ inputs.tool }}"
-        mkdir -p "$TARGET"
-
-        # Copy skill categories
-        for dir in 01-* 02-* 03-* 04-* 05-* 06-* 07-* 08-* 09-* 10-* 11-* 12-* 13-* 14-*; do
-          [ -d "${{ github.action_path }}/$dir" ] && cp -r "${{ github.action_path }}/$dir" "$TARGET/"
-        done
-
-        # Copy shared files
-        for f in agents templates scripts bin CONVENTIONS.md _router.md SKILL_PROFILES.md llms.txt; do
-          [ -e "${{ github.action_path }}/$f" ] && cp -r "${{ github.action_path }}/$f" "$TARGET/"
-        done
-
-        # Tool-specific config
-        if [ "$TOOL" = "all" ] || [ "$TOOL" = "claude" ]; then
-          [ -d "${{ github.action_path }}/.claude-plugin" ] && cp -r "${{ github.action_path }}/.claude-plugin" "$TARGET/"
-        fi
-        if [ "$TOOL" = "all" ] || [ "$TOOL" = "codex" ]; then
-          cp "${{ github.action_path }}/AGENTS.md" . 2>/dev/null || true
-        fi
-        if [ "$TOOL" = "all" ] || [ "$TOOL" = "cursor" ]; then
-          cp "${{ github.action_path }}/.cursorrules" . 2>/dev/null || true
-        fi
-        if [ "$TOOL" = "all" ] || [ "$TOOL" = "copilot" ]; then
-          mkdir -p .github
-          cp "${{ github.action_path }}/.github/copilot-instructions.md" .github/ 2>/dev/null || true
-        fi
-
-        echo "::notice::Emdash Skills installed to $TARGET (14 categories, 94 reference docs, 18 agents)"
+        set -euo pipefail
+        python3 -I "$GITHUB_ACTION_PATH/.github/install-skills.py"
