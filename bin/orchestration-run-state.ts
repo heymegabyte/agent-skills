@@ -320,6 +320,9 @@ export function transitionDurableTask(
   if (expectedStateDigest !== state.stateDigest) throw new Error('stale state transition');
   const current = state.taskStates.find((task) => task.taskId === taskId);
   if (!current) throw new Error(`unknown task: ${taskId}`);
+  if (state.dispatchExecutions.some(item => item.taskId === taskId && item.status === 'running')) {
+    throw new Error('Use the managed dispatch completion or reassignment path');
+  }
   if (!TASK_TRANSITIONS[current.status].includes(status)) throw new Error(`invalid task transition: ${current.status} -> ${status}`);
   if (status === 'running' && current.dependencyReadiness !== 'ready') throw new Error(`task dependencies are not ready: ${taskId}`);
   const refs = [...new Set(evidenceRefs)];
@@ -608,8 +611,10 @@ export function dispatchReadyTaskInRun(state: RunState, input: ReadyTaskDispatch
   if (task.status !== 'pending' || task.dependencyReadiness !== 'ready') throw new Error('task is not ready for dispatch');
   if (input.ownedPaths.some(requiresCentralOwnership) && input.workerId !== input.centralOwner) throw new Error('central integration owner is required for shared schema, lockfile, workflow, or release paths');
   const brief: WorkerBrief = { dispatchId: task.dispatchId, taskId: task.taskId, taskDigest: task.taskDigest, objective: input.objective.trim(), owner: task.owner, ownedPaths: [...new Set(input.ownedPaths)], acceptance: [...input.acceptance], evidenceRefs: [...new Set(input.evidenceRefs ?? [])], concurrentResponsibilities: planConcurrentResponsibilities({ affectedPaths: input.ownedPaths, behavioralChange: input.behavioralChange, documentationPaths: input.documentationPaths, learningScope: input.learningScope }) };
-  if (!brief.objective || !brief.ownedPaths.length || !brief.acceptance.length) throw new Error('bounded worker brief requires objective, owned paths, and acceptance');
-  if (Buffer.byteLength(JSON.stringify(brief)) > (input.maxBriefBytes ?? 16_384)) throw new Error('worker brief exceeds configured byte bound');
+  if (!brief.objective || !brief.ownedPaths.length || !brief.acceptance.length
+    || [...brief.ownedPaths, ...brief.acceptance, ...brief.evidenceRefs].some(item => !item.trim())) throw new Error('bounded worker brief requires objective, owned paths, and acceptance');
+  const limit = input.maxBriefBytes ?? 16_384;
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 16_384 || Buffer.byteLength(JSON.stringify(brief)) > limit) throw new Error('worker brief exceeds configured byte bound');
   const attempt = Math.max(0, ...state.dispatchExecutions.filter((execution) => execution.dispatchId === task.dispatchId).map((execution) => execution.attempt)) + 1;
   const execution: DispatchExecution = { dispatchId: task.dispatchId, taskId: task.taskId, taskDigest: task.taskDigest, workerId: input.workerId, attempt, status: 'running', brief, assignedAt: input.now, lastHeartbeatAt: input.now };
   const tasks = withReadiness(state.taskStates.map((candidate) => candidate.taskId === task.taskId ? { ...candidate, status: 'running' as const } : candidate));
@@ -918,7 +923,11 @@ function verifyDispatchExecutions(state: RunState, tasks: ReadonlyMap<string, Du
     const assigned = leaseTimestamp(execution.assignedAt, 'dispatch assignedAt');
     const heartbeat = leaseTimestamp(execution.lastHeartbeatAt, 'dispatch lastHeartbeatAt');
     if (heartbeat < assigned || (prior && assigned < Date.parse(prior.lastHeartbeatAt))) throw new Error('invalid dispatch time order');
-    if (execution.status === 'completed' && !execution.completedReceiptRef?.trim()) throw new Error('completed dispatch has no receipt');
+    if (execution.status === 'running' && task.status !== 'running') throw new Error('active dispatch requires a running task');
+    if (execution.status === 'completed') {
+      if (!execution.completedReceiptRef?.trim()) throw new Error('completed dispatch has no receipt');
+      if (task.status !== 'succeeded' || !task.evidenceRefs.includes(execution.completedReceiptRef)) throw new Error('completed dispatch requires matching task evidence');
+    }
     if (Buffer.byteLength(JSON.stringify(execution.brief)) > 16_384) throw new Error('persisted worker brief exceeds byte bound');
   }
 }
@@ -955,7 +964,12 @@ export function transitionRun(state: RunState, toPhase: RunPhase, input: unknown
   if (expectedStateDigest !== state.stateDigest) throw new Error('stale state transition');
   const expected = RUN_PHASES[RUN_PHASES.indexOf(state.phase) + 1];
   if (toPhase !== expected) throw new Error(`expected transition to ${expected ?? 'no later phase'}`);
-  leaseTimestamp(recordedAt, 'transition time');
+  const time = leaseTimestamp(recordedAt, 'transition time');
+  const checkpoint = state.checkpoints.at(-1);
+  const previous = state.receipts.at(-1);
+  if ((checkpoint && time < Date.parse(checkpoint.recordedAt)) || (previous && time < Date.parse(previous.recordedAt))) {
+    throw new Error('transition predates its checkpoint or prior receipt');
+  }
   assertPhaseEvidence(toPhase, input, state);
   const receiptPayload = { runId: state.runId, sequence: state.sequence + 1, fromPhase: state.phase, toPhase, priorStateDigest: state.stateDigest, inputDigest: digest(input), recordedAt };
   const receiptBase = { ...receiptPayload, receiptId: digest(receiptPayload) };
@@ -1006,8 +1020,29 @@ function assertPhaseEvidence(phase: RunPhase, value: unknown, state: RunState): 
   if (phase === 'openspec-compilation' && !nonempty(record(input.contract).artifacts)) throw new Error('compiled OpenSpec artifacts are required');
   if (phase === 'contract-freeze' && !record(input.contract).contractDigest) throw new Error('frozen contract receipt is required');
   if (phase === 'swarm-execution' && !nonempty(input.executions)) throw new Error('node execution receipts are required');
-  if (phase === 'integration' && (!nonempty(input.executions) || rows(input.executions).some(item => item.status !== 'integrated'))) throw new Error('all node executions must be integrated');
-  if (phase === 'adversarial-verification' && !nonempty(input.reviews)) throw new Error('adversarial review receipts are required');
+  if (phase === 'integration') {
+    // The swarm records retries and reuse evidence. Integration must cover exactly its final attempts.
+    const swarm = record(input.swarmEvidence ?? input);
+    if (digest(swarm) !== state.phaseEvidence['swarm-execution']?.inputDigest) throw new Error('swarm execution evidence mismatch');
+    const latest = new Map<string, Record<string, unknown>>();
+    for (const execution of rows(swarm.executions)) {
+      if (!text(execution.nodeId)) throw new Error('node execution identity required');
+      latest.set(execution.nodeId, execution);
+    }
+    const integrated = rows(input.executions);
+    if (!latest.size || integrated.length !== latest.size) throw new Error('missing node executions');
+    for (const execution of integrated) {
+      const integration = record(execution.integration);
+      if (!text(execution.nodeId) || execution.status !== 'integrated' || !isDeepStrictEqual(latest.get(execution.nodeId), execution)
+        || !text(execution.sourceDigestAfter) || !text(integration.baseRevision) || integration.sourceDigest !== execution.sourceDigestAfter) {
+        throw new Error('all final node executions must be integrated');
+      }
+      latest.delete(execution.nodeId);
+    }
+  }
+  if (phase === 'adversarial-verification' && (!nonempty(input.reviews) || rows(input.reviews).some(review => review.passed !== true))) {
+    throw new Error('passing adversarial review receipts are required');
+  }
   if (phase === 'complete') {
     const required = RUN_PHASES.slice(1, -1);
     if (required.some((item) => !state.phaseEvidence[item])) throw new Error('run cannot complete without every phase evidence receipt');

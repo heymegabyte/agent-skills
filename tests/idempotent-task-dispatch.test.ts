@@ -9,6 +9,8 @@ import {
   reassignStalledTaskDispatch,
   registerDurableTask,
   requiresCentralOwnership,
+  transitionDurableTask,
+  transitionRun,
   verifyRunState,
 } from '../bin/orchestration-run-state.ts';
 
@@ -78,4 +80,25 @@ test('dependency DAG blocks downstream dispatch until completion evidence exists
   state = completeTaskDispatch(a.state, { dispatchId: a.execution.dispatchId, workerId: 'worker-a', receiptRef: 'test:a:pass', documentationReceiptRef: 'docs:a:pass', learningReceiptRef: 'learning:a:pass', now: '2026-11-25T12:00:02.000Z' });
   const b = dispatchReadyTaskInRun(state, baseInput('b', taskB, 'worker-b', '2026-11-25T12:00:03.000Z'));
   assert.equal(b.launched, true);
+});
+
+test('a phase receipt cannot predate the checkpoint it consumes', () => {
+  const now = '2026-11-25T12:00:00.000Z';
+  const state = registerDurableTask(createRunState('run', 'change'), { taskId: 'a', taskDigest: taskA, owner: 'worker' }, now);
+  const input = { inventory: { entries: ['repo'] } };
+  assert.throws(() => transitionRun(state, 'estate-inventory', input, '2026-11-24T12:00:00Z'), /predates/);
+  verifyRunState(transitionRun(state, 'estate-inventory', input, now));
+});
+
+test('managed dispatch completion requires the worker receipt and a bounded brief', () => {
+  const now = '2026-11-25T12:00:00.000Z';
+  const state = registerDurableTask(createRunState('run', 'change'), { taskId: 'a', taskDigest: taskA, owner: 'worker' }, now);
+  const input = baseInput('a', taskA, 'worker', now);
+  for (const invalid of [{ acceptance: [' '] }, { ownedPaths: [''] }, { evidenceRefs: [' '] },
+    { maxBriefBytes: NaN }, { maxBriefBytes: 16_385 }, { maxBriefBytes: 30_000, objective: 'a'.repeat(17_000) }]) {
+    assert.throws(() => dispatchReadyTaskInRun(state, { ...input, ...invalid }), /brief/);
+  }
+  const active = dispatchReadyTaskInRun(state, input);
+  assert.throws(() => transitionDurableTask(active.state, 'a', 'succeeded', ['fake'], now), /dispatch/);
+  verifyRunState(completeTaskDispatch(active.state, { dispatchId: active.execution.dispatchId, workerId: 'worker', receiptRef: 'verified', documentationReceiptRef: 'docs', learningReceiptRef: 'learning', now }));
 });

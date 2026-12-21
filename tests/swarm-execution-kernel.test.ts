@@ -890,3 +890,72 @@ for (const phase of ['preflight', 'launch', 'final digest'] as const) {
     });
   }
 }
+
+test('uncertain integration and failed recovery never trigger a second launch', async () => {
+  for (const failure of ['lost-receipt', 'wrong-source', 'preservation']) {
+    const { checkout, artifacts, assignment, nodes } = fixture();
+    const contract = compileAndFreezeContract({ checkout, changeId: 'change', assignment, trustedAuthoritySourceDigest: assignment.authoritySourceDigest, evidenceDigest: 'e', fixedPointDigest: 'f', unresolvedMaterialDeltas: [], artifacts, nodes });
+    let merges = 0;
+    const fake = adapter({
+      async integrate() {
+        merges++;
+        if (failure === 'lost-receipt') throw new Error('receipt lost');
+        return { sourceDigest: 'other' };
+      },
+      async changedFiles() { return failure === 'preservation' ? ['outside.ts'] : ['src/a.ts']; },
+      async preserveForRecovery() {
+        if (failure === 'preservation') throw new Error('snapshot failed');
+      },
+    });
+    const receipts = await executeFrozenContract(contract, fake);
+    assert.deepEqual(receipts.map(row => row.status), ['failed', 'blocked'], failure);
+    assert.equal(merges, failure === 'preservation' ? 0 : 1);
+    assert.equal(fake.calls.filter(call => call.startsWith('launch:')).length, 1);
+    assert.match(receipts[0].recoveryAction ?? '', failure === 'preservation' ? /Recovery also failed/ : /reconcile/i);
+  }
+});
+
+test('empty source evidence cannot authorize integration', async () => {
+  for (const stage of ['creation', 'preparation', 'acceptance']) {
+    const { checkout, artifacts, assignment, nodes } = fixture();
+    const contract = compileAndFreezeContract({ checkout, changeId: 'change', assignment, trustedAuthoritySourceDigest: assignment.authoritySourceDigest, evidenceDigest: 'e', fixedPointDigest: 'f', unresolvedMaterialDeltas: [], artifacts, nodes });
+    const fake = adapter({
+      async createWorktree() { return { sourceDigest: stage === 'creation' ? ' ' : 'before' }; },
+      ...(stage === 'preparation' ? { async prepareAcceptance() { return ''; } } : {}),
+      async sourceDigest() { return stage === 'acceptance' ? ' ' : 'after'; },
+    });
+    const receipts = await executeFrozenContract(contract, fake);
+    assert.equal(receipts.at(-1)?.status, 'blocked', stage);
+    assert.ok(!fake.calls.some(call => call.startsWith('integrate:')));
+    assert.match(receipts[0].failure ?? '', /source digest/i);
+  }
+});
+
+test('cancellation waits for a child to finish cleanup before recovery', async () => {
+  const { checkout, nodes } = fixture();
+  writeFileSync(join(checkout, 'cleanup.mjs'), [
+    "import { writeFileSync } from 'node:fs';",
+    "process.on('SIGTERM', () => setTimeout(() => { console.log('cleaned'); process.exit(0); }, 80));",
+    "writeFileSync('ready', 'yes');",
+    "setTimeout(() => process.exit(1), 5000);",
+  ].join('\n'));
+  const worker = createApprovedProcessAdapter({
+    checkout, safeWorktreeRoots: [checkout], launchers: {}, allowedAcceptanceExecutables: ['node'],
+    processTimeoutMs: 5000, resolveSecretReference: () => undefined,
+    async createWorktree() { return { directory: checkout, sourceDigest: 'before' }; },
+    async listChangedFiles() { return []; },
+    async sourceDigest() { return 'after'; },
+    async integrate(_node, _directory, sourceDigest) { return { sourceDigest }; },
+    async preserveForRecovery() {},
+  });
+  await worker.createWorktree(nodes[0]);
+  const controller = new AbortController();
+  const pending = worker.runAcceptance(nodes[0], { command: 'node', args: ['cleanup.mjs'] }, controller.signal);
+  for (let i = 0; i < 250 && !existsSync(join(checkout, 'ready')); i++) {
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+  controller.abort();
+  const result = await pending;
+  assert.notEqual(result.exitCode, 0);
+  assert.match(result.stdout, /cleaned/);
+});

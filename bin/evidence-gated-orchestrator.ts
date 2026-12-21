@@ -702,8 +702,9 @@ export async function runEvidenceGatedPipeline(input: PipelineInput, configured:
   if (failures.length) throw new SwarmIntegrationError(failures, executions, reuseExtractions);
   if (reuseResult.status === 'rejected') throw reuseResult.reason;
   const [reuseExtraction] = reuseExtractions;
-  state = advance(state, 'swarm-execution', { executions, reuseExtractions });
-  state = advance(state, 'integration', { executions: terminalExecutions });
+  const swarmEvidence = { executions, reuseExtractions };
+  state = advance(state, 'swarm-execution', swarmEvidence);
+  state = advance(state, 'integration', { executions: terminalExecutions, swarmEvidence });
   const verified = await Promise.all(contracts.map(async (contract) => {
     const completed = terminalExecutions.filter(({ nodeId }) => contract.nodes.some(({ id }) => id === nodeId));
     const verification = structuredClone(await configured.verify(structuredClone({ contract, executions: completed })));

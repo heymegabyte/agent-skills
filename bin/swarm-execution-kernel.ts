@@ -278,18 +278,34 @@ function validateAcceptanceArgs(command: string, args: string[]): void {
 function runProcess(executable: string, args: string[], cwd: string, env: NodeJS.ProcessEnv, signal: AbortSignal, timeoutMs: number): Promise<ProcessReceipt> {
   const startedAt = new Date().toISOString();
   return new Promise((resolveReceipt) => {
-    const child = spawn(executable, args, { cwd, env, shell: false, signal, stdio: ['ignore', 'pipe', 'pipe'] });
-    let stdout = ''; let stderr = ''; let settled = false; let timedOut = false;
+    signal.throwIfAborted();
+    const child = spawn(executable, args, { cwd, env, shell: false, stdio: ['ignore', 'pipe', 'pipe'] });
+    let stdout = ''; let stderr = ''; let timedOut = false;
+    let processError: Error | undefined;
     const append = (current: string, chunk: unknown) => (current + String(chunk)).slice(-8 * 1024 * 1024);
     child.stdout?.on('data', (chunk) => { stdout = append(stdout, chunk); });
     child.stderr?.on('data', (chunk) => { stderr = append(stderr, chunk); });
-    const finish = (exitCode: number, error?: unknown) => {
-      if (settled) return; settled = true; clearTimeout(timer);
-      resolveReceipt({ exitCode, stdout, stderr: `${stderr}${error ? `\n${String(error)}` : ''}${timedOut ? '\nETIMEDOUT' : ''}`.trim(), startedAt, finishedAt: new Date().toISOString() });
+    // A signal or error can arrive before the child has stopped writing.
+    let escalation: ReturnType<typeof setTimeout> | undefined;
+    const terminate = () => {
+      if (escalation || child.exitCode !== null || child.signalCode !== null) return;
+      child.kill('SIGTERM');
+      escalation = setTimeout(() => {
+        if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+      }, 1000);
     };
-    const timer = setTimeout(() => { timedOut = true; child.kill('SIGTERM'); }, timeoutMs);
-    child.once('error', (error) => finish(1, error));
-    child.once('close', (code) => finish(timedOut ? 124 : (code ?? 1)));
+    child.on('error', error => { processError ??= error; });
+    const timer = setTimeout(() => { timedOut = true; terminate(); }, timeoutMs);
+    signal.addEventListener('abort', terminate, { once: true });
+    child.once('close', code => {
+      signal.removeEventListener('abort', terminate);
+      clearTimeout(timer);
+      clearTimeout(escalation);
+      const exitCode = timedOut ? 124 : signal.aborted || processError ? 1 : (code ?? 1);
+      if (processError) stderr += `\n${String(processError)}`;
+      if (timedOut) stderr += '\nETIMEDOUT';
+      resolveReceipt({ exitCode, stdout, stderr: stderr.trim(), startedAt, finishedAt: new Date().toISOString() });
+    });
   });
 }
 
@@ -681,6 +697,7 @@ async function executeNodes(
     for (let attempt = 1; attempt <= maxAttempts && !terminal; attempt += 1) {
       provider = providers[Math.min(attempt - 1, providers.length - 1)];
       const receipt: NodeExecutionReceipt = { runId, nodeId: node.id, provider, attempt, status: 'running', worktree: node.worktree, sourceDigestBefore: '', changedFiles: [], acceptance: [] };
+      let integrationStarted = false;
       try {
         checkCancellation();
         const preflight = await adapter.preflight(provider, node);
@@ -707,6 +724,7 @@ async function executeNodes(
           }))
           : undefined;
         const created = await adapter.createWorktree(node, frozenBaseRevision, prerequisiteRevisions);
+        if (!created.sourceDigest?.trim()) throw new Error('Missing worktree source digest');
         receipt.sourceDigestBefore = created.sourceDigest;
         checkCancellation();
         receipt.launcher = await withProviderSlot(provider, () =>
@@ -717,6 +735,7 @@ async function executeNodes(
         checkCancellation();
         if (!pathsAreOwned(receipt.changedFiles, node.ownedPaths)) throw new Error('Worker changed files outside its ownership contract');
         const preparedSource = await adapter.prepareAcceptance?.(node, receipt.changedFiles);
+        if (adapter.prepareAcceptance && !preparedSource?.trim()) throw new Error('Missing prepared source digest');
         for (const check of node.acceptance) {
           checkCancellation();
           const result = await adapter.runAcceptance(node, check, signal); receipt.acceptance.push(result);
@@ -725,6 +744,7 @@ async function executeNodes(
         checkCancellation();
         receipt.sourceDigestAfter = await adapter.sourceDigest(node);
         checkCancellation();
+        if (!receipt.sourceDigestAfter?.trim()) throw new Error('Missing accepted source digest');
         if (preparedSource && preparedSource !== receipt.sourceDigestAfter) throw new Error('Source changed during acceptance');
         if (preparedSource && receipt.acceptance.length) receipt.acceptanceSourceDigest = preparedSource;
         receipt.status = 'accepted';
@@ -750,6 +770,8 @@ async function executeNodes(
           const sourceImmediatelyBeforeMerge = await adapter.sourceDigest(node);
           checkCancellation();
           if (sourceImmediatelyBeforeMerge !== receipt.sourceDigestAfter) throw new Error('Accepted source changed before integration');
+          // After this boundary a missing receipt cannot distinguish a failed merge from a lost reply.
+          integrationStarted = true;
           return adapter.integrate(node, receipt.sourceDigestAfter!, integrationBase);
         });
         if (integration.sourceDigest !== receipt.sourceDigestAfter) throw new Error('Integrated source differs from accepted source');
@@ -759,14 +781,18 @@ async function executeNodes(
         receipt.status = 'integrated'; integrated.add(node.id); terminal = receipt;
       } catch (error) {
         receipt.status = 'failed'; receipt.failure = error instanceof Error ? error.message : String(error);
-        receipt.recoveryAction = `Resume ${node.id} from preserved worktree ${node.worktree}`;
+        let retrySafe = !integrationStarted;
+        receipt.recoveryAction = integrationStarted
+          ? `Reconcile integration of ${node.id} with the target revision before retrying`
+          : `Resume ${node.id} from preserved worktree ${node.worktree}`;
         try {
           await adapter.preserveForRecovery(node, receipt.failure);
         } catch (recoveryError) {
-          receipt.recoveryAction = `Recovery also failed: ${String(recoveryError)}`;
+          retrySafe = false;
+          receipt.recoveryAction = `Recovery also failed: ${String(recoveryError)}` + (integrationStarted ? '; reconcile integration before retrying' : '');
         }
         if (isCancelled()) receipt.status = 'cancelled';
-        if (attempt === maxAttempts || signal.aborted) terminal = receipt;
+        if (!retrySafe || attempt === maxAttempts || signal.aborted) terminal = receipt;
         else receipts.push(receipt);
       }
     }
