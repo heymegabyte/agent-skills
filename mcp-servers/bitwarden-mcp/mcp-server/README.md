@@ -18,13 +18,8 @@ Check `isError` before consuming JSON. HTTP failures expose `HTTP_ERROR` and a n
 Invalid arguments return `VALIDATION_ERROR`. Transport failures return `FETCH_ERROR`. The 30-second deadline covers body reads.
 The JSON limit is 1,048,576 bytes. Malformed bodies return `INVALID_JSON` and oversized bodies return `SIZE_LIMIT_EXCEEDED`.
 
-## Tools (28)
+## Tools (23)
 
-- `list_items` — List all items in the organization vault
-- `get_item` — Retrieve a vault item
-- `edit_item` — Update a vault item
-- `delete_item` — Delete a vault item
-- `create_item` — Create a new vault item in an existing collection
 - `list_org_collections` — List all collections in the organization
 - `create_org_collection` — Create a new collection
 - `get_org_collection` — Retrieve a collection

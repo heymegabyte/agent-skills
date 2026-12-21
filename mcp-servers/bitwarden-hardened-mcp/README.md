@@ -4,9 +4,9 @@ Use `bitwarden-hardened-mcp` for approved organization administration. Retain th
 
 ## Check the API boundary
 
-The [local catalog](mcp-server/README.md#tools-28) advertises 28 names. The [Bitwarden Public API](https://bitwarden.com/help/public-api/) covers collections, members, groups, events and policies. Check each operation against the provider contract before enabling it.
+The [local catalog](mcp-server/README.md#tools-23) advertises 23 names. The [Bitwarden Public API](https://bitwarden.com/help/public-api/) covers collections, members, groups, events and policies. Check each operation against the provider contract before enabling it.
 
-**Keep all five item tools disabled.** The [entry point](mcp-server/src/index.ts) routes `list_items`, `get_item`, `edit_item`, `delete_item` and `create_item` to paths under `/public/ciphers`. Individual items belong to the separate [Vault Management API](https://bitwarden.com/help/bitwarden-apis/). Local discovery and mock responses cannot establish provider support.
+**Rebuild and restart each installed variant, then refresh client discovery.** Remove cached references to `list_items`, `get_item`, `edit_item`, `delete_item` and `create_item`. Both packages reject those names before sending a request. Individual items belong to the separate [Vault Management API](https://bitwarden.com/help/bitwarden-apis/).
 
 The server targets `https://api.bitwarden.com/public`. For [EU or self-hosted organizations](https://bitwarden.com/help/server-geographies/), leave this build disconnected. It has no instance selector.
 
@@ -45,7 +45,7 @@ Keep the complete `dist/` directory and runtime dependencies. Configure [stdio](
 
 Check [`isError`](https://modelcontextprotocol.io/specification/2025-11-25/server/tools) before interpreting the JSON in `content[0].text`. Successful data can still be sensitive.
 
-- The 28 strict schemas reject unknown top-level keys. Free-form body fields still require review. Invalid arguments return `VALIDATION_ERROR`.
+- The 23 strict schemas reject unknown top-level keys. Free-form body fields still require review. Invalid arguments return `VALIDATION_ERROR`.
 - Arguments over 65,536 serialized UTF-8 bytes or response bodies over 1,048,576 bytes return `SIZE_LIMIT_EXCEEDED`.
 - HTTP failures return `HTTP_ERROR` with a numeric status. Transport failures, including the 30-second timeout, return `FETCH_ERROR`. Reconcile uncertain writes before retrying.
 - The [response helper](mcp-server/src/mcp-error-response.ts) returns `{}` for 204 and 205. Malformed JSON returns `INVALID_JSON`.

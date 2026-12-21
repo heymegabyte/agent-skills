@@ -739,8 +739,8 @@ Counts cover listed names per source package and include repeated names across v
 
 | Server | Variant | Canonical | Listed names |
 | --- | --- | --- | --- |
-| [`bitwarden-hardened-mcp`](../mcp-servers/bitwarden-hardened-mcp/mcp-server/src/index.ts) | hardened | yes | 28 |
-| [`bitwarden-mcp`](../mcp-servers/bitwarden-mcp/mcp-server/src/index.ts) | base | no | 28 |
+| [`bitwarden-hardened-mcp`](../mcp-servers/bitwarden-hardened-mcp/mcp-server/src/index.ts) | hardened | yes | 23 |
+| [`bitwarden-mcp`](../mcp-servers/bitwarden-mcp/mcp-server/src/index.ts) | base | no | 23 |
 | [`github-hardened-mcp`](../mcp-servers/github-hardened-mcp/mcp-server/src/index.ts) | hardened | yes | 57 |
 | [`github-mcp`](../mcp-servers/github-mcp/mcp-server/src/index.ts) | base | no | 57 |
 | [`openai-hardened-mcp`](../mcp-servers/openai-hardened-mcp/mcp-server/src/index.ts) | hardened | yes | 12 |

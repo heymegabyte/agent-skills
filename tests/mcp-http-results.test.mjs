@@ -16,7 +16,7 @@ function sample(field) {
   assert.fail('Missing fixture for ' + field.constructor.name);
 }
 
-const counts = { bitwarden: 28, github: 57, openai: 12, resend: 83, square: 50, stripe: 37, twilio: 58 };
+const counts = { bitwarden: 23, github: 57, openai: 12, resend: 83, square: 50, stripe: 37, twilio: 58 };
 for (const [provider, count] of Object.entries(counts)) {
   for (const variant of ['-mcp', '-hardened-mcp']) test(provider + variant + ' HTTP results for ' + count + ' tools', async () => {
     const root = new URL('../mcp-servers/' + provider + variant + '/', import.meta.url);
@@ -74,3 +74,43 @@ test('a deadline remains effective after headers while waiting for body data', {
   assert.equal(JSON.parse(result.content[0].text).code, 'FETCH_ERROR');
   assert.doesNotMatch(JSON.stringify(result), /private-marker/);
 });
+
+for (const variant of ['-mcp', '-hardened-mcp']) {
+  test('bitwarden' + variant + ' excludes vault items even for cached calls', async () => {
+    const source = new URL('../mcp-servers/bitwarden' + variant + '/mcp-server/src/index.ts', import.meta.url);
+    const server = recordingServer(readFileSync(source, 'utf8'), {}, () => Response.json({}));
+    const { tools } = await server.list({});
+    assert.deepEqual(Array.from(tools, tool => tool.name), [
+      'list_org_collections',
+      'create_org_collection',
+      'get_org_collection',
+      'edit_org_collection',
+      'delete_org_collection',
+      'list_org_members',
+      'invite_org_member',
+      'get_org_member',
+      'update_org_member',
+      'remove_org_member',
+      'reinvite_org_member',
+      'confirm_org_member',
+      'list_org_groups',
+      'create_org_group',
+      'get_org_group',
+      'update_org_group',
+      'delete_org_group',
+      'get_org_group_member_ids',
+      'update_org_group_members',
+      'get_org_events',
+      'list_org_policies',
+      'get_org_policy',
+      'update_org_policy',
+    ]);
+    for (const name of ['list_items', 'get_item', 'edit_item', 'delete_item', 'create_item']) {
+      const args = name === 'list_items' || name === 'create_item' ? {} : { id: 'fixture' };
+      const result = await server.call({ params: { name, arguments: args } });
+      assert.equal(server.requests.length, 0, name);
+      assert.equal(result.isError, true);
+      assert.equal(result.content[0].text, 'Unknown tool: ' + name);
+    }
+  });
+}

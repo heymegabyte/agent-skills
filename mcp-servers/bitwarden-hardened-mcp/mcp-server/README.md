@@ -11,13 +11,8 @@ In this directory run `npm install --ignore-scripts` and `npm run build`.
 Configure the client for stdio with `node` and the absolute path to `dist/index.js` as its argument.
 Review the provider configuration in [the entry point](src/index.ts) before connecting.
 
-## Tools (28)
+## Tools (23)
 
-- `list_items` — List all items in the organization vault
-- `get_item` — Retrieve a vault item
-- `edit_item` — Update a vault item
-- `delete_item` — Delete a vault item
-- `create_item` — Create a new vault item in an existing collection
 - `list_org_collections` — List all collections in the organization
 - `create_org_collection` — Create a new collection
 - `get_org_collection` — Retrieve a collection

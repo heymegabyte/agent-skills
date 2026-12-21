@@ -4,7 +4,7 @@
     {
       "id": "discover-read-tools",
       "tool": "__meta_list_tools",
-      "expected_tool_count_min": 28,
+      "expected_tool_count_min": 23,
       "expected_tool_names_include": [
         "list_org_groups",
         "get_org_group",
