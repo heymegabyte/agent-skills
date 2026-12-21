@@ -1,36 +1,42 @@
 #!/usr/bin/env bash
-# check-skill-required-fields.sh — verify every [0-9][0-9]-*/SKILL.md has the
-# 4 required frontmatter fields: name, description, priority, pack.
-#
-# Catches the "added a new skill dir but forgot required metadata" class.
-# Without these, the skill router can't classify the skill correctly.
-#
-# Per rules/audit-arc-maturity-ladder.md — this is steps 1+2 of the ladder
-# (Detect + Surface). Promote to hard gate after ≥90 days OR ≥15 passes stable.
-#
-# Usage:
-#   bash ~/.agentskills/bin/check-skill-required-fields.sh [--json]
-#
-# --json: uniform envelope per rules/uniform-json-output.md (11th caller of
-#         bin/lib/emit-json.sh).
+# Check numbered categories for name and description plus local priority and pack.
+# Completed scans exit 0 for clean or 1 for drift. Invalid invocations and
+# incomplete catalogs exit 2 without publishing a partial JSON report.
 
-set -uo pipefail
+set -euo pipefail
 
-JSON=0
-for arg in "$@"; do
-  case "$arg" in
-    --json) JSON=1 ;;
-  esac
+if (($# > 1)) || { (($# == 1)) && [[ "$1" != --json ]]; }; then
+  printf '%s\n' 'Usage: bash bin/check-skill-required-fields.sh [--json]' >&2
+  exit 2
+fi
+
+# Resolve from the script even when the caller has configured directory search.
+unset CDPATH GLOBIGNORE
+cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")/.." || exit 2
+SKILLS_ROOT=$PWD
+
+# The shared parser discovers existing SKILL.md files. Check category coverage
+# first so absent manifests and links cannot silently change the denominator.
+shopt -s nullglob
+categories=0
+for category in [0-9][0-9]-*; do
+  [[ -d "$category" || -L "$category" ]] || continue
+  manifest="$category/SKILL.md"
+  if [[ -L "$category" || -L "$manifest" || ! -f "$manifest" || ! -r "$manifest" ]]; then
+    printf 'Expected a readable local file at %s\n' "$manifest" >&2
+    exit 2
+  fi
+  categories=$((categories + 1))
 done
-
-SKILLS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$SKILLS_ROOT" || exit 1
-
-# shellcheck source=lib/emit-json.sh
-. "$SKILLS_ROOT/bin/lib/emit-json.sh"
+if ((categories == 0)); then
+  printf '%s\n' 'No numbered skill categories found' >&2
+  exit 2
+fi
 
 META=""
-if [ "$JSON" = "1" ]; then
+if (($# == 1)); then
+  # shellcheck source-path=SCRIPTDIR source=lib/emit-json.sh
+  . "$SKILLS_ROOT/bin/lib/emit-json.sh"
   META_TS=$(emit_iso_ts)
   META_GIT_SHA=$(emit_git_sha "$SKILLS_ROOT")
   META="{$(emit_meta_block "$SKILLS_ROOT" "$META_TS" "$META_GIT_SHA" "default")}"
