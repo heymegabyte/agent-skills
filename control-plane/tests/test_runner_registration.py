@@ -17,6 +17,7 @@ BASE = Path(__file__).resolve().parents[1]
 with patch.object(sys, "path", [str(BASE), *sys.path]):
     fleet = importlib.import_module("fleet")
     importlib.import_module("runner_safety")
+    archive_tools = importlib.import_module("runner_archive")
 
 
 def config():
@@ -53,8 +54,8 @@ class RunnerTests(unittest.TestCase):
         self.home = Path(temp.name).resolve()
         self.runner = load(self.home)
         self.enterContext(patch.dict(os.environ, {"HOME": temp.name, "UNRELATED_SECRET": "secret-marker"}, clear=True))
-        self.enterContext(patch.object(self.runner.platform, "system", return_value="Linux"))
-        self.enterContext(patch.object(self.runner.platform, "machine", return_value="x86_64"))
+        self.enterContext(patch.object(archive_tools.platform, "system", return_value="Linux"))
+        self.enterContext(patch.object(archive_tools.platform, "machine", return_value="x86_64"))
 
     def test_default_is_offline_and_overrides_precede_label_selection(self):
         os.environ["FLEET_MACHINE_ID"] = "other"
@@ -228,6 +229,128 @@ class RunnerTests(unittest.TestCase):
         self.runner.configure = Mock(side_effect=configure)
         self.enterContext(patch.object(self.runner.time, "sleep"))
 
+    def prepare(self):
+        def metadata(url, **kwargs):
+            self.assertEqual(url, "https://api.github.com/repos/actions/runner/releases/latest")
+            response = io.BytesIO(json.dumps(self.release).encode())
+            response.geturl = lambda: url
+            return response
+
+        with (
+            patch("urllib.request.urlopen", side_effect=metadata),
+            patch("subprocess.run", return_value=Mock(stdout=self.version)) as probe,
+        ):
+            module = load(self.home, "prepare-runners.py")
+            if hasattr(module, "main"):
+                module.main()
+            return probe
+
+    def test_download_publishes_only_verified_bytes(self):
+        path = self.make_archive()
+        payload = path.read_bytes()
+        path.unlink()
+        url = "https://release-assets.githubusercontent.com/example"
+        for body, location in [(payload[:-1], url), (payload + b"x", url), (payload, "https://example.org")]:
+            response = io.BytesIO(body)
+            response.geturl = Mock(return_value=location)
+            with patch("urllib.request.urlopen", return_value=response), self.assertRaises(ValueError):
+                archive_tools.download(self.runner.AI, self.release, "x64")
+            self.assertFalse(path.exists())
+        response = io.BytesIO(payload)
+        response.geturl = Mock(return_value=url)
+        with patch("urllib.request.urlopen", return_value=response):
+            archive_tools.download(self.runner.AI, self.release, "x64")
+        self.assertEqual(path.read_bytes(), payload)
+
+    def test_archive_links_and_duplicate_members(self):
+        for name, link in [("run.sh", None), ("node/npm", "../../escape"), ("node/npm", "../run.sh")]:
+            stream = io.BytesIO()
+            with tarfile.open(fileobj=stream, mode="w:gz") as archive:
+                for executable in ("run.sh", "config.sh", "bin/Runner.Listener"):
+                    entry = tarfile.TarInfo(executable)
+                    entry.mode = 0o755
+                    archive.addfile(entry)
+                item = tarfile.TarInfo(name)
+                if link:
+                    item.type = tarfile.SYMTYPE
+                    item.linkname = link
+                archive.addfile(item)
+            with tempfile.TemporaryDirectory(dir=self.home) as temp:
+                folder = Path(temp) / "release"
+                if link == "../run.sh":
+                    archive_tools.extract(io.BytesIO(stream.getvalue()), folder)
+                    self.assertEqual((folder / name).resolve(), folder / "run.sh")
+                else:
+                    with self.assertRaises((ValueError, tarfile.TarError)):
+                        archive_tools.extract(io.BytesIO(stream.getvalue()), folder)
+
+    def test_lock_and_worker_links(self):
+        self.simulate()
+        self.version = "2.333.0"
+        with archive_tools.installation(self.runner.AI) as root:
+            with self.assertRaises(BlockingIOError):
+                self.prepare()
+        worker = root / "worker-01"
+        worker.symlink_to(self.home, target_is_directory=True)
+        with self.assertRaises(ValueError):
+            self.prepare()
+        self.assertTrue(worker.is_symlink())
+
+    def test_preparation_handoff(self):
+        self.simulate()
+        self.version = "2.333.0\n"
+        self.prepare()
+        worker = self.home / "ai/runners/worker-01"
+        probe = self.prepare()
+        self.assertNotEqual(Path(probe.call_args.kwargs["cwd"]), worker)
+        self.assertNotIn("UNRELATED_SECRET", probe.call_args.kwargs["env"])
+        self.runner.gh.assert_not_called()
+        self.assertEqual(self.runner.run(True)["online"], 1)
+        self.runner.configure.assert_called_once()
+        with self.assertRaises(ValueError):
+            self.prepare()
+        self.assertTrue((worker / ".credentials").exists())
+
+    def test_version_mismatch_revokes_success(self):
+        self.simulate()
+        self.version = "2.333.0"
+        self.prepare()
+        report = self.home / "ai/state/runner-preparation.json"
+        self.assertEqual(json.loads(report.read_text())["version"], self.release["tag_name"])
+        self.version = "2.332.0"
+        with self.assertRaises(ValueError):
+            self.prepare()
+        self.assertEqual(json.loads(report.read_text()), {"status": "failed"})
+
+    def test_drift_blocks_preparation_and_access(self):
+        self.simulate()
+        self.version = "2.333.0"
+        self.prepare()
+        worker = self.home / "ai/runners/worker-01"
+        for file in [worker / "bin/Runner.Listener", worker / ".env"]:
+            file.write_text("changed")
+            with self.assertRaises(ValueError):
+                self.prepare()
+            with self.assertRaises(ValueError):
+                self.runner.run(True)
+            self.assertEqual(file.read_text(), "changed")
+            file.unlink()
+            if file.name == "Runner.Listener":
+                file.touch(mode=0o755)
+        self.runner.configure.assert_not_called()
+        self.assertTrue(all(len(c.args) == 1 for c in self.runner.gh.call_args_list))
+
+    def test_unsafe_metadata_never_publishes(self):
+        self.simulate()
+        self.version = "2.333.0"
+        asset = self.release["assets"][0]
+        for key, value in [("digest", None), ("size", True), ("browser_download_url", "https://example.org")]:
+            with patch.dict(asset, {key: value}), self.assertRaises(ValueError):
+                self.prepare()
+        with patch.dict(self.release, {"assets": [asset, asset]}), self.assertRaises(ValueError):
+            self.prepare()
+        self.assertFalse((self.home / "ai/runners/worker-01").exists())
+
     def test_reuse_and_online_confirmation(self):
         self.simulate()
         self.repo["visibility"] = "public"
@@ -274,7 +397,7 @@ class RunnerTests(unittest.TestCase):
         digest = self.release["assets"][0]["digest"]
         cache.write_bytes(cache.read_bytes() + b"changed")
         with self.assertRaisesRegex(ValueError, "archive changed"):
-            self.runner.unpack(cache, self.home / "extracted", digest)
+            archive_tools.unpack(cache, self.home / "extracted", digest)
         self.assertFalse((self.home / "extracted").exists())
 
     def test_abbreviated_mutating_flags_are_rejected(self):

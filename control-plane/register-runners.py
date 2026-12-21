@@ -2,34 +2,23 @@
 """Plan Linux organization runners offline. Use --apply only on the designated host."""
 
 import argparse
-import fcntl
-import hashlib
 import json
 import os
-import platform
 import re
 import stat
 import subprocess
 import sys
-import tarfile
 import tempfile
 import time
-import urllib.request
 from pathlib import Path
 
 from fleet import AI, HOME, command, gh, manifest
+from runner_archive import architecture, download, installation, positive, private_directory, scripts, stage
 from runner_safety import audit
 
 ORG = "heymegabyte"
 GROUP = "persistent-agent-fleet"
 GROUPS = f"orgs/{ORG}/actions/runner-groups"
-MAX_ARCHIVE = 512 * 1024 * 1024
-
-
-def positive(value):
-    if type(value) is not int or value <= 0:
-        raise ValueError("Expected a positive integer ID")
-    return value
 
 
 def plan():
@@ -142,89 +131,6 @@ def access(repositories, existing):
     return identifier
 
 
-def download(release, architecture):
-    version = release["tag_name"]
-    if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", version):
-        raise ValueError("Expected a stable release")
-    name = f"actions-runner-linux-{architecture}-{version[1:]}.tar.gz"
-    (asset,) = [item for item in release["assets"] if item["name"] == name]
-    digest = asset.get("digest")
-    url = f"https://github.com/actions/runner/releases/download/{version}/{name}"
-    size = positive(asset["size"])
-    if (
-        size > MAX_ARCHIVE
-        or asset["browser_download_url"] != url
-        or not re.fullmatch("sha256:[a-f0-9]{64}", digest or "")
-    ):
-        raise ValueError("Missing or invalid release metadata")
-    cache = AI / "tools" / name
-    private_directory(cache.parent)
-
-    def verify(file):
-        if not stat.S_ISREG(file.lstat().st_mode) or file.stat().st_size != size:
-            raise ValueError("Invalid runner cache")
-        with file.open("rb") as stream:
-            if "sha256:" + hashlib.file_digest(stream, "sha256").hexdigest() != digest:
-                raise ValueError("Runner archive digest mismatch")
-
-    if cache.exists() or cache.is_symlink():
-        verify(cache)
-    else:
-        with tempfile.TemporaryDirectory(dir=cache.parent) as folder:
-            staged = Path(folder) / name
-            with urllib.request.urlopen(url, timeout=60) as response, staged.open("xb") as output:
-                if not response.geturl().startswith("https://"):
-                    raise ValueError("Unexpected download destination")
-                remaining = size
-                while block := response.read(min(1024 * 1024, remaining + 1)):
-                    remaining -= len(block)
-                    if remaining < 0:
-                        raise ValueError("Oversized download")
-                    output.write(block)
-            verify(staged)
-            staged.replace(cache)
-    return cache, digest
-
-
-def scripts(directory):
-    for name in ("config.sh", "run.sh", "bin/Runner.Listener"):
-        file = directory / name
-        if not file.exists():
-            raise ValueError("Incomplete worker")
-        if (
-            not stat.S_ISREG(file.lstat().st_mode)
-            or not os.access(file, os.X_OK)
-            or file.resolve().parent != file.parent
-        ):
-            raise ValueError("Runner is incomplete or redirected")
-
-
-def unpack(cache, directory, digest):
-    with os.fdopen(os.open(cache, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as source:
-        if (
-            not stat.S_ISREG(os.fstat(source.fileno()).st_mode)
-            or "sha256:" + hashlib.file_digest(source, "sha256").hexdigest() != digest
-        ):
-            raise ValueError("Runner archive changed")
-        source.seek(0)
-        extract(source, directory)
-
-
-def extract(source, directory):
-    with tarfile.open(fileobj=source, mode="r:gz") as archive:
-        expanded = 0
-
-        def checked(member, destination):
-            nonlocal expanded
-            expanded += member.size
-            if expanded > 2 * 1024**3 or Path(member.name).is_absolute() or ".." in Path(member.name).parts:
-                raise ValueError("Unsafe runner archive")
-            return tarfile.data_filter(member, destination)
-
-        archive.extractall(directory, filter=checked)
-    scripts(directory)
-
-
 def runner_path():
     return ":".join(
         map(str, [HOME / ".local/bin", AI / "tools/bin", HOME / ".volta/bin", "/usr/local/bin", "/usr/bin", "/bin"])
@@ -281,15 +187,6 @@ def worker_identity(directory, name):
     ):
         raise ValueError("Worker belongs to a different machine or organization")
     return positive(settings["agentId"]), positive(settings["poolId"])
-
-
-def private_directory(path):
-    if path.is_symlink() or path.resolve() != path:
-        raise ValueError("Redirected directory")
-    path.mkdir(parents=True, exist_ok=True, mode=0o700)
-    info = path.stat()
-    if path.resolve() != path or info.st_uid != os.getuid() or info.st_mode & 0o022:
-        raise ValueError("Unsafe installation directory")
 
 
 def publish(path, text):
@@ -367,24 +264,11 @@ def run(apply=False):
     details = plan()
     if not apply:
         return {**details, "applied": False}
-    arch = {"x86_64": "x64", "aarch64": "arm64"}.get(platform.machine())
-    if platform.system() != "Linux" or not arch or not hasattr(tarfile, "data_filter"):
-        raise ValueError("Linux x64/arm64 and tar data filters required")
+    arch = architecture()
     if not all(re.fullmatch(r"/[a-zA-Z0-9_./-]+", str(p)) and p.resolve() == p for p in (AI, HOME)):
         raise ValueError("Unsupported systemd installation path")
-    private_directory(AI)
-    root = AI / "runners"
-    private_directory(root)
-    lock = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-    try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        previous = os.umask(0o077)
-        try:
-            return install(details, arch, root)
-        finally:
-            os.umask(previous)
-    finally:
-        os.close(lock)
+    with installation(AI) as root:
+        return install(details, arch, root)
 
 
 def install(details, arch, root):
@@ -401,7 +285,7 @@ def install(details, arch, root):
             raise ValueError("Redirected worker")
         if directory.exists():
             private_directory(directory)
-            if any(directory.iterdir()):
+            if (directory / ".runner").exists() or (directory / ".credentials").exists():
                 identifier, pool = worker_identity(directory, name)
                 if identifier in existing:
                     raise ValueError("Duplicate worker identity")
@@ -410,16 +294,19 @@ def install(details, arch, root):
         pending.append(directory)
     with tempfile.TemporaryDirectory(dir=root) as folder:
         if pending:
-            release = gh("repos/actions/runner/releases/latest")
-            cache, digest = download(release, arch)
-            details.update(runnerVersion=release["tag_name"], archiveDigest=digest)
             for directory in pending:
-                unpack(cache, Path(folder) / directory.name, digest)
+                if directory.exists() and any(directory.iterdir()):
+                    scripts(directory)
+            release = gh("repos/actions/runner/releases/latest")
+            cache, digest = download(AI, release, arch)
+            details.update(runnerVersion=release["tag_name"], archiveDigest=digest)
+            staged = stage(cache, digest, Path(folder), pending)
         group = access(details["repositories"], existing)
         expected = {}
         for _, directory, name in workers:
             if directory in pending:
-                (Path(folder) / directory.name).replace(directory)
+                if directory in staged:
+                    staged[directory].replace(directory)
                 configure(directory, name, details["labels"])
             identifier, pool = worker_identity(directory, name)
             if pool != group:
