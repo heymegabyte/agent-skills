@@ -20,9 +20,10 @@ function fixture(t) {
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, 'template/utils'), { recursive: true });
   mkdirSync(join(root, 'tests'));
-  return async (source, suite = '') => {
+  return async (source, suite = '', index = "export { value } from './sample.ts';") => {
     if (source) writeFileSync(join(root, 'template/utils/sample.ts'), source);
     writeFileSync(join(root, 'tests/sample.test.mjs'), suite);
+    if (index !== null) writeFileSync(join(root, 'template/utils/index.ts'), index);
     const result = await scanUtilities(root);
     return result.violations.map(v => v.id).sort();
   };
@@ -48,7 +49,7 @@ test('check declarations and runtime nodes without matching prose', async t => {
   const scan = fixture(t);
   const valid = sample + '\n' + colocated;
   assert.deepEqual(await scan(valid + '\n// throw new Error(); require("x"); process.env.X'), []);
-  assert.deepEqual(await scan(valid + '\nexport const other = 1;'), ['V4']);
+  assert.deepEqual(await scan(valid + '\nexport const other = 1;'), ['V4', 'V9']);
   assert.deepEqual(await scan(valid + '\nimport {\n x\n} from "external";'), ['V2']);
   assert.deepEqual(await scan(valid + '\nexport { x } from "external";'), ['V2']);
   assert.deepEqual(await scan(valid + '\nvoid import("external");'), ['V2']);
@@ -68,4 +69,36 @@ test('validator rejects unrecognized CLI switches', async () => {
   const result = spawnSync(process.execPath, [join(import.meta.dirname, '../bin/validate-template-utils.mjs'), '--ic'], { encoding: 'utf8' });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /Expected only --ci/);
+});
+
+test('the entry point preserves each runtime export by identity', async () => {
+  const { files } = await scanUtilities(join(import.meta.dirname, '..'));
+  const api = await import('../template/utils/index.ts');
+  const names = [];
+  for (const file of files) {
+    const utility = await import('../template/utils/' + file);
+    for (const [name, binding] of Object.entries(utility)) {
+      names.push(name);
+      assert.equal(api[name], binding, file + ' exports ' + name);
+    }
+  }
+  assert.deepEqual(Object.keys(api).sort(), names.sort());
+  const registry = api.createProviderRegistry();
+  assert.equal(typeof registry.invalidate, 'function');
+});
+
+test('validate explicit exports without evaluating utility or entry point code', async t => {
+  const scan = fixture(t);
+  const source = sample + '\n' + colocated + '\nexport interface Options {}\nthrow 42;';
+  const correct = "export { value, type Options } from './sample.ts';";
+  assert.deepEqual(await scan(source, '', correct), []);
+  for (const index of [
+    '', "export * from './sample.ts';", correct.replace('type ', ''),
+    correct.replace('value', 'value as other'), correct.replace('sample', 'other'),
+    correct.replace('value', 'type value'), correct + '\nthrow 42;',
+    correct + "\nexport { unknown } from './sample.ts';",
+  ]) {
+    assert.ok((await scan(source, '', index)).includes('V9'), index);
+  }
+  assert.deepEqual(await fixture(t)(source, '', null), ['V9']);
 });

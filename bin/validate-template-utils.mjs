@@ -87,8 +87,7 @@ function vitestMember(node) {
   return object.type === 'MetaProperty' && object.meta.name === 'import' && object.property.name === 'meta';
 }
 
-function checkFile(file, source, standalone) {
-  const { program, comments } = parseFile(file, source);
+function checkFile(file, { program, comments }, standalone) {
   const violations = [];
   const fail = (id, message, node, level = 'error') =>
     violations.push({ file, id, message, level, line: node?.loc.start.line });
@@ -135,16 +134,77 @@ function checkFile(file, source, standalone) {
   return violations;
 }
 
+const contextNames = new Map([
+  ['idempotency.ts', 'IdempotencyHonoContextLike'],
+  ['deprecation-headers.ts', 'DeprecationHonoContextLike'],
+]);
+
+function collectExports(program, file, expected, fail) {
+  function add(name, type, node) {
+    if (!name) return fail(file, 'Use a named declaration for each public binding', node);
+    const alias = name === 'HonoContextLike' ? contextNames.get(file) ?? name : name;
+    if (expected.has(alias)) return fail(file, 'Conflicting public export ' + alias, node);
+    expected.set(alias, { path: './' + file, name, type });
+  }
+  for (const node of program.body) {
+    if (node.type !== 'ExportNamedDeclaration') continue;
+    const declaration = node.declaration;
+    if (declaration?.type === 'VariableDeclaration') {
+      for (const variable of declaration.declarations) add(variable.id.name, false, variable);
+    } else if (declaration) {
+      add(declaration.id?.name, node.exportKind === 'type', node);
+    } else if (!node.source) {
+      for (const spec of node.specifiers) {
+        add(spec.exported.name, node.exportKind === 'type' || spec.exportKind === 'type', spec);
+      }
+    }
+  }
+}
+
+function checkIndex(source, expected, fail) {
+  const { program } = parseFile('index.ts', source);
+  for (const node of [...program.directives, ...program.body]) {
+    if (node.type !== 'ExportNamedDeclaration' || !node.source || !node.specifiers.length) {
+      fail('index.ts', 'Use only explicit named re-exports', node);
+      continue;
+    }
+    for (const spec of node.specifiers) {
+      const alias = spec.exported?.name;
+      const binding = expected.get(alias);
+      const type = node.exportKind === 'type' || spec.exportKind === 'type';
+      if (!binding || spec.local?.name !== binding.name || node.source.value !== binding.path || type !== binding.type) {
+        fail('index.ts', 'Unexpected re-export ' + (alias ?? spec.type) + ' from ' + node.source.value, spec);
+      } else {
+        expected.delete(alias);
+      }
+    }
+  }
+  for (const [alias, { path, type }] of expected) {
+    fail('index.ts', 'Missing ' + (type ? 'type ' : '') + alias + ' from ' + path);
+  }
+}
+
 export async function scanUtilities(root) {
   const directory = join(root, 'template', 'utils');
-  const files = (await readdir(directory)).filter(name =>
+  const entries = await readdir(directory);
+  const files = entries.filter(name =>
     name.endsWith('.ts') && !/\.(test|spec|d)\.ts$/.test(name) && name !== 'index.ts').sort();
   if (!files.length) throw new Error('No utility files in template/utils');
   const standalone = await standaloneTests(root);
   const violations = [];
+  const expected = new Map();
+  const fail = (file, message, node) =>
+    violations.push({ file, id: 'V9', message, level: 'error', line: node?.loc.start.line });
   for (const file of files) {
     const source = await readFile(join(directory, file), 'utf8');
-    violations.push(...checkFile(file, source, standalone.has(file)));
+    const parsed = parseFile(file, source);
+    violations.push(...checkFile(file, parsed, standalone.has(file)));
+    collectExports(parsed.program, file, expected, fail);
+  }
+  if (entries.includes('index.ts')) {
+    checkIndex(await readFile(join(directory, 'index.ts'), 'utf8'), expected, fail);
+  } else {
+    fail('index.ts', 'Missing utility entry point');
   }
   return { files, violations };
 }

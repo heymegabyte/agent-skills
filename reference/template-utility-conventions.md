@@ -50,8 +50,16 @@ export function batchSize(env: { BATCH_SIZE: string }): number {
 }
 ```
 
+## Public entry point
+
+- V9 checks `template/utils/index.ts` separately. Re-export each direct public declaration or local named export once from its exact relative `.ts` path.
+- Mark types with `export type` or inline `type`. Use `DeprecationHonoContextLike` and `IdempotencyHonoContextLike` for the two context interfaces.
+- Keep forwarding exports such as the provider wrappers' `OAuth2TokenCache` in their original module at the entry point.
+- Avoid wildcard exports and executable statements in the entry point. Install Zod for the complete entry point or import individual modules with their dependencies.
+- Run `node --test tests/template-validation.test.mjs` to check runtime export identities separately. The static validator does not follow transitive re-exports.
+
 ## Scope and exits
 
-- Scan direct `.ts` utility files. Exclude the barrel, declaration files and test or spec siblings.
+- Scan direct `.ts` utility files. Exclude declaration files and test or spec siblings.
 - Missing or empty inputs, syntax failures and unsupported flags fail the command. Report mode lists convention findings. CI exits 1 for errors and accepts warnings.
 - Static checks recognize common syntax. They do not prove execution, semantic coverage, type safety or Worker compatibility.

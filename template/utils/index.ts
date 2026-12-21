@@ -1,17 +1,17 @@
 /**
  * index.ts — Barrel export for template/utils/
  *
- * Re-exports all utilities from this directory. Import from this file in
- * application code rather than individual utility files — avoids deep import
- * paths and makes tree-shaking straightforward.
+ * Re-exports the public utilities. Install Zod when importing this entry point.
+ * Direct imports let a consumer copy just the modules it needs.
+ * The examples use a relative path from a sibling module.
  *
  * @module utils
  *
  * @example
- *   import { hashEmail, slugify, fetchWithRetry } from '@/utils';
+ *   import { hashEmail, slugify, fetchWithRetry } from './index.ts';
  *
  * @example
- *   import { generateIdempotencyKey, setDeprecation } from '@/utils';
+ *   import { generateIdempotencyKey, setDeprecation } from './index.ts';
  */
 
 // ---------------------------------------------------------------------------
@@ -95,7 +95,7 @@ export type {
 } from "./zod-validate.ts";
 
 // ---------------------------------------------------------------------------
-// deprecation-headers — RFC 8594 deprecation/sunset header helpers
+// deprecation-headers — RFC 9745 Deprecation and RFC 8594 Sunset header helpers
 // ---------------------------------------------------------------------------
 
 export {
@@ -131,6 +131,7 @@ export type {
 export {
   OAuth2AuthError,
   createOAuth2ClientCredentialsCache,
+  createProviderRegistry,
 } from "./oauth2-client-credentials-cache.ts";
 
 export type {
