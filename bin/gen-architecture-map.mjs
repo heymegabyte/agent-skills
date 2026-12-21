@@ -3,6 +3,7 @@
 import { execFileSync } from 'node:child_process';
 import { lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { isCliEntrypoint } from './cli-entrypoint.ts';
 import { discoverSkills } from './lib/skill-catalog.mjs';
 
 const root = join(import.meta.dirname, '..');
@@ -187,8 +188,7 @@ function hooks() {
   return lines;
 }
 
-function servers() {
-  const { count, servers, toolCount } = read('mcp-servers/_registry.json');
+function servers({ count, servers, toolCount }) {
   const dirs = entries('mcp-servers')
     .filter((e) => e.isDirectory() && e.name.endsWith('-mcp'))
     .map((e) => e.name)
@@ -200,8 +200,6 @@ function servers() {
     throw new Error('MCP registry tool total differs from entries');
   }
   const lines = [
-    '## MCP servers',
-    '',
     count +
       ' implementations in the [registry](../mcp-servers/_registry.json). Choose the canonical implementation for each integration. A hardened variant supersedes its paired base.',
     '',
@@ -241,7 +239,7 @@ function servers() {
   return lines;
 }
 
-function render() {
+function renderPrefix() {
   const [packs, ruleCount, commands, agents, styles] = metadata();
   const profiles = agents.filter(([name, target]) => name === target);
   const aliases = agents.filter(([name, target]) => name !== target);
@@ -304,16 +302,12 @@ function render() {
     '',
     ...hooks(),
     '',
-    ...servers(),
+    '## MCP servers',
     '',
   ].join('\n');
 }
 
-function main(args) {
-  if (args.length > 1 || (args.length === 1 && args[0] !== '--check')) {
-    console.error('Usage: node bin/gen-architecture-map.mjs [--check]');
-    return 2;
-  }
+export function architectureMap(registry) {
   const docs = join(root, 'docs');
   const path = join(docs, 'ARCHITECTURE.md');
   const directory = lstatSync(docs, { throwIfNoEntry: false });
@@ -321,16 +315,27 @@ function main(args) {
   const output = lstatSync(path, { throwIfNoEntry: false });
   if (output && (!output.isFile() || output.nlink > 1))
     throw new Error('Expected an unlinked regular output file');
-  const content = render();
-  if (output && readFileSync(path, 'utf8') === content) return 0;
+  const prefix = renderPrefix();
+  const content = prefix + ['', ...servers(registry), ''].join('\n');
+  const previous = output ? readFileSync(path, 'utf8') : null;
+  return { docs, path, content, previous, prefix };
+}
+
+function main(args) {
+  if (args.length > 1 || (args.length === 1 && args[0] !== '--check')) {
+    console.error('Usage: node bin/gen-architecture-map.mjs [--check]');
+    return 2;
+  }
+  const { docs, path, content, previous } = architectureMap(read('mcp-servers/_registry.json'));
+  if (previous === content) return 0;
   if (args[0] === '--check') {
     console.error('Stale architecture map. Run node bin/gen-architecture-map.mjs');
     return 1;
   }
-  if (!directory) mkdirSync(docs);
+  mkdirSync(docs, { recursive: true });
   writeFileSync(path, content, 'utf8');
   console.log('Wrote docs/ARCHITECTURE.md');
   return 0;
 }
 
-process.exitCode = main(process.argv.slice(2));
+if (isCliEntrypoint(import.meta.url)) process.exitCode = main(process.argv.slice(2));

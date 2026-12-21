@@ -294,11 +294,12 @@ JSON takes precedence when both flags are present. Exit codes are 0 for success,
 
 ## MCP inventory checks
 
-From a source checkout, run `npm ci --ignore-scripts` and `npm run check:mcp-catalog`.
+Use Node 24, Python 3.9+ and PyYAML 6 in a source checkout. Run `npm ci --ignore-scripts` and `npm run check:mcp-catalog`.
 The static validator compares advertised inputs with local handlers, checks pruning policies and verifies `mcp-servers/_registry.json`.
 A separate test exercises the generated handlers with synthetic inputs and intercepted Fetch calls. It compares methods and paths with the local operation guides and checks request encoding. Run it only on trusted source.
 
-After an intentional change, run `npm run generate:mcp-catalog` and inspect the registry and paired server guides.
+After an intentional change, run `npm run generate:mcp-catalog` and inspect the registry, paired server guides and checkout map at `docs/ARCHITECTURE.md`.
+If unrelated map changes block generation, review and preserve edits before running `node bin/gen-architecture-map.mjs`. Rerun generation and the read-only check.
 The npm distribution omits the server sources. A passing inventory check does not verify provider availability or account access.
 
 Run `npm run check:mcp-builds` to compile all 18 servers in temporary directories using three locked dependency trees. Use `npm run check:mcp-builds -- --offline` with a populated npm cache.

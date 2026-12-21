@@ -17,12 +17,12 @@ import test from 'node:test';
 const repo = join(import.meta.dirname, '..');
 const metadata = (file) => JSON.parse(readFileSync(join(repo, file), 'utf8'));
 
-function fixture(t) {
+function fixture(t, inventory) {
   const root = mkdtempSync(join(tmpdir(), 'map fixture #'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const file = (name) => join(root, name);
   const skills = metadata('.claude-plugin/plugin.json').skills;
-  const servers = metadata('mcp-servers/_registry.json').servers;
+  const servers = inventory ?? metadata('mcp-servers/_registry.json').servers;
   const inputs = [
     ...skills,
     ...servers.map(({ name, mainEntry }) => 'mcp-servers/' + name + '/' + mainEntry),
@@ -163,4 +163,53 @@ test('rejects inconsistent catalog declarations before replacing the map', (t) =
     assert.equal(readFileSync(output, 'utf8'), 'preserve');
     writeFileSync(file(path), JSON.stringify(metadata(path)));
   }
+});
+
+test('checkout catalog checks and stages the map using the incoming registry', (t) => {
+  const name = 'bitwarden-hardened-mcp';
+  const dir = 'mcp-servers/' + name;
+  const { file, output, run } = fixture(t, [{ name, mainEntry: 'mcp-server/src/index.ts' }]);
+  symlinkSync(join(repo, 'node_modules'), file('node_modules'), 'junction');
+  cpSync(join(repo, dir, 'evals'), file(dir + '/evals'), { recursive: true });
+  const registry = file('mcp-servers/_registry.json');
+  const guide = file(dir + '/mcp-server/README.md');
+  const generate = (status, flag) => {
+    const result = spawnSync(process.execPath, [file('bin/gen-mcp-registry.mjs'), flag], {
+      cwd: tmpdir(),
+      encoding: 'utf8',
+      timeout: 20000,
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, status, result.stderr || result.stdout);
+    return result.stderr;
+  };
+
+  generate(0, '--guides');
+  run(0, '--check');
+  const current = readFileSync(output, 'utf8');
+  const count = JSON.parse(readFileSync(registry, 'utf8')).toolCount;
+  const row = '| hardened | yes | ' + count + ' |';
+  const stale = current.replace(row, '| hardened | yes | 9999 |');
+  assert.notEqual(stale, current);
+  writeFileSync(output, stale);
+  assert.match(generate(1, '--check'), /ARCHITECTURE.md/);
+  assert.equal(readFileSync(output, 'utf8'), stale);
+  generate(0, '--guides');
+  assert.equal(readFileSync(output, 'utf8'), current);
+  generate(0, '--check');
+
+  writeFileSync(registry, 'old registry');
+  const edited = readFileSync(guide, 'utf8') + 'old guide';
+  writeFileSync(guide, edited);
+  writeFileSync(output, 'local edit\n' + current);
+  assert.match(generate(1, '--guides'), /ARCHITECTURE.md/);
+  assert.equal(readFileSync(output, 'utf8'), 'local edit\n' + current);
+  assert.equal(readFileSync(guide, 'utf8'), edited);
+  assert.equal(readFileSync(registry, 'utf8'), 'old registry');
+
+  rmSync(output);
+  symlinkSync('../mcp-servers/_registry.json', output);
+  assert.match(generate(1, '--guides'), /unlinked regular output/);
+  assert.equal(readFileSync(registry, 'utf8'), 'old registry');
+  assert.equal(readFileSync(guide, 'utf8'), edited);
 });
