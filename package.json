@@ -155,6 +155,7 @@
     "commands/process.md",
     "commands/install-lint-stack.md",
     "commands/improve-lint.md",
+    "reference/email-deliverability-implementation.md",
     "reference/conditional-ci-gates.md",
     "config/prompt-hydration-entrypoints.json",
     "control-plane/DURABLE-EXECUTION.md",
