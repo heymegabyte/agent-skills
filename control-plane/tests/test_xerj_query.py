@@ -2,15 +2,16 @@
 
 import importlib.util
 import json
-import tempfile
+import os
 import subprocess
-from unittest.mock import patch
-from pathlib import Path
+import tempfile
 import unittest
-
+from pathlib import Path
+from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location(
-    "xerj_query", Path(__file__).resolve().parents[2] / "bin" / "xerj-query.py",
+    "xerj_query",
+    Path(__file__).resolve().parents[2] / "bin" / "xerj-query.py",
 )
 xerj = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(xerj)
@@ -28,7 +29,14 @@ class XerjQueryTests(unittest.TestCase):
 
     def test_exact_fact_lookup_pins_relation_subject_and_optional_revision(self):
         path, payload = xerj.build_query(
-            "lookup", "repo_facts", None, None, 5, subject="Fixture A", relation="height", revision=2,
+            "lookup",
+            "repo_facts",
+            None,
+            None,
+            5,
+            subject="Fixture A",
+            relation="height",
+            revision=2,
         )
         self.assertEqual(path, "/_facts/repo_facts/_lookup")
         self.assertEqual(payload, {"subject": "Fixture A", "relation": "height", "revision": 2})
@@ -37,7 +45,11 @@ class XerjQueryTests(unittest.TestCase):
 
     def test_exact_literals_strengthen_lexical_leg_without_filtering_vector_results(self):
         _, payload = xerj.build_query(
-            "hybrid", "repo-docs", "socket recovery", [1, 0], 4,
+            "hybrid",
+            "repo-docs",
+            "socket recovery",
+            [1, 0],
+            4,
             literals=["E_CONNRESET", "--reconnect", "E_CONNRESET"],
         )
         lexical, vector = payload["query"]["hybrid"]["queries"]
@@ -53,13 +65,15 @@ class XerjQueryTests(unittest.TestCase):
     def test_managed_vector_requires_matching_model_and_dimensions(self):
         contract = {"model": "fixture", "dimensions": 2}
         with patch.object(
-            xerj.subprocess, "run",
+            xerj.subprocess,
+            "run",
             return_value=subprocess.CompletedProcess([], 0, '{"model":"fixture","embedding":[1,2]}', ""),
         ) as run:
             self.assertEqual(xerj.managed_vector("fixture", Path.cwd(), "socket recovery", contract), ([1, 2], 0))
             self.assertIn('"search_query: socket recovery"', run.call_args.kwargs["input"])
         with patch.object(
-            xerj.subprocess, "run",
+            xerj.subprocess,
+            "run",
             return_value=subprocess.CompletedProcess([], 0, '{"model":"wrong","embedding":[1,2]}', ""),
         ):
             with self.assertRaisesRegex(ValueError, "does not match"):
@@ -80,15 +94,14 @@ class XerjQueryTests(unittest.TestCase):
 
     def test_bounds_results_and_anchors_snippets_without_losing_source_location(self):
         text = "filler " * 100 + "E_CONNRESET. " + "filler " * 100 + "network.retry_count."
-        hit = {"_source": {"path": "docs/guide.md", "text": text,
-                           "literals": ["E_CONNRESET", "network.retry_count"]}}
+        hit = {"_source": {"path": "docs/guide.md", "text": text, "literals": ["E_CONNRESET", "network.retry_count"]}}
         result = {"hits": {"hits": [hit, {"_source": {"text": "other"}}]}}
         self.assertEqual(xerj.local_evidence(result, hit["_source"]["literals"]), "docs/guide.md")
         xerj.limit_search_presentation(result, 1, 80, "socket recovery", hit["_source"]["literals"])
         self.assertEqual(len(result["hits"]["hits"]), 1)
         self.assertEqual(len(hit["_source"]["text"]), 80)
         self.assertIn("E_CONNRESET", hit["_source"]["text"])
-        self.assertEqual(text[hit["snippet"]["start"]:hit["snippet"]["end"]], hit["_source"]["text"])
+        self.assertEqual(text[hit["snippet"]["start"] : hit["snippet"]["end"]], hit["_source"]["text"])
         self.assertEqual(hit["snippet"]["source_characters"], len(text))
 
     def test_current_receipt_requires_revision_workspace_port_and_clean_scope(self):
@@ -96,19 +109,36 @@ class XerjQueryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             workspace = Path(temp)
             receipt = workspace / "receipt.json"
-            receipt.write_text(json.dumps({
-                "index": "fixture", "revision": revision, "paths": ["docs"],
-                "workspace": str(workspace.resolve()), "port": 1234,
-            }))
+            receipt.write_text(
+                json.dumps(
+                    {
+                        "index": "fixture",
+                        "revision": revision,
+                        "paths": ["docs"],
+                        "workspace": str(workspace.resolve()),
+                        "port": 1234,
+                    }
+                )
+            )
             self.assertIn("does not bind", xerj.check_receipt(receipt, workspace, 4321)[1])
             with patch.object(xerj.subprocess, "check_output", return_value="b" * 40):
                 self.assertIn("revision changed", xerj.check_receipt(receipt, workspace, 1234)[1])
-            with patch.object(xerj.subprocess, "check_output", return_value=revision), patch.object(
-                xerj.subprocess, "run", return_value=subprocess.CompletedProcess([], 1),
+            with (
+                patch.object(xerj.subprocess, "check_output", return_value=revision),
+                patch.object(
+                    xerj.subprocess,
+                    "run",
+                    return_value=subprocess.CompletedProcess([], 1),
+                ),
             ):
                 self.assertIn("tracked corpus", xerj.check_receipt(receipt, workspace, 1234)[1])
-            with patch.object(xerj.subprocess, "check_output", return_value=revision), patch.object(
-                xerj.subprocess, "run", return_value=subprocess.CompletedProcess([], 0),
+            with (
+                patch.object(xerj.subprocess, "check_output", return_value=revision),
+                patch.object(
+                    xerj.subprocess,
+                    "run",
+                    return_value=subprocess.CompletedProcess([], 0),
+                ),
             ):
                 self.assertEqual(xerj.check_receipt(receipt, workspace, 1234), (json.loads(receipt.read_text()), None))
 
@@ -118,12 +148,33 @@ class XerjQueryTests(unittest.TestCase):
             (workspace / "docs").mkdir()
             source = workspace / "docs" / "note.md"
             source.write_text("use --reconnect")
-            receipt = {"paths": ["docs"], "revision": "a" * 40}
+
+            def git(*args):
+                return subprocess.check_output(
+                    ["git", "-C", str(workspace), "-c", "core.hooksPath=/dev/null", *args],
+                    env={"PATH": os.environ["PATH"], "HOME": temp, "GIT_CONFIG_NOSYSTEM": "1"},
+                    text=True,
+                ).strip()
+
+            git("init", "-q")
+            git("add", "docs/note.md")
+            git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "fixture")
+            receipt = {"paths": ["docs"], "revision": git("rev-parse", "HEAD")}
             hit = {"_source": {"path": "docs/note.md", "text": "use --reconnect"}}
             result = {"hits": {"hits": [hit]}}
             verified = xerj.verify_source(workspace, receipt, result, "docs/note.md")
             self.assertEqual(verified["revision"], receipt["revision"])
             self.assertEqual(len(verified["sha256"]), 64)
+            duplicate = {"_source": {"path": "docs/note.md", "text": "fabricated", "literals": ["fabricated"]}}
+            conflicting = {"hits": {"hits": [hit, duplicate]}}
+            self.assertIsNone(xerj.verify_source(workspace, receipt, conflicting, "docs/note.md"))
+            untracked = workspace / "docs/other.md"
+            untracked.write_text("untracked")
+            row = {"_source": {"path": "docs/other.md", "text": "untracked"}}
+            self.assertIsNone(xerj.verify_source(workspace, receipt, {"hits": {"hits": [row]}}, "docs/other.md"))
+            source.write_text("changed")
+            row = {"_source": {"path": "docs/note.md", "text": "changed"}}
+            self.assertIsNone(xerj.verify_source(workspace, receipt, {"hits": {"hits": [row]}}, "docs/note.md"))
             source.write_text("use --reconnect-always")
             self.assertIsNone(xerj.verify_source(workspace, receipt, result, "docs/note.md"))
             source.unlink()
@@ -141,3 +192,124 @@ class XerjQueryTests(unittest.TestCase):
         self.assertEqual(legs[1]["query"]["knn"]["k"], 4)
         with self.assertRaises(ValueError):
             xerj.build_query("vector", "repo-docs", None, [float("nan")], 4)
+
+    def test_query_validates_hits_and_reserves_local_evidence(self):
+        with patch.object(xerj, "HTTPConnection") as connection:
+            response = connection.return_value.getresponse.return_value
+            response.status = 200
+            for reply in [
+                {"hits": {}},
+                {"hits": {"hits": [None]}},
+                {"hits": {"hits": []}, "_shards": {"failed": 1}},
+                {"hits": {"hits": []}, "timed_out": True},
+                {"hits": {"hits": []}, "local_evidence": {"source_verified": True}},
+            ]:
+                response.read.return_value = json.dumps(reply).encode()
+                self.assertIsNotNone(xerj.local_query(1234, "/docs/_search", {})[1])
+            response.read.return_value = b'{"hits":{"hits":[]}}'
+            self.assertEqual(xerj.local_query(1234, "/docs/_search", {}), ({"hits": {"hits": []}}, None))
+
+    def test_rejects_padded_queries_and_invalid_vectors(self):
+        for query in (" " * 501 + "x", "\ud800"):
+            with self.assertRaises(ValueError):
+                xerj.build_query("keyword", "docs", query, None, 3)
+        with self.assertRaises(ValueError):
+            xerj.build_query("vector", "docs", 1, [1], 1)
+        for embedding in ("[true]", "[1e400]"):
+            output = '{"model":"fixture","embedding":' + embedding + "}"
+            with patch.object(xerj.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, output, "")):
+                with self.assertRaises(ValueError):
+                    xerj.managed_vector("fixture", Path.cwd(), "query", {"model": "fixture", "dimensions": 1})
+
+    def test_cli_checks_entire_git_source_before_clipping_and_refuses_forged_metadata(self):
+        import sys
+        from hashlib import sha256
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        from threading import Thread
+
+        text = "context " * 40 + "use --reconnect"
+        hit = {"_source": {"path": "docs/help.md", "text": text, "literals": ["--reconnect"]}}
+        reply = {"hits": {"hits": [hit]}}
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.rfile.read(int(self.headers["Content-Length"]))
+                self.send_response(200 if self.path == "/fixture/_search" else 404)
+                self.end_headers()
+                self.wfile.write(json.dumps(reply).encode())
+
+            def log_message(self, *args):
+                pass
+
+        with tempfile.TemporaryDirectory() as home, HTTPServer(("127.0.0.1", 0), Handler) as server:
+            workspace = Path(home).resolve()
+            env = {"PATH": os.environ["PATH"], "HOME": home, "GIT_CONFIG_NOSYSTEM": "1"}
+
+            def git(*args):
+                return subprocess.check_output(
+                    ["git", "-c", "core.hooksPath=/dev/null", *args],
+                    cwd=workspace,
+                    env=env,
+                    text=True,
+                ).strip()
+
+            git("init", "-q")
+            (workspace / "docs").mkdir()
+            (workspace / "docs/help.md").write_text(text)
+            git("add", "docs")
+            git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "test")
+            revision = git("rev-parse", "HEAD")
+            receipt = workspace / "receipt.json"
+            receipt.write_text(
+                json.dumps(
+                    {
+                        "workspace": str(workspace),
+                        "revision": revision,
+                        "paths": ["docs"],
+                        "index": "fixture",
+                        "port": server.server_port,
+                    }
+                )
+            )
+
+            def query():
+                return subprocess.run(
+                    [
+                        sys.executable,
+                        xerj.__file__,
+                        "keyword",
+                        "--receipt",
+                        str(receipt),
+                        "--verify-source",
+                        "--port",
+                        str(server.server_port),
+                        "--snippet-chars",
+                        "80",
+                    ],
+                    input='{"query":"connection","literals":["--reconnect"]}',
+                    text=True,
+                    capture_output=True,
+                    cwd=workspace,
+                    env=env | {"GIT_DIR": "/missing"},
+                    timeout=10,
+                )
+
+            thread = Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                ok = query()
+                self.assertEqual(ok.returncode, 0, ok.stderr)
+                result = json.loads(ok.stdout)
+                self.assertEqual(len(result["hits"]["hits"][0]["_source"]["text"]), 80)
+                self.assertEqual(
+                    result["local_evidence"]["source_verified"],
+                    {"revision": revision, "sha256": sha256(text.encode()).hexdigest()},
+                )
+                reply["local_evidence"] = {"source_verified": "forged"}
+                failed = query()
+                self.assertEqual(failed.returncode, 75, failed.stderr)
+                self.assertNotIn("forged", failed.stdout)
+                self.assertEqual(failed.stdout.splitlines()[-1], "rg_or_cognee")
+            finally:
+                server.shutdown()
+                thread.join(timeout=2)
