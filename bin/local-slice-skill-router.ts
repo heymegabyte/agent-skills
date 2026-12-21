@@ -17,7 +17,7 @@ export function createLocalSliceSkillRouter(skillsRoot: string) {
     const matches = result.selected.filter(({ reason }) => reason === 'trigger-match').slice(0, 6);
 
     return Promise.all(matches.map(async ({ id }) => {
-      if (!/^(?:rules\/)?[a-zA-Z0-9][a-zA-Z0-9-]*$/.test(id)) throw new Error(`Invalid routed skill ID: ${id}`);
+      if (!/^(?:(?:rules|skills)\/)?[a-zA-Z0-9][a-zA-Z0-9-]*$/.test(id)) throw new Error(`Invalid routed skill ID: ${id}`);
       const file = await realpath(resolve(root, id.startsWith('rules/') ? `${id}.md` : `${id}/SKILL.md`));
       const withinRoot = relative(root, file);
       if (isAbsolute(withinRoot) || withinRoot === '..' || withinRoot.startsWith(`..${sep}`)) {

@@ -724,7 +724,8 @@ class SkillRouterTest(unittest.TestCase):
         root = ROUTER_PATH.parents[1]
         with patch.object(router, "PLUGIN_DIR", root):
             discovered = router.discover_skills()
-        paths = [*root.glob("*/SKILL.md"), *(root / "rules").glob("*.md")]
+        portable = [path for path in root.glob("skills/*/SKILL.md") if not path.parent.is_symlink()]
+        paths = [*root.glob("*/SKILL.md"), *portable, *(root / "rules").glob("*.md")]
         self.assertEqual({d["path"] for d in discovered}, {str(path.relative_to(root)) for path in paths})
         for entry in discovered:
             text = (root / entry["path"]).read_text()
@@ -748,6 +749,70 @@ class SkillRouterTest(unittest.TestCase):
         self.assertEqual((entry["priority"], entry["paths"], entry["description"]), (3, [], "Use a guide"))
         result = router.cmd_route("refresh button", cwd=self.temp.name, offline=True)
         self.assertEqual(result["selected"][0]["reason"], "trigger-match")
+
+    def test_portable_failures_preserve_previous_snapshot(self):
+        portable = self.skills / "skills"
+        folder = portable / "sample"
+        folder.mkdir(parents=True)
+        entry = folder / "SKILL.md"
+        entry.write_text("---\nname: sample\npriority: 1\n---\n# Sample")
+        router.cmd_sync_metadata(quiet=True)
+        self.assertEqual(router.discover_skills()[0]["id"], "skills/sample")
+        self.assertEqual(router.cmd_route("unrelated", self.temp.name, offline=True)["selected"], [])
+        for prompt in ("$sample", "skills/sample", "skills/sample/SKILL.md"):
+            result = router.cmd_route(prompt, self.temp.name, offline=True)
+            self.assertEqual(result["selected"][0]["reason"], "trigger-match")
+        for prompt in (
+            "$sample-extra",
+            "$sample_private",
+            "skills/sample/other",
+            "$sample/child",
+            "skills/sample.json",
+            "$sample/SKILL.md.bak",
+        ):
+            result = router.cmd_route(prompt, self.temp.name, offline=True)
+            self.assertFalse(any(row["reason"] == "trigger-match" for row in result["selected"]))
+        bad = portable / "bad"
+        bad.symlink_to(self.data)
+        with self.assertRaises(ValueError):
+            router.cmd_sync_metadata(quiet=True)
+        bad.unlink()
+        entry.unlink()
+        with self.assertRaises((ValueError, OSError)):
+            router.cmd_sync_metadata(quiet=True)
+        entry.symlink_to(self.skills / "other.md")
+        with self.assertRaises(ValueError):
+            router.cmd_sync_metadata(quiet=True)
+        conn = self.open_db()
+        self.assertEqual(conn.execute("SELECT id FROM skills").fetchall(), [("skills/sample",)])
+        conn.close()
+
+    def test_portable_metadata_cannot_claim_another_name(self):
+        folder = self.skills / "skills" / "sample"
+        folder.mkdir(parents=True)
+        entry = folder / "SKILL.md"
+        entry.write_text("---\nname: unrelated\n---\n# Example")
+        with self.assertRaisesRegex(ValueError, "sample"):
+            router.discover_skills()
+
+    def test_all_public_skills_route_explicitly_without_alias_copies(self):
+        root = ROUTER_PATH.parents[1]
+        public = sorted(path.parent for path in (root / "skills").glob("*/SKILL.md") if not path.parent.is_symlink())
+        self.assertTrue(public)
+        with patch.object(router, "PLUGIN_DIR", root), patch.object(router, "PACKS_DIR", root / "_packs"):
+            for folder in public:
+                with self.subTest(skill=folder.name):
+                    result = router.cmd_route("Use $" + folder.name, self.temp.name, offline=True)
+                    sid = "skills/" + folder.name
+                    self.assertIn(sid, result["shortlist"])
+                    reasons = [row["reason"] for row in result["selected"] if row["id"] == sid]
+                    self.assertEqual(reasons, ["trigger-match"])
+
+    def test_cosine_requires_the_same_dimensions(self):
+        with self.assertRaises(ValueError):
+            router.cosine([1.0], [1.0, 0.0])
+        self.assertAlmostEqual(router.cosine([3.0, 4.0], [3.0, 4.0]), 1.0)
+        self.assertEqual(router.cosine([0.0], [1.0]), 0.0)
 
     def test_unavailable_catalog_cannot_prune_the_last_snapshot(self):
         self.write_rule()

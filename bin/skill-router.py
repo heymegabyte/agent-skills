@@ -18,15 +18,14 @@ Usage:
                                        # Resolve full skill manifest for a prompt
   skill-router.py track <skill_id> [--cwd PATH]  # Append used skill to session cache
 """
+
 # PEP 563: defer annotation evaluation so PEP-604 unions (`str | None`) parse on
 # Python 3.9 (system python3), not just 3.10+. Keeps the router runnable by hooks.
 from __future__ import annotations
 
+import fnmatch
 import hashlib
 import hmac
-from contextlib import closing
-from functools import lru_cache
-import fnmatch
 import json
 import math
 import os
@@ -36,8 +35,10 @@ import subprocess
 import sys
 import tempfile
 import time
+from contextlib import closing
 from datetime import datetime
 from decimal import Decimal
+from functools import lru_cache
 from pathlib import Path
 from urllib.error import URLError
 from urllib.request import Request, urlopen
@@ -69,14 +70,14 @@ def _default_budget() -> int:
     env = (os.environ.get("EMDASH_ROUTER_BUDGET") or "").strip()
     if env.isdigit():
         return int(env)
-    provider = (os.environ.get("ANTHROPIC_BASE_URL", "")
-                + " " + os.environ.get("ANTHROPIC_MODEL", "")).lower()
+    provider = (os.environ.get("ANTHROPIC_BASE_URL", "") + " " + os.environ.get("ANTHROPIC_MODEL", "")).lower()
     if "deepseek" in provider:
-        return 54_000    # Up to 38K tier one and 16K for the website recovery set.
-    return 200_000       # Claude / default — generous but bounded (was 1_000_000)
+        return 54_000  # Up to 38K tier one and 16K for the website recovery set.
+    return 200_000  # Claude / default — generous but bounded (was 1_000_000)
 
 
 DEFAULT_BUDGET_TOKENS = _default_budget()
+
 
 # -----------------------------------------------------------------------------
 # Secrets
@@ -86,7 +87,9 @@ def get_secret(key: str) -> str | None:
     try:
         out = subprocess.run(
             ["/Users/Apple/.local/bin/get-secret", key],
-            capture_output=True, text=True, timeout=5,
+            capture_output=True,
+            text=True,
+            timeout=5,
         )
         val = out.stdout.strip()
         if val.startswith('The file "'):
@@ -110,7 +113,7 @@ def parse_frontmatter(text: str, source="<input>") -> tuple[dict, str]:
                 fields = decode_header(source, [row.rstrip("\r\n") for row in lines[1:end]])
             except (yaml.YAMLError, ValueError, OverflowError, RecursionError) as error:
                 raise ValueError(f"{source}: invalid routing metadata ({error})") from error
-            return fields, "".join(lines[end + 1:])
+            return fields, "".join(lines[end + 1 :])
     raise ValueError(f"{source}: missing closing frontmatter delimiter")
 
 
@@ -125,33 +128,66 @@ def _parse_priority(val) -> int:
         return m.get(str(val).strip().lower(), 3)
 
 
+def portable_entries(root_entries):
+    """Index public sources once. Provider-specific nested packages stay local."""
+    public = PLUGIN_DIR / "skills"
+    if public.is_symlink():
+        raise ValueError(f"{public}: expected a regular skills directory")
+    try:
+        children = sorted(public.iterdir())
+    except FileNotFoundError:
+        return
+    canonical = {path.parent for path, _, _ in root_entries}
+    for folder in children:
+        if folder.name.startswith(".") or folder.name == "node_modules":
+            continue
+        if folder.is_symlink():
+            target = Path(os.readlink(folder))
+            if target.is_absolute() or (public / target).resolve() not in canonical:
+                raise ValueError(f"{folder}: unresolved public skill alias")
+            continue
+        if not folder.is_dir():
+            continue
+        path = folder / "SKILL.md"
+        if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", folder.name) or path.is_symlink() or not path.is_file():
+            raise ValueError(f"{path}: expected a regular portable skill")
+        yield path, "skill", "skills/" + folder.name
+
+
 def discover_skills() -> list[dict]:
     """Walk the plugin dir, return list of {id, type, path, name, description, priority, triggers, paths, pack, body}."""
     # Directory read errors must propagate before a partial scan can prune the index.
     entries = []
     for folder in sorted(PLUGIN_DIR.iterdir()):
+        if folder.name.startswith(".") or folder.name in ("skills", "node_modules"):
+            continue
         if folder.is_dir() and (folder / "SKILL.md").is_file():
             entries.append((folder / "SKILL.md", "skill", folder.name))
+    entries.extend(portable_entries(entries))
     for rule in sorted((PLUGIN_DIR / "rules").iterdir()):
         if rule.suffix == ".md":
             entries.append((rule, "rule", "rules/" + rule.stem))
     out = []
     for path, kind, sid in entries:
         fm, body = parse_frontmatter(path.read_text(encoding="utf-8"), path)
+        if sid.startswith("skills/") and fm.get("name") != path.parent.name:
+            raise ValueError(f"{path}: portable skill name must match its directory")
         heading = next((line[2:].strip() for line in body.splitlines() if line.startswith("# ")), "")
-        out.append({
-            "id": sid,
-            "type": kind,
-            "path": str(path.relative_to(PLUGIN_DIR)),
-            "name": path.stem if kind == "rule" else fm.get("name", sid),
-            "description": fm.get("description") or heading,
-            "priority": _parse_priority(fm.get("priority", 3)),
-            "triggers": fm.get("triggers", []),
-            "paths": fm.get("paths", []),
-            "pack": fm.get("pack", ""),
-            "depends_on": fm.get("dependsOn", []),
-            "body": body,
-        })
+        out.append(
+            {
+                "id": sid,
+                "type": kind,
+                "path": str(path.relative_to(PLUGIN_DIR)),
+                "name": path.stem if kind == "rule" else fm.get("name", sid),
+                "description": fm.get("description") or heading,
+                "priority": _parse_priority(fm.get("priority", 3)),
+                "triggers": fm.get("triggers", []),
+                "paths": fm.get("paths", []),
+                "pack": fm.get("pack", ""),
+                "depends_on": fm.get("dependsOn", []),
+                "body": body,
+            }
+        )
     return out
 
 
@@ -176,10 +212,12 @@ def embed_text(text: str, api_key: str | None = None) -> list[float]:
 
 
 def cosine(a: list[float], b: list[float]) -> float:
+    if len(a) != len(b):
+        raise ValueError("Cannot compare embeddings of different dimensions")
     na, nb = math.hypot(*a), math.hypot(*b)
     if na == 0 or nb == 0:
         return 0.0
-    return sum((x / na) * (y / nb) for x, y in zip(a, b))
+    return sum((x / na) * (b[i] / nb) for i, x in enumerate(a))
 
 
 # -----------------------------------------------------------------------------
@@ -229,8 +267,7 @@ def valid_vector(value):
     if not isinstance(value, list) or len(value) != EMBED_DIM:
         return False
     try:
-        return (all(type(x) in (float, int) and math.isfinite(x) for x in value)
-                and 0 < math.hypot(*value) < math.inf)
+        return all(type(x) in (float, int) and math.isfinite(x) for x in value) and 0 < math.hypot(*value) < math.inf
     except OverflowError:
         return False
 
@@ -250,19 +287,27 @@ def estimate_tokens(s: str) -> int:
     return max(1, len(s) // 4)
 
 
-
 def source_digest(skills: list[dict]) -> str:
-    payload = [{key: skill.get(key) for key in ("id", "name", "description", "priority", "triggers", "paths", "pack", "depends_on", "body")} for skill in skills]
+    payload = [
+        {
+            key: skill.get(key)
+            for key in ("id", "name", "description", "priority", "triggers", "paths", "pack", "depends_on", "body")
+        }
+        for skill in skills
+    ]
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
 
 
 def cached_vectors(conn, skills):
-    rows = {sid: (key, raw) for sid, key, raw in conn.execute(
-        "SELECT id,body_hash,embedding FROM skills WHERE embedding IS NOT NULL"
-    )}
-    return {sk["id"]: rows[sk["id"]][1] for sk in skills
-            if sk["id"] in rows and rows[sk["id"]][0] == vector_key(sk)
-            and read_vector(rows[sk["id"]][1]) is not None}
+    rows = {
+        sid: (key, raw)
+        for sid, key, raw in conn.execute("SELECT id,body_hash,embedding FROM skills WHERE embedding IS NOT NULL")
+    }
+    return {
+        sk["id"]: rows[sk["id"]][1]
+        for sk in skills
+        if sk["id"] in rows and rows[sk["id"]][0] == vector_key(sk) and read_vector(rows[sk["id"]][1]) is not None
+    }
 
 
 def publish_index(conn, skills, vectors, rebuild=False):
@@ -280,9 +325,22 @@ def publish_index(conn, skills, vectors, rebuild=False):
                    paths=excluded.paths, pack=excluded.pack, depends_on=excluded.depends_on,
                    body_hash=excluded.body_hash, embedding=excluded.embedding, tokens=excluded.tokens,
                    updated_at=excluded.updated_at""",
-                (sk["id"], sk["type"], sk["path"], sk["name"], sk["description"], sk["priority"],
-                 json.dumps(sk["triggers"]), json.dumps(sk["paths"]), sk["pack"], json.dumps(sk["depends_on"]),
-                 vector_key(sk) if raw else "", raw, estimate_tokens(sk["body"]), now),
+                (
+                    sk["id"],
+                    sk["type"],
+                    sk["path"],
+                    sk["name"],
+                    sk["description"],
+                    sk["priority"],
+                    json.dumps(sk["triggers"]),
+                    json.dumps(sk["paths"]),
+                    sk["pack"],
+                    json.dumps(sk["depends_on"]),
+                    vector_key(sk) if raw else "",
+                    raw,
+                    estimate_tokens(sk["body"]),
+                    now,
+                ),
             )
         ids = {sk["id"] for sk in skills}
         removed = [(sid,) for (sid,) in conn.execute("SELECT id FROM skills") if sid not in ids]
@@ -304,14 +362,17 @@ def check_index() -> dict:
         meta = dict(conn.execute("SELECT key,value FROM meta"))
         if not skills or meta.get("source_digest") != source_digest(skills):
             raise ValueError("index source mismatch")
-        fields = ("id", "type", "path", "name", "description", "priority",
-                  "triggers", "paths", "pack", "depends_on")
+        fields = ("id", "type", "path", "name", "description", "priority", "triggers", "paths", "pack", "depends_on")
         rows = conn.execute("SELECT " + ",".join(fields) + ",tokens FROM skills ORDER BY id").fetchall()
-        expected = sorted([
-            tuple(json.dumps(sk[k]) if k in ("triggers", "paths", "depends_on") else sk[k]
-                  for k in fields) + (estimate_tokens(sk["body"]),)
-            for sk in skills
-        ])
+        expected = sorted(
+            [
+                (
+                    *(json.dumps(sk[k]) if k in ("triggers", "paths", "depends_on") else sk[k] for k in fields),
+                    estimate_tokens(sk["body"]),
+                )
+                for sk in skills
+            ]
+        )
         if rows != expected:
             raise ValueError("index row mismatch")
         return {"syncedAt": int(meta["last_metadata_sync"]), "entries": len(rows)}
@@ -413,7 +474,18 @@ def cmd_fingerprint(cwd: str | None = None) -> dict:
                 fp["concerns"].append("square-payments")
             if any(d in deps for d in ("resend", "@aws-sdk/client-ses", "nodemailer", "postmark", "@sendgrid/mail")):
                 fp["concerns"].append("email")
-            if any(d in deps for d in ("shopify", "@shopify/hydrogen", "@shopify/storefront-api-client", "@medusajs/medusa", "swell-js", "snipcart", "@commercelayer/sdk")):
+            if any(
+                d in deps
+                for d in (
+                    "shopify",
+                    "@shopify/hydrogen",
+                    "@shopify/storefront-api-client",
+                    "@medusajs/medusa",
+                    "swell-js",
+                    "snipcart",
+                    "@commercelayer/sdk",
+                )
+            ):
                 fp["concerns"].append("ecommerce")
             if "@anthropic-ai/sdk" in deps or "openai" in deps:
                 fp["has_ai"] = True
@@ -433,15 +505,32 @@ def cmd_fingerprint(cwd: str | None = None) -> dict:
                 fp["concerns"].append("hono-stack")
             if "playwright" in deps or "@playwright/test" in deps:
                 fp["concerns"].append("e2e-testing")
-            if any(d in deps for d in ("@sentry/node", "@sentry/cloudflare", "posthog-node", "posthog-js", "@opentelemetry/api", "@axiomhq/js")):
+            if any(
+                d in deps
+                for d in (
+                    "@sentry/node",
+                    "@sentry/cloudflare",
+                    "posthog-node",
+                    "posthog-js",
+                    "@opentelemetry/api",
+                    "@axiomhq/js",
+                )
+            ):
                 fp["concerns"].append("observability")
-            if any(d in deps for d in ("@ag-ui/client", "@ag-ui/core", "@json-render/core", "@json-render/react", "@xyflow/react")):
+            if any(
+                d in deps
+                for d in ("@ag-ui/client", "@ag-ui/core", "@json-render/core", "@json-render/react", "@xyflow/react")
+            ):
                 fp["concerns"].append("agent-ui")
-            if any(d in deps for d in ("better-auth", "@nangohq/node", "@activepieces/pieces-framework", "@infisical/sdk")):
+            if any(
+                d in deps for d in ("better-auth", "@nangohq/node", "@activepieces/pieces-framework", "@infisical/sdk")
+            ):
                 fp["concerns"].append("identity-knowledge-integrations")
-            if any(d in deps for d in ("@udecode/plate", "platejs", "remotion", "@remotion/player", "@remotion/renderer")):
+            if any(
+                d in deps for d in ("@udecode/plate", "platejs", "remotion", "@remotion/player", "@remotion/renderer")
+            ):
                 fp["concerns"].append("content-media")
-            if any(d.startswith("@theme.tools/") or d.startswith("@theme-tools/") for d in deps):
+            if any(d.startswith(("@theme.tools/", "@theme-tools/")) for d in deps):
                 fp["concerns"].append("shared-platform")
             if any(d in deps for d in ("yjs", "@automerge/automerge", "@liveblocks/client", "partykit", "partysocket")):
                 fp["concerns"].append("realtime")
@@ -543,7 +632,9 @@ def recent_skills(path: Path, now: int) -> list[str]:
     active = data.get("active")
     if type(updated) is not int or not 0 <= now - updated < SESSION_IDLE_SECONDS:
         return []
-    if not isinstance(active, list) or not all(isinstance(sid, str) and sid.strip() and sid.isprintable() for sid in active):
+    if not isinstance(active, list) or not all(
+        isinstance(sid, str) and sid.strip() and sid.isprintable() for sid in active
+    ):
         return []
     return list(dict.fromkeys(active))
 
@@ -583,12 +674,15 @@ def all_packs() -> dict[str, list[str]]:
 # -----------------------------------------------------------------------------
 TOOL_TO_SKILLS = {
     # Playwright tools → testing skills
-    "mcp__playwright__": ["07-quality-and-verification", "rules/e2e-testing",
-                          "rules/verification-loop"],
+    "mcp__playwright__": ["07-quality-and-verification", "rules/e2e-testing", "rules/verification-loop"],
     "mcp__plugin_playwright_": ["07-quality-and-verification", "rules/e2e-testing"],
     # CF tools → CF skills
-    "mcp__plugin_cloudflare_": ["05-architecture-and-stack", "rules/cloudflare-lock-in-is-leverage",
-                                 "rules/hono-api", "08-deploy-and-runtime-verification"],
+    "mcp__plugin_cloudflare_": [
+        "05-architecture-and-stack",
+        "rules/cloudflare-lock-in-is-leverage",
+        "rules/hono-api",
+        "08-deploy-and-runtime-verification",
+    ],
     # Sentry → observability
     "mcp__plugin_sentry_": ["13-observability-and-growth", "rules/error-recovery"],
     "mcp__sentry__": ["13-observability-and-growth", "rules/error-recovery"],
@@ -609,8 +703,11 @@ TOOL_TO_SKILLS = {
     "WebFetch": ["rules/fetch-defaults"],
     "mcp__firecrawl__": ["rules/fetch-defaults"],
     # Bash with specific commands
-    "Bash:wrangler": ["05-architecture-and-stack", "08-deploy-and-runtime-verification",
-                       "rules/cloudflare-lock-in-is-leverage"],
+    "Bash:wrangler": [
+        "05-architecture-and-stack",
+        "08-deploy-and-runtime-verification",
+        "rules/cloudflare-lock-in-is-leverage",
+    ],
     "Bash:npm test": ["07-quality-and-verification", "rules/e2e-testing"],
     "Bash:npm run e2e": ["07-quality-and-verification", "rules/e2e-testing"],
     "Bash:npm run deploy": ["08-deploy-and-runtime-verification", "rules/verification-loop"],
@@ -640,6 +737,23 @@ def trigger_pattern(phrase: str) -> re.Pattern[str]:
     parts = re.split(r"(\{[^}]+\})", phrase)
     pattern = "".join(r"[^\s]+" if part.startswith("{") else re.escape(part) for part in parts)
     return re.compile(rf"(?<![a-z0-9]){pattern}(?![a-z0-9])")
+
+
+def explicit_skills(prompt: str, conn: sqlite3.Connection) -> list[str]:
+    """Resolve whole $skill and skills/skill references, including root aliases."""
+    refs = re.findall(
+        r"(?<![\w./$-])(?:\$|skills/)([a-z0-9]+(?:-[a-z0-9]+)*)(?:/SKILL\.md)?(?![\w/-]|\.\w)",
+        prompt,
+        re.IGNORECASE | re.ASCII,
+    )
+    wanted = {name.lower() for name in refs}
+    if not wanted:
+        return []
+    return [
+        sid
+        for sid, name in conn.execute("SELECT id, name FROM skills WHERE type='skill' ORDER BY id")
+        if name.lower() in wanted or sid.lower() in wanted
+    ]
 
 
 def match_triggers(prompt: str, conn: sqlite3.Connection) -> list[str]:
@@ -734,16 +848,16 @@ def lexical_topk(prompt: str, conn: sqlite3.Connection, k: int = 8) -> list[tupl
 # Tier budget (#4)
 # -----------------------------------------------------------------------------
 REASON_PRIORITY_BUMP = {
-    "tier-1 always": -100,      # IMMUTABLE — priority:1 reserved before all else,
-                                # never budget-dropped (the always-load-budget gate
-                                # keeps this set <38K so it always fits). Was 0, which
-                                # let trigger-match(-3) outrank it and drop `always`.
-    "trigger-match": -3,        # explicit phrase = strong signal — loads first
-    "pack:": -3,                # pack named in prompt — loads first
-    "semantic": -2,             # embedding top-K — high confidence
-    "tool:": -2,                # tool-activated — relevant to current op
-    "session-cache": -1,        # known to be used recently — soft prefer
-    "path-match": 0,            # paths-wildcard doesn't bump
+    "tier-1 always": -100,  # IMMUTABLE — priority:1 reserved before all else,
+    # never budget-dropped (the always-load-budget gate
+    # keeps this set <38K so it always fits). Was 0, which
+    # let trigger-match(-3) outrank it and drop `always`.
+    "trigger-match": -3,  # explicit phrase = strong signal — loads first
+    "pack:": -3,  # pack named in prompt — loads first
+    "semantic": -2,  # embedding top-K — high confidence
+    "tool:": -2,  # tool-activated — relevant to current op
+    "session-cache": -1,  # known to be used recently — soft prefer
+    "path-match": 0,  # paths-wildcard doesn't bump
 }
 
 
@@ -769,14 +883,19 @@ SITE_REQUEST = re.compile(
 
 
 SITE_RECOVERY = (
-    "rules/website-build-manifest", "02-goal-and-brief", "16-cinematic-website-prime-directive",
-    "rules/website-build-doctrine", "rules/competitor-research", "rules/verification-loop",
+    "rules/website-build-manifest",
+    "02-goal-and-brief",
+    "16-cinematic-website-prime-directive",
+    "rules/website-build-doctrine",
+    "rules/competitor-research",
+    "rules/verification-loop",
     "rules/projectsites-cloudflare-first",
 )
 
 
-def apply_budget(selections: list[tuple[str, str]], conn: sqlite3.Connection,
-                 budget_tokens: int = DEFAULT_BUDGET_TOKENS, reserved=()) -> list[str]:
+def apply_budget(
+    selections: list[tuple[str, str]], conn: sqlite3.Connection, budget_tokens: int = DEFAULT_BUDGET_TOKENS, reserved=()
+) -> list[str]:
     """Fit complete groups in mandatory, reserved, direct, then supporting order.
     selections = [(skill_id, reason)]"""
     if not selections:
@@ -863,7 +982,8 @@ def _parse_routable_timestamp(value, field: str) -> float:
     # fromisoformat also accepts non-RFC separators and normalizes invalid offset minutes.
     match = isinstance(value, str) and re.fullmatch(
         r"(\d{4}-\d{2}-\d{2})[Tt](\d{2}:\d{2}:\d{2})(?:\.(\d+))?([Zz]|[+-]\d{2}:[0-5]\d)",
-        value, re.ASCII,
+        value,
+        re.ASCII,
     )
     if not match:
         raise ValueError(f"research evidence {field} is invalid")
@@ -894,10 +1014,11 @@ def _validate_identifier_list(value, field: str, require_nonempty: bool = False)
 def _broker_evidence_json(value: object) -> str:
     """Canonicalize the broker's evidence schema with its ASCII field names."""
     if isinstance(value, dict):
-        return "{" + ",".join(
-            json.dumps(key) + ":" + _broker_evidence_json(entry)
-            for key, entry in sorted(value.items())
-        ) + "}"
+        return (
+            "{"
+            + ",".join(json.dumps(key) + ":" + _broker_evidence_json(entry) for key, entry in sorted(value.items()))
+            + "}"
+        )
     if isinstance(value, list):
         return "[" + ",".join(map(_broker_evidence_json, value)) + "]"
     if isinstance(value, float):
@@ -913,8 +1034,9 @@ def _broker_evidence_json(value: object) -> str:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
 
-def load_routable_evidence(path: str, expected_tenant: str = "", expected_environment: str = "",
-                           now: int | None = None) -> dict:
+def load_routable_evidence(
+    path: str, expected_tenant: str = "", expected_environment: str = "", now: int | None = None
+) -> dict:
     def unique_fields(pairs):
         obj = dict(pairs)
         if len(obj) != len(pairs):
@@ -922,8 +1044,20 @@ def load_routable_evidence(path: str, expected_tenant: str = "", expected_enviro
         return obj
 
     artifact = json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=unique_fields)
-    required = {"schemaVersion", "artifactId", "tenantId", "environmentId", "generatedAt", "expiresAt", "readiness",
-                "evidence", "contradictions", "unresolvedQuestions", "budgetStatus", "integrityDigest"}
+    required = {
+        "schemaVersion",
+        "artifactId",
+        "tenantId",
+        "environmentId",
+        "generatedAt",
+        "expiresAt",
+        "readiness",
+        "evidence",
+        "contradictions",
+        "unresolvedQuestions",
+        "budgetStatus",
+        "integrityDigest",
+    }
     if not isinstance(artifact, dict) or set(artifact) - required:
         raise ValueError("research evidence has invalid fields")
     if not required.issubset(artifact):
@@ -937,14 +1071,15 @@ def load_routable_evidence(path: str, expected_tenant: str = "", expected_enviro
         raise ValueError("research evidence tenant scope mismatch")
     if expected_environment and artifact["environmentId"] != expected_environment:
         raise ValueError("research evidence environment scope mismatch")
-    if not isinstance(artifact["integrityDigest"], str) or not re.fullmatch("[a-f0-9]{64}", artifact["integrityDigest"]):
+    if not isinstance(artifact["integrityDigest"], str) or not re.fullmatch(
+        "[a-f0-9]{64}", artifact["integrityDigest"]
+    ):
         raise ValueError("research evidence integrity mismatch")
     canonical = {key: value for key, value in artifact.items() if key != "integrityDigest"}
     broker_digest = hashlib.sha256(_broker_evidence_json(canonical).encode("utf-8")).hexdigest()
     legacy = json.dumps(canonical, sort_keys=True, separators=(",", ":"), allow_nan=False)
     legacy_digest = hashlib.sha256(legacy.encode("utf-8")).hexdigest()
-    if not any(hmac.compare_digest(digest, artifact["integrityDigest"])
-               for digest in (broker_digest, legacy_digest)):
+    if not any(hmac.compare_digest(digest, artifact["integrityDigest"]) for digest in (broker_digest, legacy_digest)):
         raise ValueError("research evidence integrity mismatch")
     current = time.time() if now is None else now
     generated = _parse_routable_timestamp(artifact["generatedAt"], "generatedAt")
@@ -969,20 +1104,34 @@ def load_routable_evidence(path: str, expected_tenant: str = "", expected_enviro
         contradiction_id = _validate_identifier(contradiction.get("id"), f"contradictions[{index}].id")
         if contradiction_id in contradiction_ids:
             raise ValueError("research evidence contradiction ids contain duplicates")
-        if not isinstance(contradiction.get("summary"), str) or not contradiction["summary"].strip() or len(contradiction["summary"]) > 4000:
+        if (
+            not isinstance(contradiction.get("summary"), str)
+            or not contradiction["summary"].strip()
+            or len(contradiction["summary"]) > 4000
+        ):
             raise ValueError(f"research evidence contradictions[{index}].summary is invalid")
         contradiction_ids.add(contradiction_id)
     unresolved = artifact["unresolvedQuestions"]
-    if not isinstance(unresolved, list) or len(unresolved) > 1000 or any(
-        not isinstance(item, str) or not item.strip() or len(item) > 2000 for item in unresolved
+    if (
+        not isinstance(unresolved, list)
+        or len(unresolved) > 1000
+        or any(not isinstance(item, str) or not item.strip() or len(item) > 2000 for item in unresolved)
     ):
         raise ValueError("research evidence unresolvedQuestions is invalid")
     evidence = artifact["evidence"]
     if not isinstance(evidence, list) or not 1 <= len(evidence) <= 1000:
         raise ValueError("research evidence evidence is invalid")
     evidence_ids = set()
-    fields = {"id", "skillIds", "routingTags", "sourceVersion", "researchDate", "citationIds",
-              "confidence", "contradictionIds"}
+    fields = {
+        "id",
+        "skillIds",
+        "routingTags",
+        "sourceVersion",
+        "researchDate",
+        "citationIds",
+        "confidence",
+        "contradictionIds",
+    }
     for index, item in enumerate(evidence):
         if not isinstance(item, dict) or set(item) - fields:
             raise ValueError(f"research evidence evidence[{index}] is invalid")
@@ -993,10 +1142,18 @@ def load_routable_evidence(path: str, expected_tenant: str = "", expected_enviro
         _validate_identifier_list(item.get("skillIds"), f"evidence[{index}].skillIds")
         _validate_identifier_list(item.get("routingTags"), f"evidence[{index}].routingTags")
         _validate_identifier_list(item.get("citationIds"), f"evidence[{index}].citationIds", require_nonempty=True)
-        referenced_contradictions = _validate_identifier_list(item.get("contradictionIds"), f"evidence[{index}].contradictionIds")
+        referenced_contradictions = _validate_identifier_list(
+            item.get("contradictionIds"), f"evidence[{index}].contradictionIds"
+        )
         if any(identifier not in contradiction_ids for identifier in referenced_contradictions):
-            raise ValueError(f"research evidence evidence[{index}].contradictionIds references an unknown contradiction")
-        if not isinstance(item.get("sourceVersion"), str) or not item["sourceVersion"].strip() or len(item["sourceVersion"]) > 256:
+            raise ValueError(
+                f"research evidence evidence[{index}].contradictionIds references an unknown contradiction"
+            )
+        if (
+            not isinstance(item.get("sourceVersion"), str)
+            or not item["sourceVersion"].strip()
+            or len(item["sourceVersion"]) > 256
+        ):
             raise ValueError(f"research evidence evidence[{index}].sourceVersion is invalid")
         research_date = item.get("researchDate")
         if not isinstance(research_date, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", research_date):
@@ -1020,15 +1177,28 @@ def evidence_for_skill(skill_id: str, artifact: dict | None, limit: int = 8) -> 
             continue
         skill_ids = item.get("skillIds", [])
         routing_tags = item.get("routingTags", [])
-        if skill_id in skill_ids or skill_id in routing_tags or skill_id.removeprefix("rules/") in routing_tags or "all" in routing_tags:
+        if (
+            skill_id in skill_ids
+            or skill_id in routing_tags
+            or skill_id.removeprefix("rules/") in routing_tags
+            or "all" in routing_tags
+        ):
             selected.append(item["id"])
     return sorted(set(selected))[:limit]
 
 
-def cmd_route(prompt: str, cwd: str | None = None, cache_only: bool = False,
-              tool: str = "", command: str = "", evidence_path: str = "",
-              route_pass: str = "initial", expected_tenant: str = "", expected_environment: str = "",
-              offline: bool = False) -> dict:
+def cmd_route(
+    prompt: str,
+    cwd: str | None = None,
+    cache_only: bool = False,
+    tool: str = "",
+    command: str = "",
+    evidence_path: str = "",
+    route_pass: str = "initial",
+    expected_tenant: str = "",
+    expected_environment: str = "",
+    offline: bool = False,
+) -> dict:
     """
     Return {selected_skills, fingerprint, reasons, total_tokens}.
     Selection order:
@@ -1054,8 +1224,17 @@ def cmd_route(prompt: str, cwd: str | None = None, cache_only: bool = False,
         return _route_snapshot(conn, prompt, cwd, cache_only, tool, command, artifact, route_pass, offline)
 
 
-def _route_snapshot(conn: sqlite3.Connection, prompt: str, cwd: str, cache_only: bool,
-                    tool: str, command: str, artifact: dict | None, route_pass: str, offline: bool) -> dict:
+def _route_snapshot(
+    conn: sqlite3.Connection,
+    prompt: str,
+    cwd: str,
+    cache_only: bool,
+    tool: str,
+    command: str,
+    artifact: dict | None,
+    route_pass: str,
+    offline: bool,
+) -> dict:
 
     # Fingerprint
     fp = cmd_fingerprint(cwd)
@@ -1063,6 +1242,8 @@ def _route_snapshot(conn: sqlite3.Connection, prompt: str, cwd: str, cache_only:
     # A supporting topic (logo, UI, translation) does not imply a site build.
     # Use the same snapshot for prompt intent and subsequent phrase routing.
     triggered = [] if cache_only else match_triggers(prompt, conn)
+    if not cache_only:
+        triggered.extend(explicit_skills(prompt, conn))
     manifest = "rules/website-build-manifest"
     if not cache_only and manifest not in triggered and SITE_REQUEST.search(prompt):
         if conn.execute("SELECT 1 FROM skills WHERE id=?", (manifest,)).fetchone():
@@ -1075,7 +1256,8 @@ def _route_snapshot(conn: sqlite3.Connection, prompt: str, cwd: str, cache_only:
     selected: dict[str, str] = {}  # id → reason
 
     # 1. Tier-1 always
-    cur = conn.execute("SELECT id FROM skills WHERE priority = 1")
+    # Portable priority ranks matches within a task. Only root guidance is global.
+    cur = conn.execute("SELECT id FROM skills WHERE priority = 1 AND id NOT GLOB 'skills/*'")
     for (sid,) in cur.fetchall():
         selected[sid] = "tier-1 always"
 
@@ -1096,13 +1278,13 @@ def _route_snapshot(conn: sqlite3.Connection, prompt: str, cwd: str, cache_only:
 
     # Reasons by strength — stronger overwrites weaker
     REASON_STRENGTH = {
-        "tier-1 always": 100,    # immutable
-        "trigger-match": 90,     # explicit user phrase
-        "semantic": 80,          # embedding similarity
-        "pack:": 70,             # pack membership
-        "tool:": 60,             # tool-activated
-        "session-cache": 50,     # historical
-        "path-match": 10,        # weakest — wildcard match
+        "tier-1 always": 100,  # immutable
+        "trigger-match": 90,  # explicit user phrase
+        "semantic": 80,  # embedding similarity
+        "pack:": 70,  # pack membership
+        "tool:": 60,  # tool-activated
+        "session-cache": 50,  # historical
+        "path-match": 10,  # weakest — wildcard match
     }
 
     def reason_strength(r: str) -> int:
@@ -1154,8 +1336,7 @@ def _route_snapshot(conn: sqlite3.Connection, prompt: str, cwd: str, cache_only:
         embedding_results = []
         if not offline:
             try:
-                embedding_results = [(sid, score) for sid, score in embedding_topk(prompt, conn, k=8)
-                                     if score > 0.35]
+                embedding_results = [(sid, score) for sid, score in embedding_topk(prompt, conn, k=8) if score > 0.35]
                 for sid, score in embedding_results:
                     upgrade_reason(sid, f"semantic({score:.2f})")
             except Exception:
@@ -1216,15 +1397,22 @@ def _route_snapshot(conn: sqlite3.Connection, prompt: str, cwd: str, cache_only:
     if telemetry_path:
         Path(telemetry_path).parent.mkdir(parents=True, exist_ok=True)
         with Path(telemetry_path).open("a") as telemetry:
-            telemetry.write(json.dumps({
-                "at": int(time.time()),
-                "prompt_hash": hashlib.sha256(prompt.encode()).hexdigest(),
-                "selected": final,
-                "dropped": dropped,
-            }) + "\n")
+            telemetry.write(
+                json.dumps(
+                    {
+                        "at": int(time.time()),
+                        "prompt_hash": hashlib.sha256(prompt.encode()).hexdigest(),
+                        "selected": final,
+                        "dropped": dropped,
+                    }
+                )
+                + "\n"
+            )
 
     return {
-        "selected": [{"id": sid, "reason": selected[sid], "evidence_ids": evidence_for_skill(sid, artifact)} for sid in final],
+        "selected": [
+            {"id": sid, "reason": selected[sid], "evidence_ids": evidence_for_skill(sid, artifact)} for sid in final
+        ],
         "shortlist": shortlist,
         "dropped_for_budget": dropped,
         "fingerprint": fp,
@@ -1295,9 +1483,13 @@ def main(argv: list[str]) -> int:
         if len(prompt) > 65_536:
             raise ValueError("routing prompt exceeds 65536 characters")
         options = {
-            "--cwd": "cwd", "--tool": "tool", "--command": "command",
-            "--evidence": "evidence_path", "--pass": "route_pass",
-            "--tenant": "expected_tenant", "--environment": "expected_environment",
+            "--cwd": "cwd",
+            "--tool": "tool",
+            "--command": "command",
+            "--evidence": "evidence_path",
+            "--pass": "route_pass",
+            "--tenant": "expected_tenant",
+            "--environment": "expected_environment",
         }
         if len(argv) < 3 or argv[2] in options or argv[2] == "--offline":
             raise ValueError("route requires a prompt before options or --prompt-stdin")
