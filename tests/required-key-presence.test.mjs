@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 const script = fileURLToPath(new URL('../bin/check-required-keys.sh', import.meta.url));
 const base =
-  'CLOUDFLARE_API_KEY CLOUDFLARE_EMAIL CLOUDFLARE_ACCOUNT_ID DEEPSEEK_API_KEY GITHUB_TOKEN RESEND_API_KEY IDEOGRAM_API_KEY SENTRY_DSN SENTRY_AUTH_TOKEN POSTHOG_API_KEY POSTHOG_HOST GTM_CONTAINER_ID'.split(
+  'CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID DEEPSEEK_API_KEY GITHUB_TOKEN RESEND_API_KEY IDEOGRAM_API_KEY SENTRY_DSN SENTRY_AUTH_TOKEN POSTHOG_API_KEY POSTHOG_HOST GTM_CONTAINER_ID'.split(
     ' ',
   );
 const stripe = ['STRIPE_SECRET_KEY', 'STRIPE_PUBLISHABLE_KEY', 'STRIPE_WEBHOOK_SECRET'];
@@ -102,19 +102,19 @@ test('local settings cannot execute, override shell warnings or import another p
   const hook = put(join(home, 'hook'), 'export SENTRY_DSN="PRIVATE_MARKER"\nprintf bad > ran\n');
   put(
     join(cwd, '.env.local'),
-    'OPENAI_API_KEY=PRIVATE_MARKER\nGTM_CONTAINER_ID="PRIVATE_MARKER # included"\nCLOUDFLARE_EMAIL=\n',
+    'OPENAI_API_KEY=PRIVATE_MARKER\nGTM_CONTAINER_ID="PRIVATE_MARKER # included"\nCLOUDFLARE_API_TOKEN=\n',
   );
   put(
     join(cwd, '.dev.vars'),
     'RESEND_API_KEY=$(printf PRIVATE_MARKER)\nPOSTHOG_HOST=${UNSET}\nDEEPSEEK_API_KEY=PRIVATE_MARKER\n',
   );
-  const result = run([], { CLAUDE_ENV_FILE: hook, CLOUDFLARE_EMAIL: 'PRIVATE_MARKER' });
+  const result = run([], { CLAUDE_ENV_FILE: hook, CLOUDFLARE_API_TOKEN: 'PRIVATE_MARKER' });
   assert.equal(existsSync(join(cwd, 'ran')), false);
   assert.doesNotMatch(result.stderr, /OPENAI_API_KEY/);
   const report = JSON.parse(result.stdout);
   assert.deepEqual(
     report.present.map((s) => s.split(':')[0]),
-    ['CLOUDFLARE_EMAIL', 'DEEPSEEK_API_KEY', 'SENTRY_DSN', 'GTM_CONTAINER_ID'],
+    ['CLOUDFLARE_API_TOKEN', 'DEEPSEEK_API_KEY', 'SENTRY_DSN', 'GTM_CONTAINER_ID'],
   );
   assert.doesNotMatch(report.hint, /paste/i);
 });
@@ -162,7 +162,7 @@ test('invalid modes fail before lookups and log symlinks stay untouched', (t) =>
 
 test('multiline bodies, repeated keys, links and unresolved placeholders cannot supply names', (t) => {
   const { run, put, home, cwd, store } = fixture(t);
-  const outside = put(join(home, 'outside.env'), 'CLOUDFLARE_EMAIL=PRIVATE_MARKER');
+  const outside = put(join(home, 'outside.env'), 'CLOUDFLARE_API_TOKEN=PRIVATE_MARKER');
   symlinkSync(outside, join(cwd, '.dev.vars'));
   put(join(store, 'GITHUB_TOKEN'), '{{ missing }}');
   put(
@@ -191,4 +191,18 @@ test('linked diagnostic directories cannot redirect audit writes', (t) => {
   assert.equal(result.status, 0);
   assert.match(result.stderr, /log unavailable/);
   assert.equal(existsSync(join(home, 'debug')), false);
+});
+
+test('the old Cloudflare pair cannot satisfy the baseline or reach the broker', (t) => {
+  const { run, put, tools, home } = fixture(t);
+  put(
+    join(tools, 'get-secret'),
+    '#!/bin/sh\n[ -z "$CLOUDFLARE_API_KEY$CLOUDFLARE_EMAIL$CF_API_KEY" ] || touch "$HOME/leak"\nexit 1\n',
+  );
+  const env = values([...base, 'CLOUDFLARE_API_KEY', 'CLOUDFLARE_EMAIL', 'CF_API_KEY']);
+  delete env.CLOUDFLARE_API_TOKEN;
+  const result = run([], env);
+  assert.equal(result.status, 1);
+  assert.deepEqual(JSON.parse(result.stdout).missing, ['CLOUDFLARE_API_TOKEN']);
+  assert.equal(existsSync(join(home, 'leak')), false);
 });

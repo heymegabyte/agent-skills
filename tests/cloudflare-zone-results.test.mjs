@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, realpathSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, symlinkSync, mkdtempSync, realpathSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -11,6 +11,18 @@ const source = readFileSync(new URL('../bin/cloudflare-free-tier-hardener.ts', i
 function run(t, scenario, ...args) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'zone-fixture-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
+  if (scenario.startsWith('file-')) {
+    const dir = join(root, '.config/agent-fleet/secrets');
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const file = join(dir, 'CLOUDFLARE_API_TOKEN');
+    if (scenario === 'file-link') {
+      writeFileSync(join(root, 'outside'), 'fixture', { mode: 0o600 });
+      symlinkSync(join(root, 'outside'), file);
+    } else {
+      writeFileSync(file, 'fixture', { mode: 0o600 });
+      if (scenario === 'file-open') chmodSync(file, 0o644);
+    }
+  }
   const script = join(root, scenario === 'spaces' ? 'hardener test.ts' : 'hardener.ts');
   const code = scenario === 'budget' ? source.replace('windowBudget = 1_100', 'windowBudget = 10') : source;
   writeFileSync(script, code.replace('/tmp/cloudflare-free-tier-hardening-report.json', join(root, 'report.json')));
@@ -27,9 +39,12 @@ function run(t, scenario, ...args) {
     globalThis.fetch = async (url, init) => {
       const { pathname, searchParams } = new URL(url);
       const path = pathname.slice('/client/v4'.length);
+      const headers = new Headers(init.headers);
+      const scoped = headers.get('Authorization') === 'Bearer fixture' && !headers.has('x-auth-key') &&
+        !headers.has('x-auth-email') && init.redirect === 'error';
       const method = init.method ?? 'GET';
       const body = init.body && JSON.parse(init.body);
-      appendFileSync('calls', JSON.stringify({path, method, body, now}) + '\\n');
+      appendFileSync('calls', JSON.stringify({path, method, body, now, scoped}) + '\\n');
       const ok = (result, result_info) => Response.json({success:true, result, result_info});
       if (path === '/zones') {
         const page = Number(searchParams.get('page'));
@@ -82,10 +97,12 @@ function run(t, scenario, ...args) {
   writeFileSync(join(root, 'calls'), '');
   const child = spawnSync(process.execPath, ['--import', mock, script, ...args], {
     cwd: root, timeout: 10000, encoding: 'utf8',
-    env: { HOME: root, SCENARIO: scenario, CLOUDFLARE_API_TOKEN: 'fixture', CLOUDFLARE_ACCOUNT_ID: 'account' },
+    env: { HOME: root, SCENARIO: scenario, CLOUDFLARE_ACCOUNT_ID: 'account',
+      CLOUDFLARE_API_KEY: 'PRIVATE_MARKER', CLOUDFLARE_EMAIL: 'fixture@example.org',
+      CLOUDFLARE_API_TOKEN: scenario === 'legacy' || scenario.startsWith('file-') ? ' ' : 'fixture' },
   });
   assert.ifError(child.error);
-  assert.doesNotMatch(child.stdout + child.stderr, /private provider details/);
+  assert.doesNotMatch(child.stdout + child.stderr, /private provider details|PRIVATE_MARKER/);
   const calls = readFileSync(join(root, 'calls'), 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line));
   return { status: child.status, report: child.stdout && JSON.parse(child.stdout), calls };
 }
@@ -166,4 +183,25 @@ test('the sliding window waits for capacity before issuing another write', t => 
   assert.equal(status, 0);
   assert.ok(calls.length > 20);
   calls.forEach((call, index) => assert.equal(call.now, Math.floor(index / 10) * 300000));
+});
+
+test('legacy keys and unsafe files never authorize zone reads or writes', t => {
+  for (const scenario of ['legacy', 'file-link', 'file-open']) {
+    const result = run(t, scenario, 'zone1.test');
+    assert.equal(result.calls.length, 0, scenario);
+    assert.equal(result.status, 1);
+    assert.equal(result.report.ok, false);
+  }
+  const preview = run(t, 'legacy', '--dry-run');
+  assert.equal(preview.status, 0);
+  assert.equal(preview.report.applied, false);
+  assert.equal(preview.calls.length, 0);
+});
+
+test('only the scoped token is sent for environment and private file credentials', t => {
+  for (const scenario of ['normal', 'file-private', 'denied']) {
+    const result = run(t, scenario, 'zone1.test');
+    assert.equal(result.status, scenario === 'denied' ? 1 : 0);
+    assert.ok(result.calls.length > 0 && result.calls.every(call => call.scoped));
+  }
 });

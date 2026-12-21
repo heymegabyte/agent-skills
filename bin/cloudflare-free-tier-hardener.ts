@@ -5,38 +5,41 @@
  * Counts reflect API results only, without proving live edge behavior.
  */
 import { parseArgs } from "node:util";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { closeSync, constants, existsSync, fstatSync, lstatSync, openSync, readSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
 const home = homedir();
 
 function readSecretFile(name: string): string {
-  if (process.env[name]?.trim()) return process.env[name]!.trim();
-  const p = join(home, ".config", "agent-fleet", "secrets", name);
-  if (existsSync(p)) {
-    try {
-      return readFileSync(p, "utf8").trim();
-    } catch {
-      return "";
+  const supplied = process.env[name]?.trim();
+  if (supplied) return supplied;
+  let fd: number | undefined;
+  try {
+    let dir = home;
+    for (const part of [".config", "agent-fleet", "secrets"]) {
+      dir = join(dir, part);
+      const info = lstatSync(dir);
+      if (!info.isDirectory() || info.uid !== process.getuid?.() || (info.mode & 0o022)) return "";
     }
+    fd = openSync(join(dir, name), constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+    const info = fstatSync(fd);
+    if (!info.isFile() || info.nlink !== 1 || info.uid !== process.getuid?.() ||
+        (info.mode & 0o077) || info.size > 65536) return "";
+    const buffer = Buffer.alloc(info.size + 1);
+    if (readSync(fd, buffer) !== info.size) return "";
+    return new TextDecoder("utf8", { fatal: true }).decode(buffer.subarray(0, info.size)).trim();
+  } catch {
+    return "";
+  } finally {
+    if (fd !== undefined) closeSync(fd);
   }
-  return "";
 }
 
-const cfEmail = readSecretFile("CLOUDFLARE_EMAIL");
-const cfGlobalKey = readSecretFile("CLOUDFLARE_API_KEY");
-const cfApiToken = readSecretFile("CLOUDFLARE_API_TOKEN");
-const cfAccountId = readSecretFile("CLOUDFLARE_ACCOUNT_ID");
+let cfApiToken = "";
 
 function buildAuthHeaders(): Record<string, string> {
-  if (!cfApiToken && cfEmail && cfGlobalKey) {
-    return {
-      "X-Auth-Email": cfEmail,
-      "X-Auth-Key": cfGlobalKey,
-      "Content-Type": "application/json",
-    };
-  }
+  if (!cfApiToken) throw new Error("Missing scoped Cloudflare token");
   return {
     Authorization: `Bearer ${cfApiToken}`,
     "Content-Type": "application/json",
@@ -286,7 +289,7 @@ async function reserveRequest() {
 async function request(path: string, method = "GET", body?: unknown, allowMissing = false) {
   await reserveRequest();
   const res = await fetch("https://api.cloudflare.com/client/v4" + path, {
-    method, headers: buildAuthHeaders(), signal: AbortSignal.timeout(15_000),
+    method, redirect: "error", headers: buildAuthHeaders(), signal: AbortSignal.timeout(15_000),
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (res.status === 429) limited = true;
@@ -413,10 +416,10 @@ async function hardenZone(resource: Resource) {
 
 async function main(): Promise<void> {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: { "dry-run": { type: "boolean" } } });
-  if (values["dry-run"] || (!cfApiToken && !(cfGlobalKey && cfEmail))) {
+  if (values["dry-run"]) {
     console.log(JSON.stringify({
       ok: true, mode: "manifest-only", applied: false, totalZonesHardened: 0,
-      reason: values["dry-run"] ? "Dry run" : "No complete local Cloudflare configuration",
+      reason: "Dry run",
       wafRulesPerZone: FREE_WAF_CUSTOM_RULES.length, rateLimitRulesPerZone: FREE_RATELIMIT_RULES.length,
       securityHeadersPerZone: Object.keys(FREE_SECURITY_HEADER_RULES[0].action_parameters.headers).length,
       zoneSettingsPerZone: FREE_ZONE_SETTINGS_ITEMS.length,
@@ -424,6 +427,15 @@ async function main(): Promise<void> {
     return;
   }
 
+  cfApiToken = readSecretFile("CLOUDFLARE_API_TOKEN");
+  if (!cfApiToken || /[^\x21-\x7e]/.test(cfApiToken)) {
+    console.log(JSON.stringify({ ok: false, mode: "preflight", applied: false, totalZonesHardened: 0,
+      reason: "A scoped CLOUDFLARE_API_TOKEN is required" }));
+    process.exitCode = 1;
+    return;
+  }
+  const cfAccountId = positionals.length ? "" : readSecretFile("CLOUDFLARE_ACCOUNT_ID");
+  if (cfAccountId && !/^[a-zA-Z0-9_-]+$/.test(cfAccountId)) throw new Error("Invalid account ID");
   const names = new Set(positionals.map(name => name.toLowerCase()));
   const all = await inventory("/zones?status=active");
   const unique = new Set<string>();

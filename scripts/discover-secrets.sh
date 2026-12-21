@@ -33,6 +33,8 @@ if [[ ${HOME:-} != /* || $HOME == / ]]; then
   exit 2
 fi
 
+# Keep quarantined credentials out of every helper process.
+unset CLOUDFLARE_API_KEY CF_API_KEY CLOUDFLARE_EMAIL CF_EMAIL
 EMDASH_CONFIG="$HOME/.config/emdash"
 isInventoryFile() {
   [[ -f $1 && ! -L $1 && -r $1 ]]
@@ -54,6 +56,9 @@ hasDeclaration() {
 # Callers pass only validated names or entries from the fixed list.
 lookupSource() {
   local key=$1 alias
+  case "$(printf '%s' "$key" | tr '[:lower:]' '[:upper:]')" in
+    CLOUDFLARE_API_KEY | CF_API_KEY) return 1 ;;
+  esac
   if get-secret "$key" >/dev/null 2>&1; then
     printf '%s\n' chezmoi
   elif hasDeclaration "$key"; then
@@ -85,7 +90,7 @@ PRIORITY_KEYS=(
   OPENAI_API_KEY ANTHROPIC_API_KEY GEMINI_API_KEY DEEPGRAM_API_KEY
   ELEVENLABS_API_KEY REPLICATE_API_KEY MISTRAL_API_KEY CEREBRAS_API_KEY
   # Cloud
-  CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_KEY
+  CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
   # Payments
   STRIPE_API_KEY STRIPE_SECRET_KEY
   # Email

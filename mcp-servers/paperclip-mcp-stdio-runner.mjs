@@ -152,7 +152,7 @@ const PROVIDER_KEY_MAP = {
 };
 
 const builtInKeys = new Map([
-  ["cloudflare-mcp", ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_EMAIL", "CLOUDFLARE_API_KEY"]],
+  ["cloudflare-mcp", ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"]],
   ["sentry-mcp", ["SENTRY_AUTH_TOKEN", "SENTRY_API_KEY", "SENTRY_ORG"]],
   ["notion-mcp", ["NOTION_API_KEY", "NOTION_TOKEN"]],
   ["gmail-mcp", ["GMAIL_MCP_OAUTH_TOKEN"]],
@@ -414,19 +414,15 @@ function unavailableProbe(server, name, reason) {
 
 // ── Cloudflare MCP Server ────────────────────────────────────────────────────
 
+function scopedCloudflareToken() {
+  const token = process.env.CLOUDFLARE_API_TOKEN?.trim();
+  if (!token || /[^\x21-\x7e]/.test(token)) throw new Error("Missing scoped Cloudflare token");
+  return token;
+}
+
 function cfHeaders() {
-  const apiKey = process.env.CLOUDFLARE_API_KEY ?? "";
-  const email = process.env.CLOUDFLARE_EMAIL ?? "";
-  const apiToken = process.env.CLOUDFLARE_API_TOKEN ?? "";
-  if (apiToken) {
-    return {
-      Authorization: `Bearer ${apiToken}`,
-      "Content-Type": "application/json",
-    };
-  }
   return {
-    "X-Auth-Email": email,
-    "X-Auth-Key": apiKey,
+    Authorization: `Bearer ${scopedCloudflareToken()}`,
     "Content-Type": "application/json",
   };
 }
@@ -453,13 +449,20 @@ async function cloudflareHardening(args) {
       name.length > 253 || !name.split(".").every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label))))) {
     return localToolError("Supply valid zone names or omit zone_names for all active zones.");
   }
+  const env = { HOME: HOME_DIR };
+  if (!args.dry_run) {
+    env.CLOUDFLARE_API_TOKEN = scopedCloudflareToken();
+    for (const name of ["NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "CLOUDFLARE_ACCOUNT_ID"]) {
+      if (process.env[name]) env[name] = process.env[name];
+    }
+  }
   const script = path.resolve(import.meta.dirname, "../bin/cloudflare-free-tier-hardener.ts");
   const argv = [script, ...(args.dry_run ? ["--dry-run"] : []), "--", ...(zones ?? [])];
   let output;
   let failed = false;
   try {
     const child = await promisify(execFile)(process.execPath, argv, {
-      encoding: "utf8", timeout: 900_000, maxBuffer: 4 * 1024 * 1024,
+      env, encoding: "utf8", timeout: 900_000, maxBuffer: 4 * 1024 * 1024,
     });
     output = child.stdout;
   } catch (error) {

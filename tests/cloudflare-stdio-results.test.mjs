@@ -24,8 +24,10 @@ function invoke(t, calls, mode = 'ok', fixture) {
     import { appendFileSync } from 'node:fs';
     globalThis.fetch = async (url, init) => {
       const mode = process.env.MODE;
+      const headers = new Headers(init.headers);
+      const scoped = headers.get('Authorization') === 'Bearer fixture' && !headers.has('x-auth-key') && !headers.has('x-auth-email');
       const body = init.body && JSON.parse(init.body);
-      appendFileSync('requests', JSON.stringify({ url: String(url), body }) + '\\n');
+      appendFileSync('requests', JSON.stringify({ url: String(url), body, scoped }) + '\\n');
       if (mode === 'broken') return new Response('untrusted details');
       const result = mode === 'statement' ? [{success:false}] : String(url).endsWith('purge_cache') ? {id:'purged'} : String(url).includes('r2/buckets') ? {buckets:[]} : [{id:'row',success:true}];
       return Response.json({success:mode !== 'api', errors:mode === 'errors' ? [{message:'untrusted details'}] : [],
@@ -41,11 +43,13 @@ function invoke(t, calls, mode = 'ok', fixture) {
   const child = spawnSync(process.execPath, ['--import', mock, script, 'cloudflare-mcp'], {
     input: frames.map(row => JSON.stringify(row)).join('\n') + '\n',
     cwd: home, encoding: 'utf8', timeout: 10000,
-    env: { HOME: home, MODE: mode, CLOUDFLARE_ACCOUNT_ID: 'account' },
+    env: { HOME: home, MODE: mode, CLOUDFLARE_ACCOUNT_ID: 'account',
+      CLOUDFLARE_API_KEY: 'PRIVATE_MARKER', CLOUDFLARE_EMAIL: 'fixture@example.org',
+      CLOUDFLARE_API_TOKEN: mode === 'legacy' ? ' ' : 'fixture' },
   });
   assert.ifError(child.error);
   assert.equal(child.status, 0, child.stderr);
-  assert.doesNotMatch(child.stdout + child.stderr, /untrusted details/);
+  assert.doesNotMatch(child.stdout + child.stderr, /untrusted details|PRIVATE_MARKER/);
   const rows = child.stdout.trim().split('\n').map(line => JSON.parse(line)).sort((a, b) => a.id - b.id);
   assert.deepEqual(rows.map(row => row.id), frames.map(row => row.id));
   const requests = readFileSync(join(home, 'requests'), 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line));
@@ -107,6 +111,8 @@ test('the hardening command retains named scope and distinguishes previews from 
     [name, { zone_names: [' '] }],
   ], 'ok', `
     const args = process.argv.slice(2);
+    if (process.env.CLOUDFLARE_API_KEY || process.env.CLOUDFLARE_EMAIL || process.env.MODE) process.exit(2);
+    if (args.includes('--dry-run') ? process.env.CLOUDFLARE_API_TOKEN : process.env.CLOUDFLARE_API_TOKEN !== 'fixture') process.exit(2);
     if (args.includes('--dry-run') || args.length === 1) {
       console.log(JSON.stringify({ok:true, mode:'manifest-only', applied:false}));
     } else if (args.includes('failed.org')) {
@@ -141,4 +147,14 @@ test('API paths and pagination stay within the advertised contract', t => {
     'https://api.cloudflare.com/client/v4/accounts/account/d1/database/db/query',
   ]);
   assert.deepEqual(requests[1].body.params, ['abc']);
+});
+
+test('Cloudflare stdio requires a token before fetching or invoking live hardening', t => {
+  const script = "import {appendFileSync} from 'node:fs';appendFileSync('requests',JSON.stringify({child:true})+'\\n');console.log(JSON.stringify({ok:true,mode:'api-results',totalZonesTargeted:1,totalZonesHardened:1,zones:[{zoneName:'example.org',ok:true}]}))";
+  const calls = [['list_zones', {}], ['audit_and_harden_free_tier', { zone_names: ['example.org'] }]];
+  const legacy = invoke(t, calls, 'legacy', script);
+  assert.deepEqual(legacy.requests, []);
+  assert.ok(legacy.results.every(result => result.isError));
+  const valid = invoke(t, [calls[0]]);
+  assert.equal(valid.requests[0].scoped, true);
 });

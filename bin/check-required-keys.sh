@@ -13,7 +13,7 @@ if (($# > 1)); then
   exit 2
 fi
 
-BASELINE=(CLOUDFLARE_API_KEY CLOUDFLARE_EMAIL CLOUDFLARE_ACCOUNT_ID DEEPSEEK_API_KEY GITHUB_TOKEN RESEND_API_KEY IDEOGRAM_API_KEY)
+BASELINE=(CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID DEEPSEEK_API_KEY GITHUB_TOKEN RESEND_API_KEY IDEOGRAM_API_KEY)
 OBSERVABILITY=(SENTRY_DSN SENTRY_AUTH_TOKEN POSTHOG_API_KEY POSTHOG_HOST GTM_CONTAINER_ID)
 # Inherited billing overrides warn by name. They never satisfy a mode requirement.
 # See rules/agent-provider-policy.md for the subscription launcher.
@@ -109,7 +109,7 @@ for (const key of warnings) {
 }
 const sources = [process.env.CLAUDE_ENV_FILE, '.env.local', '.dev.vars'].filter(Boolean).map(literals);
 const childEnv = { ...process.env };
-for (const key of [...warnings, ...required]) delete childEnv[key];
+for (const key of [...warnings, ...required, 'CLOUDFLARE_API_KEY', 'CLOUDFLARE_EMAIL', 'CF_API_KEY', 'CF_EMAIL']) delete childEnv[key];
 
 function origin(key) {
   if (usable(process.env[key]) || sources.some(source => source.has(key))) return 'env';

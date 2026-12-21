@@ -27,6 +27,7 @@ function fixture(t) {
   writeFileSync(
     join(root, 'get-secret'),
     `#!/bin/sh
+[ -z "$CLOUDFLARE_API_KEY$CF_API_KEY" ] || printf 'legacy inherited' >> "$CALLS"
 printf '%s\\n' "$1" >> "$CALLS"
 printf 'SENTINEL'
 printf 'SENTINEL' >&2
@@ -143,4 +144,17 @@ test('presence checks are literal declaration hints and never parse shell syntax
   for (const HOME of ['/', 'relative', undefined])
     assert.equal(run(['--check', 'NAME'], { HOME })[0], 2);
   assert.equal(readFileSync(log, 'utf8'), prior);
+});
+
+test('quarantined keys are absent from reports and never requested from the helper', (t) => {
+  const { check, run, cwd, log } = fixture(t);
+  writeFileSync(join(cwd, '.env.local'), 'CLOUDFLARE_API_KEY=SENTINEL\nCF_API_KEY=SENTINEL\n');
+  for (const name of ['CLOUDFLARE_API_KEY', 'CF_API_KEY', 'cloudflare_api_key']) {
+    assert.equal(check(name)[0], 1);
+  }
+  assert.equal(existsSync(log), false);
+  const [code, report] = run([], { CLOUDFLARE_API_KEY: 'SENTINEL', CF_API_KEY: 'SENTINEL' });
+  assert.equal(code, 0);
+  assert.match(report, /CLOUDFLARE_API_TOKEN/);
+  assert.doesNotMatch(report + readFileSync(log, 'utf8'), /CLOUDFLARE_API_KEY|CF_API_KEY|legacy inherited/i);
 });
