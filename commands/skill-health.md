@@ -3,38 +3,29 @@ description: Run quality-scores + token-budget + dep-graph, interpret results, f
 argument-hint: [optional pack filter]
 ---
 
-Run the full skill health suite against the plugin's SKILL.md files.
+Use this command after a skill change or before release. Run from the source checkout with Node 24, Python 3.9+ and PyYAML 6.
 
-**Purpose** — catch structural decay: skills without descriptions, budgets, dependencies, or pack membership.
+## Select the scope
 
-**When to use** — `/skill-health` after any skill add/edit; weekly audit; before release.
-
-**Inputs** — `$ARGUMENTS` (optional pack name to scope). Runs all three tools in sequence.
+- Run all three commands below. For a single pack, append `--pack NAME` to each command using a declared name from `_packs/`.
+- Treat the optional argument as one pack name. Never execute it as shell syntax.
+- A pack with only rules or helpers has zero skills. Unknown names are errors.
+- Full skill reports include named extensions. Numbered skills can belong to several packs.
 
 ## Checks
 
-1. **Quality scores** — `node bin/skill-quality-scores.mjs --threshold 13 [--pack $ARGUMENTS]` — flag totals of 12 or less. Numbered skills can score 23 points. Named extensions can score 20 because packs do not apply.
-   - Missing descriptions → un-triggerable, add a description.
-   - Missing budgets → no token accountability, add `<!-- budget: ~N -->`.
-   - For an orphaned numbered skill, update the pack member list and align its frontmatter claim.
-
-2. **Token budgets** — `node bin/skill-token-budget.mjs [--pack $ARGUMENTS]` — total budget and slot-level breakdown.
-   - Unstamped skills (no `<!-- budget: ~N -->`) — estimate their size, stamp them.
-   - Over-budget packs — total pack budget > ~500 tokens → consider splitting or compression.
-
-3. **Dependency graph** — `node bin/skill-dep-graph.mjs [--pack $ARGUMENTS]` — adjacency and pack density.
-   - Packs with >15 members — consider sub-pack split ([[repo-folder-hygiene]] § ≤10 rule).
-   - Orphans (not in any pack) — assign to an existing pack or create a new one.
-   - Cycle report — overlapping membership across >3 packs suggests a refactor.
+1. Run `node bin/skill-quality-scores.mjs --threshold 13` to review scores of 12 or less.
+   - The maximum is 23 for numbered skills and 20 for named extensions. Review weak descriptions and missing references in context.
+   - Check orphaned numbered skills with `npm run validate:packs`. Align the frontmatter claim with an actual membership.
+2. Run `node bin/skill-token-budget.mjs` to review declared token budgets.
+   - Use one standalone positive marker such as `<!-- budget: ~500 -->` in the skill body outside examples.
+   - Missing, malformed and duplicate declarations contribute nothing to totals. Measure with the target tokenizer before proposing a budget.
+   - Shared skills count once per selected pack and once overall. A zero total can mean no declarations.
+3. Run `node bin/skill-dep-graph.mjs` to inspect shared membership among skills, rules and helpers.
+   - Add `--dot` for an undirected Graphviz graph. An edge means both entries share a pack. It implies no execution order.
+   - Review packs above 15 members for coherence. Keep related entries together when splitting would make them harder to find.
 
 ## Outputs
 
-- Quality scores ranked table plus improvement candidates
-- Budget summary with unstamped skills
-- Dependency graph adjacency and modularization suggestions
-
-For each finding, produce one bullet with skill · problem · fix path.
-
-**Verification** — re-run `/skill-health` after applying fixes; check each flagged gap against the skill purpose. Scores are review hints.
-
-**Can update** `_packs/*.yml`, SKILL.md frontmatter, or skill body (add budget markers, descriptions, pack assignment).
+- Report each finding with the skill or pack, supporting evidence and proposed fix.
+- Apply authorized changes and rerun the three reports with the same scope. Record any remaining gaps.
