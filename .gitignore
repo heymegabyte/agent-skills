@@ -3,7 +3,9 @@ node_modules/
 *.log
 .env
 .env.*
-!.env.example
+!/.env.example
+.dev.vars
+.dev.vars.*
 .claude/worktrees/
 .claude/progress.md
 .claude/scheduled_tasks.lock

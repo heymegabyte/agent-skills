@@ -248,6 +248,10 @@
     "reference/hydration-evidence.md",
     "reference/uniform-json-output.md",
     "reference/data-residency-by-default.md",
+    "!**/.env",
+    "!**/.env.*",
+    "!**/.dev.vars",
+    "!**/.dev.vars.*",
     "!**/__pycache__/**",
     "!**/*.py[co]"
   ],

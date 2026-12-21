@@ -61,6 +61,8 @@ export function verifyJsrCatalog(manifest, npm, documents) {
 export function verifyArchive(root, unpacked, required, files) {
   const packed = new Set(files.map((entry) => entry.path));
   for (const path of packed) {
+    if (path.split('/').some((part) => /^\.(?:env|dev\.vars)(?:\.|$)/i.test(part)))
+      throw new Error('Local configuration in archive');
     if (path.split('/').includes('__pycache__') || /\.py[co]$/.test(path))
       throw new Error('Python cache in archive ' + path);
   }
