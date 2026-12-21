@@ -10,6 +10,7 @@
 //   ccctl plan [domain] "<intent>" --files a,b → resolve + classify + cache (one blob)
 //   ccctl invalidation-plan --files a,b   → fastest-correct cache strategy
 //   ccctl verify <url> [--status 200] [--asset /favicon.svg] [--contains "..."]
+//   ccctl verify <https-url> --revision <id> [--asset /api/health]
 //   ccctl doctor                          → self-check + auth/tool availability
 //
 // Output: JSON envelope on stdout ({ ok, meta, ... }); human diagnostics in error.
@@ -20,11 +21,11 @@ import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve as pathResolve } from 'node:path';
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REGISTRY_PATH = join(HERE, 'sites.jsonc');
 
-// Realistic Chrome UA + companion headers so prod fetches never trip a WAF
+// Basic diagnostics use browser-style headers. Browser verification remains separate.
 // (mirrors rules/fetch-defaults.md — keep in sync on Chrome-major bumps).
 const REAL_UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36';
@@ -418,6 +419,47 @@ async function verify(url, { status = 200, asset, contains } = {}) {
   return { ok, url, checks };
 }
 
+// Strict release evidence is opt-in. Keep the generic diagnostic probe independent.
+function releaseTarget(url, { revision, status, asset = '/api/health', contains }) {
+  if (status !== undefined && status !== '200') return null;
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(revision)) return null;
+  if (contains !== undefined && !contains.trim()) return null;
+  if (!url.startsWith('https://') || /[?#\\\s]/.test(url)) return null;
+  if (!asset.startsWith('/') || asset.startsWith('//') || /[?#\\\s]/.test(asset)) return null;
+  if (!URL.canParse(url) || !URL.canParse(asset, url)) return null;
+  const page = new URL(url);
+  const health = new URL(asset, page);
+  if (page.username || page.password || page.origin !== health.origin || page.href === health.href) return null;
+  return { page, health, revision, contains };
+}
+
+async function verifyRelease({ page, health, revision, contains }) {
+  const checks = [];
+  const options = { redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(10000) };
+  const mime = response => response.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+  let stage = 'page';
+  try {
+    const res = await fetch(page, { ...options, headers: { Accept: 'text/html' } });
+    const html = await res.text();
+    checks.push({
+      name: 'page', status: res.status,
+      pass: res.status === 200 && mime(res) === 'text/html' && !!html.trim() && (!contains || html.includes(contains)),
+    });
+    stage = 'health';
+    const response = await fetch(health, { ...options, headers: { Accept: 'application/json' } });
+    const typeOK = mime(response) === 'application/json';
+    const data = typeOK ? await response.json() : null;
+    if (!typeOK) await response.body?.cancel();
+    checks.push({
+      name: 'health', status: response.status,
+      pass: response.status === 200 && data?.ok === true && data.revision === revision,
+    });
+  } catch {
+    checks.push({ name: stage, pass: false, error: 'Request or response validation failed' });
+  }
+  return { ok: checks.every(check => check.pass), url: page.href, revision, checks };
+}
+
 // ── doctor ──────────────────────────────────────────────────────────────────────
 function doctor() {
   const reg = loadRegistry();
@@ -440,7 +482,7 @@ function doctor() {
 // ── arg parsing + dispatch ───────────────────────────────────────────────────────
 function options(cmd, args) {
   const allowed = ['classify', 'plan', 'invalidation-plan'].includes(cmd) ? { files: { type: 'string', multiple: true } }
-    : cmd === 'verify' ? { status: { type: 'string' }, asset: { type: 'string' }, contains: { type: 'string' } } : {};
+    : cmd === 'verify' ? { status: { type: 'string' }, asset: { type: 'string' }, revision: { type: 'string' }, contains: { type: 'string' } } : {};
   try {
     const { values: flags, positionals: positional } = parseArgs({ args, options: allowed, allowPositionals: true });
     const files = (flags.files || []).flatMap(value => value.split(',')).map(path => path.trim().replaceAll('\\', '/').replace(/^\.\//, ''));
@@ -492,6 +534,18 @@ async function main() {
     case 'verify': {
       const url = positional[0];
       if (!url) { out(envelope('verify', { error: 'usage: ccctl verify <url> [--status N] [--asset /p] [--contains "s"]' })); process.exitCode = 2; break; }
+      if (flags.revision !== undefined) {
+        const target = releaseTarget(url, flags);
+        if (!target) {
+          out(envelope('verify', { error: 'Expected HTTPS page, revision, status 200 and distinct same-origin health path' }));
+          process.exitCode = 2;
+          break;
+        }
+        const result = await verifyRelease(target);
+        out(envelope('verify', result));
+        if (!result.ok) process.exitCode = 1;
+        break;
+      }
       const r = await verify(url, { status: flags.status ? Number(flags.status) : 200, asset: flags.asset || undefined, contains: flags.contains || undefined });
       out(envelope('verify', r));
       if (!r.ok) process.exitCode = 1;
@@ -509,6 +563,7 @@ async function main() {
           'ccctl plan [domain] "<intent>" --files a,b',
           'ccctl invalidation-plan --files a,b',
           'ccctl verify <url> [--status 200] [--asset /favicon.svg] [--contains "text"]',
+          'ccctl verify <https-url> --revision <id> [--asset /api/health] [--contains "text"]',
           'ccctl doctor',
         ],
       }));

@@ -1,94 +1,65 @@
 ---
-description: Fires on `/ship <intent>`, "ship it", or "deploy to prod" with a clear ask — self-resolves the target (repo/worker/URL/lane) via ccctl and runs the full understand→improve→implement→test→deploy→verify pipeline.
-argument-hint: "<natural language change, optionally 'on <domain>'>"
+description: Use /ship to implement one authorized change, test it, publish the approved revision and verify the user outcome.
+argument-hint: "<intent, optionally on a named domain>"
 ---
 
-# /ship — the universal implement→deploy→verify command
+# /ship
 
-One shot: UNDERSTAND → IMPROVE → IMPLEMENT → TEST → DEPLOY → INVALIDATE → VERIFY → CLEAN → REPORT.
-`/ship` ships ONE change; `/run-the-loop` drives many — integrate, never duplicate that pipeline.
+Deliver one change from baseline to production evidence. Use `/deploy` for an existing revision and `/run-the-loop` for coordinated changes.
 
-## Step 0 — RESOLVE + PLAN (always first)
+## Resolve and inspect
 
-- Run `node .claude/control-plane/ccctl.mjs plan [domain] "<intent>" --files <a,b>` FIRST.
-  Pass the domain only if the user named one (e.g. "on njsk.org"); else omit — ccctl uses cwd.
-- Fallback path if `.claude/control-plane/ccctl.mjs` is absent: `~/.claude/plugins/heymegabyte-agent-skills/control-plane/ccctl.mjs`.
-- Read `target` (domain, repo, worker, prodUrl, liveUrl, verifyUrl, dnsStatus, framework, packageManager, buildCmd, checkCmd, testCmd, deployCmd, deployNoBuildCmd, healthPath) and `risk.lane` + `risk.verify`.
-- NEVER ask the user for repo / worker / deploy command / framework / build command — ccctl answers all of it.
-- `verifyUrl` = workers.dev when `dnsStatus` is pending, else the custom domain. Verify against `verifyUrl`.
+- Run `node .claude/control-plane/ccctl.mjs plan [domain] "<intent>" --files <a,b>`. Omit the domain for the current repository and omit unknown file arguments. Use the installed control-plane entry point if the repository has no copy.
+- Read the JSON envelope, target, risk lane and cache plan. Confirm ownership, environment, Worker, repository, build scripts, health path and production URL against current configuration. Resolve conflicting evidence before writing.
+- Inspect the current user journey and record the visible failure or missing behavior. Locate the responsible code and tests. Use independent reads in parallel where useful.
 
-## UNDERSTAND (inspect reality before editing)
+## Implement and test
 
-- Inspect the LIVE `verifyUrl` before touching code (fetch or remote browser) — see what actually renders.
-- Grep to locate the implementation yourself; never ask the user which file.
-- Speculate in parallel: batch independent tool calls in one block — locate code + inspect prod + find related tests at once.
+- Add a failing regression first for behavior changes. Implement the requested outcome and preserve accessibility, responsive layout and surrounding conventions. Keep unrelated changes out of the release.
+- Reclassify with the actual changed paths. Treat the lane as minimum coverage. Project release gates still apply.
 
-## IMPROVE (taste, bounded)
+| Lane | Evidence |
+| --- | --- |
+| FAST | Targeted type and unit checks with a rendered comparison for copy, styles or assets |
+| NORMAL | Changed-module tests and route-level browser journeys across breakpoints |
+| HIGH | Full checks, Worker runtime and regression tests, data safeguards and verified recovery plan |
 
-- Apply taste: refine copy/spacing/motion; preserve accessibility + contrast (never regress WCAG AA).
-- Extra-mile the change where cheap, but NEVER expand a 1-line ask into a redesign.
+Escalate uncertain changes. For website releases exercise all six required widths. Use isolated synthetic records tagged by run ID. Prevent real charges, external messages and production data rewinds.
 
-## IMPLEMENT
+## Deploy exactly once
 
-- Smallest correct change that satisfies the intent.
-- Match surrounding style (naming, imports, formatting) — read the neighbors first.
+- Follow `/deploy` for release ownership. Acquire the release lock before publication. Capture the prior versions, traffic allocation, migration state and rollback limits.
+- Use the approved ProjectSites.dev or Cloudflare integration. For REST inject the scoped `CLOUDFLARE_API_TOKEN` securely. Stop on insufficient permissions. Keep secrets out of command lines and evidence.
+- Inspect `target.deployCmd` and its dependencies. Publish the verified revision through the configured build pipeline or the authorized direct deploy command. Never race a running build or trigger a second deployment for the same push.
+- Verify that the provider reports the intended deployment, revision and traffic allocation. A preview or pending DNS result means production remains unverified.
 
-## TEST (lane-appropriate, from ccctl `risk.lane`)
+## Invalidate changed content
 
-- FAST → targeted `tsc` + only the directly-related unit tests.
-- NORMAL → unit + the changed-route E2E.
-- HIGH → full `checkCmd` + worker-runtime tests + a failing-test-first regression.
-- Any behavior change is TDD-first (write the failing test, watch RED, then GREEN) regardless of lane.
-- Escalate the lane automatically when targeted tests reveal uncertainty — widen, don't guess.
+Run `ccctl invalidation-plan --files <a,b>` using the actual changed paths. Confirm generated URLs, cache keys and variants against build output. Purge changed public pages and stable asset URLs. Verify the shell references new content hashes. Check service worker activation and offline behavior when the cache version changes.
 
-## DEPLOY
+## Verify the user outcome
 
-- Capture the rollback ref FIRST: `npx wrangler deployments list` → note the current live version id.
-- Deploy with `target.deployCmd` (chains build → deploy atomically).
-- NEVER run `wrangler deploy` while a build is running — a mid-write `dist/` ships a partial bundle (site-wide 404).
-- Prefer capability order: ProjectSites MCP → Cloudflare MCP / CF plugin → wrangler + CF REST (`X-Auth-Email`+`X-Auth-Key` global key) → GitHub push → Workers Builds.
+- Set the canonical HTTPS page and expected revision from the release record. For the HTML and JSON health contract in `/deploy`, run the installed control-plane CLI with a public marker present in server-rendered HTML.
 
-## INVALIDATE
+```bash
+ccctl verify "$RELEASE_URL" --revision "$RELEASE_REVISION" --asset /api/health --contains "$EXPECTED_TEXT"
+```
 
-- Run `ccctl invalidation-plan --files <a,b>`; apply the fastest CORRECT option:
-  versioned/hashed asset (no purge) > specific-URL purge > bump SW `CACHE_VERSION`.
-- NEVER full-zone purge for a scoped change.
+- Omit `--contains` for browser-rendered text and assert it in the browser. Use a project-specific equivalent when the response schema differs. Require a negative control with a wrong revision.
+- Start from the homepage in Cloudflare Browser Run, Browserbase or the configured Playwright environment. Exercise the changed workflow, validate the data source and compare before and after. Check security headers, console, failed requests and unexpected HTTP responses.
+- Match the running release independently to the intended commit. Keep screenshots and checks free of credentials and personal data.
 
-## VERIFY (the change must be OBSERVABLE live)
+## Recover and clean up
 
-- Fast HTTP first: `ccctl verify <target.verifyUrl> --asset <p> --contains "<s>"` (real Chrome UA, exit 1 on fail).
-- THEN remote browser (order: CF Browser Rendering REST → Browserbase/Stagehand → local Playwright):
-  screenshot the changed element at the lane's breakpoints, assert computed style / DOM, 0 new console errors.
-- Reconcile what RENDERS vs the intent AND vs the data source (a clean 200 can show wrong/stale data).
-- "Deploy succeeded" is NOT success — success = the change is visible on the live URL.
+- On a release regression, halt rollout, check compatibility with live data, restore the prior authorized allocation and repeat cache and browser checks. Escalate incompatible migrations to the recorded recovery procedure.
+- In all outcomes remove only fixtures belonging to this run, close task-owned browser sessions and release the lock after reconciling the provider state.
 
-## CLEAN (finally-style, even on failure)
+## Report
 
-- Close/recycle browser sessions; delete temp fixtures.
-- Restore any test-created state — tag every test record with a run id so cleanup is exact.
-
-## ROLLBACK
-
-- On a release-attributable failure: `npx wrangler rollback <prior-version>` then re-verify the prior build is healthy.
-
-## REPORT (exact headings)
-
-- **Shipped** — what changed, in one line.
-- **Production** — the live URL.
-- **Deployment** — commit + version id + preview URL.
-- **Verification** — HTTP + browser evidence (asserted style/content, console clean).
-- **Cache** — invalidation applied + why.
-- **Cleanup** — sessions closed, state restored.
-- **Rollback** — ref captured (and used, if triggered).
-
-## Risk lanes
-
-- **FAST** — copy/style/asset; targeted tsc + related unit; 1 breakpoint browser check.
-- **NORMAL** — feature/route logic; unit + changed-route E2E; multi-breakpoint check.
-- **HIGH** — auth/payments/data/migrations; full check + worker-runtime + regression + rollback preserved + prod-data guarded.
-- Escalate automatically when targeted tests reveal uncertainty.
-
-## On claude.ai web (isolated sandbox, no ~/.claude)
-
-- ccctl `resolve` uses cwd — the repo is already cloned; the same pipeline applies.
-- May also push a branch / open a PR; optionally draft a deploy-summary email — send only with explicit approval.
+- **Shipped** — user outcome or remaining blocker.
+- **Production** — canonical URL and verified status.
+- **Deployment** — commit, deployment ID, versions and traffic split.
+- **Verification** — HTTP, negative control and browser evidence.
+- **Cache** — invalidation scope and result.
+- **Cleanup** — fixtures and sessions closed.
+- **Rollback** — recovery reference and outcome if used.

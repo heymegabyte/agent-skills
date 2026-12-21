@@ -388,7 +388,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 - [`/create-specialist-agent`](../commands/create-specialist-agent.md) — Scaffold a new spawnable specialist agent def and register it in the agent taxonomy
 - [`/customer-changelog-check`](../commands/customer-changelog-check.md) — Audit whether user-visible changes in the current session have matching CHANGELOG.md entries; report MISSING with suggested lines; --fix auto-appends
 - [`/dashboard-cockpit`](../commands/dashboard-cockpit.md) — Repeatable pass upgrading an Angular admin dashboard into a compact black-and-cyan developer-cockpit PWA
-- [`/deploy`](../commands/deploy.md) — Fires on \`/deploy\` or "deploy" with NO code change — self-resolves the target via ccctl, runs check→build→deploy, and verifies the live URL before reporting success.
+- [`/deploy`](../commands/deploy.md) — Use /deploy to publish and verify an existing revision without editing application code.
 - [`/drift-check`](../commands/drift-check.md) — Run the drift-detection checklist (incl. agent-drift signals); report + fix in-turn
 - [`/fast-fix`](../commands/fast-fix.md) — Fires on \`/fast-fix\` for tiny prod changes (favicon, color, copy, spacing) — a FAST-lane alias to /ship that forces minimal checks and one warm browser verify, still against the live URL.
 - [`/final-review`](../commands/final-review.md) — Orchestrate the final review fan-out (integration + diversity + risk + release readiness)
@@ -410,7 +410,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 - [`/security-supply-chain`](../commands/security-supply-chain.md) — Audit workflow pins, npm Git sources, local secret scanner outcomes and skills pack integrity. Use strict mode when both scanners are required.
 - [`/self-improve`](../commands/self-improve.md) — Run a learning pass after a major run; fold reusable lessons into global config
 - [`/session-recap`](../commands/session-recap.md) — Summarize recent CHANGELOG.md entries for context restoration. Parses the canonical heading shape \`## YYYY-MM-DD — pass-N — summary\`. Filters: last N (default 10), YYYY-MM date prefix, or "today". Supports --json for machine-readable output.
-- [`/ship`](../commands/ship.md) — Fires on \`/ship \<intent\>\`, "ship it", or "deploy to prod" with a clear ask — self-resolves the target (repo/worker/URL/lane) via ccctl and runs the full understand→improve→implement→test→deploy→verify pipeline.
+- [`/ship`](../commands/ship.md) — Use /ship to implement one authorized change, test it, publish the approved revision and verify the user outcome.
 - [`/skill-health`](../commands/skill-health.md) — Run quality-scores + token-budget + dep-graph, interpret results, flag missing budgets, orphans, and oversize skills
 - [`/skip-questions`](../commands/skip-questions.md) — Suppress 5-question enforcement for rapid sessions
 - [`/sync-claude`](../commands/sync-claude.md) — Update the vendored control plane + core commands in this repo to the latest heymegabyte/claude-bootstrap. Fires when the shared brain has moved on.
