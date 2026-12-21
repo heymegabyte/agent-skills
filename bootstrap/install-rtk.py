@@ -2,19 +2,22 @@
 """Install a verified, versioned rtk-oss binary without editing harness settings."""
 
 import argparse
-from contextlib import contextmanager
 import fcntl
+import gzip
 import hashlib
+import io
 import os
 import platform
 import re
-import shutil
+import stat
 import subprocess
 import tarfile
 import tempfile
 import urllib.error
 import urllib.request
 import uuid
+import zlib
+from contextlib import contextmanager
 from pathlib import Path
 
 VERSION = "1.2.1"
@@ -63,24 +66,78 @@ CANDIDATE = (
 )
 
 
-def sha256_stream(source):
-    checksum = hashlib.sha256()
-    for chunk in iter(lambda: source.read(65536), b""):
-        checksum.update(chunk)
-    return checksum.hexdigest()
+MAX_ARCHIVE = 32 * 1024 * 1024
+MAX_EXPANDED = 64 * 1024 * 1024
+MAX_BINARY = 48 * 1024 * 1024
 
 
 def verify_archive(path, digest):
-    with path.open("rb") as archive:
-        actual = sha256_stream(archive)
-    if actual != digest:
+    """Return exactly the bytes that passed the pinned checksum."""
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as archive:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise ValueError("Expected a regular RTK archive")
+        data = archive.read(MAX_ARCHIVE + 1)
+    if len(data) > MAX_ARCHIVE:
+        raise ValueError("RTK archive exceeds size limit")
+    if hashlib.sha256(data).hexdigest() != digest:
         raise ValueError(f"RTK archive checksum mismatch at {path}")
+    return data
+
+
+def verified_binary(path, digest):
+    data = verify_archive(path, digest)
+    try:
+        with gzip.GzipFile(fileobj=io.BytesIO(data)) as compressed:
+            expanded = compressed.read(MAX_EXPANDED + 1)
+    except (EOFError, gzip.BadGzipFile, zlib.error) as error:
+        raise ValueError("Invalid compressed RTK release") from error
+    if len(expanded) > MAX_EXPANDED:
+        raise ValueError("Expanded RTK release exceeds size limit")
+    with tarfile.open(fileobj=io.BytesIO(expanded), mode="r:") as bundle:
+        members = [entry for entry in bundle if entry.name == "rtk"]
+        if len(members) != 1:
+            raise ValueError("Expected exactly one RTK executable")
+        member = members[0]
+        if not member.isfile() or member.issparse() or not 0 < member.size <= MAX_BINARY:
+            raise ValueError("Invalid RTK executable member")
+        with bundle.extractfile(member) as source:
+            payload = source.read(member.size + 1)
+        if len(payload) != member.size:
+            raise ValueError("Incomplete RTK executable member")
+        return payload
+
+
+def matches_payload(path, expected):
+    fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+    with os.fdopen(fd, "rb") as source:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_size != len(expected):
+            return False
+        if source.read(len(expected) + 1) != expected:
+            return False
+        after = path.lstat()
+        return (
+            os.path.samestat(info, after)
+            and info.st_mtime_ns == after.st_mtime_ns
+            and info.st_ctime_ns == after.st_ctime_ns
+            and after.st_size == len(expected)
+        )
+
+
+def download(response, output):
+    remaining = MAX_ARCHIVE
+    while chunk := response.read(min(65536, remaining + 1)):
+        remaining -= len(chunk)
+        if remaining < 0:
+            raise ValueError("RTK download exceeds size limit")
+        output.write(chunk)
 
 
 def archive_for(cache, name, digest, offline, *, version=None):
     version = version or VERSION
     archive = cache / name
-    if archive.exists() or offline:
+    if os.path.lexists(archive) or offline:
         verify_archive(archive, digest)
         return archive
     cache.mkdir(parents=True, exist_ok=True)
@@ -95,18 +152,28 @@ def archive_for(cache, name, digest, offline, *, version=None):
             error.close()
             response = urllib.request.urlopen(f"{url}?rtk_retry={uuid.uuid4().hex}", timeout=30)
         with response, candidate.open("wb") as output:
-            shutil.copyfileobj(response, output)
+            download(response, output)
         verify_archive(candidate, digest)
-        candidate.replace(archive)
+        try:
+            os.link(candidate, archive)
+        except FileExistsError:
+            verify_archive(archive, digest)
     return archive
 
 
 @contextmanager
 def activation_lock(binary_dir):
+    if binary_dir.is_symlink():
+        raise ValueError("Refusing redirected RTK binary directory")
     lock = binary_dir / ".emdash-rtk.lock"
     descriptor = os.open(lock, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
     try:
+        info = os.fstat(descriptor)
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_nlink != 1 or info.st_mode & 0o077:
+            raise ValueError("Invalid RTK activation lock")
         fcntl.flock(descriptor, fcntl.LOCK_EX)
+        if not os.path.samestat(info, lock.lstat()):
+            raise ValueError("RTK activation lock changed")
         yield
     finally:
         os.close(descriptor)
@@ -142,7 +209,7 @@ def install(prefix, cache, offline, *, stage_only=False, replace_managed_from=No
     binary = version_dir / "rtk"
     managed_link = os.path.relpath(binary, binary_dir)
     previous = None
-    if replace_managed_from:
+    if replace_managed_from is not None:
         if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+-[0-9a-f]{64}", replace_managed_from):
             raise ValueError("Expected previous pin in VERSION-SHA256 format")
         previous_binary = version_dir.parent / replace_managed_from / "rtk"
@@ -151,46 +218,51 @@ def install(prefix, cache, offline, *, stage_only=False, replace_managed_from=No
         check_activation(active, managed_link, previous)
 
     archive = archive_for(cache, name, digest, offline, version=release_version)
+    payload = verified_binary(archive, digest)
+    for folder in (binary_dir, prefix / "share", version_dir.parent, version_dir):
+        if folder.is_symlink():
+            raise ValueError(f"Refusing redirected RTK installation directory at {folder}")
     version_dir.mkdir(parents=True, exist_ok=True)
+    binary_dir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=version_dir) as work:
         candidate = Path(work) / "rtk"
-        with tarfile.open(archive, "r:gz") as bundle:
-            member = bundle.getmember("rtk")
-            if not member.isfile():
-                raise ValueError("RTK archive binary is not a regular file")
-            with bundle.extractfile(member) as source, candidate.open("wb") as output:
-                shutil.copyfileobj(source, output)
+        candidate.write_bytes(payload)
         candidate.chmod(0o755)
         version = subprocess.check_output([candidate, "--version"], text=True, timeout=10)
         if version.strip() != f"rtk {release_version}":
             raise ValueError("RTK executable version differs from the pinned release")
-        if (
-            binary.is_symlink()
-            or not binary.is_file()
-            or not os.access(binary, os.X_OK)
-            or candidate.read_bytes() != binary.read_bytes()
-        ):
-            if stage_only and active.is_symlink():
-                active_target = Path(os.path.abspath(binary_dir / os.readlink(active)))
-                if active_target == Path(os.path.abspath(binary)):
+
+        with activation_lock(binary_dir):
+            if not stage_only:
+                current = check_activation(active, managed_link, previous)
+            try:
+                info = binary.lstat()
+            except FileNotFoundError:
+                info = None
+            if info and (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_nlink != 1):
+                raise ValueError("Unexpected managed RTK binary owner or file type")
+            if (
+                not info
+                or info.st_size != len(payload)
+                or not os.access(binary, os.X_OK)
+                or info.st_mode & 0o022
+                or not matches_payload(binary, payload)
+            ):
+                if stage_only and active.is_symlink() and active.resolve() == binary.resolve():
                     raise ValueError("Staging cannot replace the currently activated binary")
-            candidate.replace(binary)
-
-    if stage_only:
-        print(f"{binary} rtk-oss {release_version} {source_revision} sha256:{digest}")
-        return
-
-    binary_dir.mkdir(parents=True, exist_ok=True)
-    with activation_lock(binary_dir):
-        current = check_activation(active, managed_link, previous)
-        if current is None:
-            active.symlink_to(managed_link)
-        elif current != managed_link:
-            with tempfile.TemporaryDirectory(dir=binary_dir) as work:
-                candidate_link = Path(work) / "rtk"
-                candidate_link.symlink_to(managed_link)
-                candidate_link.replace(active)
-    print(f"{active} rtk-oss {release_version} {source_revision} sha256:{digest}")
+                if not matches_payload(candidate, payload):
+                    raise ValueError("Staged RTK executable changed after the version probe")
+                candidate.replace(binary)
+            if not stage_only:
+                if current is None:
+                    active.symlink_to(managed_link)
+                elif current != managed_link:
+                    with tempfile.TemporaryDirectory(dir=binary_dir) as links:
+                        candidate_link = Path(links) / "rtk"
+                        candidate_link.symlink_to(managed_link)
+                        candidate_link.replace(active)
+    destination = binary if stage_only else active
+    print(f"{destination} rtk-oss {release_version} {source_revision} sha256:{digest}")
 
 
 def remove(prefix):
@@ -218,14 +290,24 @@ def main():
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--remove", action="store_true", help="Deactivate this pin and keep the verified cache")
     action.add_argument("--stage-only", action="store_true", help="Verify and stage the pin without touching bin/rtk")
-    action.add_argument("--stage-candidate", action="store_true",
-                        help="Verify and stage the qualified candidate without touching bin/rtk")
-    action.add_argument("--activate-candidate", action="store_true",
-                        help="Activate the staged candidate only from the declared managed pin")
-    action.add_argument("--rollback-candidate", action="store_true",
-                        help="Restore the declared pin only from the managed candidate")
-    action.add_argument("--replace-managed-from", metavar="VERSION-SHA256",
-                        help="Atomically activate this pin only from the specified managed pin")
+    action.add_argument(
+        "--stage-candidate",
+        action="store_true",
+        help="Verify and stage the qualified candidate without touching bin/rtk",
+    )
+    action.add_argument(
+        "--activate-candidate",
+        action="store_true",
+        help="Activate the staged candidate only from the declared managed pin",
+    )
+    action.add_argument(
+        "--rollback-candidate", action="store_true", help="Restore the declared pin only from the managed candidate"
+    )
+    action.add_argument(
+        "--replace-managed-from",
+        metavar="VERSION-SHA256",
+        help="Atomically activate this pin only from the specified managed pin",
+    )
     args = parser.parse_args()
     try:
         if args.remove:
@@ -234,8 +316,8 @@ def main():
             release = CANDIDATE if args.stage_candidate or args.activate_candidate else None
             previous = args.replace_managed_from
             if args.activate_candidate or args.rollback_candidate:
-                prior_version, _, prior_artifacts = CANDIDATE if args.rollback_candidate else (
-                    VERSION, SOURCE_REVISION, ARTIFACTS
+                prior_version, _, prior_artifacts = (
+                    CANDIDATE if args.rollback_candidate else (VERSION, SOURCE_REVISION, ARTIFACTS)
                 )
                 platform_key = (platform.system(), platform.machine())
                 if platform_key not in prior_artifacts:
@@ -243,9 +325,15 @@ def main():
                 previous = f"{prior_version}-{prior_artifacts[platform_key][1]}"
             version = release[0] if release else VERSION
             cache = args.cache or Path.home() / ".cache" / "emdash-rtk" / version
-            install(args.prefix, cache, args.offline, stage_only=args.stage_only or args.stage_candidate,
-                    replace_managed_from=previous, release=release)
-    except (OSError, ValueError, KeyError, subprocess.SubprocessError, tarfile.TarError) as error:
+            install(
+                args.prefix,
+                cache,
+                args.offline,
+                stage_only=args.stage_only or args.stage_candidate,
+                replace_managed_from=previous,
+                release=release,
+            )
+    except (OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError, tarfile.TarError) as error:
         parser.exit(1, f"RTK setup failed: {error}\n")
 
 

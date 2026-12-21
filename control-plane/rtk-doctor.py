@@ -38,15 +38,15 @@ def inspect_binary(binary, archive, release=None):
         if not target:
             return receipt | {"reason": "platform missing from artifact pins"}
         _, digest = target
-        PIN["verify_archive"](archive, digest)
-        with tarfile.open(archive, "r:gz") as release:
-            member = release.getmember("rtk")
-            if not member.isfile():
-                return receipt | {"reason": "release binary is not a regular file"}
-            with release.extractfile(member) as expected, Path(executable).open("rb") as actual:
-                if PIN["sha256_stream"](expected) != PIN["sha256_stream"](actual):
-                    return receipt | {"reason": "binary differs from verified archive"}
-        result = subprocess.run([executable, "--version"], capture_output=True, timeout=5)
+        expected = PIN["verified_binary"](archive, digest)
+        resolved = Path(receipt["path"])
+        if not PIN["matches_payload"](resolved, expected):
+            return receipt | {"reason": "binary differs from verified archive"}
+        result = subprocess.run([resolved, "--version"], capture_output=True, timeout=5)
+        if Path(executable).resolve(strict=True) != resolved:
+            return receipt | {"reason": "executable path changed during inspection"}
+        if not PIN["matches_payload"](resolved, expected):
+            return receipt | {"reason": "executable changed during inspection"}
         if result.returncode or result.stdout.strip() != f"rtk {version}".encode():
             return receipt | {"reason": "unexpected executable version"}
         receipt["version"] = version
