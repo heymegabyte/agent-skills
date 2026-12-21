@@ -7,6 +7,7 @@ import { test, type TestContext } from 'node:test';
 import {
   buildCanonicalPostDocument,
   inferRepoMetadata,
+  renderBibliographyWidgetHtml,
   renderCanonicalBlogPostPage,
   renderCanonicalBlogIndexPage,
   renderCanonicalPlateEditorShellPage,
@@ -85,7 +86,7 @@ function fixture(t: TestContext) {
     widgets: 'module.exports={}',
     'related-posts': `module.exports={renderRelatedPosts:o=>'<aside>'+o.desk+' '+o.posts.map(p=>p.title).join(' ')+'</aside>'}`,
     schema: `module.exports={buildUnifiedBlogGraphSchema:o=>({'@graph':[
-      {'@type':'BlogPosting',image:{url:o.heroImageUrl,width:1200,height:630},citation:o.citations},
+      {'@type':'BlogPosting',headline:o.headline,image:{url:o.heroImageUrl,width:1200,height:630},citation:o.citations},
       {'@type':'Person',image:{width:50}}]}),renderBlogJsonLd:g=>'<script type="application/ld+json">'+JSON.stringify(g)+'</script>'}`,
   };
   for (const [name, body] of Object.entries(modules)) writeFileSync(join(dir, name + '.js'), body);
@@ -197,4 +198,61 @@ test('article includes supplied figure text, bibliography links and same-desk re
   assert.match(editor, /rel="canonical" href="https:\/\/demo.example\/blog\/new"/);
   assert.match(editor, /href="\/blog">← Back to articles/);
   assert.doesNotMatch(editor, /data-owner=/);
+});
+
+test('metadata retains literal markup without ending a structured data block', t => {
+  fixture(t);
+  const title = 'One </script> & two <examples>';
+  const article = { ...post, title };
+  const graph = (html: string) => JSON.parse(
+    html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1],
+  );
+  assert.equal(graph(renderCanonicalBlogPostPage(article, host))['@graph'][0].headline, title);
+  assert.equal(graph(renderCanonicalBlogIndexPage([article], host)).mainEntity.itemListElement[0].name, title);
+});
+
+test('static SVG renders in image context with dimensions and an accessible caption', t => {
+  fixture(t);
+  const svg = '<svg viewBox="0 0 80 40"><title>Évolution</title></svg>';
+  const figure = { ...post.figures[0], width: 80, height: 40, svg };
+  const html = renderCanonicalBlogPostPage({ ...post, figures: [figure] }, host);
+  assert.doesNotMatch(html, /<svg/);
+  const image = html.match(/<img [^>]*src="data:image\/svg\+xml;base64,([A-Za-z0-9+/=]+)"[^>]*>/);
+  assert.ok(image);
+  assert.match(image[0], /alt="Outcome by year"/);
+  assert.match(image[0], /width="80"/);
+  assert.match(image[0], /height="40"/);
+  assert.match(html, /<figcaption>Annual totals<\/figcaption>/);
+  const xml = Buffer.from(image[1], 'base64').toString();
+  assert.match(xml, /xmlns="http:\/\/www.w3.org\/2000\/svg"/);
+  assert.match(xml, /Évolution/);
+});
+
+test('reject ambiguous anchors at the standalone bibliography boundary', t => {
+  fixture(t);
+  for (const number of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.throws(() => renderBibliographyWidgetHtml([{ ...source, number }]), /citation/);
+  }
+  assert.throws(() => renderBibliographyWidgetHtml([source, source]), /citation/);
+});
+
+test('reject malformed image and source URLs and duplicate visual references', t => {
+  const load = read(t);
+  for (const src of ['/\n/example.org/file', '/dir\\file', 'https:example.org', 'https://example.org/foo bar']) {
+    assert.throws(() => load({ heroImage: { ...post.heroImage, src } }));
+  }
+  for (const canonicalUrl of ['https:example.org', 'https://example.org/\tfile']) {
+    assert.throws(() => load({ bibliography: [{ ...source, canonicalUrl }] }));
+  }
+  assert.throws(() => load({ figures: [post.figures[0], post.figures[0]] }));
+  const widget = { id: 'duplicate', type: 'chart', data: {} };
+  assert.throws(() => load({ widgets: [widget, widget] }));
+});
+
+test('all preview card paths reject malformed image references', t => {
+  fixture(t);
+  const bad = { ...post, slug: 'sibling', heroImage: { ...post.heroImage, src: '//invalid.example/image' } };
+  assert.throws(() => renderCanonicalBlogIndexPage([bad], host), /image URL/);
+  assert.throws(() => renderCanonicalBlogPostPage(post, host, [bad]), /image URL/);
+  assert.throws(() => renderCanonicalBlogPostPage(bad, host), /image URL/);
 });

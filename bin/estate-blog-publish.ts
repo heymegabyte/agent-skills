@@ -626,10 +626,16 @@ function sha256Hex(input: string): string {
 }
 
 function httpsUrl(value: unknown) {
-  if (!present(value) || !URL.canParse(value)) return false;
+  if (!present(value) || !/^https:\/\/[^/\\]/i.test(value) ||
+      /[\s\\\u0000-\u001f\u007f]/.test(value) || !URL.canParse(value)) return false;
   const url = new URL(value);
   return url.protocol === 'https:' && !url.username && !url.password;
 }
+function imageUrl(value: string): boolean {
+  if (httpsUrl(value)) return true;
+  return /^\/(?!\/)/.test(value) && !/[\s\\\u0000-\u001f\u007f]/.test(value);
+}
+
 function validDate(value: unknown): value is string {
   return (
     present(value) &&
@@ -716,7 +722,7 @@ function checkDocument(value: unknown, scope: EditorialScope): asserts value is 
     !record(value.heroImage) ||
     !validGeometry(value.heroImage) ||
     !present(value.heroImage.src) ||
-    !(/^\/(?![\/\\])/.test(value.heroImage.src) || httpsUrl(value.heroImage.src)) ||
+    !imageUrl(value.heroImage.src) ||
     !present(value.heroImage.alt) ||
     !record(value.evidence) ||
     !present(value.evidence.kind) ||
@@ -725,8 +731,10 @@ function checkDocument(value: unknown, scope: EditorialScope): asserts value is 
       present,
     ) ||
     !Array.isArray(value.figures) ||
+    new Set(value.figures.map(item => item?.id)).size !== value.figures.length ||
     !value.figures.every((f) => record(f) && validGeometry(f) && [f.id, f.svg, f.alt, f.caption].every(present)) ||
     !Array.isArray(value.widgets) ||
+    new Set(value.widgets.map(item => item?.id)).size !== value.widgets.length ||
     !value.widgets.every((w) => record(w) && present(w.id) && present(w.type) && 'data' in w) ||
     !Array.isArray(value.faq) ||
     !value.faq.every((f) => record(f) && present(f.q) && present(f.a))
@@ -948,6 +956,9 @@ function theme() {
 }
 export function renderBibliographyWidgetHtml(sources: readonly CanonicalCitationSource[]): string {
   if (sources.some((item) => !httpsUrl(item.canonicalUrl))) throw Error('Invalid citation URL');
+  const numbers = sources.map(item => item.number);
+  if (!numbers.every(n => Number.isSafeInteger(n) && n > 0) || new Set(numbers).size !== numbers.length)
+    throw Error('Invalid citation number');
   const { blogSite } = theme();
   const esc = blogSite.escapeHtml;
   const items = sources
@@ -977,6 +988,7 @@ export function renderBibliographyWidgetHtml(sources: readonly CanonicalCitation
 </section>`;
 }
 const TT_THEME_OVERRIDE_CSS = `
+.tt-article .body .fig img{display:block;width:100%;height:auto}
 .tt-widget{
   --tt-bg:#0a0e17;--tt-bg-raised:#12182a;--tt-border:var(--tt-line);
   --tt-accent:var(--tt-cyan);--tt-accent-2:var(--tt-cyan-deep);
@@ -1125,7 +1137,28 @@ ${footer}
 </html>`;
 }
 
+// Both page types embed JSON in HTML script data. Keep literal tag delimiters out of it.
+function jsonLd(graph: unknown): string {
+  const data = JSON.stringify(graph).replaceAll('<', '\\u003c');
+  return `<script type="application/ld+json">${data}</script>`;
+}
+
+// Image mode isolates the figure from the page DOM. Standalone SVG needs its XML namespace.
+function figureImage(fig: CanonicalBlogFigure, escape: (text: string) => string): string {
+  const xml = fig.svg.replace(
+    /^(\s*(?:<\?xml\s[^?]*\?>\s*)?<svg)(?=[\s/>])(?![^>]*\sxmlns\s*=)/,
+    '$1 xmlns="http://www.w3.org/2000/svg"',
+  );
+  const src = 'data:image/svg+xml;base64,' + Buffer.from(xml, 'utf8').toString('base64');
+  const dimensions = (['width', 'height'] as const).map(key => {
+    const pixels = fig[key];
+    return pixels !== undefined && Number.isSafeInteger(pixels) && pixels > 0 ? ` ${key}="${pixels}"` : '';
+  }).join('');
+  return `<img src="${src}" alt="${escape(fig.alt)}"${dimensions}>`;
+}
+
 export function renderCanonicalBlogIndexPage(posts: readonly CanonicalBlogPostDocument[], host: string): string {
+  if (posts.some(item => !imageUrl(item.heroImage.src))) throw Error('Invalid article image URL');
   const { blogCms, blogMarkdown, blogSite } = theme();
   const header = blogSite.renderPageHeader({
     kicker: 'Articles',
@@ -1148,7 +1181,7 @@ export function renderCanonicalBlogIndexPage(posts: readonly CanonicalBlogPostDo
       image: p.heroImage,
     })),
   });
-  const collectionSchema = JSON.stringify({
+  const collectionSchema = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
     name: `Articles — ${host}`,
@@ -1162,7 +1195,7 @@ export function renderCanonicalBlogIndexPage(posts: readonly CanonicalBlogPostDo
         name: p.title,
       })),
     },
-  });
+  };
 
   return renderCanonicalLayout(
     {
@@ -1170,7 +1203,7 @@ export function renderCanonicalBlogIndexPage(posts: readonly CanonicalBlogPostDo
       title: `Articles — ${host} magazine`,
       description: `Deep-dives, architecture guides, and field notes for ${host}.`,
       canonical: `https://${host}/blog`,
-      jsonLdHtml: `<script type="application/ld+json">${collectionSchema.replaceAll('<', '\\u003c')}</script>`,
+      jsonLdHtml: jsonLd(collectionSchema),
     },
     `${header}<section class="tt-band" style="border-top:none;padding-top:24px">${addBar}<h2 class="tt-sr-only">Latest articles</h2>${grid}</section>`,
   );
@@ -1181,6 +1214,9 @@ export function renderCanonicalBlogPostPage(
   host: string,
   allPosts: readonly CanonicalBlogPostDocument[] = [post],
 ): string {
+  const siblings = allPosts.filter(p => p.slug !== post.slug && p.desk === post.desk);
+  if (!imageUrl(post.heroImage.src) || siblings.some(item => !imageUrl(item.heroImage.src)))
+    throw Error('Invalid article image URL');
   const { blogCms, blogMarkdown, blogMedia, blogRelated, blogSchema, blogSite, blogWidgets } = theme();
   const esc = blogSite.escapeHtml;
   let bodyHtml = blogMarkdown.renderMarkdown(post.body);
@@ -1188,7 +1224,7 @@ export function renderCanonicalBlogPostPage(
   for (const fig of post.figures) {
     bodyHtml = bodyHtml.replace(
       `<p>{{figure:${fig.id}}}</p>`,
-      () => `<figure class="fig" data-figure-id="${esc(fig.id)}" data-application-code="${esc(fig.applicationCode ?? 'E03')}"><span role="img" aria-label="${esc(fig.alt)}">${fig.svg}</span><figcaption>${esc(fig.caption)}</figcaption></figure>`,
+      () => `<figure class="fig" data-figure-id="${esc(fig.id)}" data-application-code="${esc(fig.applicationCode ?? 'E03')}">${figureImage(fig, esc)}<figcaption>${esc(fig.caption)}</figcaption></figure>`,
     );
   }
   for (const w of post.widgets) {
@@ -1226,7 +1262,7 @@ export function renderCanonicalBlogPostPage(
   const canonicalUrl = `https://${host}/blog/${post.slug}`;
   const share = blogSite.renderShareRow({ url: canonicalUrl, title: post.title });
   const related = blogRelated.renderRelatedPosts({
-    posts: allPosts.filter(p => p.slug !== post.slug && p.desk === post.desk).map((p) => ({
+    posts: siblings.map((p) => ({
       slug: p.slug,
       title: p.title,
       href: `/blog/${p.slug}`,
@@ -1298,7 +1334,7 @@ ${bibliographyHtml}</div><!-- article-body:end -->
       }
     }
   }
-  const jsonLdHtml = blogSchema.renderBlogJsonLd(schemaGraph);
+  const jsonLdHtml = jsonLd(schemaGraph);
 
   return renderCanonicalLayout(
     {
