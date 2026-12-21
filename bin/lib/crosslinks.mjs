@@ -113,7 +113,11 @@ function* prose(lines, firstLine) {
 // A line-oriented wiki dialect. Ignore top-level fences, code spans,
 // comments and escaped openers. Heading-only links are local to this file.
 export function* links(file) {
-  const lines = readFileSync(join(root, file), 'utf8').split(/\r\n?|\n/);
+  yield* linksInText(readFileSync(join(root, file), 'utf8'));
+}
+
+export function* linksInText(text) {
+  const lines = text.split(/\r\n?|\n/);
   let fence;
   let paragraph = [];
   let comment = false;

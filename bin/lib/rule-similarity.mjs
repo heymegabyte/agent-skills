@@ -9,7 +9,7 @@ if sys.path and not sys.path[0]:
     sys.path.pop(0)
 import json, runpy
 from pathlib import Path
-parse = runpy.run_path("bin/skill-router.py")["parse_frontmatter"]
+router = runpy.run_path("bin/skill-router.py")
 from pack_contract import pack_members
 
 for directory, suffix in (("rules", ".md"), ("_packs", ".yml")):
@@ -20,10 +20,13 @@ for directory, suffix in (("rules", ".md"), ("_packs", ".yml")):
         if entry.is_symlink() or not entry.is_file():
             raise ValueError(f"Expected local file: {entry}")
 rules = {}
+priorities = {}
 for path in sorted(Path("rules").glob("*.md")):
     if path.name == "CHANGELOG.md":
         continue  # The core pack ships history alongside policy.
-    rules[path.stem] = parse(path.read_text(encoding="utf-8"), str(path))[1]
+    fields, body = router["parse_frontmatter"](path.read_text(encoding="utf-8"), str(path))
+    rules[path.stem] = body
+    priorities[path.stem] = router["_parse_priority"](fields.get("priority", 0))
 if not rules:
     raise ValueError("No rules found")
 packs = {}
@@ -35,7 +38,7 @@ for name, members in pack_members().items():
         if slug not in rules:
             raise ValueError(f"{name}: missing rule {slug}")
     packs[name] = slugs
-print(json.dumps([rules, packs], ensure_ascii=False))
+print(json.dumps([rules, packs, priorities], ensure_ascii=False))
 `;
 
 function trigrams(body) {
@@ -53,7 +56,7 @@ export function similarity(a, b) {
   return common / (a.size + b.size - common);
 }
 
-export function report(render, { select = false } = {}) {
+export function report(render, { select = false, impact = false } = {}) {
   try {
     const options = { json: { type: 'boolean' } };
     if (select) options.rule = { type: 'string', multiple: true };
@@ -70,11 +73,20 @@ export function report(render, { select = false } = {}) {
     if (result.error) throw result.error;
     if (result.status !== 0)
       throw new Error(result.stderr.trim().split('\n').at(-1) || 'Catalog scan failed');
-    const [bodies, members] = JSON.parse(result.stdout);
+    const [bodies, members, priorities] = JSON.parse(result.stdout);
     const rules = new Map(
       Object.keys(bodies)
         .sort()
-        .map((slug) => [slug, { slug, grams: trigrams(bodies[slug]), owners: new Set() }]),
+        .map((slug) => [
+          slug,
+          {
+            slug,
+            owners: new Set(),
+            ...(impact
+              ? { body: bodies[slug], priority: priorities[slug] }
+              : { grams: trigrams(bodies[slug]) }),
+          },
+        ]),
     );
     if (target && !rules.has(target)) throw new Error('Unknown rule: ' + target);
     const packs = Object.keys(members)

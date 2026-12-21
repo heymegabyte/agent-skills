@@ -11,6 +11,7 @@ function fixture(t, prefix = 'rule-test-') {
   for (const name of [
     'lib',
     'skill-router.py',
+    'score-rule-impact.mjs',
     'audit-rule-clusters.mjs',
     'suggest-pack-membership.mjs',
   ]) {
@@ -29,6 +30,7 @@ function fixture(t, prefix = 'rule-test-') {
     );
   const run = (...args) =>
     spawnSync(process.execPath, [join(root, 'bin', args.shift() + '.mjs'), '--json', ...args], {
+      env: { ...process.env, HOME: root },
       encoding: 'utf8',
       timeout: 10000,
     });
@@ -108,4 +110,56 @@ test('ties use slug order, cap the ranking and count every eligible pair', (t) =
     top.map((p) => p.a + p.b),
     ['ac', 'ad', 'ae', 'af', 'ag', 'ah', 'bc', 'bd', 'be', 'bf'],
   );
+});
+
+const impact = 'score-rule-impact';
+
+test('impact credits visible incoming links and ignores body priority and metadata links', (t) => {
+  const { rule, report } = fixture(t);
+  rule('a', '---\ndescription: "[[c]]"\n---\npriority: 1\n[[a]] [[b]] [[rules/b.md#section|label]]');
+  rule('b', '---\npriority: "2"\n---\n`[[a]]` <!-- [[c]] -->\n~~~\n[[a]]\n~~~');
+  assert.deepEqual(report(impact).rules, [
+    { slug: 'b', total: 43, crosslinks: 2, hooks: 0, packs: 1, priority: 2 },
+    { slug: 'a', total: 25, crosslinks: 0, hooks: 0, packs: 1, priority: 0 },
+    { slug: 'c', total: 5, crosslinks: 0, hooks: 0, packs: 0, priority: 0 },
+  ]);
+});
+
+test('impact counts each matching hook once, caps contributions and supports encoded paths', (t) => {
+  const { root, rule, pack, report } = fixture(t, 'score # % ');
+  const hooks = join(root, '.claude/hooks');
+  mkdirSync(hooks, { recursive: true });
+  rule('run-fast', '---\npriority: 1\n---\nPolicy');
+  rule('a', '[[run-fast]] '.repeat(6));
+  pack('first', 'run-fast');
+  pack('second', 'run-fast');
+  for (const ext of ['py', 'sh', 'ts', 'mjs'])
+    writeFileSync(join(hooks, 'policy.' + ext), 'run-fast run_fast run-fast');
+  writeFileSync(join(hooks, 'noise.py'), 'rerun-fast run-fast-extra run_fast_extra');
+  writeFileSync(join(hooks, 'notes.md'), 'run-fast');
+  assert.deepEqual(report(impact).rules[0], {
+    slug: 'run-fast',
+    total: 95,
+    crosslinks: 6,
+    hooks: 4,
+    packs: 2,
+    priority: 1,
+  });
+});
+
+test('impact rejects invalid options, dangling packs and hook aliases without emitting a ranking', (t) => {
+  const { root, run, pack } = fixture(t);
+  const reject = (...args) => {
+    const result = run(impact, ...args);
+    assert.notEqual(result.status, 0);
+    assert.equal(result.stdout, '');
+  };
+  reject('--typo');
+  pack('broken', 'missing');
+  reject();
+  pack('broken', 'b');
+  const hooks = join(root, '.claude/hooks');
+  mkdirSync(hooks, { recursive: true });
+  symlinkSync(join(root, 'bin/skill-router.py'), join(hooks, 'alias.py'));
+  reject();
 });
