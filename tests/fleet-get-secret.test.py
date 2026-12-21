@@ -1,16 +1,16 @@
 """Exercise only the shared fallback broker and its bootstrap link, offline."""
 
-from contextlib import redirect_stderr, redirect_stdout
 import errno
 import io
 import os
-from pathlib import Path
 import runpy
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,6 +29,8 @@ def get(name):
         raise RuntimeError("private diagnostic")
     if os.environ.get("FIXTURE_MODE") == "found":
         return "provider-marker"
+    if os.environ.get("FIXTURE_MODE") == "invalid":
+        return {"value": "private diagnostic"}
     return None
 """
 
@@ -69,8 +71,12 @@ class FleetFallback(unittest.TestCase):
     def check_cli(self, *args, code=0, output="", provider=None, **env):
         self.lookup.unlink(missing_ok=True)
         result = subprocess.run(
-            [self.link, *args], cwd=self.home, env={**self.environment, **env},
-            capture_output=True, text=True, timeout=5,
+            [self.link, *args],
+            cwd=self.home,
+            env={**self.environment, **env},
+            capture_output=True,
+            text=True,
+            timeout=5,
         )
         self.assertEqual(result.returncode, code)
         self.assertEqual(result.stdout, output)
@@ -161,6 +167,12 @@ class FleetFallback(unittest.TestCase):
         self.check_cli(KEY, code=3, provider=KEY, FIXTURE_MODE="denied")
         self.check_cli("--exists", KEY, code=3, provider=KEY, FIXTURE_MODE="denied")
 
+    def test_invalid_provider_data_never_confirms_presence(self):
+        self.install()
+        self.protect(self.local)
+        for flags in ((), ("--exists",), ("-e",)):
+            self.check_cli(*flags, KEY, code=3, provider=KEY, FIXTURE_MODE="invalid")
+
     def test_missing_provider_module_is_not_an_unconfigured_provider(self):
         self.install()
         self.protect(self.local)
@@ -209,8 +221,7 @@ class FleetFallback(unittest.TestCase):
                 path = self.check_source(source)
                 path.write_bytes(b"local-marker\xff")
                 path.chmod(0o600)
-                self.check_cli(KEY, code=3, provider=KEY if source == "implicit" else None,
-                               PYTHONUTF8="1")
+                self.check_cli(KEY, code=3, provider=KEY if source == "implicit" else None, PYTHONUTF8="1")
 
     def test_dangling_selection_cannot_reach_provider(self):
         self.install()
@@ -229,7 +240,9 @@ class FleetFallback(unittest.TestCase):
                     real_stat = os.fstat
                     observed = []
 
-                    def replace_after_stat(fd):
+                    def replace_after_stat(
+                        fd, real_stat=real_stat, inode=inode, observed=observed, path=path, wrong_owner=wrong_owner
+                    ):
                         status = real_stat(fd)
                         if status.st_ino == inode and not observed:
                             observed.append(fd)
@@ -243,10 +256,13 @@ class FleetFallback(unittest.TestCase):
 
                     output = io.StringIO()
                     errors = io.StringIO()
-                    with patch.dict(os.environ, self.environment, clear=True), \
-                            patch.object(sys, "argv", [str(self.link), KEY]), \
-                            patch.object(os, "fstat", replace_after_stat), \
-                            redirect_stdout(output), redirect_stderr(errors):
+                    with (
+                        patch.dict(os.environ, self.environment, clear=True),
+                        patch.object(sys, "argv", [str(self.link), KEY]),
+                        patch.object(os, "fstat", replace_after_stat),
+                        redirect_stdout(output),
+                        redirect_stderr(errors),
+                    ):
                         if wrong_owner:
                             with self.assertRaises(SystemExit) as stopped:
                                 runpy.run_path(str(self.broker))

@@ -80,7 +80,15 @@ if __name__ == "__main__":
             if isinstance(entry, str) and entry.strip():
                 data["references"].append(entry.strip())
             elif isinstance(entry, dict) and len(entry) == 1 and isinstance(next(iter(entry.values())), dict):
-                data["inline"].extend(entry.keys())
+                name, config = next(iter(entry.items()))
+                if (
+                    isinstance(name, str)
+                    and name.strip()
+                    and any(isinstance(config.get(key), str) and config[key].strip() for key in ("command", "url"))
+                ):
+                    data["inline"].append(name.strip())
+                else:
+                    data["invalidServer"] = True
             else:
                 data["invalidServer"] = True
         profiles.append([path.stem, data])

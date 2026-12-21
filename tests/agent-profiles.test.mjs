@@ -59,6 +59,8 @@ test('clean home accepts block tools, folded descriptions, CRLF and sibling alia
   });
   symlinkSync('probe.md', join(f.dir, 'agents/alias.md'));
   assert.equal(f.run().errors, 0);
+  writeFileSync(join(f.dir, 'agents/probe.md'), profile('tools: []\nmaxTurns: 1'));
+  assert.equal(f.run(1).errors, 2);
 });
 
 test('rejects invalid turns, empty tools and malformed YAML while continuing the scan', (t) => {
@@ -81,7 +83,7 @@ test('empty directories and external profile links cannot silently pass', (t) =>
   assert.equal(f.run(1).errors, 1);
   writeFileSync(join(f.dir, 'outside.md'), profile());
   symlinkSync('../outside.md', join(f.dir, 'agents/link.md'));
-  assert.equal(f.run(1).errors, 1);
+  assert.equal(f.run(1).violations[0].field, 'frontmatter');
 });
 
 test('exact, ambiguous and inline MCP references remain distinct', (t) => {
@@ -131,6 +133,7 @@ test('large JSON diagnostics finish writing to the parent pipe', (t) => {
 test('resource broker declares its local limits and checks current eligibility', (t) => {
   const body = readFileSync(join(import.meta.dirname, '../agents/resource-broker.md'), 'utf8');
   assert.equal(fixture(t, { 'resource-broker.md': body }).run().total, 0);
+  assert.match(body, /^maxTurns: 30$/m);
   assert.match(body, /verify current eligibility/i);
   assert.doesNotMatch(body, /2026-11-04/);
 });
@@ -162,5 +165,19 @@ test('missing references fail in both output modes and malformed input stays pri
     const result = mapAgents(t, 'tools: Read', config, '--json');
     assert.equal(result.status, 1);
     assert.doesNotMatch(result.stderr + result.stdout, /private-marker/);
+  }
+});
+
+test('client-ineligible names and incomplete MCP selectors fail without user settings', t => {
+  for (const name of ['-probe', 'a:b', 'x'.repeat(257)]) {
+    const result = fixture(t, { 'bad.md': profile().replace('name: probe', 'name: ' + name) }).run(1);
+    assert.ok(result.violations.some(item => item.field === 'name'));
+  }
+  const valid = profile('tools: mcp__*\nmaxTurns: 2').replace('name: probe', 'name: ' + 'x'.repeat(256));
+  assert.equal(fixture(t, { 'valid.md': valid }).run().errors, 0);
+  const invalid = profile('tools: mcp__foo__\nmaxTurns: 2');
+  assert.equal(fixture(t, { 'bad.md': invalid }).run(1).errors, 1);
+  for (const key of ['""', 'service']) {
+    assert.equal(mapAgents(t, 'tools: Read\nmcpServers:\n  - ' + key + ': {}', '{}', '--json').status, 1);
   }
 });

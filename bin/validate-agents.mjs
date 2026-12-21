@@ -66,13 +66,14 @@ function checkEffort(agent, model, effort, field) {
 function checkServers(agent, profile, names) {
   if (profile.invalidServer)
     warn(agent, 'mcpServers', 'Expected server names or inline definitions');
-  if (!names) return;
-  const available = new Set([...names, ...profile.inline]);
   const refs = new Set();
   for (const tool of profile.tools ?? []) {
-    const match = /^mcp__([a-zA-Z0-9_-]+?)__/.exec(tool);
+    const match = /^mcp__([a-zA-Z0-9_-]+?)__.+$/.exec(tool);
+    if (!match && tool.startsWith('mcp__') && tool !== 'mcp__*') error(agent, 'tools', 'Incomplete MCP tool selector');
     if (match) refs.add(match[1]);
   }
+  if (!names) return;
+  const available = new Set([...names, ...profile.inline]);
   for (const ref of refs) {
     if (available.has(ref)) continue;
     const candidates = [...available].filter((n) => n.startsWith(ref) || ref.startsWith(n));
@@ -95,6 +96,9 @@ for (const [stem, profile] of profiles) {
   const agent = profile.name || stem;
   for (const field of ['name', 'description', 'model', 'tools']) {
     if (!profile[field]) error(agent, field, `Missing or invalid required field "${field}"`);
+  }
+  if (profile.name && (agent.startsWith('-') || agent.includes(':') || [...agent].length > 256)) {
+    error(agent, 'name', 'Unsupported agent name');
   }
   checkEffort(agent, profile.model, profile.effort, 'effort');
   checkEffort(

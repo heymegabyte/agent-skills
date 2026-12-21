@@ -40,3 +40,40 @@ test('bounded drift probe preserves UNVERIFIED installed state without claiming 
   assert.equal(report.status, 'UNVERIFIED');
   assert.equal(report.results[0].evidenceRef, 'drift:unverified');
 });
+
+test('empty, skipped and malformed observations never certify readiness', async () => {
+  const pass = { id: 'x', status: 'PASS' as const, observedAt: now, summary: 'healthy' };
+  assert.equal((await runEstateDoctor({}, now)).status, 'UNVERIFIED');
+  assert.equal((await runEstateDoctor({ x: () => ({ ...pass, status: 'SKIP' }) }, now)).status, 'SKIP');
+  for (const patch of [{ status: 'unknown' }, { summary: '' }, { observedAt: 'not-a-date' },
+    { observedAt: '2026-02-30T00:00:00Z' }, { observedAt: '2090-01-01T00:00:00Z' }]) {
+    assert.equal((await runEstateDoctor({ x: () => ({ ...pass, ...patch } as typeof pass) }, now)).status, 'UNVERIFIED');
+  }
+  await assert.rejects(runEstateDoctor({}, 'bad'));
+  for (const limit of [-1, NaN, Infinity]) await assert.rejects(runEstateDoctor({}, now, limit));
+});
+
+test('a passing duplicate cannot hide an adverse finding in either order', async () => {
+  const common = { id: 'x', observedAt: now, findingKey: 'shared', summary: 'probe' };
+  const pass = () => ({ ...common, status: 'PASS' as const, evidenceRef: 'observed' });
+  for (const status of ['FAIL', 'BLOCKED', 'UNVERIFIED'] as const) {
+    const adverse = () => ({ ...common, status });
+    for (const probes of [{ a: pass, b: adverse }, { a: adverse, b: pass }]) {
+      assert.equal((await runEstateDoctor(probes, now)).status, status);
+    }
+  }
+});
+
+test('telemetry forbids control injection, private material and identity overrides', async () => {
+  const { serializeTelemetry, flattenEnvelope } = await import('../bin/control-plane-contracts.ts');
+  for (const value of ['-----BEGIN PRIVATE KEY-----', 'api_key=example', 'a\r\nb', 'password: sample']) {
+    assert.deepEqual(serializeTelemetry({ model: value, durationMs: Infinity }), { model: '[REDACTED]' });
+  }
+  const identity = { companyId: 'c', projectId: 'p', issueId: 'i', runId: 'r', correlationId: 'id',
+    agentId: 'a', provider: 'provider', model: 'model', environment: 'test', schemaVersion: 'bad', status: 'PASS' };
+  const flat = flattenEnvelope({ schemaVersion: '1.0.0', identity, startedAt: now,
+    authority: { decision: 'deny', reasonCode: 'test', policyIds: [] } });
+  assert.equal(flat.schemaVersion, '1.0.0');
+  assert.equal(flat.status, undefined);
+  assert.equal(flat.decision, 'deny');
+});

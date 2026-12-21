@@ -1,3 +1,4 @@
+import { scrubTelemetryText } from './lib/telemetry-privacy.ts';
 import { createHash } from 'node:crypto';
 
 export const CONTROL_PLANE_SCHEMA_VERSION = '1.0.0' as const;
@@ -105,7 +106,7 @@ const ALLOWED_TELEMETRY_KEYS = new Set([
 ]);
 
 const SENSITIVE_KEY = /(?:secret|token|password|authorization|cookie|api[-_]?key|prompt|arguments?|response|source|content)/i;
-const SENSITIVE_VALUE = /(?:bearer\s+[a-z0-9._~+\/-]+=*|gocspx-[a-z0-9_-]+|sk-[a-z0-9_-]{16,}|-----BEGIN [A-Z ]+PRIVATE KEY-----)/i;
+const SENSITIVE_VALUE = /(?:bearer\s+[a-z0-9._~+\/-]+=*|gocspx-[a-z0-9_-]+|sk-[a-z0-9_-]{16,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:password|token|secret|api[_-]?key)\s*[:=]\s*\S+|[\x00-\x1f\x7f])/i;
 
 export function digest(value: unknown): string {
   return `sha256:${createHash('sha256').update(JSON.stringify(value)).digest('hex')}`;
@@ -115,11 +116,11 @@ export function serializeTelemetry(input: Record<string, unknown>): Record<strin
   const output: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(input)) {
     if (!ALLOWED_TELEMETRY_KEYS.has(key) || SENSITIVE_KEY.test(key)) continue;
-    if (typeof value === 'string' && SENSITIVE_VALUE.test(value)) {
+    if (typeof value === 'string' && (SENSITIVE_VALUE.test(value) || scrubTelemetryText(value) !== value)) {
       output[key] = '[REDACTED]';
       continue;
     }
-    if (value === null || ['string', 'number', 'boolean'].includes(typeof value)) output[key] = value;
+    if (value === null || typeof value === 'string' || typeof value === 'boolean' || Number.isFinite(value)) output[key] = value;
   }
   return output;
 }
@@ -127,7 +128,16 @@ export function serializeTelemetry(input: Record<string, unknown>): Record<strin
 export function flattenEnvelope(envelope: ExecutionEnvelope): Record<string, unknown> {
   return serializeTelemetry({
     schemaVersion: envelope.schemaVersion,
-    ...envelope.identity,
+    companyId: envelope.identity.companyId,
+    projectId: envelope.identity.projectId,
+    issueId: envelope.identity.issueId,
+    runId: envelope.identity.runId,
+    correlationId: envelope.identity.correlationId,
+    agentId: envelope.identity.agentId,
+    skillVersion: envelope.identity.skillVersion,
+    provider: envelope.identity.provider,
+    model: envelope.identity.model,
+    environment: envelope.identity.environment,
     decision: envelope.authority.decision,
     reasonCode: envelope.authority.reasonCode,
     traceId: envelope.trace?.traceId,
