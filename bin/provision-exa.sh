@@ -1,125 +1,174 @@
 #!/usr/bin/env bash
-# provision-exa.sh — Idempotently wire an Exa Search API key into a Cloudflare Worker project.
-#
-# Why this exists (browse.company, 2026-12-14): a loop spent DAYS "recording Exa account /
-# credit prerequisites" instead of just using the key. An Exa key + its credit balance are a
-# BROWSER-DASHBOARD credential (dashboard.exa.ai), NOT a human-gated blocker:
-#   1. The dashboard "Copy <id>" button on the key LIST copies the key's 25-char cuid ID — that
-#      401s ("Invalid API key"). The REAL secret (36-char UUID) is revealed ONLY on key CREATE
-#      ("Copy API key" in the create dialog) — fetch THAT via Browser MCP, store it in the broker.
-#   2. The credit balance has NO API endpoint; read it from dashboard.exa.ai/billing in the browser
-#      (do NOT conclude "credit unverified" from the API — that's the spin this script kills).
-# Then THIS script wires the stored key everywhere, idempotently, live-validated. Never echoes it.
-#
-# Usage:
-#   provision-exa.sh wire   [--dir <project>] [--name EXA_SEARCH_API_KEY] [--project-id <id>] [--env prod]
-#   provision-exa.sh verify [--name EXA_SEARCH_API_KEY] [--project-id <id>] [--env prod]
+# Validate a brokered Exa search key and optionally publish a Worker secret.
+# Both commands send one potentially billable search. A successful response
+# demonstrates that request alone. Check usage and budget separately.
+# https://exa.ai/docs/reference/search
+# https://developers.cloudflare.com/workers/configuration/secrets/
+set +x
+set +a
 set -euo pipefail
 
-GET_SECRET="${GET_SECRET:-${HOME}/.local/bin/get-secret}"
-NAME="EXA_SEARCH_API_KEY"
-DIR="."
-PROJECT_ID=""
-ENVV="prod"
-CMD="${1:-wire}"
-shift || true
+usage() {
+  cat >&2 <<'HELP'
+Usage: provision-exa.sh verify|wire [--name NAME] [--project-id ID [--env ENV]] [--from-broker]
+       wire also accepts [--dir PROJECT] [--binding NAME] [--worker-env ENV] [--wrangler-login]
 
-while [ $# -gt 0 ]; do
-  case "$1" in
-    --dir)
-      DIR="$2"
-      shift 2
-      ;;
-    --name)
-      NAME="$2"
-      shift 2
-      ;;
-    --project-id)
-      PROJECT_ID="$2"
-      shift 2
-      ;;
-    --env)
-      ENVV="$2"
-      shift 2
-      ;;
-    *) shift ;;
-  esac
-done
+Use an Exa-named environment variable, the selected Infisical project, or the
+host broker. --from-broker selects the host broker explicitly. The source name must
+contain an EXA component. Use --binding for a custom Worker name. The default key name is
+EXA_SEARCH_API_KEY. --env selects Infisical only and defaults to prod.
 
-log() { printf '  %s\n' "$*" >&2; }
-ok() { printf '✓ %s\n' "$*" >&2; }
-warn() { printf '! %s\n' "$*" >&2; }
-die() {
-  printf '✗ %s\n' "$*" >&2
+verify runs one search without writes. wire can deploy immediately. It stores
+an externally sourced key in the selected project and checks the readback
+before one Wrangler attempt. --worker-env selects the Worker environment.
+Omit it for the configured default. --wrangler-login clears Cloudflare token
+overrides before that attempt. Reconcile any failed write before rerunning.
+HELP
+}
+
+invalid() {
+  printf 'Invalid Exa command or target. Use --help for usage.\n' >&2
+  exit 2
+}
+
+fail() {
+  printf '%s\n' "$1" >&2
   exit 1
 }
 
-# resolveKey — env → infisical project (--project-id/--env) → host broker (name + legacy variants).
-# Prints the value to stdout for a single piped consumer; never logs it.
-resolveKey() {
-  local v=""
-  v="$(printenv "$NAME" 2>/dev/null || true)"
-  [ -n "$v" ] && {
-    printf '%s' "$v"
-    return 0
-  }
-  if [ -n "$PROJECT_ID" ] && command -v infisical >/dev/null 2>&1; then
-    v="$(infisical secrets get "$NAME" --projectId "$PROJECT_ID" --env "$ENVV" --plain 2>/dev/null || true)"
-    [ -n "$v" ] && {
-      printf '%s' "$v"
-      return 0
-    }
-  fi
-  local n
-  for n in "$NAME" EXA_SEARCH_API_KEY EXA_API_KEY; do
-    v="$("$GET_SECRET" "$n" 2>/dev/null || true)"
-    [ -n "$v" ] && {
-      printf '%s' "$v"
-      return 0
-    }
-  done
-  return 1
-}
-
-# validateKey <key> — true only on a live HTTP 200 from Exa /search (proves key AND credit).
-validateKey() {
-  local key="$1" code
-  code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 25 -X POST https://api.exa.ai/search \
-    -H "x-api-key: $key" -H 'Content-Type: application/json' \
-    -d '{"query":"company","numResults":1}' 2>/dev/null || echo 000)"
-  [ "$code" = "200" ] && return 0
-  warn "Exa /search returned HTTP $code (401 = bad key, 402 = no credit, 000 = network)"
-  return 1
-}
-
-# putWorkerSecret <name> <value> — pipes value to wrangler; falls back to wrangler's full-scope
-# OAuth login when a zone-scoped env token lacks Workers Scripts:Edit ("No access").
-putWorkerSecret() {
-  local name="$1" value="$2"
-  (cd "$DIR" && printf '%s' "$value" | npx wrangler secret put "$name" >/dev/null 2>&1) && {
-    ok "Worker secret set: $name"
-    return 0
-  }
-  (cd "$DIR" && printf '%s' "$value" | env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_API_KEY -u CLOUDFLARE_EMAIL npx wrangler secret put "$name" >/dev/null 2>&1) \
-    && {
-      ok "Worker secret set: $name (via wrangler OAuth login — broker token was zone-scoped)"
-      return 0
-    }
-  die "Failed to set Worker secret $name (try 'npx wrangler login')."
-}
-
-KEY="$(resolveKey || true)"
-[ -n "$KEY" ] || die "No Exa key resolved. Fetch it via Browser MCP from dashboard.exa.ai (key CREATE → 'Copy API key'), then: infisical secrets set $NAME=<key> --projectId <id> --env $ENVV"
-log "Resolved $NAME (${#KEY}-char value, not shown)."
-if validateKey "$KEY"; then ok "Exa key is LIVE (HTTP 200)."; else die "Exa key did not authenticate — not wiring a dead key."; fi
-
-case "$CMD" in
-  verify) ok "verify ok — $NAME is present and live." ;;
-  wire)
-    putWorkerSecret "$NAME" "$KEY"
-    [ -n "$PROJECT_ID" ] && command -v infisical >/dev/null 2>&1 \
-      && (infisical secrets set "$NAME=$KEY" --projectId "$PROJECT_ID" --env "$ENVV" >/dev/null 2>&1 && ok "broker: $NAME stored ($ENVV)" || warn "broker store skipped")
-    ok "Exa wired. Note: EXA_SEARCH_POLICY_JSON (rights/expiry/workspace terms) is a SEPARATE deliberate config — set it per the product rollout, do not fabricate."
+case ${1-} in
+  verify | wire) CMD=$1 ;;
+  --help | -h)
+    usage
+    exit 0
     ;;
-  *) die "Unknown command '$CMD' (use: wire | verify)" ;;
+  *) invalid ;;
 esac
+shift
+
+NAME=EXA_SEARCH_API_KEY
+BINDING=
+DIR=.
+PROJECT_ID=
+ENVV=prod
+WORKER_ENV=
+LOGIN=0
+FROM_BROKER=0
+SEEN=' '
+while (($#)); do
+  option=$1
+  shift
+  [[ $SEEN != *" $option "* ]] || invalid
+  SEEN+="$option "
+  case $option in
+    --wrangler-login) LOGIN=1 ;;
+    --from-broker) FROM_BROKER=1 ;;
+    --dir | --binding | --name | --project-id | --env | --worker-env)
+      [[ $# -gt 0 && -n ${1-} && ${1-} != -* ]] || invalid
+      case $option in
+        --dir) DIR=$1 ;;
+        --name) NAME=$1 ;;
+        --binding) BINDING=$1 ;;
+        --project-id) PROJECT_ID=$1 ;;
+        --env) ENVV=$1 ;;
+        --worker-env) WORKER_ENV=$1 ;;
+      esac
+      shift
+      ;;
+    *) invalid ;;
+  esac
+done
+
+BINDING=${BINDING:-$NAME}
+[[ $BINDING =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ && $NAME =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ && _${NAME}_ == *_EXA_* ]] || invalid
+for item in "$PROJECT_ID" "$ENVV" "$WORKER_ENV"; do
+  [[ -z $item || $item =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ ]] || invalid
+done
+[[ $SEEN != *' --env '* || -n $PROJECT_ID ]] || invalid
+if [[ $CMD == verify ]]; then
+  [[ $SEEN != *' --binding '* && $SEEN != *' --dir '* && -z $WORKER_ENV && $LOGIN == 0 ]] || invalid
+else
+  [[ -d $DIR ]] || invalid
+  if [[ -x $DIR/node_modules/.bin/wrangler ]]; then
+    WRANGLER=./node_modules/.bin/wrangler
+  else
+    WRANGLER=$(command -v wrangler) || invalid
+    [[ $WRANGLER == /* ]] || invalid
+  fi
+  [[ -f $DIR/wrangler.jsonc || -f $DIR/wrangler.json || -f $DIR/wrangler.toml ]] || invalid
+fi
+
+# Never let a target name select unrelated ambient credentials.
+unset KEY
+KEY=
+SOURCE=
+if [[ $FROM_BROKER == 0 ]]; then KEY=${!NAME-}; fi
+unset "$NAME"
+unset EXA_SEARCH_API_KEY EXA_API_KEY
+GET_SECRET=${GET_SECRET:-${HOME}/.local/bin/get-secret}
+if [[ -n $PROJECT_ID ]]; then
+  command -v infisical >/dev/null || fail 'Infisical is required for the selected project.'
+fi
+
+readVault() {
+  infisical secrets get "$NAME" --projectId "$PROJECT_ID" --env "$ENVV" --plain --silent 2>/dev/null
+}
+
+if [[ -n $KEY ]]; then
+  SOURCE=environment
+elif [[ -n $PROJECT_ID && $FROM_BROKER == 0 ]]; then
+  KEY=$(readVault) || fail 'Infisical lookup failed. Check the project or select --from-broker explicitly.'
+  SOURCE=project
+else
+  names=("$NAME")
+  if [[ $NAME == EXA_SEARCH_API_KEY ]]; then names+=(EXA_API_KEY); fi
+  for candidate in "${names[@]}"; do
+    if KEY=$("$GET_SECRET" "$candidate" 2>/dev/null) && [[ -n $KEY ]]; then
+      SOURCE=broker
+      break
+    fi
+    KEY=
+  done
+fi
+[[ $KEY =~ ^[a-zA-Z0-9._~-]+$ ]] || fail 'Missing or invalid Exa key. Check the selected credential source.'
+
+# Ignore curl defaults and read the header from stdin. Do not follow redirects.
+if ! code=$(printf 'x-api-key: %s\n' "$KEY" | curl -q --silent --output /dev/null --write-out '%{http_code}' \
+  --max-time 25 --header @- --header 'Content-Type: application/json' \
+  --data '{"query":"company","numResults":1}' https://api.exa.ai/search 2>/dev/null); then
+  fail 'Exa search transport failed. No writes attempted.'
+fi
+case $code in
+  200) ;;
+  401) fail 'Exa HTTP 401. Check the selected API key.' ;;
+  402) fail 'Exa HTTP 402. Check credits and spending limits.' ;;
+  429) fail 'Exa HTTP 429. Check rate limits before retrying.' ;;
+  [0-9][0-9][0-9]) fail "Exa HTTP $code. No writes attempted." ;;
+  *) fail 'Unexpected Exa status. No writes attempted.' ;;
+esac
+printf 'Exa search succeeded (HTTP 200). Remaining balance unverified.\n' >&2
+if [[ $CMD == verify ]]; then exit 0; fi
+
+if [[ -n $PROJECT_ID && $SOURCE != project ]]; then
+  printf '%s=%s\n' "$NAME" "$KEY" | infisical secrets set --file /dev/stdin --projectId "$PROJECT_ID" --env "$ENVV" --silent >/dev/null 2>&1 \
+    || fail 'Infisical write unconfirmed. Reconcile the project before retrying. Worker untouched.'
+  unset CONFIRMED
+  if ! CONFIRMED=$(readVault) || [[ $CONFIRMED != "$KEY" ]]; then
+    fail 'Infisical readback failed. Reconcile the project before retrying. Worker untouched.'
+  fi
+  unset CONFIRMED
+  printf 'Infisical value verified.\n' >&2
+fi
+
+putWorkerSecret() (
+  CDPATH='' cd -- "$DIR" || return 1
+  if [[ $LOGIN == 1 ]]; then
+    unset CLOUDFLARE_API_TOKEN CLOUDFLARE_API_KEY CLOUDFLARE_EMAIL CF_API_TOKEN CF_API_KEY CF_EMAIL
+  fi
+  set -- secret put "$BINDING"
+  if [[ -n $WORKER_ENV ]]; then set -- "$@" --env "$WORKER_ENV"; fi
+  printf '%s' "$KEY" | "$WRANGLER" "$@" >/dev/null 2>&1
+)
+
+putWorkerSecret || fail 'Worker deployment unconfirmed. Reconcile the serving version and any broker update before retrying.'
+printf 'Wrangler accepted the secret. Verify the serving Worker and configure EXA_SEARCH_POLICY_JSON separately.\n' >&2

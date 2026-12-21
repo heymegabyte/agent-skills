@@ -131,14 +131,15 @@ cmdWire() {
 
 # Keep credential values out of the broker process arguments.
 persistShared() (
-  local upper="$1" dir="$2" temp
-  umask 077
+  local upper="$1" dir="$2" storedId storedSecret
   cd -- "$dir" || exit 1
-  temp="$(mktemp -d "${TMPDIR:-/tmp}/oauth.XXXXXXXX")" || exit 1
-  trap 'rm -rf -- "$temp"' EXIT
-  printf '%s' "$3" >"$temp/id" || exit 1
-  printf '%s' "$4" >"$temp/secret" || exit 1
-  infisical secrets set "${upper}_OAUTH_CLIENT_ID=@$temp/id" "${upper}_OAUTH_CLIENT_SECRET=@$temp/secret" --env prod >/dev/null 2>&1
+  # Restrict unquoted dotenv values to a single literal token.
+  [[ $3 =~ ^[a-zA-Z0-9._~+/=-]+$ && $4 =~ ^[a-zA-Z0-9._~+/=-]+$ ]] || exit 1
+  printf '%s_OAUTH_CLIENT_ID=%s\n%s_OAUTH_CLIENT_SECRET=%s\n' "$upper" "$3" "$upper" "$4" \
+    | infisical secrets set --file /dev/stdin --env prod --silent >/dev/null 2>&1 || exit 1
+  storedId=$(infisical secrets get "${upper}_OAUTH_CLIENT_ID" --env prod --plain --silent 2>/dev/null) || exit 1
+  storedSecret=$(infisical secrets get "${upper}_OAUTH_CLIENT_SECRET" --env prod --plain --silent 2>/dev/null) || exit 1
+  [[ $storedId == "$3" && $storedSecret == "$4" ]]
 )
 
 cmdSet() {

@@ -47,9 +47,20 @@ if [ "$4" = GOOGLE_CLIENT_SECRET ]; then [ "$value" = private-marker ]; fi
   tool('infisical', `
 case "$*" in *private-marker*) exit 3 ;; esac
 [ "$MODE" != denied ] || exit 4
-[ "$1 $2" = 'secrets set' ]
-[ "$(cat "\${3#*@}")" = fixture ]
-[ "$(cat "\${4#*@}")" = private-marker ]
+if [ "$2" = get ]; then
+  case "$3" in
+    GOOGLE_OAUTH_CLIENT_ID) printf fixture ;;
+    GOOGLE_OAUTH_CLIENT_SECRET)
+      [ "$MODE" != partial-read ] || exit 1
+      if [ "$MODE" = stale ]; then printf stale; else printf private-marker; fi ;;
+    *) exit 5 ;;
+  esac
+  printf 'read %s\\n' "$3" >> calls
+  exit 0
+fi
+[ "$1 $2 $3 $4" = 'secrets set --file /dev/stdin' ]
+[ "$(cat)" = 'GOOGLE_OAUTH_CLIENT_ID=fixture
+GOOGLE_OAUTH_CLIENT_SECRET=private-marker' ]
 printf 'persist\\n' >> calls`);
   return (args, mode = 'ok', status = 302) => {
     writeFileSync(join(dir, 'calls'), '');
@@ -88,14 +99,20 @@ test('wire never hides a failed probe or replays partial writes with another ide
   assert.deepEqual(partial.calls, [...good.calls.slice(0, 2), 'put GITHUB_CLIENT_ID scoped', 'put GITHUB_CLIENT_SECRET scoped']);
 });
 
-test('set accepts private stdin, persists via files and uses only the selected provider', t => {
+test('set accepts private stdin, checks both shared values and uses only the selected provider', t => {
   const run = fixture(t);
   const args = ['set', 'google', '--id', 'fixture', '--secret-stdin', '--shared', '--wrangler-login'];
   const result = run(args);
   assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(result.calls, ['persist', 'put GOOGLE_CLIENT_ID login', 'put GOOGLE_CLIENT_SECRET login', 'probe google']);
+  assert.deepEqual(result.calls, ['persist', 'read GOOGLE_OAUTH_CLIENT_ID', 'read GOOGLE_OAUTH_CLIENT_SECRET', 'put GOOGLE_CLIENT_ID login', 'put GOOGLE_CLIENT_SECRET login', 'probe google']);
   assert.deepEqual(run([...args, '--secret', 'other']).calls, ['']);
   assert.deepEqual(run([...args, '--unknown']).calls, ['']);
+  for (const mode of ['partial-read', 'stale']) {
+    const failed = run(args, mode);
+    assert.equal(failed.status, 1);
+    assert.ok(failed.calls.includes('persist') && !failed.calls.some(line => line.startsWith('put ')));
+  }
+  assert.deepEqual(run(args.map(arg => arg === 'fixture' ? 'fixture\nOTHER=value' : arg)).calls, ['']);
   const denied = run(args, 'denied');
   assert.equal(denied.status, 1);
   assert.deepEqual(denied.calls, ['']);
