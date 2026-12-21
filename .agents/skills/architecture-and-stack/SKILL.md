@@ -16,6 +16,8 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 # 05 — Architecture and Stack
 
+<!-- budget: ~2700 -->
+
 Default stack: `_kernel/standards.md#stack`. Override conditions below.
 
 ## Language and execution placement

@@ -25,6 +25,15 @@ Use this command after a skill change or before release. Run from the source che
    - Add `--dot` for an undirected Graphviz graph. An edge means both entries share a pack. It implies no execution order.
    - Review packs above 15 members for coherence. Keep related entries together when splitting would make them harder to find.
 
+## Measure entry tokens
+
+- Use a Python virtual environment with PyYAML 6 and `tiktoken==0.12.0`. Run `node bin/skill-token-budget.mjs --measure`.
+- The first run may download the public vocabulary. Counting runs locally without provider credentials.
+- Regenerate stale mirrors with `node bin/gen-codex-skills.mjs`. The check verifies the entire mirror before measuring selected skills.
+- The [o200k_base tokenizer](https://github.com/openai/tiktoken) counts the source, flat mirror and directory mirror separately, including frontmatter and the marker.
+- Initial budgets round the largest count up to a multiple of 100. Review overruns before increasing a marker. Remeasure after edits.
+- Linked references and client instructions are outside this estimate. Other tokenizers can give different counts.
+
 ## Outputs
 
 - Report each finding with the skill or pack, supporting evidence and proposed fix.

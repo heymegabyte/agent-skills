@@ -11,6 +11,8 @@ triggers:
 
 # Paperclip stage verdict
 
+<!-- budget: ~500 -->
+
 Use the [execution policy](https://docs.paperclip.ing/guides/power/execution-policy/) supported by the installed release. On Paperclip 2026.1005.0, follow these steps.
 
 1. Confirm the active stage, your assignment as reviewer or approver and the evidence for the verdict.

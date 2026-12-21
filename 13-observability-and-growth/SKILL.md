@@ -35,6 +35,8 @@ paths:
 
 # 13 — Observability and Growth
 
+<!-- budget: ~2100 -->
+
 Choose the business outcome, event owner, allowed fields, retention and denominator before instrumenting a journey.
 
 ## Instrumentation tiers

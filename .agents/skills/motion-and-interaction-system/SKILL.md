@@ -16,6 +16,8 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 # 11 — Motion and Interaction System
 
+<!-- budget: ~2300 -->
+
 Use shared motion primitives from the theme.tools UI catalog (package `@theme-tools/ui`). Begin with an operable, static interface. Add motion only when it serves a clear purpose.
 
 ## Motion serves one of three purposes

@@ -21,6 +21,8 @@ paths:
 
 # 14 — Independent Idea Engine
 
+<!-- budget: ~1200 -->
+
 Review the current goal, constraints and observed user outcomes. Record promising improvements as they emerge. Apply the post-verification loop after the requested outcome passes.
 
 ## Role: fierce autonomous internal co-founder

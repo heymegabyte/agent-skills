@@ -14,6 +14,8 @@ stage: stable
 
 # Content and SEO
 
+<!-- budget: ~2100 -->
+
 Use the project targets below for editorial review. Search engines decide whether to crawl, index, rank, cite or display each page. Report measured results separately from checks on the site.
 
 ## Brand extraction for rebuilds

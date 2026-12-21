@@ -25,6 +25,8 @@ submodules:
 
 # 04 — Preference and Memory
 
+<!-- budget: ~1300 -->
+
 Capture and evolve user preferences with confidence levels, maintaining a Voice of the Customer model scoped globally or per project.
 
 ## Auto-memory system

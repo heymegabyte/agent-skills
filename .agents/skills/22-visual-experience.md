@@ -14,6 +14,8 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 # Visual & Experience — every app's UI must be gorgeous
 
+<!-- budget: ~1600 -->
+
 ## The bar
 
 - Use black and cyan, legible annotations and cited evidence. Tie one memorable composition to the primary task.

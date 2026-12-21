@@ -14,6 +14,8 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 # Quality & Performance — every app must clear these bars
 
+<!-- budget: ~900 -->
+
 ## Core Web Vitals (per route)
 
 - Project budgets are LCP ≤2.0s, CLS ≤0.05 and INP target ≤100ms, ceiling ≤200ms. Enforce per-route asset limits.

@@ -52,6 +52,8 @@ paths:
 
 # 06 — Build and Slice Loop
 
+<!-- budget: ~2300 -->
+
 Deliver a working user outcome through each affected layer. Start new sites at the homepage. Scope repairs to the affected journey.
 
 ## Vertical-slice principle

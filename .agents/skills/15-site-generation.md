@@ -16,6 +16,8 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 # 15 — Site Generation
 
+<!-- budget: ~2900 -->
+
 Run the end-to-end AI website generation pipeline: research→media→Bolt artifact emission→R2 upload→D1 status for all business types.
 
 > Use [image generation](https://developers.openai.com/api/docs/models/gpt-image-2) for artwork. Follow the [visual inspection loop](../../07-quality-and-verification/visual-inspection-loop.md) for internal critique and the [provider policy](../../rules/agent-provider-policy.md) for billing. Missing or invalid review evidence leaves the gate incomplete.

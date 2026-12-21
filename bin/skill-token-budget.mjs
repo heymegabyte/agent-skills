@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Report declared token budgets. Usage: node bin/skill-token-budget.mjs [--pack NAME] */
+/** Report declared token budgets. Usage: node bin/skill-token-budget.mjs [--pack NAME] [--measure] */
 import { bodyEvidence, inventory, options } from './lib/skill-health.mjs';
 
 export function budgetReport({ skills, packs }) {
@@ -31,7 +31,16 @@ export function budgetReport({ skills, packs }) {
 
 if (import.meta.main) {
   try {
-    console.log(budgetReport(inventory(options().pack)));
+    const args = options({ measure: { type: 'boolean' } });
+    const selected = inventory(args.pack);
+    if (args.measure) {
+      const { measure } = await import('./lib/skill-token-measurement.mjs');
+      const result = measure(selected.skills);
+      console.log(result.text);
+      if (result.failed) process.exitCode = 1;
+    } else {
+      console.log(budgetReport(selected));
+    }
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

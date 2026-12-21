@@ -16,6 +16,8 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 # 01 — Operating System
 
+<!-- budget: ~2400 -->
+
 ## Scope and authority
 
 Apply platform instructions and the user's authorized request first. This skill coordinates other skills when loaded. Verify discovery in the active client.

@@ -36,6 +36,8 @@ paths:
 
 # 12 — Media Orchestration
 
+<!-- budget: ~2000 -->
+
 Inventory each route and slot in `_media_slots.json`. Record intent, aspect ratio, source, permissions and approved budget. Prefer authorized originals. Use generation only for approved new artwork.
 
 ## Submodules

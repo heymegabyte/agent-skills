@@ -16,6 +16,8 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 # 09 — Brand and Content System
 
+<!-- budget: ~3000 -->
+
 ## Shared blog implementation boundary
 
 - Build React + Vite routes with `@theme.tools/blog` and `@theme.tools/ui`. Verify installed package names and exports, then test with Vitest.

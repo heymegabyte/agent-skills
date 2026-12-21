@@ -14,6 +14,8 @@ stage: stable
 
 # Trust, Security & Compliance — every app must satisfy
 
+<!-- budget: ~1300 -->
+
 ## Legal & policy
 
 - Ship real `/privacy`, `/terms`, `/accessibility` pages accurate to the ACTUAL data practices — never boilerplate that lies. Publish the tested scope, standard, test date, known barriers and a feedback channel. Use WCAG 2.2 AA as the project target. Determine applicable obligations separately.

@@ -16,6 +16,8 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 # 07 — Quality and Verification
 
+<!-- budget: ~1900 -->
+
 Apply the five verification levels to the affected surface. For a release, prove the user outcome on the running revision.
 
 ## 5-level pyramid (bottom to top)

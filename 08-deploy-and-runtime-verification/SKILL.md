@@ -43,6 +43,8 @@ paths:
 
 # 08 — Deploy and Runtime Verification
 
+<!-- budget: ~2100 -->
+
 Apply `rules/production-delivery-closure.md` to authorized release work. For package qualification, registry publication and offline package recovery, use [changelog and releases](changelog-and-releases.md).
 
 For package-owned D1 migrations and OpenTofu plan review, use [CI and delivery](ci-cd-pipeline.md) for ledger ownership, combined rehearsal, primary schema verification and saved-plan identity checks.

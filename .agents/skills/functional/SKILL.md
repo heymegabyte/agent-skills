@@ -14,6 +14,8 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 # Functional — what every delivered app must DO
 
+<!-- budget: ~1300 -->
+
 ## Anti-placeholder (NON-NEGOTIABLE)
 
 - No lorem ipsum · no TODO/FIXME/TBD in shipped user-visible strings · no gray placeholder boxes/silhouettes · no "coming soon" without a firm date · no stub/generic images · no "John Doe"/"example.com" · no `[bracket placeholders]` · no single-char labels. Real content, real images, real interactions only.

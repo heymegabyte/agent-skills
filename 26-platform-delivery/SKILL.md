@@ -14,6 +14,8 @@ stage: stable
 
 # Platform & Delivery — how every app ships + stays up
 
+<!-- budget: ~800 -->
+
 ## Hosting (Cloudflare-first, non-inferable)
 
 Prefer ProjectSites.dev when the capability exists. Use Workers and Hono with only the required bindings.

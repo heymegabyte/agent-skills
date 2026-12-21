@@ -13,6 +13,8 @@ triggers:
 ---
 # OpenClaw fleet integration
 
+<!-- budget: ~2100 -->
+
 Run fleet diagnostics from a trusted `heymegabyte/agent-skills` checkout at the configured revision. The npm archive carries the skill for discovery. Resolve the references and commands below relative to the canonical `openclaw-integration/` directory in that checkout.
 
 Read `../control-plane/RUNTIME.md` for a coding turn; read `../control-plane/FLEET.md` only for configuration changes. Machine identity is `~/.config/agent-fleet/machine.json`; live observations outrank old inventory prose.

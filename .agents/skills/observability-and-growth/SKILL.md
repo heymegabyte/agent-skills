@@ -16,6 +16,8 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 # 13 — Observability and Growth
 
+<!-- budget: ~2100 -->
+
 Choose the business outcome, event owner, allowed fields, retention and denominator before instrumenting a journey.
 
 ## Instrumentation tiers

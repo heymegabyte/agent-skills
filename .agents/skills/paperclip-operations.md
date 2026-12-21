@@ -14,6 +14,8 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 # Paperclip operations
 
+<!-- budget: ~2600 -->
+
 ## 1. Verify the destination before assigning work
 
 - Start with the authorized conversation and operator profile. Confirm the server, installed version, company, project, repository, current membership and return destination. Check each company separately.

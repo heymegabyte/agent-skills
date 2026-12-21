@@ -14,6 +14,8 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 # MCP Estate Control Plane
 
+<!-- budget: ~2000 -->
+
 Use `heymegabyte/mcp.megabyte.space` as the secret-free source of truth for server ownership, routes, profiles, portals, generated client templates, LiteLLM policy, and Cloudflare infrastructure. Read its current `AGENTS.md`, registry, and active OpenSpec change before material work.
 
 ## Authorized project writes

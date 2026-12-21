@@ -26,6 +26,8 @@ paths:
 
 # 10 — Experience and Design System
 
+<!-- budget: ~3200 -->
+
 Use the theme.tools catalog for shared UI. Resolve `@theme.tools/ui` against the package map and installed exports, including `@theme-tools/ui` and `@theme-tools/themes`. Keep product composition local.
 
 ## CSS patterns

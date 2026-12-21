@@ -22,6 +22,8 @@ paths:
 
 # 02 — Goal and Brief
 
+<!-- budget: ~1200 -->
+
 Establish the project thesis and maintain `PROJECT_BRIEF.md` as the source of truth before any code is written.
 
 ## Run FIRST on every new project / rebuild

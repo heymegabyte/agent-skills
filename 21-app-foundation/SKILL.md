@@ -14,6 +14,8 @@ stage: stable
 
 # App Foundation — every delivered app must satisfy
 
+<!-- budget: ~1500 -->
+
 ## Platform (exact, non-inferable)
 
 - Ships on Cloudflare: Workers + Hono (edge) · D1 (system of record) · R2 (storage) · KV (cache) · Durable Objects (state/coordination) · Queues/Workflows (async). Never AWS/GCP/Vercel/Supabase/Firebase by default.

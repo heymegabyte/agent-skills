@@ -14,6 +14,8 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 # Cinematic Website Prime Directive
 
+<!-- budget: ~3100 -->
+
 Load `rules/website-build-manifest.md` for phase order, acceptance and `EMDASH_*` settings. Record evidence for checks 1–100 and 111–118 on every build. Apply 101–110 to source-site enhancements. Explain exclusions for conditional capabilities. Record missing evidence as unresolved.
 
 ## 1. Cinematic Visual Doctrine (1-10)

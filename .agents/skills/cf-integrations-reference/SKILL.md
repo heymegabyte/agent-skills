@@ -14,6 +14,8 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 # CF Integrations Reference — the world-class edge stack
 
+<!-- budget: ~2600 -->
+
 > Consolidated reference (merged from the former architecture/media/observability/site-gen packs). The non-inferable Cloudflare-specific + vendor choices. Requirements own the "what"; this owns the "which CF primitive + which vendor."
 
 ## Cloudflare platform + data
