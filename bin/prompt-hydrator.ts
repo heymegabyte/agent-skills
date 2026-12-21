@@ -26,6 +26,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
 import { compileMcpCatalogScope, type McpCatalogScope } from './mcp-catalog-scope.ts';
+import { scrubCredentialText, SENSITIVE_KEY_RE } from './lib/telemetry-privacy.ts';
 import { LangfuseSafeClient } from './lib/langfuse-safe.ts';
 import {
   buildCategoricalSaturation,
@@ -437,8 +438,10 @@ export interface GreenfieldCascade {
 const SECRET_PATTERNS: Array<[RegExp, string]> = [
   [/\bgh[pousr]_[A-Za-z0-9_]{20,}\b/g, '[REDACTED:github-token]'],
   [/\bsk-(?:live|test|proj)-[A-Za-z0-9_-]{16,}\b/g, '[REDACTED:api-key]'],
-  [/\b(?:Bearer\s+)[A-Za-z0-9._~+/-]{20,}=*\b/gi, 'Bearer [REDACTED:bearer-token]'],
-  [/(\b(?:password|secret|token|api[_-]?key)\s*[=:]\s*)[^\s,;]+/gi, '$1[REDACTED:secret]'],
+  [/(\bauthorization[ \t]*:[ \t]*Basic[ \t]+)[A-Za-z0-9+/]+=*/gi, '$1[REDACTED:basic]'],
+  [/\bBearer[ \t]+[A-Za-z0-9._~+/-]{8,}=*/gi, 'Bearer [REDACTED:bearer-token]'],
+  [/([a-z][a-z0-9+.-]*:\/\/)[^\s/?#@]+@/gi, '$1[REDACTED]@'],
+  [/(\b(?:password|passwd|secret|token|api[_-]?key|client[_-]?secret|(?:access|refresh)[_-]?token|x-amz-signature|sig)["']?[ \t]*[=:][ \t]*)(?:"(?:\\.|[^"\\\r\n])*"?|'(?:\\.|[^'\\\r\n])*'?|[^\s,;]+)/gi, '$1[REDACTED:secret]'],
 ];
 
 const NARROW_SIGNAL = /\b(fix|bug|broken|regression|typo|focused|narrow|prototype|spike|poc|proof of concept)\b/i;
@@ -517,7 +520,8 @@ function stableId(prefix: string, ...parts: string[]): string {
 }
 
 export function redactSecrets(value: string): string {
-  return SECRET_PATTERNS.reduce((text, [pattern, replacement]) => text.replace(pattern, replacement), value);
+  const screened = SECRET_PATTERNS.reduce((text, [pattern, replacement]) => text.replace(pattern, replacement), value);
+  return scrubCredentialText(screened);
 }
 
 function safeRead(path: string, maxBytes = 256_000): string {
@@ -561,7 +565,9 @@ function listActiveChanges(root: string): string[] {
 function readDependencies(root: string): Record<string, string> {
   const packagePath = join(root, 'package.json');
   if (!existsSync(packagePath)) return {};
-  const manifest: unknown = JSON.parse(safeRead(packagePath));
+  let manifest: unknown;
+  try { manifest = JSON.parse(safeRead(packagePath)); }
+  catch { throw new Error('Invalid package manifest'); }
   if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) throw new Error('Invalid package manifest');
   const entries = new Map<string, string>();
   for (const field of ['peerDependencies', 'devDependencies', 'dependencies', 'optionalDependencies']) {
@@ -650,7 +656,7 @@ function providers(root: string, timeoutMs: number): ProviderRecord[] {
 }
 
 function detectReferenceProduct(prompt: string): string | null {
-  const match = prompt.match(/\b(?:clone|like|equivalent to|alternative to)\s+([A-Z][A-Za-z0-9.-]*|[a-z][a-z0-9.-]*)/i);
+  const match = redactSecrets(prompt).match(/\b(?:clone|like|equivalent to|alternative to)\s+([A-Z][A-Za-z0-9.-]*|[a-z][a-z0-9.-]*)/i);
   if (!match?.[1]) return null;
   return match[1].replace(/[.,!?]+$/, '');
 }
@@ -668,9 +674,9 @@ export function classifyResearchNeed(prompt: string, route: HydrationRoute, rele
   const unstable = /\b(latest|current|today|price|pricing|limit|quota|availability|status|release|version|changelog|provider|cloudflare|license|licensing|recommend|best|compare|competitor)\b/i.test(prompt);
   const architecture = /\b(architect|architecture|migration|platform|distributed|durable|integration|provider|runtime|database|storage)\b/i.test(prompt);
   const request = prompt.trim().replace(/\s+/g, ' ');
-  const searchRequest = /(?:^|[.!?] |\b(?:and|then|please) )(?:search|browse) the web\b/i;
+  const searchRequest = /(?:^|[.!?] |\b(?:and|then|please) )(?:search|browse|research) the web\b/i;
   const researchRequest = /\b(?:after|with|do|perform|conduct) (?:doing )?(?:heavy |deep |extensive )?web research\b/i;
-  const declinedResearch = /\b(?:no|never|without|avoid|not|don't|don’t) (?:(?:do|doing|perform|conduct|heavy|deep|extensive) )*(?:web research|(?:search|browse) the web)\b/i;
+  const declinedResearch = /\b(?:no|never|without|avoid|not|don't|don’t) (?:(?:do|doing|perform|conduct|heavy|deep|extensive) )*(?:web research|(?:search|browse|research) the web)\b/i;
   const explicitWebResearch = (searchRequest.test(request) || researchRequest.test(request)) && !declinedResearch.test(request);
   const tinyLocal = route === 'focused-change'
     && /\b(fix|rename|typo|format|copy|label|test)\b/i.test(prompt)
@@ -912,7 +918,9 @@ function selectResearchReceipts(
       if (!/^https:\/\//.test(receipt.source) || /[\s\\]/.test(receipt.source)) throw new Error('Invalid primary-source receipt URL');
       let source: URL;
       try { source = new URL(receipt.source); } catch { throw new Error('Invalid primary-source receipt URL'); }
-      if (source.protocol !== 'https:' || source.username || source.password) throw new Error('Untrusted primary-source receipt URL');
+      const sensitive = [...source.searchParams.keys(), ...new URLSearchParams(source.hash.slice(1)).keys()]
+        .some(key => SENSITIVE_KEY_RE.test(key) || /^(?:sig|signature|x-amz-signature|x-goog-signature)$/i.test(key));
+      if (source.protocol !== 'https:' || source.username || source.password || sensitive) throw new Error('Untrusted primary-source receipt URL');
     } else if (!/^repomix:\S+$/.test(receipt.source) || !relevantPaths.length) {
       throw new Error('RepoMix receipts require repomix provenance and scoped relevant paths');
     }
@@ -1810,10 +1818,6 @@ export function buildGreenfieldCascade(hydrated: HydratedPrompt, now = new Date(
   };
 }
 
-function md(value: string): string {
-  return value.replace(/\r?\n/g, ' ').trim();
-}
-
 export function writeOpenSpecFixture(cascade: GreenfieldCascade, outputDirectory: string): void {
   if (cascade.architectureAuthorized !== true) {
     throw new Error('OpenSpec output requires verified architect assignment and decision readiness');
@@ -1822,7 +1826,7 @@ export function writeOpenSpecFixture(cascade: GreenfieldCascade, outputDirectory
   const specDirectory = join(output, 'specs', `${cascade.productGoal.referenceProduct.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-clone`);
   const files = new Map<string, string>();
   files.set(join(output, '.openspec.yaml'), 'schema: spec-driven\n');
-  files.set(join(output, 'proposal.md'), `# Proposal: ${cascade.productGoal.referenceProduct}-class greenfield SaaS\n\n**Architect Role:** assigned (verified by hydration evidence)\n\n## Why\n\nHydrate and deliver the verbatim request: ${md(cascade.productGoal.request)}\n\n## Scope\n\n${cascade.capabilities.map((item) => `- ${item.name}`).join('\n')}\n`);
+  files.set(join(output, 'proposal.md'), `# Proposal: ${cascade.productGoal.referenceProduct}-class greenfield SaaS\n\n**Architect Role:** assigned (verified by hydration evidence)\n\n## Why\n\nRequested outcome (recognized credentials redacted)\n\n${literalRequest(redactSecrets(cascade.productGoal.request))}\n\n## Scope\n\n${cascade.capabilities.map((item) => `- ${item.name}`).join('\n')}\n`);
   files.set(join(output, 'design.md'), `# Design: ${cascade.productGoal.referenceProduct}-class workflow architecture\n\n**Architect Role:** assigned (verified by hydration evidence)\n\n## Context\n\nThe hydrated product workflows require repository-specific contracts and evidence-bound execution.\n\n## Goals / Non-Goals\n\nDeliver every traced workflow without treating inferred research or generated plans as execution proof.\n\n## Decisions\n\n### Requirement-to-test trace\n\nEvery workflow is linked through goal → capability → workflow → requirement → scenario → test → verification in \`traceability.json\`. Prerequisites in \`implementation-queue.json\` use implementation task IDs. Each trace points to a planned workflow check in \`verification-queue.json\`. Execution evidence must be collected separately.\n`);
   const taskLines = cascade.implementationQueue.map((task) => {
     const traces = cascade.traceability.filter((trace) => trace.workflowId === task.workflowId);
@@ -1863,7 +1867,9 @@ export function writeOpenSpecFixture(cascade: GreenfieldCascade, outputDirectory
 }
 
 function readBrokerResearchConfig(path: string) {
-  const config: unknown = JSON.parse(readFileSync(path, 'utf8'));
+  let config: unknown;
+  try { config = JSON.parse(safeRead(path, 2_000_000)); }
+  catch { throw new Error('Invalid broker research configuration'); }
   if (!config || typeof config !== 'object' || !('query' in config) || !('authority' in config)
     || typeof config.query !== 'string' || config.query.trim().length < 3 || config.query.length > 10_000) {
     throw new Error('Invalid broker research configuration');
@@ -1943,10 +1949,10 @@ function parseCli(argv: string[]): CliOptions {
     else if (arg === '--help' || arg === '-h') {
       console.log('Usage: emdash-hydrate-prompt (--prompt "clone Notion" | --prompt-stdin) [--checkout PATH] [--format brief|json|explain] [--cascade [--openspec-out PATH]] [--broker-research PATH] [--decision-evidence PATH]');
       process.exit(0);
-    } else throw new Error('Unknown option: ' + arg);
+    } else throw new Error('Unknown option');
   }
   if (!prompt?.trim()) throw new Error('Missing --prompt');
-  if (!['json', 'brief', 'explain'].includes(format)) throw new Error(`Unsupported format: ${format}`);
+  if (!['json', 'brief', 'explain'].includes(format)) throw new Error('Unsupported format. Expected brief, json or explain');
   if (openspecOut && !cascade) throw new Error('--openspec-out requires --cascade');
   return { prompt, checkout, format, cascade, openspecOut, brokerResearch, decisionEvidence };
 }

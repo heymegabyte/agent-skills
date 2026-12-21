@@ -55,3 +55,14 @@ A hash verifies consistency with the supplied bytes. It cannot prove that resear
 - Use `--cascade` for a greenfield request after all reviews pass. Changed files, stale receipts,
   altered evidence or a missing assignment prevent generation. Refresh the affected reviews.
 - Treat the resulting plan as proposed work. Approval, execution and deployment require separate evidence.
+
+## Protect the original request
+
+- Prefer standard input for private prompts. Keep JSON output and the in-memory cascade private.
+  Both retain the original text for exact evidence binding. Avoid uploading these artifacts to logs.
+- Briefs and generated proposal text mask recognized credentials and use a literal Markdown fence.
+  Review the result before sharing. Pattern matching can miss unfamiliar formats and private data.
+- Cite public URLs without embedded credentials, access tokens or signed query parameters.
+  Use a stable documentation URL and describe the reviewed revision separately.
+- Broker configuration must be a regular JSON file of at most 2 MB. Invalid configuration and
+  manifest diagnostics omit parser excerpts. Keep credentials outside research queries.

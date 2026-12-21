@@ -9,17 +9,19 @@ const JWT_RE = /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\
 const QUERY_SECRET_RE =
   /([?&](?:api[_-]?key|access[_-]?token|token|secret|password|sig)=)[^&#\s]+/gi;
 
-export function scrubTelemetryText(input: string): string {
+export function scrubCredentialText(input: string): string {
   return input
-    .replace(BEARER_RE, 'Bearer [REDACTED]')
     .replace(API_KEY_RE, '[REDACTED_KEY]')
     .replace(JWT_RE, '[REDACTED_JWT]')
     .replace(QUERY_SECRET_RE, '$1[REDACTED]')
     .replace(
       /(\b(?:password|passwd|secret|api[_-]?key|access[_-]?token|token)\s*=\s*)[^&#\s,;]+/gi,
       '$1[REDACTED]',
-    )
-    .replace(EMAIL_RE, '[REDACTED_EMAIL]');
+    );
+}
+
+export function scrubTelemetryText(input: string): string {
+  return scrubCredentialText(input.replace(BEARER_RE, 'Bearer [REDACTED]')).replace(EMAIL_RE, '[REDACTED_EMAIL]');
 }
 
 export function scrubTelemetryPayload(

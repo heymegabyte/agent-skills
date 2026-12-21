@@ -16,13 +16,13 @@ function fixture(t: TestContext) {
 
 test('explicit web research takes precedence over a local correction', () => {
   const route = (prompt: string) => classifyResearchNeed(prompt, 'focused-change', ['copy.txt']);
-  for (const prompt of ['Search the web before fixing the label', 'Fix label after doing heavy web research', '  Search\nthe web first']) {
+  for (const prompt of ['Research the web before fixing the label', 'Search the web before fixing the label', 'Fix label after doing heavy web research', '  Search\nthe web first']) {
     const decision = route(prompt);
     assert.equal(decision.mode, 'required');
     assert.ok(decision.maximumSources > 0);
     assert.ok(!decision.reasons.includes('bounded-stable-repository-evidence'));
   }
-  for (const prompt of ['Fix the label', 'Do not search the web. Fix label', 'Rename the web search label', 'Never conduct web research']) {
+  for (const prompt of ['Do not research the web. Fix label', 'Fix the label', 'Do not search the web. Fix label', 'Rename the web search label', 'Never conduct web research']) {
     assert.equal(route(prompt).mode, 'none');
   }
 });
@@ -119,7 +119,7 @@ test('duplicate CLI options cannot replace the selected checkout or destination'
 
 test('OpenSpec exports preserve edited output and replay unchanged files', async t => {
   const checkout = fixture(t);
-  const prompt = 'You are the architect. Clone Notion';
+  const prompt = 'You are the architect. Clone Notion\n````\n## Example\nclient_secret="fixture marker"';
   const now = '2026-12-01T10:00:00Z';
   const hash = (value: string) => createHash('sha256').update(value).digest('hex');
   writeFileSync(join(checkout, 'AGENTS.md'), 'Synthetic fixture');
@@ -159,6 +159,10 @@ test('OpenSpec exports preserve edited output and replay unchanged files', async
   rmSync(join(output, 'specs'));
   writeOpenSpecFixture(cascade, output);
   const contents = readFileSync(proposal, 'utf8');
+  assert.equal(cascade.productGoal.request, prompt);
+  assert.doesNotMatch(contents, /fixture marker/);
+  assert.ok(contents.includes('`````\nYou are the architect. Clone Notion\n````\n## Example'));
+  assert.ok(contents.includes('\n`````\n'));
   writeOpenSpecFixture(cascade, output);
   assert.equal(readFileSync(proposal, 'utf8'), contents);
 });
@@ -186,4 +190,72 @@ test('direct prompt stdin rejects malformed UTF-8 before producing a brief', t =
     assert.match(result.stderr, /UTF-8/i);
     assert.doesNotMatch(result.stderr, /private-fragment/);
   }
+});
+
+test('derived brief and reference labels screen credentials but retain the private request', async t => {
+  const marker = 'FixtureOnlyMarker123456789';
+  const checkout = fixture(t);
+  for (const input of [
+    'Clone sk-proj-' + marker,
+    'Clone github_pat_' + marker,
+    'Fix sk_live_' + marker,
+    'Fix client_secret="two words ' + marker + '"',
+    'Fix {"refresh_token":"' + marker + '"}',
+    'Fix Authorization: Basic ' + marker,
+    'Fix https://user:' + marker + '@example.org',
+    'Fix https://example.org?access_token=' + marker,
+    'Fix Bearer ' + marker + '==',
+  ]) {
+    const result = await hydratePrompt({ checkout, prompt: input });
+    assert.equal(result.originalRequest, input);
+    for (const derived of [result.diagnosticRequest, result.referenceProduct ?? '',
+      formatHydratedBrief(result), formatHydrationExplanation(result)]) {
+      assert.ok(!derived.includes(marker), 'credential exposed');
+    }
+  }
+});
+
+test('source URLs cannot carry encoded credential names or access parameters', async t => {
+  const checkout = fixture(t);
+  const now = '2026-12-01T10:00:00Z';
+  for (const field of ['access_token', 'access%5Ftoken', 'client_secret', 'X-Amz-Signature', 'refreshToken']) {
+    const receipt = {
+      kind: 'primary-source' as const, source: 'https://example.org/doc?' + field + '=fixture',
+      observedAt: now, sourceVersion: '1', relevantPaths: [], summary: 'Example', decisionImpact: 'Example',
+    };
+    await assert.rejects(hydratePrompt({ checkout, now, prompt: 'Research options', researchReceipts: [receipt] }),
+      /provenance|source receipt URL/);
+  }
+});
+
+test('CLI parse failures omit input fragments on both entrypoints', t => {
+  const checkout = fixture(t);
+  const marker = 'privateFixtureValue';
+  const path = join(checkout, 'invalid.json');
+  writeFileSync(path, '{"' + marker + '":BROKEN}');
+  for (const script of ['prompt-hydrator.ts', 'emdash-hydrate-prompt.mjs']) {
+    const entry = fileURLToPath(new URL('../bin/' + script, import.meta.url));
+    for (const args of [['--broker-research', path], ['--format', marker], ['--' + marker]]) {
+      const result = spawnSync(process.execPath, [entry, '--prompt', 'Research the web', ...args], {
+        cwd: checkout, encoding: 'utf8', timeout: 12000, env: { HOME: checkout, PATH: dirname(process.execPath) },
+      });
+      assert.equal(result.status, 1);
+      assert.equal(result.stdout, '');
+      assert.ok(!result.stderr.includes(marker));
+    }
+  }
+});
+
+test('ordinary requests retain names, prose and addresses in local briefs', async t => {
+  const prompt = 'Fix basic navigation for test@example.org with https://example.org/docs';
+  const result = await hydratePrompt({ checkout: fixture(t), prompt });
+  assert.equal(result.diagnosticRequest, prompt);
+  assert.ok(formatHydratedBrief(result).includes(prompt));
+});
+
+test('invalid package JSON does not reveal manifest contents', async t => {
+  const checkout = fixture(t);
+  writeFileSync(join(checkout, 'package.json'), '{"credentialFixture":BROKEN}');
+  await assert.rejects(hydratePrompt({ checkout, prompt: 'Fix manifest' }),
+    { message: 'Invalid package manifest' });
 });
