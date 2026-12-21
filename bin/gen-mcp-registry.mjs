@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 /** Generate the fleet inventory from static server sources. Use --check for read-only verification. */
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { closeSync, lstatSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { checkEvals, discoverServers } from './audit-mcp-fleet.mjs';
 import { inspectServer } from './lib/mcp-tool-surface.mjs';
 
 const marker = '<!-- generated:mcp-catalog -->';
@@ -58,34 +60,86 @@ function guide(report, locked) {
   return lines.join('\n');
 }
 
-function main() {
+function regular(path, optional = false) {
+  const info = lstatSync(path, { throwIfNoEntry: false });
+  if (!info && optional) return undefined;
+  if (!info?.isFile()) throw new Error('Expected a regular file: ' + path);
+  return info;
+}
+
+function checkSources(dir) {
+  const pkg = join(dir, 'mcp-server');
+  const src = join(pkg, 'src');
+  for (const path of [pkg, src]) {
+    if (!lstatSync(path).isDirectory()) throw new Error('Expected a directory: ' + path);
+  }
+  regular(join(src, 'index.ts'));
+  regular(join(src, 'tools.ts'), true);
+  regular(join(dir, '.mcp-prune-rules.json'), true);
+}
+
+function generatedGuide(text, server) {
+  const [title, blank, tag] = text.split(/\r?\n/, 3);
+  if (blank !== '') return false;
+  if (title === '# ' + server && tag === marker) return true;
+  return title === '# ' + server + ' MCP Server' &&
+    tag === 'Auto-generated from OpenAPI spec by `forge-skill-from-openapi --target=mcp-server`.';
+}
+
+function publish(changes) {
+  // Prepare every file before replacing any destination. The registry is last.
+  const pending = new Map();
+  try {
+    for (const [path, data] of changes) {
+      const mode = regular(path, true)?.mode;
+      const temp = path + '.' + randomUUID();
+      const fd = openSync(temp, 'wx', mode === undefined ? 0o644 : mode & 0o777);
+      pending.set(temp, path);
+      try {
+        writeFileSync(fd, data);
+      } finally {
+        closeSync(fd);
+      }
+    }
+    for (const [temp, path] of pending) {
+      renameSync(temp, path);
+      pending.delete(temp);
+    }
+  } finally {
+    for (const temp of pending.keys()) unlinkSync(temp);
+  }
+}
+
+async function main() {
   const { values } = parseArgs({ options: { check: { type: 'boolean' }, guides: { type: 'boolean' }, root: { type: 'string' } } });
   const root = resolve(values.root ?? join(import.meta.dirname, '..'));
   const fleet = join(root, 'mcp-servers');
   const outputs = new Map();
-  const names = readdirSync(fleet, { withFileTypes: true }).filter(d => d.isDirectory() && d.name.endsWith('-mcp')).map(d => d.name).sort();
-  if (!names.length) throw new Error('No MCP servers found');
+  const names = await discoverServers(fleet);
+  const evals = await checkEvals(fleet, names);
+  const invalid = evals.findings.find(item => item.kind !== 'low-eval-coverage');
+  if (invalid) throw new Error(invalid.server + ': ' + invalid.detail);
   const servers = names.map(name => {
     const dir = join(fleet, name);
+    checkSources(dir);
     const report = inspectServer(dir);
     if (report.violations.length) throw new Error(name + ' failed inspection. Run the tool validator for details.');
     const base = name.replace(/-hardened-mcp$/, '-mcp');
     const hardened = base !== name;
-    const evalDir = join(dir, 'evals');
     if ((values.guides || values.check) && (hardened || names.includes(name.replace(/-mcp$/, '-hardened-mcp')))) {
       const path = join(dir, 'mcp-server/README.md');
-      const prior = existsSync(path) ? readFileSync(path, 'utf8') : '';
-      if (prior && !prior.includes(marker) && !prior.includes('Auto-generated from OpenAPI spec')) {
+      const prior = regular(path, true) ? readFileSync(path, 'utf8') : null;
+      if (prior !== null && !generatedGuide(prior, name)) {
         throw new Error('Preserve hand-written guide ' + relative(root, path));
       }
-      outputs.set(path, guide(report, existsSync(join(dir, 'mcp-server/package-lock.json'))));
+      outputs.set(path, guide(report, regular(join(dir, 'mcp-server/package-lock.json'), true)));
     }
     return {
       name, variant: hardened ? 'hardened' : 'base',
       canonical: hardened || !names.includes(name.replace(/-mcp$/, '-hardened-mcp')),
       supersedes: hardened && names.includes(base) ? base : null,
       mainEntry: 'mcp-server/src/index.ts',
-      evals: existsSync(evalDir) ? readdirSync(evalDir).filter(f => f.endsWith('.json')).length : 0,
+      evals: evals.suites[name],
       toolCount: report.tools.length, toolNamesSha256: report.digest,
       disabledHandlers: report.disabled.length, legacyNames: report.notices.length,
     };
@@ -101,10 +155,10 @@ function main() {
     generatedFrom: 'mcp-servers/', count: servers.length, toolCount: servers.reduce((sum, s) => sum + s.toolCount, 0), servers,
   };
   outputs.set(join(fleet, '_registry.json'), JSON.stringify(registry, null, 2) + '\n');
-  const stale = [...outputs].filter(([p, data]) => !existsSync(p) || readFileSync(p, 'utf8') !== data);
+  const stale = [...outputs].filter(([p, data]) => !regular(p, true) || readFileSync(p, 'utf8') !== data);
   if (values.check && stale.length) throw new Error('Stale MCP inventory: ' + stale.map(([p]) => relative(root, p)).join(', '));
-  for (const [path, data] of stale) writeFileSync(path, data);
+  if (!values.check) publish(stale);
   console.log(servers.length + ' servers, ' + registry.toolCount + ' listed tools, ' + (outputs.size - 1) + ' guides, ' + stale.length + ' files updated');
 }
 
-try { main(); } catch (error) { console.error(error.message); process.exitCode = 1; }
+try { await main(); } catch (error) { console.error(error.message); process.exitCode = 1; }

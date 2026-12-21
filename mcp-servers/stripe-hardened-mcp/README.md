@@ -1,110 +1,55 @@
-# stripe-hardened-mcp
+# Stripe MCP operator guide
 
-Hardened Stripe MCP server — forged from the Stripe OpenAPI spec with `--harden`, then
-pruned to 37 high-value tools using the same allowlist as `stripe-mcp/`.
+Use `stripe-hardened-mcp` for new registrations. The [generated catalog](mcp-server/README.md) lists all 37 tools in server order. The [local policy](.mcp-prune-rules.json) selects names. It does not restrict who can call them.
 
-**This version supersedes `mcp-servers/stripe-mcp/` (unhardened).**
-Once you validate this server works with your auth/secrets, register THIS one in your
-`.claude.json` and archive the unhardened `stripe-mcp/` directory.
+The server can create payouts, issue refunds, confirm payments and delete customers. Require approval for writes and restrict the credentials and client permissions to the intended operations.
 
-## Why hardened?
+## Build and register
 
-The unhardened `stripe-mcp/` has:
-- No input size limit — any-size args accepted, including crafted giant payloads
-- No response size limit — multi-MB responses forwarded in full to Claude context
-- No per-request timeout — slow Stripe calls hang indefinitely
-- Plain `z.object()` schemas — unknown keys silently passed through
-- No audit trail — no visibility into what tools were called, when, by whom
-
-The table distinguishes handler checks from optional integrations. Audit logging requires an explicit binding, migration and handler wrapper.
-
-| Surface | Implementation |
-|---|---|
-| Resource limits | 65,536 UTF-8 bytes of serialized arguments and 1,048,576 response bytes. Both use `SIZE_LIMIT_EXCEEDED`. |
-| Request timeout | 30 seconds via `AbortSignal.timeout` through response reads. Transport failures return `FETCH_ERROR`. |
-| Tool errors | Check `isError`. Match `HTTP_ERROR` and numeric status instead of provider messages. |
-| JSON | Empty 204 and 205 results produce `{}`. Malformed responses return `INVALID_JSON`. Invalid inputs return `VALIDATION_ERROR`. |
-| Strict Zod schemas | `.strict()` on all 37 input schemas — unknown keys rejected |
-| Rate-limiter scaffold | `src/rate-limiter.ts` — sliding-window DO (wire up when HTTP transport used) |
-| Audit-log scaffold | `src/audit-log.ts` provides best-effort writes after integration with `AUDIT_DB` |
-| PII scrubber | `src/scrub-pii.ts` masks known argument fields before fingerprinting. Never log raw requests or results. |
-| DB migration | `migrations/0001_mcp_tool_calls.sql` — audit table DDL |
-
-## Tools (37 — pruned from 587)
-
-Kept tools match `mcp-servers/stripe-mcp/.mcp-prune-rules.json` allowlist:
-
-- Customers: `GetCustomers`, `PostCustomers`, `GetCustomersCustomer`, `PostCustomersCustomer`, `DeleteCustomersCustomer`
-- PaymentIntents: `GetPaymentIntents`, `PostPaymentIntents`, `GetPaymentIntentsIntent`, `PostPaymentIntentsIntentConfirm`, `PostPaymentIntentsIntentCancel`
-- Subscriptions: `GetSubscriptions`, `PostSubscriptions`, `PostSubscriptionsSubscriptionExposedId`, `DeleteSubscriptionsSubscriptionExposedId`
-- Charges: `GetCharges`, `GetChargesCharge`
-- Refunds: `PostRefunds`, `GetRefunds`, `GetRefundsRefund`
-- Invoices: `PostInvoices`, `GetInvoices`, `GetInvoicesInvoice`, `PostInvoicesInvoiceSend`, `PostInvoicesInvoicePay`, `PostInvoicesInvoiceVoid`
-- Webhook Endpoints: `GetWebhookEndpoints`, `PostWebhookEndpoints`, `GetWebhookEndpointsWebhookEndpoint`
-- Accounts: `PostAccounts`, `GetAccountsAccount`, `PostAccountsAccount`
-- Disputes: `GetDisputes`, `GetDisputesDispute`, `PostDisputesDispute`
-- Balance: `GetBalance`
-- Payouts: `PostPayouts`, `GetPayouts`
-
-## Setup
+From the repository root, use Node.js 24 and npm. This package has no checked-in lockfile. Review resolved versions before distributing a build.
 
 ```bash
 cd mcp-servers/stripe-hardened-mcp/mcp-server
-npm install
+npm install --ignore-scripts
 npm run build
-# Then register in .claude.json (see below)
 ```
 
-## .claude.json registration
+Keep the entire `dist/` directory and runtime dependencies together. In a [stdio client](https://code.claude.com/docs/en/mcp), replace the example absolute path with the installed entry point. Use a trusted Node executable.
 
 ```json
 {
   "mcpServers": {
     "stripe-hardened-mcp": {
       "command": "node",
-      "args": ["dist/index.js"],
-      "env": {
-        "API_KEY": "<your-stripe-secret-key>"
-      }
+      "args": ["/absolute/path/to/mcp-servers/stripe-hardened-mcp/mcp-server/dist/index.js"]
     }
   }
 }
 ```
 
-Replace `<your-stripe-secret-key>` with your Stripe secret key (starts with `sk_live_` or `sk_test_`).
+Have a trusted launcher inject `API_KEY` only into this server process. Use a [restricted sandbox key](https://docs.stripe.com/keys) with the necessary read permissions first. Keep keys out of configuration, prompts, command arguments and logs. The [handler](mcp-server/src/index.ts) uses the key as a bearer token. It does not pin a [Stripe API version](https://docs.stripe.com/api/versioning).
 
-## Auth note
+## Verify the connection
 
-Set `API_KEY` env var to your Stripe secret key. The server passes it as
-`Authorization: Bearer $API_KEY` on every request. For production, use
-`wrangler secret put` or your secrets manager rather than plain env.
+Initialize the client and compare `tools/list` with the catalog. Discovery is local and does not check Stripe permissions. With an authorized sandbox, use this read-only [tools/call](https://modelcontextprotocol.io/specification/2025-11-25/server/tools) request.
 
-## Re-generate
-
-```bash
-node ~/.claude/plugins/heymegabyte-agent-skills/bin/forge-skill-from-openapi.mjs \
-  https://raw.githubusercontent.com/stripe/openapi/master/openapi/spec3.json \
-  mcp-servers/stripe-hardened-mcp \
-  --name stripe-hardened-mcp \
-  --target mcp-server \
-  --transport stdio \
-  --harden
+```json
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"GetBalance","arguments":{}}}
 ```
 
-Then re-apply the prune script (see the pruning Node.js script used during initial generation).
+Check `result.isError` before parsing `result.content[0].text` as JSON. Confirm the [balance object](https://docs.stripe.com/api/balance/balance_retrieve) has `livemode: false`. Do not log the balance. A successful read does not establish write permissions.
 
-## Migrating from stripe-mcp/
+## Request and failure handling
 
-1. Build and test this server: `npm install && npm run build`
-2. Verify with MCP inspector: `npx @modelcontextprotocol/inspector node dist/index.js`
-3. Update `.claude.json` to point at this server (change `stripe-mcp` → `stripe-hardened-mcp` in args path)
-4. Confirm tools list in Claude Code with `/mcp` command
-5. Archive `mcp-servers/stripe-mcp/` once satisfied: `mv mcp-servers/stripe-mcp mcp-servers/stripe-mcp-archived`
+- Pass tool fields directly in `arguments`. The handler encodes Stripe parameters and rejects unknown top-level keys. Nested values can still require provider validation.
+- The input limit is 65,536 serialized UTF-8 bytes. The success response limit is 1,048,576 bytes. Both report `SIZE_LIMIT_EXCEEDED`. Use [pagination](https://docs.stripe.com/api/pagination) on list tools where supported.
+- `VALIDATION_ERROR` indicates invalid input. `HTTP_ERROR` includes a numeric status. The [response helper](mcp-server/src/mcp-error-response.ts) suppresses upstream error bodies, maps 204 and 205 to `{}` and reports malformed JSON as `INVALID_JSON`.
+- A 30-second deadline covers fetch and body reads. Transport failures return `FETCH_ERROR`. A timeout, malformed result or oversized success response can follow a completed write.
+- Reconcile uncertain writes against Stripe before retrying. This adapter sends no `Idempotency-Key`. For retryable POST workflows use an approved integration that supports [Stripe idempotency](https://docs.stripe.com/api/idempotent_requests).
+- The [rate limiter](mcp-server/src/rate-limiter.ts) is a placeholder. The [audit helper](mcp-server/src/audit-log.ts) and [scrubber](mcp-server/src/scrub-pii.ts) are outside dispatch. Audit writes require the [migration](mcp-server/migrations/0001_mcp_tool_calls.sql), an `AUDIT_DB` binding and explicit integration.
 
-The unhardened `mcp-servers/stripe-mcp/` is kept side-by-side for rollback reference only.
-Do not register both simultaneously — duplicate tool names will cause conflicts.
+## Migration and maintenance
 
-## Generated
+Switch one client registration at a time. Remove the previous registration only after verifying discovery and the approved sandbox read. Keep the [base source](../stripe-mcp/) in place for paired inventory checks and rollback.
 
-2026-06-18 by forge-skill-from-openapi --harden.
-Spec: Stripe API v2026-05-27.dahlia snapshot (587 total paths, pruned to 37) — regen against current `2026-09-30.endive` (stripe-node 23.0.0) on next rebuild.
+After changing the [generator](../../bin/forge-skill-from-openapi.mjs) or the [Stripe OpenAPI input](https://github.com/stripe/openapi), compare generated files in a temporary directory. Review permissions, request encoding and schema changes before replacing anything. Run `npm run check:mcp-catalog` from the repository root and repeat sandbox verification before rollout.

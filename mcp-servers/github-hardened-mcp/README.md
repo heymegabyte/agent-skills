@@ -1,109 +1,55 @@
-# github-hardened-mcp
+# GitHub MCP operator guide
 
-Hardened GitHub MCP server — forged from the GitHub REST API OpenAPI spec with `--harden`, then
-pruned to 57 high-value tools using the same allowlist as `github-mcp/`.
+Use `github-hardened-mcp` for new registrations. The [generated tool list](mcp-server/README.md#tools-57) covers 57 operations, including repository deletion, merges and workflow dispatch. The [allowlist](.mcp-prune-rules.json) governs which tools ship. GitHub permissions and client approvals govern what you can do.
 
-**This version supersedes `mcp-servers/github-mcp/` (unhardened).**
-Once you validate this server works with your auth/token, register THIS one in your
-`.claude.json` and archive the unhardened `github-mcp/` directory.
+## Build and check locally
 
-## Why hardened?
-
-The unhardened `github-mcp/` has:
-- No input size limit — any-size args accepted, including crafted giant payloads
-- No response size limit — multi-MB responses forwarded in full to Claude context
-- No per-request timeout — slow GitHub API calls hang indefinitely
-- Plain `z.object()` schemas — unknown keys silently passed through
-- No audit trail — no visibility into what tools were called, when, by whom
-
-The table distinguishes handler checks from optional integrations. Audit logging requires an explicit binding, migration and handler wrapper.
-
-| Surface | Implementation |
-|---|---|
-| Resource limits | 65,536 UTF-8 bytes of serialized arguments and 1,048,576 response bytes. Both use `SIZE_LIMIT_EXCEEDED`. |
-| Request timeout | 30 seconds via `AbortSignal.timeout` through response reads. Transport failures return `FETCH_ERROR`. |
-| Tool errors | Check `isError`. Match `HTTP_ERROR` and numeric status instead of provider messages. |
-| JSON | Empty 204 and 205 results produce `{}`. Malformed responses return `INVALID_JSON`. Invalid inputs return `VALIDATION_ERROR`. |
-| Strict Zod schemas | `.strict()` on all 57 input schemas — unknown keys rejected |
-| Rate-limiter scaffold | `src/rate-limiter.ts` — sliding-window DO (wire up when HTTP transport used) |
-| Audit-log scaffold | `src/audit-log.ts` provides best-effort writes after integration with `AUDIT_DB` |
-| PII scrubber | `src/scrub-pii.ts` masks known argument fields before fingerprinting. Never log raw requests or results. |
-| DB migration | `migrations/0001_mcp_tool_calls.sql` — audit table DDL |
-
-## Tools (57 — pruned from 1191)
-
-Kept tools match `mcp-servers/github-mcp/.mcp-prune-rules.json` allowlist:
-
-- **Repos**: `repos/get`, `repos/create-for-authenticated-user`, `repos/create-in-org`, `repos/update`, `repos/delete`, `repos/list-for-authenticated-user`, `repos/list-for-org`, `repos/list-for-user`, `repos/get-content`, `repos/create-or-update-file-contents`
-- **Issues**: `issues/create`, `issues/get`, `issues/update`, `issues/list`, `issues/list-for-repo`, `issues/lock`, `issues/unlock`, `issues/create-comment`, `issues/list-comments`, `issues/get-comment`, `issues/update-comment`, `issues/delete-comment`
-- **Pull Requests**: `pulls/create`, `pulls/get`, `pulls/update`, `pulls/list`, `pulls/merge`, `pulls/request-reviewers`, `pulls/create-review`, `pulls/list-reviews`, `pulls/submit-review`
-- **Branches & Commits**: `repos/list-branches`, `repos/get-branch`, `repos/get-branch-protection`, `repos/update-branch-protection`, `repos/list-commits`, `repos/get-commit`, `repos/compare-commits`
-- **Actions**: `actions/get-workflow`, `actions/list-repo-workflows`, `actions/create-workflow-dispatch`, `actions/list-workflow-runs`, `actions/get-workflow-run`, `actions/cancel-workflow-run`, `actions/re-run-workflow`
-- **Releases**: `repos/create-release`, `repos/get-release`, `repos/list-releases`, `repos/update-release`, `repos/get-latest-release`
-- **Search**: `search/issues-and-pull-requests`, `search/repos`, `search/code`
-- **Users & Orgs**: `users/get-authenticated`, `users/get-by-username`, `orgs/get`, `orgs/list-members`
-
-## Setup
+From the repository root, with the repository development dependencies installed, run the static validator and build the server.
 
 ```bash
+node bin/validate-mcp-tools.mjs --server=github-hardened-mcp --ci
 cd mcp-servers/github-hardened-mcp/mcp-server
-npm install
+npm install --ignore-scripts
 npm run build
-# Then register in .claude.json (see below)
 ```
 
-## .claude.json registration
+Keep the complete `dist/` directory and runtime dependencies together. Configure the client for [stdio](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports#stdio) with `node` as the command and the absolute path to `dist/index.js` as its only argument. Keep stdout reserved for protocol messages.
+
+- Confirm `tools/list` matches the generated list. All 57 names include a slash, outside the [recommended MCP name characters](https://modelcontextprotocol.io/specification/2025-11-25/server/tools#tool-names). Check that your client can list and call these names before migrating.
+- For [Claude Code](https://code.claude.com/docs/en/mcp), inspect the connection with `/mcp`. If replacing the base server, disable its registration before enabling this one. Restore the previous registration if the check fails. Keep both source trees for registry comparisons.
+
+## Authorize a read
+
+The [entry point](mcp-server/src/index.ts) sends the server process's `API_KEY` as a bearer token to `https://api.github.com`. Inject the token only into that process through your secret manager. Keep its value out of command arguments, checked-in files and logs.
+
+Choose a [GitHub credential](https://docs.github.com/en/rest/authentication/authenticating-to-the-rest-api) with access to the intended owner and repository. For a fine-grained token, [Get a repository](https://docs.github.com/en/rest/repos/repos#get-a-repository) needs read access to repository metadata. Check permissions separately for each additional operation.
+
+With approval, call `repos/get` using these arguments after substituting a repository you can read.
 
 ```json
-{
-  "mcpServers": {
-    "github-hardened-mcp": {
-      "command": "node",
-      "args": ["/Users/Apple/.claude/plugins/heymegabyte-agent-skills/mcp-servers/github-hardened-mcp/mcp-server/dist/index.js"],
-      "env": {
-        "API_KEY": "<your-github-personal-access-token>"
-      }
-    }
-  }
-}
+{"owner":"example-org","repo":"example-repo"}
 ```
 
-Replace `<your-github-personal-access-token>` with a GitHub PAT (classic or fine-grained).
-Minimum scopes: `repo`, `read:user`, `read:org` for most tools; add `workflow` for Actions tools.
+Check `isError` before parsing `content[0].text` as JSON. Confirm the returned `full_name` matches the intended repository. A successful listing alone proves neither token validity nor write access.
 
-## Auth note
+## Handle failures
 
-Set `API_KEY` env var to your GitHub personal access token. The server passes it as
-`Authorization: Bearer $API_KEY` on every request. For production, use your secrets manager
-rather than plain env. GitHub PATs have 1h–1y expiry depending on type — fine-grained tokens
-with minimal repo scope are preferred.
+The server returns [tool errors](https://modelcontextprotocol.io/specification/2025-11-25/server/tools#error-handling) with `isError: true`. Inspect the JSON code in the text result. The [response helper](mcp-server/src/mcp-error-response.ts) returns an empty object for HTTP 204 or 205.
 
-## Re-generate
+| Code | Operator action |
+| --- | --- |
+| `VALIDATION_ERROR` | Check required fields and remove unknown top-level keys. The tool input schemas are strict. |
+| `SIZE_LIMIT_EXCEEDED` | Keep serialized arguments within 65,536 UTF-8 bytes. Successful response bodies are limited to 1,048,576 bytes. Request less data where supported. |
+| `HTTP_ERROR` | Inspect the numeric status. For a private repository, [check access as well as the path](https://docs.github.com/en/rest/using-the-rest-api/troubleshooting-the-rest-api) on 404. |
+| `FETCH_ERROR` | Inspect transport availability. The 30-second timeout includes reading the response. Check whether a mutation took effect before retrying. |
+| `INVALID_JSON` | Check the expected representation. A nonempty successful response must be valid UTF-8 JSON. |
+| `SERIALIZATION_ERROR` | Inspect local result encoding without logging the payload. |
 
-```bash
-node ~/.claude/plugins/heymegabyte-agent-skills/bin/forge-skill-from-openapi.mjs \
-  "https://raw.githubusercontent.com/github/rest-api-description/main/descriptions/api.github.com/api.github.com.json" \
-  mcp-servers/github-hardened-mcp \
-  --name github-hardened-mcp \
-  --target mcp-server \
-  --transport stdio \
-  --harden
-```
+## Operational limits
 
-Then re-apply the prune rules from `.mcp-prune-rules.json` using the pruning script at `/tmp/prune-github-hardened.mjs`.
+- The [rate limiter file](mcp-server/src/rate-limiter.ts) contains comments only. Pace requests in the caller and follow [GitHub retry guidance](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api).
+- The stdio handler does not invoke the [audit helper](mcp-server/src/audit-log.ts) or [scrubber](mcp-server/src/scrub-pii.ts). Audit integration requires a dispatch wrapper, an `AUDIT_DB` binding and the [migration](mcp-server/migrations/0001_mcp_tool_calls.sql). Keep raw arguments and results out of telemetry.
 
-## Migrating from github-mcp/
+## Maintain the catalog
 
-1. Build and test this server: `npm install && npm run build`
-2. Verify with MCP inspector: `npx @modelcontextprotocol/inspector node dist/index.js`
-3. Update `.claude.json` to point at this server (change `github-mcp` → `github-hardened-mcp` in args path)
-4. Confirm tools list in Claude Code with `/mcp` command
-5. Archive `mcp-servers/github-mcp/` once satisfied: `mv mcp-servers/github-mcp mcp-servers/github-mcp-archived`
-
-The unhardened `mcp-servers/github-mcp/` is kept side-by-side for rollback reference only.
-Do not register both simultaneously — duplicate tool names will cause conflicts.
-
-## Generated
-
-2026-06-18 by forge-skill-from-openapi --harden.
-Spec: GitHub v3 REST API v1.1.4 (1191 total paths, pruned to 57).
+Compare changes against [GitHub's OpenAPI descriptions](https://github.com/github/rest-api-description) and the local allowlist before updating the server. Review both variants together. From the repository root run `npm run generate:mcp-catalog` to refresh generated guides and inventory, inspect the diff, then run `npm run check:mcp-catalog`. Regeneration of the inventory does not rewrite handlers.

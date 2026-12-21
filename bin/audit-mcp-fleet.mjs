@@ -6,6 +6,7 @@
  * fetch results and list variant pairs. No server module is imported.
  * --ci fails for HIGH findings. Invocation and discovery failures always fail.
  */
+import { isCliEntrypoint } from './cli-entrypoint.ts';
 import { inspectServer } from './lib/mcp-tool-surface.mjs';
 import { parse } from '@babel/parser';
 import { lstat, readdir, readFile } from 'node:fs/promises';
@@ -64,7 +65,18 @@ async function checkRegistry(dir, names, fileCounts, registered) {
 }
 
 // File count follows the generator. Coverage counts only complete, distinct suites.
-async function checkEvals(dir, names) {
+export async function discoverServers(dir) {
+  const names = [];
+  for (const entry of await entries(dir)) {
+    if (!entry.name.endsWith('-mcp')) continue;
+    if (!entry.isDirectory()) throw new Error('Expected a server directory: ' + entry.name);
+    names.push(entry.name);
+  }
+  if (!names.length) throw new Error('No server directories found under mcp-servers/');
+  return names;
+}
+
+export async function checkEvals(dir, names) {
   const findings = [];
   const files = {};
   const suites = {};
@@ -252,8 +264,7 @@ async function main() {
     root: { type: 'string' }, json: { type: 'boolean' }, ci: { type: 'boolean' },
   } });
   const dir = resolve(values.root ?? resolve(import.meta.dirname, '..'), 'mcp-servers');
-  const names = (await entries(dir)).filter(e => e.isDirectory() && e.name.endsWith('-mcp')).map(e => e.name);
-  if (!names.length) throw new Error('No server directories found under mcp-servers/');
+  const names = await discoverServers(dir);
   const evals = await checkEvals(dir, names);
   const registered = new Map();
   const registry = await checkRegistry(dir, names, evals.files, registered);
@@ -299,7 +310,7 @@ async function main() {
   if (values.ci && levels.HIGH) process.exitCode = 1;
 }
 
-main().catch(error => {
+if (isCliEntrypoint(import.meta.url)) main().catch(error => {
   const message = error.code ? 'Cannot audit MCP inventory (' + error.code + ')' : error.message;
   if (process.argv.slice(2).includes('--json')) console.log(JSON.stringify({ summary: { error: message }, findings: [] }));
   else console.error(message);

@@ -1,107 +1,103 @@
 # openai-hardened-mcp
 
-Hardened OpenAI MCP server — forged from the OpenAI OpenAPI spec v2.3.0 with `--harden`,
-then pruned to 12 high-value tools from 242 total.
+This [stdio server](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) exposes 12 OpenAI operations. Use it for an approved API integration. Discovery checks the local interface. It cannot confirm account permissions, model availability or billing.
 
-**This version supersedes `mcp-servers/openai-mcp/` (unhardened).**
-Once you validate this server works with your auth/secrets, register THIS one in your
-`.claude.json` and archive the unhardened `openai-mcp/` directory.
+## Tools in this build
 
-## Why hardened?
+The [generated catalog](mcp-server/README.md) lists tools in server order. Compare it with the [pruning policy](.mcp-prune-rules.json) and [active handlers](mcp-server/src/index.ts).
 
-The unhardened `openai-mcp/` has:
-- No input size limit — any-size args accepted, including crafted giant payloads
-- No response size limit — multi-MB responses forwarded in full to Claude context
-- No per-request timeout — slow OpenAI calls hang indefinitely
-- Plain `z.object()` schemas — unknown keys silently passed through
-- No audit trail — no visibility into what tools were called, when, by whom
+- Text generation uses `createChatCompletion` or the legacy `createCompletion`. This package has no Responses tool. Review the [Responses migration guide](https://developers.openai.com/api/docs/guides/migrate-to-responses) for new projects.
+- Other inference tools are `createEmbedding`, `createImage` and `createModeration`.
+- Model discovery uses `listModels` with empty arguments or `retrieveModel` with a `model` ID.
+- File management uses `listFiles`, `createFile` and `deleteFile`. Confirm the project and file ID before deletion.
+- Training tools are `listPaginatedFineTuningJobs` and `createFineTuningJob`. Confirm access, data approval and spend authority before submitting work.
 
-The table distinguishes handler checks from optional integrations. Audit logging requires an explicit binding, migration and handler wrapper.
+## Local build and discovery
 
-| Surface | Implementation |
-|---|---|
-| Resource limits | 65,536 UTF-8 bytes of serialized arguments and 1,048,576 response bytes. Both use `SIZE_LIMIT_EXCEEDED`. |
-| Request timeout | 30 seconds via `AbortSignal.timeout` through response reads. Transport failures return `FETCH_ERROR`. |
-| Tool errors | Check `isError`. Match `HTTP_ERROR` and numeric status instead of provider messages. |
-| JSON | Empty 204 and 205 results produce `{}`. Malformed responses return `INVALID_JSON`. Invalid inputs return `VALIDATION_ERROR`. |
-| Strict Zod schemas | `.strict()` on all 12 input schemas — unknown keys rejected |
-| Rate-limiter scaffold | `src/rate-limiter.ts` — sliding-window DO (wire up when HTTP transport used) |
-| Audit-log scaffold | `src/audit-log.ts` provides best-effort writes after integration with `AUDIT_DB` |
-| PII scrubber | `src/scrub-pii.ts` masks known argument fields before fingerprinting. Never log raw requests or results. |
-| DB migration | `migrations/0001_mcp_tool_calls.sql` — audit table DDL |
-
-## Tools (12 — pruned from 242)
-
-Kept tools match `.mcp-prune-rules.json` allowlist:
-
-- Chat: `createChatCompletion`
-- Completions: `createCompletion`
-- Embeddings: `createEmbedding`
-- Images: `createImage`
-- Moderation: `createModeration`
-- Models: `listModels`, `retrieveModel`
-- Files: `createFile`, `listFiles`, `deleteFile`
-- Fine-tuning: `createFineTuningJob`, `listPaginatedFineTuningJobs`
-
-## Setup
+Use Node 24 in a disposable checkout. Review resolved dependencies because this nested package has no tracked lockfile. From the repository root run the following commands.
 
 ```bash
 cd mcp-servers/openai-hardened-mcp/mcp-server
-npm install
+npm install --ignore-scripts --no-audit
 npm run build
-# Then register in .claude.json (see below)
 ```
 
-## .claude.json registration
+Stay in that directory. Run the following JavaScript through `node --input-type=module` on standard input. It uses the installed SDK to list tools without a credential or a provider request.
+
+```js
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+
+const policy = JSON.parse(readFileSync('../.mcp-prune-rules.json', 'utf8'));
+const client = new Client({ name: 'inventory-check', version: '1.0.0' });
+try {
+  await client.connect(new StdioClientTransport({
+    command: process.execPath,
+    args: ['dist/index.js'],
+    env: { API_KEY: '' },
+  }));
+  const { tools, nextCursor } = await client.listTools();
+  assert.equal(nextCursor, undefined);
+  const names = tools.map(tool => tool.name);
+  assert.equal(names.length, 12);
+  assert.equal(new Set(names).size, 12);
+  assert.deepEqual([...names].sort(), [...policy.allowlist].sort());
+  console.log(names);
+} finally {
+  await client.close();
+}
+```
+
+## Claude Code registration
+
+Use an approved secret manager to inject a dedicated, scoped OpenAI API key into the client process as `OPENAI_MCP_API_KEY`. The server reads `API_KEY` and sends it as a [bearer credential](https://developers.openai.com/api/reference/overview). Keep the value out of source control and shell history.
+
+After reviewing the build, merge this entry into a trusted project's [`.mcp.json`](https://code.claude.com/docs/en/mcp). Replace the absolute path and ensure the client expands the environment variable.
 
 ```json
 {
   "mcpServers": {
     "openai-hardened-mcp": {
+      "type": "stdio",
       "command": "node",
-      "args": ["dist/index.js"],
-      "env": {
-        "API_KEY": "<your-openai-secret-key>"
-      }
+      "args": ["/absolute/path/to/openai-hardened-mcp/mcp-server/dist/index.js"],
+      "env": { "API_KEY": "${OPENAI_MCP_API_KEY}" }
     }
   }
 }
 ```
 
-Replace `<your-openai-secret-key>` with your OpenAI API key (starts with `sk-`).
+## Request and response limits
 
-## Auth note
+- Unknown top-level keys fail validation. Several `body` fields are open records. Check each endpoint's required fields before calling it.
+- The handler caps serialized arguments at 65,536 UTF-8 bytes. For [file uploads](https://developers.openai.com/api/reference/resources/files/methods/create), use the argument shape below. The base64 text and JSON overhead both count toward the cap. The handler builds multipart data in memory.
+- The [response helper](mcp-server/src/mcp-error-response.ts) reads up to 1,048,576 bytes of successful response data with a 30-second fetch deadline. Large image and embedding results can exceed this budget. Request JSON and leave streaming disabled.
+- Rate limiting, audit logging and PII scrubbing are separate support modules. The stdio handlers do not invoke them. Restrict client permissions and keep sensitive data out of logs.
 
-Set `API_KEY` env var to your OpenAI API key. The server passes it as
-`Authorization: Bearer $API_KEY` on every request. For production, use
-`wrangler secret put` or your secrets manager rather than plain env.
+Example `createFile` arguments with a synthetic text file containing `hello` and a newline. This example is for local inspection only.
 
-## Re-generate
-
-```bash
-node ~/.claude/plugins/heymegabyte-agent-skills/bin/forge-skill-from-openapi.mjs \
-  "https://github.com/openai/openai-openapi/raw/master/openapi.yaml" \
-  mcp-servers/openai-hardened-mcp \
-  --name openai-hardened-mcp \
-  --target mcp-server \
-  --transport stdio \
-  --harden
+```json
+{
+  "body": {
+    "file": { "filename": "example.txt", "base64": "aGVsbG8K" },
+    "purpose": "user_data"
+  }
+}
 ```
 
-Then re-apply the prune script (see `/tmp/prune-openai-mcp.mjs` or the allowlist in `.mcp-prune-rules.json`).
+## Handling failures
 
-## Migrating from openai-mcp/
+Check for protocol errors first. For a [tool result](https://modelcontextprotocol.io/specification/2025-11-25/server/tools), inspect `isError` and decode the JSON in `content[0].text`. A successful 204 or 205 produces `{}`.
 
-1. Build and test this server: `npm install && npm run build`
-2. Verify with MCP inspector: `npx @modelcontextprotocol/inspector node dist/index.js`
-3. Update `.claude.json` to point at this server (change `openai-mcp` → `openai-hardened-mcp` in args path)
-4. Confirm tools list in Claude Code with `/mcp` command
-5. Archive `mcp-servers/openai-mcp/` once satisfied: `mv mcp-servers/openai-mcp mcp-servers/openai-mcp-archived`
+- `VALIDATION_ERROR` and `SIZE_LIMIT_EXCEEDED` require inspecting the arguments or response size.
+- `HTTP_ERROR` includes a numeric status. Follow the [provider error guide](https://developers.openai.com/api/docs/guides/error-codes).
+- `FETCH_ERROR` and `INVALID_JSON` leave the remote outcome uncertain. Confirm existing files or jobs before repeating a write.
 
-The unhardened `mcp-servers/openai-mcp/` is kept side-by-side for rollback reference only.
-Do not register both simultaneously — duplicate tool names will cause conflicts.
+## Migration and regeneration
 
-## Generated
-
-2026-06-18 by forge-skill-from-openapi --harden.
-Spec: OpenAI API v2.3.0 (242 total paths, pruned to 12).
+1. Save the current registration securely. Disable the old entry, enable the candidate and check the selected server with `/mcp`. Restore the previous approved registration if discovery fails. Keep both source directories intact.
+2. For regeneration, pin a reviewed [OpenAPI snapshot](https://github.com/openai/openai-openapi) and record its digest. Generate into a new directory with the repository's `bin/forge-skill-from-openapi.mjs` using `--target mcp-server --transport stdio --harden`.
+3. Compare advertised tools and handlers against the allowlist. Review auth, multipart conversion, limits and errors before replacing any files. The historical count of 242 in the policy describes the original input, not today's provider API.
+4. From the repository root, run `node bin/validate-mcp-tools.mjs --server=openai-hardened-mcp` and `npm run check:mcp-catalog`. Repeat offline discovery before enabling a replacement.
