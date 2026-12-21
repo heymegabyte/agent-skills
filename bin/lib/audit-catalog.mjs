@@ -6,13 +6,23 @@ const bin = resolve(import.meta.dirname, '..');
 // Load only the adjacent router, even when --root points to a fixture catalog.
 // Keep Python objects from arbitrary custom YAML fields out of the JSON projection.
 const scan = String.raw`
-import json, re, runpy, sys
+import json, os, re, runpy, sys
 from pathlib import Path
 
-router = runpy.run_path(sys.argv[1])
 root = Path(sys.argv[2]).resolve(strict=True)
-files = [d / "SKILL.md" for d in sorted(root.iterdir())
+os.environ["AGENT_SKILLS_ROOT"] = str(root)
+router = runpy.run_path(sys.argv[1])
+triggers_only = sys.argv[3] == "triggers"
+folders = sorted(root.iterdir())
+if triggers_only:
+    folders = [d for d in folders if not d.name.startswith(".") and d.name not in ("skills", "node_modules")]
+files = [d / "SKILL.md" for d in folders
          if d.is_dir() and (d / "SKILL.md").is_file()]
+portable = set()
+if triggers_only:
+    canonical = [(path, "skill", path.parent.name) for path in files]
+    portable = {path for path, _, _ in router["portable_entries"](canonical)}
+    files.extend(sorted(portable))
 rules = root / "rules"
 if rules.exists():
     files.extend(p for p in sorted(rules.iterdir()) if p.suffix == ".md")
@@ -27,6 +37,11 @@ for path in files:
         fields, body = router["parse_frontmatter"](text, file)
     except ValueError:
         entries.append(dict(file=file, invalid=True))
+        continue
+    if triggers_only:
+        if path in portable and fields.get("name") != path.parent.name:
+            raise ValueError(f"{file}: portable skill name must match its directory")
+        entries.append(dict(file=file, triggers=fields.get("triggers")))
         continue
     if body == text and sys.argv[3] != "authoring":
         entries.append(dict(file=file, skipped=True))
@@ -64,10 +79,10 @@ if sys.argv[3] == "authoring":
 json.dump(entries, sys.stdout)
 `;
 
-export function scanCatalog(root, { authoring = false } = {}) {
+export function scanCatalog(root, { authoring = false, triggersOnly = false } = {}) {
   if (!root.trim()) throw new Error('Expected a catalog directory');
   const result = spawnSync('python3', [
-    '-B', '-c', scan, join(bin, 'skill-router.py'), resolve(root), authoring ? 'authoring' : 'default',
+    '-B', '-c', scan, join(bin, 'skill-router.py'), resolve(root), triggersOnly ? 'triggers' : authoring ? 'authoring' : 'default',
   ], { cwd: bin, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, timeout: 30000 });
   if (result.error) throw result.error;
   if (result.status !== 0) {

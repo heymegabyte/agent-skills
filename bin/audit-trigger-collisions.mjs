@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Report exact trigger phrases shared across rules and top-level skills.
+ * Report exact trigger phrases shared across rules, root skills and portable skills.
  * Shared phrases can be intentional. This audit checks declarations only.
  * Requires Python 3 and the router's PyYAML dependency.
  *
@@ -65,7 +65,7 @@ try {
   } });
   if (values.root !== undefined && !values.root.trim()) throw new Error('Expected a catalog directory');
   const root = values.root === undefined ? dirname(import.meta.dirname) : resolve(values.root);
-  const report = audit(scanCatalog(root));
+  const report = audit(scanCatalog(root, { triggersOnly: true }));
   if (values.json) console.log(JSON.stringify(report, null, 2));
   else printHuman(report);
   if (values.ci && report.summary.highCollisions) process.exitCode = 1;

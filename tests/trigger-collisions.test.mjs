@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
@@ -10,13 +10,17 @@ const script = fileURLToPath(new URL('../bin/audit-trigger-collisions.mjs', impo
 const doc = header => '---\n' + header + '\n---\n# Guide\n';
 const pair = (trigger, ...files) => ({ trigger, files, confidence: 'HIGH' });
 
-function catalog(t, files) {
+function catalog(t, files, links = {}) {
   const root = mkdtempSync(join(tmpdir(), 'trigger audit # '));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, 'rules'));
   for (const [file, text] of Object.entries(files)) {
     mkdirSync(dirname(join(root, file)), { recursive: true });
     writeFileSync(join(root, file), text);
+  }
+  for (const [file, target] of Object.entries(links)) {
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    symlinkSync(target, join(root, file), 'dir');
   }
   return (...args) => {
     const result = spawnSync(process.execPath, [script, '--root', root, ...args], {
@@ -112,4 +116,74 @@ test('CI stdout remains complete beyond the pipe buffer', t => {
   const report = JSON.parse(result.stdout);
   assert.equal(report.collisions.length, phrases.length);
   assert.equal(report.summary.highCollisions, phrases.length);
+});
+
+test('portable triggers use the selected root and count root aliases once', t => {
+  const run = catalog(t, {
+    '01-site/SKILL.md': doc('name: site\ntriggers: [deploy]'),
+    'rules/check.md': doc('triggers: [deploy]'),
+    'skills/check/SKILL.md': doc('name: check\ntriggers: [Deploy]'),
+    '.hidden/SKILL.md': doc('triggers: [deploy]'),
+    'node_modules/SKILL.md': doc('triggers: [deploy]'),
+    'skills/.draft/SKILL.md': doc('triggers: [deploy]'),
+    'skills/node_modules/SKILL.md': doc('triggers: [deploy]'),
+  }, { 'skills/site': '../01-site' });
+  const result = run('--json', '--ci');
+  assert.equal(result.status, 1, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), {
+    summary: { filesDiscovered: 3, filesWithTriggers: 3, distinctTriggers: 1, collisionCount: 1, highCollisions: 1 },
+    collisions: [pair('deploy', '01-site/SKILL.md', 'rules/check.md', 'skills/check/SKILL.md')],
+  });
+});
+
+test('a portable-only catalog can pass without a root skill', t => {
+  const run = catalog(t, { 'skills/site/SKILL.md': doc('name: site\ntriggers: [deploy]') });
+  const result = run('--json', '--ci');
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).summary.filesWithTriggers, 1);
+});
+
+test('invalid portable identities and unresolved aliases fail without partial output', t => {
+  const good = { 'rules/check.md': doc('triggers: [deploy]') };
+  for (const run of [
+    catalog(t, { ...good, 'skills/site/SKILL.md': doc('name: other') }),
+    catalog(t, { ...good, 'skills/site/SKILL.md': '# Missing metadata' }),
+    catalog(t, { ...good, 'skills/site/SKILL.md': doc('name: site\ntriggers: deploy') }),
+    catalog(t, good, { 'skills/site': '../missing' }),
+  ]) {
+    const result = run('--json');
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /skills\/site/);
+    assert.equal(result.stdout, '');
+  }
+});
+
+test('the repository audit covers the offline router catalog and all shared phrases', () => {
+  const root = dirname(dirname(script));
+  const discovery = spawnSync('python3', ['-B', '-c', `
+import json, runpy
+catalog = runpy.run_path("bin/skill-router.py")["discover_skills"]()
+print(json.dumps([[row["path"], row["triggers"]] for row in catalog]))
+`], { cwd: root, env: { ...process.env, AGENT_SKILLS_ROOT: root }, encoding: 'utf8', timeout: 30000 });
+  assert.ifError(discovery.error);
+  assert.equal(discovery.status, 0, discovery.stderr);
+  const entries = JSON.parse(discovery.stdout);
+  const index = new Map();
+  for (const [file, phrases] of entries) {
+    for (const key of new Set(phrases.map(text => text.trim().toLowerCase()))) {
+      if (!index.has(key)) index.set(key, []);
+      index.get(key).push(file);
+    }
+  }
+  const result = spawnSync(process.execPath, [script, '--json'], { cwd: root, encoding: 'utf8', timeout: 35000 });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+  const { summary, collisions } = JSON.parse(result.stdout);
+  assert.equal(summary.filesDiscovered, entries.length);
+  assert.equal(summary.filesWithTriggers, entries.filter(([, phrases]) => phrases.length).length);
+  assert.equal(summary.distinctTriggers, index.size);
+  const shared = [...index].filter(([, files]) => files.length > 1);
+  assert.equal(collisions.length, shared.length);
+  assert.deepEqual(new Map(collisions.map(row => [row.trigger, row.files])),
+    new Map(shared.map(([key, files]) => [key, files.sort()])));
 });
