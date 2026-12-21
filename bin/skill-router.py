@@ -474,7 +474,15 @@ def cmd_fingerprint(cwd: str | None = None) -> dict:
     if pkg_path.exists():
         try:
             pkg = json.loads(pkg_path.read_text())
-            deps = {**pkg.get("dependencies", {}), **pkg.get("devDependencies", {})}
+            if not isinstance(pkg, dict):
+                pkg = {}
+            deps = {
+                name
+                for field in ("dependencies", "devDependencies")
+                if isinstance(pkg.get(field), dict)
+                for name in pkg[field]
+            }
+            shared = {name.partition("/")[2] for name in deps if name.startswith(("@theme.tools/", "@theme-tools/"))}
             if "@angular/core" in deps:
                 fp["stack"] = "angular-nx"
                 fp["frameworks"].append("angular")
@@ -487,7 +495,7 @@ def cmd_fingerprint(cwd: str | None = None) -> dict:
             elif "astro" in deps:
                 fp["stack"] = "astro"
                 fp["frameworks"].append("astro")
-            elif "hono" in deps and not deps.get("react"):
+            elif "hono" in deps and "react" not in deps:
                 fp["stack"] = "hono-only"
                 fp["frameworks"].append("hono")
             if "stripe" in deps or "@stripe/stripe-js" in deps:
@@ -517,7 +525,7 @@ def cmd_fingerprint(cwd: str | None = None) -> dict:
             if "@clerk/clerk-sdk-node" in deps or "@clerk/backend" in deps:
                 fp["has_auth"] = True
                 fp["concerns"].append("auth")
-            if "better-auth" in deps:
+            if "better-auth" in deps or "auth" in shared:
                 fp["has_auth"] = True
                 fp["concerns"].append("auth")
             if "nx" in deps or "@nx/workspace" in deps:
@@ -529,7 +537,7 @@ def cmd_fingerprint(cwd: str | None = None) -> dict:
                 fp["concerns"].append("hono-stack")
             if "playwright" in deps or "@playwright/test" in deps:
                 fp["concerns"].append("e2e-testing")
-            if any(
+            if "telemetry" in shared or any(
                 d in deps
                 for d in (
                     "@sentry/node",
@@ -541,20 +549,20 @@ def cmd_fingerprint(cwd: str | None = None) -> dict:
                 )
             ):
                 fp["concerns"].append("observability")
-            if any(
+            if "agent-ui" in shared or any(
                 d in deps
                 for d in ("@ag-ui/client", "@ag-ui/core", "@json-render/core", "@json-render/react", "@xyflow/react")
             ):
                 fp["concerns"].append("agent-ui")
-            if any(
+            if shared & {"auth", "integrations", "kb"} or any(
                 d in deps for d in ("better-auth", "@nangohq/node", "@activepieces/pieces-framework", "@infisical/sdk")
             ):
                 fp["concerns"].append("identity-knowledge-integrations")
-            if any(
+            if shared & {"blog", "media-video"} or any(
                 d in deps for d in ("@udecode/plate", "platejs", "remotion", "@remotion/player", "@remotion/renderer")
             ):
                 fp["concerns"].append("content-media")
-            if any(d.startswith(("@theme.tools/", "@theme-tools/")) for d in deps):
+            if shared:
                 fp["concerns"].append("shared-platform")
             if any(d in deps for d in ("yjs", "@automerge/automerge", "@liveblocks/client", "partykit", "partysocket")):
                 fp["concerns"].append("realtime")
