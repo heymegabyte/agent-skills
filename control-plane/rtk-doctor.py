@@ -19,10 +19,49 @@ import tempfile
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from rtk_artifacts import Artifacts
+from rtk_artifacts import Artifacts, stable_read
 
 ROOT = Path(__file__).resolve().parents[1]
 PIN = runpy.run_path(str(ROOT / "bootstrap/install-rtk.py"))
+
+
+def git_environment():
+    # A caller may be a hook in a different checkout. Use only this local object database.
+    return {
+        "PATH": os.defpath,
+        "LC_ALL": "C",
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_NO_REPLACE_OBJECTS": "1",
+        "GIT_NO_LAZY_FETCH": "1",
+    }
+
+
+def read_file(path, limit=1024 * 1024, *, nofollow=False):
+    flags = os.O_RDONLY | os.O_NONBLOCK
+    if nofollow:
+        flags |= os.O_NOFOLLOW
+    with os.fdopen(os.open(path, flags), "rb") as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_size > limit:
+            raise ValueError("probe requires a bounded regular file")
+        data = stream.read(limit + 1)
+        after = os.fstat(stream.fileno())
+        if (
+            len(data) > limit
+            or info.st_size != after.st_size
+            or info.st_mtime_ns != after.st_mtime_ns
+            or info.st_ctime_ns != after.st_ctime_ns
+            or not os.path.samestat(info, path.stat())
+        ):
+            raise ValueError("probe input changed or exceeds its bound")
+        return data
+
+
+def selected_path(value):
+    if not value.strip():
+        raise argparse.ArgumentTypeError("expected a nonempty path")
+    return Path(value)
 
 
 def inspect_binary(binary, archive, release=None):
@@ -65,8 +104,7 @@ def inspect_opencode_activation(config_dir):
     if not activation.exists() and not activation.is_symlink():
         return {"state": "absent"}
     try:
-        with activation.open("rb") as source:
-            declaration = source.read(4097)
+        declaration = read_file(activation, 4096)
         match = re.fullmatch(rb'export \{ default \} from "(file://[^"\r\n]+)";\s*', declaration)
         if len(declaration) > 4096 or not match:
             raise ValueError("unsupported activation")
@@ -156,10 +194,7 @@ def inspect_opencode(config):
     declaration = "absent"
     if config.exists() or config.is_symlink():
         try:
-            with config.open("rb") as source:
-                data = source.read(1024 * 1024 + 1)
-            if len(data) > 1024 * 1024:
-                raise ValueError("profile exceeds probe limit")
+            data = read_file(config)
             plugins, enabled = opencode_plugins(load_opencode_config(data, config.suffix))
             adapter = (ROOT / "control-plane/rtk-opencode.mjs").as_uri()
             configured = adapter in plugins
@@ -216,10 +251,7 @@ def inspect_claude(settings, verified_binary):
         "disabled_in_probe_environment": os.environ.get("RTK_DISABLED") == "1",
     }
     try:
-        with settings.open("rb") as source:
-            data = source.read(1024 * 1024 + 1)
-        if len(data) > 1024 * 1024:
-            raise ValueError("profile exceeds probe limit")
+        data = read_file(settings)
         profile = read_json(data)
         if profile.get("disableAllHooks", False) is not False:
             return report | {"state": "degraded", "reason": "selected settings do not enable hooks"}
@@ -232,6 +264,8 @@ def inspect_claude(settings, verified_binary):
                 command = hook.get("command", "")
                 if hook.get("type") != "command" or not any(name in command for name in CLAUDE_BUNDLE_LAYOUTS):
                     continue
+                if hook.get("async", False) is not False or hook.get("asyncRewake", False) is not False:
+                    raise ValueError("inline output replacement requires a synchronous hook")
                 if "declared_bundle_revision" in report:
                     return report | {"state": "degraded", "reason": "multiple managed hooks declared"}
                 args = shlex.split(command)
@@ -312,17 +346,29 @@ def context_bundle_files(revision):
     result = subprocess.run(
         ["git", "cat-file", "blob", f"{revision}:{CONTEXT_GRAPH_MANIFEST}"],
         cwd=ROOT,
+        env=git_environment(),
         capture_output=True,
         timeout=5,
     )
     if result.returncode != 0:
+        tree = subprocess.run(
+            ["git", "ls-tree", "-z", revision, "--", CONTEXT_GRAPH_MANIFEST],
+            cwd=ROOT,
+            env=git_environment(),
+            capture_output=True,
+            timeout=5,
+        )
+        if tree.returncode or tree.stdout:
+            raise ValueError("Cannot establish whether the context manifest exists")
         return []
     paths = read_json(result.stdout)["files"]
     if (
         not isinstance(paths, list)
         or not paths
         or len(paths) > 32
+        or not all(isinstance(path, str) for path in paths)
         or len(set(paths)) != len(paths)
+        or CONTEXT_GRAPH_MANIFEST in paths
         or any(
             not isinstance(path, str)
             or not re.fullmatch(
@@ -339,6 +385,8 @@ def context_bundle_files(revision):
 def verify_bundle(kind, revision, directory):
     if not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{40}", revision):
         return {"state": "unavailable", "reason": "No managed revision declared"}
+    if directory.is_symlink():
+        return {"state": "unavailable", "reason": "Bundle directory is a symbolic link"}
     files = {name: name if kind == "openclaw_runtime" else f"control-plane/{name}" for name in BUNDLE_FILES[kind]}
     candidate_files = list(files.values())
     if kind == "openclaw_runtime":
@@ -352,6 +400,7 @@ def verify_bundle(kind, revision, directory):
         tree = subprocess.check_output(
             ["git", "ls-tree", "-z", revision, "--", *candidate_files],
             cwd=ROOT,
+            env=git_environment(),
             stderr=subprocess.PIPE,
             timeout=5,
         )
@@ -371,8 +420,9 @@ def verify_bundle(kind, revision, directory):
     for name, source_path in files.items():
         try:
             source = subprocess.run(
-                ["git", "show", f"{revision}:{source_path}"],
+                ["git", "cat-file", "blob", f"{revision}:{source_path}"],
                 cwd=ROOT,
+                env=git_environment(),
                 capture_output=True,
                 timeout=5,
             )
@@ -381,12 +431,17 @@ def verify_bundle(kind, revision, directory):
         if source.returncode != 0:
             return unavailable
         try:
+            parts = Path(name).parts
+            if any(directory.joinpath(*parts[:index]).is_symlink() for index in range(1, len(parts))):
+                mismatches.append(name)
+                continue
             flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
             with os.fdopen(os.open(directory / name, flags), "rb") as installed:
                 info = os.fstat(installed.fileno())
                 expected_executable = modes[source_path] == b"100755"
                 if (
                     stat.S_ISREG(info.st_mode)
+                    and not info.st_mode & 0o022
                     and bool(info.st_mode & stat.S_IXUSR) == expected_executable
                     and installed.read(len(source.stdout) + 1) == source.stdout
                 ):
@@ -575,15 +630,8 @@ def inspect_codex_session(path, *, retained=True):
     flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
     try:
         with os.fdopen(os.open(path, flags), "rb") as stream:
-            info = os.fstat(stream.fileno())
-            if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
-                return {"state": "unavailable"}
-            if info.st_size > limit:
-                return {"state": "unavailable"}
-            supplied = stream.read(limit + 1)
+            supplied = stable_read(stream, limit)
     except OSError:
-        return {"state": "unavailable"}
-    if len(supplied) > limit:
         return {"state": "unavailable"}
     metrics = runpy.run_path(str(ROOT / "control-plane/rtk-metrics.py"))
     counts = metrics["collect_codex_commands"](supplied.splitlines(), retained=retained)
@@ -608,8 +656,11 @@ def inspect_codex_prompt(executable):
             root = Path(directory)
             workspace = root / "workspace"
             workspace.mkdir()
-            subprocess.run(["git", "init", "-q", str(workspace)], check=True, capture_output=True, timeout=5)
-            env = dict(os.environ, CODEX_SQLITE_HOME=str(root / "sqlite"))
+            subprocess.run(
+                ["git", "init", "-q", str(workspace)], env=git_environment(), check=True, capture_output=True, timeout=5
+            )
+            env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+            env["CODEX_SQLITE_HOME"] = str(root / "sqlite")
             with tempfile.TemporaryFile() as output:
                 with subprocess.Popen(
                     [binary, "debug", "prompt-input", marker],
@@ -684,10 +735,7 @@ def inspect_antigravity(executable, model):
 
 
 def process_environment_value(environ, name):
-    with environ.open("rb") as stream:
-        data = stream.read(1024 * 1024 + 1)
-    if len(data) > 1024 * 1024:
-        raise ValueError("service environment exceeds bound")
+    data = read_file(environ)
     key = name.encode() + b"="
     values = [os.fsdecode(entry[len(key) :]) for entry in data.split(b"\0") if entry.startswith(key)]
     return values[0] if len(values) == 1 else None
@@ -713,11 +761,22 @@ def inspect_runtime_binary(environ, verified_binary):
 def inspect_openclaw(config, environ):
     """Compare the managed plugin path and a running gateway's RTK pin."""
     try:
-        with config.open("rb") as stream:
-            data = stream.read(1024 * 1024 + 1)
-        if len(data) > 1024 * 1024:
-            raise ValueError("gateway configuration exceeds bound")
-        paths = read_json(data)["plugins"]["load"]["paths"]
+        plugins = read_json(read_file(config))["plugins"]
+        allow = plugins.get("allow", [])
+        deny = plugins.get("deny", [])
+        if any(
+            not isinstance(ids, list) or not all(isinstance(item, str) and item.strip() for item in ids)
+            for ids in (allow, deny)
+        ):
+            raise ValueError("invalid plugin selection")
+        if (
+            plugins.get("enabled", True) is not True
+            or "fleet-cli" in deny
+            or (allow and "fleet-cli" not in allow)
+            or plugins.get("entries", {}).get("fleet-cli", {}).get("enabled", True) is not True
+        ):
+            return {"state": "unqualified", "reason": "managed gateway plugin excluded"}
+        paths = plugins["load"]["paths"]
         if not isinstance(paths, list) or not all(isinstance(path, str) and path for path in paths):
             raise ValueError("invalid gateway plugin paths")
         base = Path.home() / ".local/share/emdash-rtk-openclaw"
@@ -739,7 +798,7 @@ def inspect_openclaw(config, environ):
             "state": "aligned" if runtime == base / revision else "drifted",
             "runtime_revision": runtime.name,
         }
-    except (OSError, ValueError, TypeError, KeyError):
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
         return {"state": "unavailable", "reason": "gateway configuration or process environment unavailable"}
 
 
@@ -748,28 +807,29 @@ def inspect_filter_trust(project, binary):
         return {"state": "degraded", "reason": "archive-verified RTK required"}
     try:
         project = project.resolve(strict=True)
+        if not project.is_dir():
+            raise ValueError("expected a project directory")
         source = project / ".rtk" / "filters.toml"
-        if not source.exists():
+        if source.parent.is_symlink() or (source.parent.exists() and not source.parent.is_dir()):
+            raise ValueError("invalid project filter directory")
+        if not os.path.lexists(source):
             return {"state": "absent"}
-        if not stat.S_ISREG(source.lstat().st_mode):
-            raise ValueError("filter file must be regular")
-        with source.open("rb") as filters:
-            contents = filters.read(1024 * 1024 + 1)
-        if len(contents) > 1024 * 1024:
-            raise ValueError("filter file exceeds probe limit")
+        contents = read_file(source, nofollow=True)
         result = subprocess.run([binary, "trust", "--list"], cwd=project, capture_output=True, timeout=5)
         if result.returncode or len(result.stdout) > 1024 * 1024:
             raise ValueError("trust listing unavailable")
         listing = result.stdout.decode("utf-8")
         if listing != "No trusted filters.\n" and not listing.startswith("Trusted filters:\n"):
             raise ValueError("trust listing format unknown")
-        entry = re.search(
+        entries = re.findall(
             r"(?m)^  " + re.escape(str(source)) + r" \(trusted [^\r\n]+\)\n    sha256:([0-9a-f]{64})$", listing
         )
         digest = hashlib.sha256(contents).hexdigest()
-        if entry is None:
+        if len(entries) > 1 or read_file(source, nofollow=True) != contents:
+            raise ValueError("ambiguous or changed filter evidence")
+        if not entries:
             return {"state": "untrusted", "sha256": digest}
-        return {"state": "trusted" if entry[1] == digest else "drifted", "sha256": digest}
+        return {"state": "trusted" if entries[0] == digest else "drifted", "sha256": digest}
     except (OSError, ValueError, subprocess.SubprocessError):
         return {"state": "degraded", "reason": "filter file or trust listing unavailable"}
 
@@ -798,34 +858,38 @@ def main():
         "--candidate", action="store_true", help="Verify the staged release candidate instead of the active pin"
     )
     provenance = parser.add_mutually_exclusive_group()
-    provenance.add_argument("--archive", type=Path)
+    provenance.add_argument("--archive", type=selected_path)
     provenance.add_argument(
         "--cache",
-        type=Path,
+        type=selected_path,
         nargs="?",
         const=True,
     )
     parser.add_argument(
-        "--filter-project", type=Path, help="Compare the project-local filter digest with the pinned RTK trust listing"
+        "--filter-project",
+        type=selected_path,
+        help="Compare the project-local filter digest with the pinned RTK trust listing",
     )
     parser.add_argument(
-        "--recovery-root", type=Path, help="Verify a private recovery root using an isolated temporary child store"
+        "--recovery-root",
+        type=selected_path,
+        help="Verify a private recovery root using an isolated temporary child store",
     )
     parser.add_argument(
         "--opencode-config",
-        type=Path,
+        type=selected_path,
         metavar="FILE",
         help="Inspect this OpenCode JSON or JSONC file and its sibling plugin directory",
     )
     parser.add_argument(
-        "--opencode-session-db", type=Path, help="Read observed RTK coverage from a local OpenCode database"
+        "--opencode-session-db", type=selected_path, help="Read observed RTK coverage from a local OpenCode database"
     )
     parser.add_argument(
         "--opencode-root-session", metavar="ID", help="Select one retained OpenCode session tree for the coverage probe"
     )
     parser.add_argument(
         "--paperclip-opencode-log",
-        type=Path,
+        type=selected_path,
         help="Inspect RTK coverage from one retained private Paperclip OpenCode log",
     )
     parser.add_argument(
@@ -840,24 +904,30 @@ def main():
     )
     codex_evidence = parser.add_mutually_exclusive_group()
     codex_evidence.add_argument(
-        "--codex-session-file", type=Path, help="Inspect explicit RTK use in one private retained Codex session"
+        "--codex-session-file",
+        type=selected_path,
+        help="Inspect explicit RTK use in one private retained Codex session",
     )
     codex_evidence.add_argument(
-        "--codex-events-file", type=Path, help="Inspect explicit RTK use in one private codex exec --json transcript"
+        "--codex-events-file",
+        type=selected_path,
+        help="Inspect explicit RTK use in one private codex exec --json transcript",
     )
     parser.add_argument(
         "--codex-prompt-check",
         action="store_true",
         help="Check local prompt startup through --codex-runtime without a model turn",
     )
-    parser.add_argument("--claude-settings", type=Path)
+    parser.add_argument("--claude-settings", type=selected_path)
     parser.add_argument(
         "--claude-native-artifact",
-        type=Path,
+        type=selected_path,
         help="Verify access to one native persisted Claude Bash artifact without emitting its content",
     )
-    parser.add_argument("--claude-run-dir", type=Path, help="Inspect RTK coverage from one retained private Claude run")
-    parser.add_argument("--openclaw-config", type=Path)
+    parser.add_argument(
+        "--claude-run-dir", type=selected_path, help="Inspect RTK coverage from one retained private Claude run"
+    )
+    parser.add_argument("--openclaw-config", type=selected_path)
     parser.add_argument("--openclaw-pid", type=int, help="Current Linux gateway main PID")
     parser.add_argument("--runtime-pid", type=int, help="Check the selected Linux process PATH for pinned RTK")
     parser.add_argument("--antigravity", default="agy", help="Antigravity CLI for an optional catalog check")
