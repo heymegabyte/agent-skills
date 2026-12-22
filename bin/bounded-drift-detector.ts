@@ -45,15 +45,25 @@ function validateManifest(manifest: DriftManifest): void {
 }
 
 // The caller can select a symlinked checkout root. Manifest descendants must be real directories and files.
-function readTarget(root: string, path: string): Buffer {
+interface ObservedFile {
+  bytes: Buffer;
+  dev: bigint;
+  ino: bigint;
+}
+
+function readTarget(root: string, path: string): ObservedFile {
   let current = root;
   const parts = path.split('/');
   for (const [index, part] of parts.entries()) {
     current = join(current, part);
-    const stat = lstatSync(current);
-    if (index === parts.length - 1 ? !stat.isFile() : !stat.isDirectory()) throw new Error('invalid-target-type');
+    const stat = lstatSync(current, { bigint: true });
+    if (index === parts.length - 1) {
+      if (!stat.isFile()) throw new Error('invalid-target-type');
+      return { bytes: readFileSync(current), dev: stat.dev, ino: stat.ino };
+    }
+    if (!stat.isDirectory()) throw new Error('invalid-target-type');
   }
-  return readFileSync(current);
+  throw new Error('invalid-target-type');
 }
 
 const quote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'";
@@ -65,7 +75,7 @@ export function detectBoundedDrift(input: { sourceRoot: string; sourceRevision: 
   if (!input.sourceRoot?.trim()) throw new Error('A source root is required');
   const sourceRoot = resolve(input.sourceRoot);
   const canonicalPath = join(sourceRoot, manifest.canonicalPath);
-  const canonicalBytes = readTarget(sourceRoot, manifest.canonicalPath);
+  const canonicalBytes = readTarget(sourceRoot, manifest.canonicalPath).bytes;
   const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
   const canonical = decoder.decode(canonicalBytes);
   const policySourceRevision = canonicalSourceRevision(canonical);
@@ -78,7 +88,7 @@ export function detectBoundedDrift(input: { sourceRoot: string; sourceRevision: 
       ({ id: target.id, class: target.class, status, classification, target: targetPath, repair });
     const unavailable = target.optional ? 'UNVERIFIED' : 'DRIFT';
     if (!root) return finding(unavailable, 'installed-root-not-supplied');
-    let actual: Buffer;
+    let actual: ObservedFile;
     try {
       actual = readTarget(root, target.targetPath);
     } catch (error) {
@@ -87,11 +97,13 @@ export function detectBoundedDrift(input: { sourceRoot: string; sourceRevision: 
     }
     try {
       if (target.mode === 'canonical-digest') {
-        if (createHash('sha256').update(actual).digest('hex') !== target.expectedDigest!.replace(/^sha256:/, '')) return finding('DRIFT', 'canonical-digest-drift');
+        if (createHash('sha256').update(actual.bytes).digest('hex') !== target.expectedDigest!.replace(/^sha256:/, '')) return finding('DRIFT', 'canonical-digest-drift');
       } else if (target.mode === 'exact') {
-        if (!actual.equals(readTarget(sourceRoot, target.expectedPath!))) return finding('DRIFT', 'generated-output-drift');
+        const expected = readTarget(sourceRoot, target.expectedPath!);
+        if (actual.dev === expected.dev && actual.ino === expected.ino) return finding('DRIFT', 'exact-input-alias');
+        if (!actual.bytes.equals(expected.bytes)) return finding('DRIFT', 'generated-output-drift');
       } else {
-        checkManagedPolicy(decoder.decode(actual), canonical, policySourceRevision);
+        checkManagedPolicy(decoder.decode(actual.bytes), canonical, policySourceRevision);
       }
       return finding('PASS', 'in-sync');
     } catch (error) {

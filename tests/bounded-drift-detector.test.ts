@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { linkSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it, type TestContext } from 'node:test';
@@ -135,4 +135,34 @@ it('keeps literal paths in repair guidance and suppresses repairs if canonical e
   assert.equal(readFileSync(join(f.root, name), 'utf8'), 'unmanaged text');
   f.manifest.targets[0].expectedDigest = '0'.repeat(64);
   assert.ok(run().findings.every(row => row.repair.command === ''));
+});
+
+it('does not certify an exact comparison against the same file through a second root', t => {
+  const { root, manifest, installed } = fixture(t);
+  const alias = join(root, 'alias');
+  symlinkSync(root, alias, 'dir');
+  for (const dir of [root, installed]) writeFileSync(join(dir, 'report'), 'same bytes');
+  manifest.targets = [{ id: 'copy', class: 'installed', mode: 'exact', targetPath: 'report', expectedPath: 'report' }];
+  const inspect = (installedRoot: string) =>
+    detectBoundedDrift({ sourceRoot: root, sourceRevision: revision, manifest, installedRoot });
+  assert.equal(inspect(installed).status, 'PASS');
+  for (const dir of [root, alias]) {
+    const result = inspect(dir);
+    assert.equal(result.status, 'DRIFT');
+    assert.equal(result.findings[0].classification, 'exact-input-alias');
+    assert.equal(result.findings[0].repair.command, '');
+  }
+});
+
+it('rejects hard-linked output even when an independent file also has the same bytes', t => {
+  const { root, manifest } = fixture(t);
+  writeFileSync(join(root, 'expected'), 'bytes');
+  linkSync(join(root, 'expected'), join(root, 'output'));
+  writeFileSync(join(root, 'copy'), 'bytes');
+  manifest.targets = ['output', 'copy'].map(targetPath => ({
+    id: targetPath, class: 'generated', mode: 'exact', targetPath, expectedPath: 'expected',
+  }));
+  const result = detectBoundedDrift({ sourceRoot: root, sourceRevision: revision, manifest });
+  assert.deepEqual(result.findings.map(row => row.status), ['DRIFT', 'PASS']);
+  assert.equal(result.findings[0].repair.command, '');
 });
