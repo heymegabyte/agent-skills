@@ -12,18 +12,25 @@ import { registerPluginModules } from './lib/plugin-typescript.mjs';
 import { validateSchemaInstance } from './lib/schema-instance.mjs';
 
 const hooks = registerPluginModules(import.meta.url, ['./manage-policy-blocks.ts', './cli-entrypoint.ts']);
-const { canonicalMetadata, canonicalSourceRevision, renderManagedBlock } =
+const { canonicalMetadata, canonicalSourceRevision, managedPolicyRegion, ManagedPolicyError, renderManagedBlock } =
   await import('./manage-policy-blocks.ts').finally(() => hooks.deregister());
 
 const root = join(import.meta.dirname, '..');
 const homes = ['.claude/CLAUDE.md', '.codex/AGENTS.md', '.gemini/GEMINI.md', '.config/opencode/AGENTS.md'];
-const read = path => readFileSync(path, 'utf8');
+const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+const read = path => utf8.decode(readFileSync(path));
 
-// Never infer a replacement range from an unmatched or ambiguous delimiter.
 function inspect(text, id) {
-  if (text.match(/<!--\s*EMDASH:POLICY:(?:BEGIN|END)/g)?.length !== 2) return;
-  const match = /^<!-- EMDASH:POLICY:BEGIN id="([^"]+)" version="\d+\.\d+\.\d+" digest="(sha256:[a-f0-9]{64})" source-revision="[a-f0-9]{40}" -->\r?\n[\s\S]*?^<!-- EMDASH:POLICY:END -->$/m.exec(text);
-  if (match && match[1] === id) return { block: match[0], digest: match[2], index: match.index };
+  try {
+    const region = managedPolicyRegion(text, id);
+    if (region?.digest) return {
+      block: text.slice(region.start, region.end),
+      digest: 'sha256:' + region.digest,
+      index: region.start,
+    };
+  } catch (error) {
+    if (!(error instanceof ManagedPolicyError)) throw error;
+  }
 }
 
 function canonicalProjection() {

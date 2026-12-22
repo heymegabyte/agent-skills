@@ -10,8 +10,13 @@ import { isCliEntrypoint } from './cli-entrypoint.ts';
 
 const BEGIN_PREFIX = '<!-- EMDASH:POLICY:BEGIN';
 const END = '<!-- EMDASH:POLICY:END -->';
-const BEGIN_PATTERN = /<!-- EMDASH:POLICY:BEGIN(?: [^\n]*?)? -->/g;
-const END_PATTERN = /<!-- EMDASH:POLICY:END -->/g;
+const MARKER = /<!--\s*EMDASH:POLICY:\s*(?:BEGIN|END)/g;
+const HEADER = /^<!-- EMDASH:POLICY:BEGIN id="([a-z0-9-]+)" version="([^"\s]+)" digest="sha256:([0-9a-f]{64})" source-revision="([0-9a-f]{40})" -->$/;
+
+function validVersion(version: string): boolean {
+  const match = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-([\w-]+(?:\.[\w-]+)*))?(?:\+[\w-]+(?:\.[\w-]+)*)?$/.exec(version);
+  return !!match && !version.includes('_') && !match[1]?.split('.').some(part => /^0\d+$/.test(part));
+}
 
 export type PolicyMetadata = {
   policyId: string;
@@ -52,9 +57,10 @@ function policyText(path: string): string {
 }
 
 function frontmatterValue(header: string, key: string): string | undefined {
-  const entries = header.split('\n').filter(line => line.startsWith(key + ':'));
-  if (entries.length > 1) {
-    throw new ManagedPolicyError('invalid-canonical-policy', 'duplicate field ' + key);
+  const field = new RegExp(`^\\s*['"]?${key}['"]?\\s*:`);
+  const entries = header.split('\n').filter(line => field.test(line));
+  if (entries.length > 1 || (entries.length && !entries[0].startsWith(key + ': '))) {
+    throw new ManagedPolicyError('invalid-canonical-policy', 'ambiguous or malformed field ' + key);
   }
   return entries[0]?.slice(key.length + 1).trim();
 }
@@ -66,9 +72,12 @@ function normalizedSource(canonical: string): string {
 export function canonicalMetadata(canonical: string, sourceRevision: string): PolicyMetadata {
   const header = normalizedSource(canonical).match(/^---\n([\s\S]*?)\n---(?:\n|$)/)?.[1] ?? '';
   const policyId = frontmatterValue(header, 'policy_id');
-  const version = frontmatterValue(header, 'policy_version') ?? frontmatterValue(header, 'version');
-  if (!policyId || !version) {
-    throw new ManagedPolicyError('invalid-canonical-policy', 'canonical policy requires policy_id and version frontmatter');
+  const current = frontmatterValue(header, 'policy_version');
+  const legacy = frontmatterValue(header, 'version');
+  const version = current ?? legacy;
+  if (!policyId || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(policyId) ||
+      !version || !validVersion(version) || (current !== undefined && legacy !== undefined)) {
+    throw new ManagedPolicyError('invalid-canonical-policy', 'expected one policy identity and one semantic version');
   }
   if (!/^[0-9a-f]{40}$/.test(sourceRevision)) {
     throw new ManagedPolicyError('invalid-source-revision', 'expected revision must be a full 40-character Git SHA');
@@ -89,34 +98,35 @@ export function canonicalSourceRevision(canonical: string): string {
   return sha256(canonical).slice(0, 40);
 }
 
-function markers(target: string): { begin: RegExpMatchArray[]; end: RegExpMatchArray[] } {
-  return {
-    begin: [...target.matchAll(BEGIN_PATTERN)],
-    end: [...target.matchAll(END_PATTERN)],
-  };
-}
-
-function existingBounds(target: string): { start: number; end: number; begin: string } | null {
-  const found = markers(target);
-  if (found.begin.length > 1 || found.end.length > 1) {
+// Reserve marker lines even when one delimiter is damaged. A partial marker
+// must never widen the replacement region or turn an update into an append.
+export function managedPolicyRegion(target: string, policyId: string) {
+  const matches = [...target.matchAll(MARKER)];
+  if (!matches.length) return null;
+  const malformed = () => new ManagedPolicyError('malformed-managed-block', 'expected standalone managed-policy delimiters');
+  const lines = matches.map(match => {
+    const offset = match.index!;
+    if (offset && target[offset - 1] !== '\n' && !(offset === 1 && target[0] === '\uFEFF')) throw malformed();
+    const newline = target.indexOf('\n', offset);
+    const line = target.slice(offset, newline < 0 ? undefined : newline).replace(/\r$/, '');
+    if (line !== END && (!line.startsWith(BEGIN_PREFIX + ' ') || !line.endsWith(' -->'))) throw malformed();
+    return line;
+  });
+  if (lines.length > 2 || (lines.length === 2 && (lines[0] === END) === (lines[1] === END))) {
     throw new ManagedPolicyError('duplicate-managed-block', 'target contains duplicate managed-policy delimiters');
   }
-  if (found.begin.length !== found.end.length) {
-    throw new ManagedPolicyError('malformed-managed-block', 'target contains an unmatched managed-policy delimiter');
+  if (lines.length !== 2 || lines[1] !== END) throw malformed();
+  const start = matches[0].index!;
+  const end = matches[1].index! + END.length;
+  if (lines[0] === BEGIN_PREFIX + ' -->') return { start, end, digest: undefined, sourceRevision: undefined };
+  const fields = HEADER.exec(lines[0]);
+  if (!fields || !validVersion(fields[2])) {
+    throw new ManagedPolicyError('missing-managed-digest', 'missing or invalid managed-policy digest metadata');
   }
-  const [begin] = found.begin;
-  const [end] = found.end;
-  if (!begin || !end) return null;
-  const start = begin.index!;
-  const endStart = end.index!;
-  if (endStart < start) {
-    throw new ManagedPolicyError('malformed-managed-block', 'managed-policy end delimiter precedes begin delimiter');
+  if (fields[1] !== policyId) {
+    throw new ManagedPolicyError('foreign-managed-digest', 'installed policy identity differs from canonical');
   }
-  return { start, end: endStart + END.length, begin: begin[0] };
-}
-
-function digestFromBegin(begin: string): string | undefined {
-  return begin.match(/\bdigest="sha256:([0-9a-f]{64})"/)?.[1];
+  return { start, end, digest: fields[3], sourceRevision: fields[4] };
 }
 
 export function renderManagedBlock(canonical: string, metadata: PolicyMetadata): string {
@@ -126,19 +136,19 @@ export function renderManagedBlock(canonical: string, metadata: PolicyMetadata):
   const body = compactCore
     ? `${compactCore}${interpretationBoundary ? `\n\n${interpretationBoundary}` : ''}`
     : source.replace(/^---\n[\s\S]*?\n---\n?/, '').trimEnd();
+  if (!body.trim() || body.search(MARKER) !== -1) {
+    throw new ManagedPolicyError('invalid-canonical-policy', 'expected nonempty policy text without reserved markers');
+  }
   return `${BEGIN_PREFIX} id="${metadata.policyId}" version="${metadata.version}" digest="sha256:${metadata.digest}" source-revision="${metadata.sourceRevision}" -->\n${body}\n${END}`;
 }
 
 export function projectManagedPolicy(target: string, canonical: string, sourceRevision: string, previousCanonical?: string): Projection {
   const metadata = canonicalMetadata(canonical, sourceRevision);
-  const bounds = existingBounds(target);
+  const bounds = managedPolicyRegion(target, metadata.policyId);
   if (bounds) {
-    const installedDigest = digestFromBegin(bounds.begin);
-    if (!installedDigest && bounds.begin !== BEGIN_PREFIX + ' -->') {
-      throw new ManagedPolicyError('missing-managed-digest', 'managed-policy block has no valid digest metadata');
-    }
+    const installedDigest = bounds.digest;
     if (installedDigest && installedDigest !== metadata.digest) {
-      const priorRevision = /source-revision="([0-9a-f]{40})"/.exec(bounds.begin)?.[1];
+      const priorRevision = bounds.sourceRevision;
       if (!previousCanonical || !priorRevision || installedDigest !== sha256(previousCanonical)) {
         throw new ManagedPolicyError('foreign-managed-digest', `target digest ${installedDigest} differs from canonical ${metadata.digest}`);
       }
@@ -157,9 +167,9 @@ export function projectManagedPolicy(target: string, canonical: string, sourceRe
 
 export function checkManagedPolicy(target: string, canonical: string, sourceRevision: string): Projection {
   const metadata = canonicalMetadata(canonical, sourceRevision);
-  const bounds = existingBounds(target);
+  const bounds = managedPolicyRegion(target, metadata.policyId);
   if (!bounds) throw new ManagedPolicyError('missing-managed-block', 'target has no managed-policy block');
-  const installedDigest = digestFromBegin(bounds.begin);
+  const installedDigest = bounds.digest;
   if (!installedDigest) throw new ManagedPolicyError('missing-managed-digest', 'managed-policy block has no digest metadata');
   if (installedDigest !== metadata.digest) {
     throw new ManagedPolicyError('foreign-managed-digest', `target digest ${installedDigest} differs from canonical ${metadata.digest}`);

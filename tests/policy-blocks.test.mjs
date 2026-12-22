@@ -85,3 +85,56 @@ test('ambiguous or unknown CLI options leave both targets alone', t => {
     assert.equal(readFileSync(file, 'utf8'), target);
   }
 });
+
+test('inline, partial and nested markers never authorize a replacement', t => {
+  const { file, install } = fixtureCli(t);
+  const begin = '<!-- EMDASH:POLICY:BEGIN -->';
+  const end = '<!-- EMDASH:POLICY:END -->';
+  for (const text of [
+    'Example ' + begin + '\nKeep this\n' + end,
+    begin + '\nKeep this\n' + end + ' in this example',
+    '<!-- EMDASH:POLICY:BEGIN broken\nKeep this\n<!-- EMDASH:POLICY:END broken',
+    begin + '\n<!--EMDASH:POLICY:BEGIN -->\nKeep this\n' + end,
+    begin + '\n<!-- EMDASH:POLICY:END broken -->\nKeep this\n' + end,
+    begin + '\nKeep this\n' + end + '\n<!-- EMDASH:POLICY:BEGIN',
+  ]) {
+    writeFileSync(file, text);
+    const result = install();
+    assert.equal(result.code, 1, text);
+    assert.equal(result.receipt.classification, 'malformed-managed-block');
+    assert.deepEqual(readFileSync(file), Buffer.from(text));
+  }
+});
+
+test('a matching digest cannot authorize foreign or ambiguous metadata', () => {
+  const installed = project(target).content;
+  for (const value of [
+    installed.replace('id="emdash-operational-core"', 'id="other"'),
+    installed.replace(' digest=', ' extra-digest='),
+    installed.replace(' digest=', ' id="other" digest='),
+    installed.replace(' source-revision=', ' digest="second" source-revision='),
+  ]) {
+    assert.throws(() => project(value), /identity|metadata|digest/);
+    assert.throws(() => checkManagedPolicy(value, canonical, canonicalSourceRevision(canonical)));
+  }
+});
+
+test('invalid canonical fields and reserved body markers fail before rendering', () => {
+  for (const value of [
+    canonical.replace('version:', 'policy_version: 2.0.0\nversion:'),
+    canonical.replace('1.0.0', 'invalid'),
+    canonical.replace('version:', '"policy_id": second\nversion:'),
+    canonical.replace('version:', 'version : 0.1.0\nversion:'),
+    canonical.replace('version: ', 'version:'),
+    canonical.replace('emdash-operational-core', 'another" id="other'),
+    canonical + '\n<!-- EMDASH:POLICY:END -->\n',
+    canonical.split('---\n').slice(0, 2).join('---\n') + '---\n',
+  ]) assert.throws(() => project(target, value), { classification: 'invalid-canonical-policy' });
+});
+
+test('a standalone initial BOM and CRLF suffix survive an exact upgrade', () => {
+  const text = '\uFEFF<!-- EMDASH:POLICY:BEGIN -->\r\nstale\r\n<!-- EMDASH:POLICY:END -->\r\n尾';
+  const result = project(text);
+  assert.equal(result.content, '\uFEFF' + result.block + '\r\n尾');
+  assert.equal(project(result.content).changed, false);
+});

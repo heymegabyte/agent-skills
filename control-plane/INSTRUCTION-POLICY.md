@@ -14,6 +14,8 @@ This runbook operates the canonical [`operational-prompt-hydration`](../policies
 | Coordinator and worker | Approved subscription or brokered launch wrappers | Launch receipt | Actual provider/model, role, surface, source revision and policy digest |
 | Paperclip and OpenClaw | Agent profile or explicit wrapper | Profile/wrapper receipt | Never label wrapper behavior as a native prompt hook |
 
+[Claude Code](https://code.claude.com/docs/en/memory), [Codex](https://developers.openai.com/codex/guides/agents-md/), [Gemini CLI](https://geminicli.com/docs/cli/gemini-md/) and [OpenCode](https://opencode.ai/docs/rules/) discover instructions differently. A shared block gives them the same policy text. Check the active directory, inheritance, supported filenames and any overrides in each client.
+
 This catalog uses Claude's native prompt-submission hook for this policy. Other clients can support hooks of their own. Check the configured file, profile, plugin or wrapper for the selected client. Instruction-file presence is not runtime-loading proof.
 
 ## Compare installed instructions
@@ -33,9 +35,11 @@ The machine-readable target inventory is [`config/instruction-targets.json`](../
 
 ## Check and project repository targets
 
-Run these commands from any directory inside the selected checkout. They neither read nor print credentials.
+Start with this read-only check from inside the selected checkout. The revision identifies HEAD. Inspect local changes separately because the manifest generator reads working files.
 
 ```bash
+(
+set -eu
 POLICY_REPO=$(git rev-parse --show-toplevel)
 POLICY_REVISION=$(git -C "$POLICY_REPO" rev-parse HEAD)
 
@@ -43,27 +47,44 @@ node --experimental-strip-types "$POLICY_REPO/bin/gen-harness-manifests.mjs" \
   --check-publish-instructions \
   --source-root "$POLICY_REPO" \
   --expected-revision "$POLICY_REVISION"
+)
+```
 
+Review any drift before projecting. Use the following sequence for an intended update. For a changed digest add `--previous-canonical` with the verified prior file to the publish command only.
+
+```bash
+(
+set -eu
+POLICY_REPO=$(git rev-parse --show-toplevel)
+POLICY_REVISION=$(git -C "$POLICY_REPO" rev-parse HEAD)
 node --experimental-strip-types "$POLICY_REPO/bin/gen-harness-manifests.mjs" \
   --publish-instructions \
   --source-root "$POLICY_REPO" \
   --expected-revision "$POLICY_REVISION"
 
+node --experimental-strip-types "$POLICY_REPO/bin/gen-harness-manifests.mjs" \
+  --check-publish-instructions \
+  --source-root "$POLICY_REPO" \
+  --expected-revision "$POLICY_REVISION"
 node "$POLICY_REPO/bin/gen-harness-manifests.mjs"
+)
 ```
 
-The projection command changes only the exact `<!-- EMDASH:POLICY:BEGIN ... -->` through `<!-- EMDASH:POLICY:END -->` region. Content before and after those delimiters belongs to the target owner and remains byte-for-byte unchanged. Duplicate, unmatched or foreign-digest blocks fail closed; do not repair them by deleting unrelated content.
-
-The final command regenerates generator-owned JSON manifests. Do not hand-edit those adapters.
+- With one recognized pair, projection replaces only the region between and including the two standalone delimiters. Content before and after the block remains byte-for-byte unchanged, including a leading UTF-8 BOM. Review edits inside the managed region before repair.
+- With no markers, repository projection appends a block. It also upgrades the bare legacy marker pair. Global repair accepts only a complete, identified block. Keep marker examples out of managed targets.
+- Duplicate, inline, unmatched or foreign markers require review. Invalid UTF-8 stops decoding. Recover the original bytes from a verified copy before attempting another repair.
+- The final command regenerates generator-owned JSON manifests. Review the resulting diff and run `node bin/gen-harness-manifests.mjs --check`.
 
 ## Explicit-source fleet preflight
 
 Fleet synchronization never discovers its source through `~/.agentskills`. Select the checkout, revision and installed link explicitly and run the non-mutating preflight first:
 
 ```bash
+(
+set -eu
 POLICY_REPO=$(git rev-parse --show-toplevel)
 POLICY_REVISION=$(git -C "$POLICY_REPO" rev-parse HEAD)
-POLICY_INSTALLED_LINK=${POLICY_INSTALLED_LINK:-"$POLICY_REPO/.verification/absent-installed-link"}
+POLICY_INSTALLED_LINK=${POLICY_INSTALLED_LINK:?set POLICY_INSTALLED_LINK to the actual link or intended installation path}
 
 node --experimental-strip-types "$POLICY_REPO/bin/sync-fleet-harnesses.ts" \
   --check-source \
@@ -71,9 +92,10 @@ node --experimental-strip-types "$POLICY_REPO/bin/sync-fleet-harnesses.ts" \
   --expected-revision "$POLICY_REVISION" \
   --installed-link "$POLICY_INSTALLED_LINK" \
   --json
+)
 ```
 
-For an actual installed link, set `POLICY_INSTALLED_LINK` to its exact path before running the command. The deliberately absent repository-local default makes the example safe and read-only. A full fleet sync requires the same explicit arguments without `--check-source`; it performs external mutations and is outside a routine documentation check.
+Check the reported link state. An absent path cannot establish that an existing installation points to this checkout. Full fleet synchronization can change external resources. Keep this documentation check read-only.
 
 ## Update from remote main
 
@@ -99,13 +121,18 @@ If the checkout is dirty, preserve it and create a clean worktree rather than st
 
 ## Roll back to a verified revision
 
-Rollback is revision selection plus regeneration, not wholesale file replacement. Set `PRIOR_REVISION` to a previously verified remote commit:
+Select a trusted, previously verified remote commit in `PRIOR_REVISION`. The recipe checks the full identifier and detached checkout before executing the selected revision's generator. Use a revision with the documented generator interface.
 
 ```bash
+(
+set -eu
 POLICY_REPO=$(git rev-parse --show-toplevel)
 PRIOR_REVISION=${PRIOR_REVISION:?set PRIOR_REVISION to a verified 40-character Git SHA}
+[[ "$PRIOR_REVISION" =~ ^[0-9a-f]{40}$ ]] || exit 1
+test "$(git -C "$POLICY_REPO" rev-parse --verify "$PRIOR_REVISION^{commit}")" = "$PRIOR_REVISION"
 ROLLBACK_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/agent-skills-policy-rollback.XXXXXX")
 git -C "$POLICY_REPO" worktree add --detach "$ROLLBACK_ROOT/source" "$PRIOR_REVISION"
+test "$(git -C "$ROLLBACK_ROOT/source" rev-parse HEAD)" = "$PRIOR_REVISION"
 node --experimental-strip-types "$ROLLBACK_ROOT/source/bin/gen-harness-manifests.mjs" \
   --publish-instructions \
   --source-root "$ROLLBACK_ROOT/source" \
@@ -114,6 +141,7 @@ node --experimental-strip-types "$ROLLBACK_ROOT/source/bin/gen-harness-manifests
   --check-publish-instructions \
   --source-root "$ROLLBACK_ROOT/source" \
   --expected-revision "$PRIOR_REVISION"
+)
 ```
 
 This produces a verified prior bundle in an isolated worktree. Promotion to installed/global targets still requires the supported explicit-source installation path and a receipt. Preserve the worktree until the rollback evidence is reviewed.
@@ -128,8 +156,10 @@ This produces a verified prior bundle in an isolated worktree. Promotion to inst
 | `divergent-selected-source` | HEAD differs from the checkout's `origin/main` | Fetch and reconcile normally; never force-push or silently install it |
 | `ambiguous-installed-source` | The installed link is not a symlink or resolves elsewhere | Identify its owner and select the intended checkout explicitly |
 | `duplicate-managed-block` | More than one owned block exists | Stop and reconcile ownership; do not delete surrounding instructions |
-| `malformed-managed-block` | A delimiter is missing or reversed | Repair only the owned delimiter region after review |
-| `foreign-managed-digest` | The block belongs to another canonical digest | Select the correct source or perform an explicit migration |
+| `malformed-managed-block` | A delimiter is missing, inline, partial or reversed | Repair only the owned delimiter region after review |
+| `missing-managed-digest` | Incomplete or invalid block metadata | Compare with a verified prior projection before repair |
+| `invalid-canonical-policy` | Ambiguous header, empty content or reserved delimiter | Correct the source and recheck before distribution |
+| `foreign-managed-digest` | The block belongs to another identity or digest | Select the correct source or perform an explicit migration |
 
 Validation and controlled fixtures prove generation mechanics. They do not prove that a provider loaded the policy, that a coordinator delegated with it, or that Paperclip/OpenClaw exposes a native hook. Those stronger claims require the runtime receipts described above.
 

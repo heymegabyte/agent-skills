@@ -70,3 +70,34 @@ node() { printf 'checked\\n'; }
     assert.equal(result.stdout, scenario === 'clean' ? 'merged\nchecked\n' : '', scenario);
   }
 });
+
+test('rollback stops before generation on an invalid revision or failed worktree setup', () => {
+  const recipe = runbook.split('## Roll back to a verified revision')[1].split('```bash\n')[1].split('```')[0];
+  const setup = `
+git() {
+  case "$*" in
+    "rev-parse --show-toplevel") printf '/fixture\\n' ;;
+    *worktree*) printf 'worktree\\n'; test "$CASE" != worktree ;;
+    *rev-parse*) printf '%s\\n' "$PRIOR_REVISION" ;;
+    *) return 2 ;;
+  esac
+}
+mktemp() { printf '/temporary\\n'; }
+node() {
+  case "$*" in
+    *--publish-instructions*) printf 'publish\\n'; test "$CASE" != publish ;;
+    *--check-publish-instructions*) printf 'check\\n' ;;
+    *) return 2 ;;
+  esac
+}
+`;
+  for (const [scenario, expected] of [
+    ['branch', ''], ['worktree', 'worktree\n'], ['publish', 'worktree\npublish\n'], ['ok', 'worktree\npublish\ncheck\n'],
+  ]) {
+    const result = spawnSync('bash', ['-c', setup + recipe], { encoding: 'utf8', timeout: 5000,
+      env: { CASE: scenario, PRIOR_REVISION: scenario === 'branch' ? 'main' : 'a'.repeat(40), PATH: '/usr/bin:/bin' } });
+    assert.ifError(result.error);
+    assert.equal(result.status === 0, scenario === 'ok', scenario);
+    assert.equal(result.stdout, expected, scenario);
+  }
+});

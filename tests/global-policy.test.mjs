@@ -128,3 +128,20 @@ test('a different digest requires the exact previous source for a migration', t 
   assert.equal(f.run('--fix', '--previous-canonical', oldPath).status, 0);
   assert.ok(f.paths.every(path => read(path) === current));
 });
+
+test('repair preserves invalid bytes and rejects undecodable input', t => {
+  const f = fixture(t);
+  const bytes = Buffer.concat([Buffer.from([0xff]), Buffer.from(stale)]);
+  f.install(bytes);
+  const result = f.run('--fix');
+  assert.notEqual(result.status, 0);
+  for (const file of f.paths) assert.deepEqual(readFileSync(file), bytes);
+});
+
+test('repair preserves BOM, Unicode and CRLF around a standalone managed block', t => {
+  const f = fixture(t);
+  f.install('\uFEFF' + stale.slice('before\n'.length).replace('\nafter\n', '\r\n尾\r\n'));
+  assert.equal(f.run('--fix').status, 0);
+  for (const file of f.paths) assert.deepEqual(readFileSync(file), Buffer.from('\uFEFF' + block + '\r\n尾\r\n'));
+  assert.equal(JSON.parse(f.run('--require-all').stdout).summary.ok, 4);
+});
