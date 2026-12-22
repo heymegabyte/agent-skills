@@ -346,10 +346,32 @@ export function evaluateSaturation(inventory: EstateInventory, research: Researc
   return { ...base, digest: digest(base) };
 }
 
+/** Parse a raw provider response without exposing fragments in diagnostics. */
+export function parseProviderEnvelope(output: string): unknown {
+  try {
+    if (typeof output !== 'string') throw new TypeError();
+    let members = 0;
+    const parsed: unknown = JSON.parse(output, (_, value: unknown) => {
+      if (typeof value === 'number' && !Number.isFinite(value)) throw new RangeError();
+      if (value && typeof value === 'object' && !Array.isArray(value)) members += Object.keys(value).length;
+      return value;
+    });
+    // Valid JSON has one colon per member outside strings. JSON.parse collapses duplicate names.
+    for (const [token] of output.matchAll(/"(?:[^"\\]|\\.)*"|:/g)) {
+      if (token === ':') members--;
+    }
+    if (members !== 0) throw new SyntaxError();
+    return parsed;
+  } catch {
+    throw new SyntaxError('Invalid or ambiguous provider JSON');
+  }
+}
+
 export function parseProviderJson(output: string): unknown {
+  if (typeof output !== 'string') throw new SyntaxError('Invalid provider JSON');
   const trimmed = output.trim();
   const fenced = /^```(?:json)?[ \t]*\r?\n([^]*?)\r?\n```$/i.exec(trimmed);
-  return JSON.parse(fenced ? fenced[1] : trimmed);
+  return parseProviderEnvelope(fenced ? fenced[1] : trimmed);
 }
 
 export async function invokeProviderCritiqueRound(
