@@ -623,13 +623,52 @@ export function discoverProviderSlotCapabilities(snapshot: ProviderCapabilitySna
   });
 }
 
+function destructivePush(words: string[]): boolean {
+  // Read literal arguments only. The effect handler must still authorize the resolved target.
+  for (let i = 0; i < words.length; i++) {
+    if (!/(?:^|\/)git$/i.test(words[i])) continue;
+    let next = i + 1;
+    while (words[next]?.startsWith('-')) {
+      const option = words[next++];
+      if (['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--config-env'].includes(option)) next++;
+    }
+    if (words[next]?.toLowerCase() !== 'push') continue;
+    let options = true;
+    for (let index = next + 1; index < words.length; index++) {
+      const arg = words[index];
+      if (options && arg === '--') { options = false; continue; }
+      if (options && arg.startsWith('-')) {
+        if (['-o', '--push-option', '--repo', '--receive-pack', '--exec'].includes(arg)) { index++; continue; }
+        if (/^--(?:force|force-with-lease|delete|mirror|prune)(?:=|$)/.test(arg)
+          || /^-[qvnu46]*[fd][qvnu46fd]*$/.test(arg)) return true;
+        continue;
+      }
+      if (/^[+:].+/.test(arg)) return true;
+    }
+    return false;
+  }
+  return false;
+}
+
+function includesDestructivePush(prompt: string): boolean {
+  const literal = prompt.replace(/\\\r?\n/g, '').replace(/["'](?=git\s)/gi, '');
+  const words: string[] = [];
+  for (const [token] of literal.matchAll(/"[^"\n]*"|'[^'\n]*'|[\n;&|]|[^\s;&|]+/g)) {
+    if (/^[\n;&|]$/.test(token)) {
+      if (destructivePush(words)) return true;
+      words.length = 0;
+    } else {
+      words.push(token.replace(/^['"\x60(]|['"\x60,.)]$/g, ''));
+    }
+  }
+  return destructivePush(words);
+}
+
 export function classifyConferenceRisk(prompt: string): ConferenceRiskCategory[] {
   const categories: ConferenceRiskCategory[] = [];
   if (/\b(auth(?:entication|orization)?|oauth(?:2(?:\.0)?)?|security|credentials?|tenant isolation|privacy)\b/i.test(prompt)) categories.push('auth-security');
   if (/\b(payments?|billing|charges?|refunds?|invoices?|subscriptions?)\b/i.test(prompt)) categories.push('payments');
-  const forcedPush = /\bgit\s+push\b/i.test(prompt) && prompt.split(/[\n;&|]/).some((command) =>
-    /\bgit[ \t]+push\b/i.test(command) && /(?:^|\s)(?:-f|--force(?:-with-lease)?)(?=[=\s,.\x60'"]|$)/.test(command));
-  if (forcedPush || /\b(destructive|delete|drop|purge|erase|force[- ]?push|irreversible)\b/i.test(prompt)) categories.push('destructive-operation');
+  if (includesDestructivePush(prompt) || /\b(destructive|delete|drop|purge|erase|force[- ]?push|irreversible)\b/i.test(prompt)) categories.push('destructive-operation');
   if (/\b(external authority|send\s+(?:an\s+)?emails?|publish|purchase|buy|sign contract|contact customer|create credentials?|production account)\b/i.test(prompt)) categories.push('external-authority');
   return categories;
 }

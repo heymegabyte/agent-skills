@@ -30,6 +30,21 @@ test('risk classification covers every protected conference category', () => {
   }
 });
 
+test('push risk stays within a command and preserves matching and ordinary refspecs', () => {
+  for (const prompt of [
+    'git push origin :', 'git push origin main:stable', 'git push --follow-tags',
+    'git push origin main && git clean -f', 'git fetch --prune; git push origin main',
+    'git push --force-if-includes origin main', 'git push --no-force origin main',
+    'git push origin main + check status', 'git push -o +metadata origin main',
+  ]) assert.deepEqual(classifyConferenceRisk(prompt), [], prompt);
+});
+
+test('literal push examples retain quoted paths and punctuation', () => {
+  for (const prompt of ['run "git push --force"', 'git -C "work; folder" push -f', '(git push -f)', 'git push origin "+HEAD:main"']) {
+    assert.deepEqual(classifyConferenceRisk(prompt), ['destructive-operation'], prompt);
+  }
+});
+
 test('protected work blocks without explicit scoped authority and attributable review', () => {
   for (const scenario of fixture.cases) {
     const missing = evaluateConferenceRiskGate(scenario.prompt, undefined, independentPlan);
@@ -83,7 +98,7 @@ test('protected prompts recruit distinct eligible architects beyond keyword matc
   const full = selectConferenceRoster('full', 'security', [...experts, ...participants]);
   assert.equal(full.participants.length, 6);
   assert.equal(full.secondArchitect, true);
-  for (const prompt of ['security', 'refund invoices', 'send emails', 'git push -f']) {
+  for (const prompt of ['security', 'refund invoices', 'send emails', 'git push -f', 'git -C repo push origin +HEAD:main', 'git push origin :gone']) {
     assert.equal(selectConferenceRoster('test', prompt, participants).secondArchitect, true);
     assert.throws(() => selectConferenceRoster('test', prompt, [participants[0], { ...participants[0] }]), /second eligible/);
   }

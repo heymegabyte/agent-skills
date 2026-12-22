@@ -11,6 +11,41 @@
       "category": "destructive-operation"
     },
     { "id": "short", "prompt": "git push -f origin main", "category": "destructive-operation" },
+    { "id": "plus", "prompt": "git push origin +HEAD:main", "category": "destructive-operation" },
+    { "id": "match-force", "prompt": "git push origin +:", "category": "destructive-operation" },
+    {
+      "id": "empty-source",
+      "prompt": "git push origin :gone",
+      "category": "destructive-operation"
+    },
+    {
+      "id": "short-removal",
+      "prompt": "git push -d origin gone",
+      "category": "destructive-operation"
+    },
+    { "id": "mirror", "prompt": "git push --mirror origin", "category": "destructive-operation" },
+    { "id": "prune", "prompt": "git push --prune origin", "category": "destructive-operation" },
+    { "id": "combined", "prompt": "git push -vf origin HEAD", "category": "destructive-operation" },
+    {
+      "id": "directory",
+      "prompt": "git -C \"my work\" push --force origin main",
+      "category": "destructive-operation"
+    },
+    {
+      "id": "config",
+      "prompt": "git -c color.ui=false push origin \"+HEAD:main\"",
+      "category": "destructive-operation"
+    },
+    {
+      "id": "lease-value",
+      "prompt": "git push --force-with-lease=main:abc origin main",
+      "category": "destructive-operation"
+    },
+    {
+      "id": "continued",
+      "prompt": "git push origin \\\n  --force main",
+      "category": "destructive-operation"
+    },
     { "id": "emails", "prompt": "send emails", "category": "external-authority" },
     {
       "id": "auth",
