@@ -10,6 +10,7 @@ import {
   reassignStalledTaskDispatch,
   registerDurableTask,
   requiresCentralOwnership,
+  resumeRunFromCheckpoint,
   transitionDurableTask,
   transitionRun,
   verifyRunState,
@@ -102,4 +103,57 @@ test('managed dispatch completion requires the worker receipt and a bounded brie
   const active = dispatchReadyTaskInRun(state, input);
   assert.throws(() => transitionDurableTask(active.state, 'a', 'succeeded', ['fake'], now), /dispatch/);
   verifyRunState(completeTaskDispatch(active.state, { dispatchId: active.execution.dispatchId, workerId: 'worker', receiptRef: 'verified', ...fixtureResponsibilities('docs', 'learning', now), now }));
+});
+
+test('active dispatches exclude exact and nested ownership until completion', () => {
+  const now = '2026-11-25T12:00:00.000Z';
+  let state = createRunState('ownership', 'dispatch');
+  state = registerDurableTask(state, { taskId: 'a', taskDigest: taskA, owner: 'worker-a' }, now);
+  state = registerDurableTask(state, { taskId: 'b', taskDigest: taskB, owner: 'worker-b' }, now);
+  const first = dispatchReadyTaskInRun(state, { ...baseInput('a', taskA, 'worker-a', now), ownedPaths: ['src/lib'] });
+  const second = baseInput('b', taskB, 'worker-b', now);
+  for (const path of ['src/lib', 'src', 'src/lib/b.ts']) {
+    assert.throws(() => dispatchReadyTaskInRun(first.state, { ...second, ownedPaths: [path] }), /ownership collision/);
+  }
+  for (const path of ['src/./lib', 'src//lib', '../src', '/src', 'C:/src', 'src\\lib']) {
+    assert.throws(() => dispatchReadyTaskInRun(first.state, { ...second, ownedPaths: [path] }), /owned path/);
+  }
+  assert.equal(first.state.dispatchExecutions.length, 1);
+  const finished = completeTaskDispatch(first.state, {
+    dispatchId: first.execution.dispatchId, workerId: 'worker-a', receiptRef: 'receipt:a',
+    ...fixtureResponsibilities('docs:a', 'learning:a', now), now,
+  });
+  const next = dispatchReadyTaskInRun(finished, { ...second, ownedPaths: ['src/lib/b.ts'] });
+  assert.equal(next.launched, true);
+  verifyRunState(next.state);
+});
+
+test('resume holds a conflicting brief, continues disjoint work and rejects overlapping saved claims', () => {
+  const now = '2026-11-25T12:00:00.000Z';
+  const tasks = ['a', 'b', 'c'].map(id => baseInput(id, digest({ task: id }), 'worker-' + id, now));
+  let state = createRunState('resume-ownership', 'dispatch');
+  for (const { taskId, taskDigest, workerId } of tasks) {
+    state = registerDurableTask(state, { taskId, taskDigest, owner: workerId }, now);
+  }
+  tasks[0].ownedPaths = ['src/lib'];
+  tasks[1].ownedPaths = ['src/lib/b.ts'];
+  tasks[2].ownedPaths = ['src/library/c.ts'];
+  const result = resumeRunFromCheckpoint(state, {
+    expectedStateDigest: state.stateDigest, expectedCheckpointId: state.checkpoints.at(-1)!.checkpointId,
+    now, stallAfterMs: 10000, centralOwner: 'integration-writer', readyBriefs: tasks,
+  });
+  const [a, b, c] = state.taskStates;
+  assert.deepEqual(result.launched, [a.dispatchId, c.dispatchId]);
+  assert.deepEqual(result.preservedBlocked, ['ownership-collision:' + b.dispatchId]);
+  assert.equal(result.state.taskStates[1].status, 'pending');
+  verifyRunState(result.state);
+
+  const copy = structuredClone(result.state);
+  const last = copy.checkpoints.at(-1)!;
+  last.dispatchExecutions[1].brief.ownedPaths = ['src/lib/other.ts'];
+  copy.dispatchExecutions = structuredClone(last.dispatchExecutions);
+  const { checkpointId, ...checkpoint } = last;
+  last.checkpointId = digest(checkpoint);
+  const { stateDigest, ...payload } = copy;
+  assert.throws(() => verifyRunState({ ...payload, stateDigest: digest(payload) }), /ownership collision/);
 });

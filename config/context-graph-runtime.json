@@ -14,6 +14,7 @@
     "bin/documentation-learning-responsibilities.ts",
     "bin/git-reconciliation.ts",
     "bin/orchestration-run-state.ts",
+    "bin/owned-paths.ts",
     "bin/repository-worktree-budget.ts",
     "bin/validate-schema-instance.ts",
     "bin/workflow-fallback.py",

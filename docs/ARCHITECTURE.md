@@ -495,7 +495,7 @@ The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files 
 
 ## Validators and tools
 
-230 top-level JavaScript, TypeScript, shell, Python and extensionless Emdash scripts in `bin/`. This includes tests and helpers.
+231 top-level JavaScript, TypeScript, shell, Python and extensionless Emdash scripts in `bin/`. This includes tests and helpers.
 
 - [`__init__.py`](../bin/__init__.py)
 - [`agent-mcp-map.mjs`](../bin/agent-mcp-map.mjs)
@@ -658,6 +658,7 @@ The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files 
 - [`openspec-paperclip-sync.ts`](../bin/openspec-paperclip-sync.ts)
 - [`operational-analytics.ts`](../bin/operational-analytics.ts)
 - [`orchestration-run-state.ts`](../bin/orchestration-run-state.ts)
+- [`owned-paths.ts`](../bin/owned-paths.ts)
 - [`paperclip-codex-context-mode.sh`](../bin/paperclip-codex-context-mode.sh)
 - [`paperclip-mcp.ts`](../bin/paperclip-mcp.ts)
 - [`prompt-hydration-entry.mjs`](../bin/prompt-hydration-entry.mjs)

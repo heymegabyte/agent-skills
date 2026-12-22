@@ -9,6 +9,7 @@ export const hydrationModules = [
   'multi-swarm-orchestrator.ts',
   // The advisory planner imports the kernel's ownership validator.
   'swarm-execution-kernel.ts',
+  'owned-paths.ts',
   'local-development-worktree.ts',
   'context-worktree.ts',
   'repository-worktree-budget.ts',

@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { createHash, randomUUID } from 'node:crypto';
 import { closeSync, existsSync, fsyncSync, lstatSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { isRepositoryOwnedPath, ownedPathsOverlap } from './owned-paths.ts';
 import { isRecordedInstant, validateSchemaInstance } from './validate-schema-instance.ts';
 
 import { assertContextCheckpoint, type ContextCheckpoint } from './context-checkpoint.ts';
@@ -599,6 +600,17 @@ export interface ReadyTaskDispatchInput {
   behavioralChange?: boolean; documentationPaths?: string[]; learningScope?: string;
 }
 
+class DispatchOwnershipCollision extends Error {}
+
+function assertDispatchOwnership(brief: WorkerBrief, executions: readonly DispatchExecution[]): void {
+  if (!Array.isArray(brief.ownedPaths) || !brief.ownedPaths.length || !brief.ownedPaths.every(isRepositoryOwnedPath)) {
+    throw new Error('worker brief requires safe repository owned paths');
+  }
+  const conflict = executions.find(other => other.status === 'running' &&
+    ownedPathsOverlap(other.brief.ownedPaths, brief.ownedPaths));
+  if (conflict) throw new DispatchOwnershipCollision(`Parallel ownership collision: ${conflict.taskId} and ${brief.taskId}`);
+}
+
 export function dispatchReadyTaskInRun(state: RunState, input: ReadyTaskDispatchInput, expectedStateDigest = state.stateDigest): DispatchMutationResult {
   verifyRunState(state);
   if (expectedStateDigest !== state.stateDigest) throw new Error('stale state transition');
@@ -616,6 +628,7 @@ export function dispatchReadyTaskInRun(state: RunState, input: ReadyTaskDispatch
     || [...brief.ownedPaths, ...brief.acceptance, ...brief.evidenceRefs].some(item => !item.trim())) throw new Error('bounded worker brief requires objective, owned paths, and acceptance');
   const limit = input.maxBriefBytes ?? 16_384;
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 16_384 || Buffer.byteLength(JSON.stringify(brief)) > limit) throw new Error('worker brief exceeds configured byte bound');
+  assertDispatchOwnership(brief, state.dispatchExecutions);
   const attempt = Math.max(0, ...state.dispatchExecutions.filter((execution) => execution.dispatchId === task.dispatchId).map((execution) => execution.attempt)) + 1;
   const execution: DispatchExecution = { dispatchId: task.dispatchId, taskId: task.taskId, taskDigest: task.taskDigest, workerId: input.workerId, attempt, status: 'running', brief, assignedAt: input.now, lastHeartbeatAt: input.now };
   const tasks = withReadiness(state.taskStates.map((candidate) => candidate.taskId === task.taskId ? { ...candidate, status: 'running' as const } : candidate));
@@ -843,9 +856,14 @@ export function resumeRunFromCheckpoint(state: RunState, input: {
       preservedBlocked.push(`missing-brief:${task.dispatchId}`);
       continue;
     }
-    const dispatched = dispatchReadyTaskInRun(next, { ...brief, centralOwner: input.centralOwner, now: input.now });
-    next = dispatched.state;
-    if (dispatched.launched) launched.push(dispatched.execution.dispatchId);
+    try {
+      const dispatched = dispatchReadyTaskInRun(next, { ...brief, centralOwner: input.centralOwner, now: input.now });
+      next = dispatched.state;
+      if (dispatched.launched) launched.push(dispatched.execution.dispatchId);
+    } catch (error) {
+      if (!(error instanceof DispatchOwnershipCollision)) throw error;
+      preservedBlocked.push(`ownership-collision:${task.dispatchId}`);
+    }
   }
   return {
     state: next,
@@ -923,6 +941,7 @@ function verifyDurableState(state: RunState): void {
 }
 
 function verifyDispatchExecutions(state: RunState, tasks: ReadonlyMap<string, DurableTaskState>): void {
+  const active: DispatchExecution[] = [];
   const previous = new Map<string, DispatchExecution>();
   for (const execution of state.dispatchExecutions) {
     const task = tasks.get(execution.taskId);
@@ -939,6 +958,10 @@ function verifyDispatchExecutions(state: RunState, tasks: ReadonlyMap<string, Du
     const heartbeat = leaseTimestamp(execution.lastHeartbeatAt, 'dispatch lastHeartbeatAt');
     if (heartbeat < assigned || (prior && assigned < Date.parse(prior.lastHeartbeatAt))) throw new Error('invalid dispatch time order');
     if (execution.status === 'running' && task.status !== 'running') throw new Error('active dispatch requires a running task');
+    if (execution.status === 'running') {
+      assertDispatchOwnership(brief, active);
+      active.push(execution);
+    }
     if (execution.status === 'completed') {
       if (!execution.completedReceiptRef?.trim()) throw new Error('completed dispatch has no receipt');
       if (task.status !== 'succeeded' || !task.evidenceRefs.includes(execution.completedReceiptRef)) throw new Error('completed dispatch requires matching task evidence');

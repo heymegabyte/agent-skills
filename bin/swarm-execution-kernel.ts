@@ -7,6 +7,9 @@ import { tmpdir } from 'node:os';
 import { join, resolve, relative, sep } from 'node:path';
 import { localCheckoutEnvironment, listDevelopmentChangedFiles, readCommittedReuseEvidence, snapshotDevelopmentChanges } from './local-development-worktree.ts';
 
+import { isRepositoryOwnedPath, ownedPathsOverlap } from './owned-paths.ts';
+export { isRepositoryOwnedPath };
+
 export type ArchitectFamily = 'claude' | 'codex' | 'gemini' | 'antigravity';
 export type ExecutionProvider = ArchitectFamily | 'opencode-deepseek';
 export type NodeStatus = 'pending' | 'running' | 'accepted' | 'integrated' | 'failed' | 'blocked' | 'cancelled';
@@ -204,12 +207,6 @@ function assertSafeWorktree(directory: string, safeRoots: string[]): string {
   return resolvedDirectory;
 }
 
-export function isRepositoryOwnedPath(path: string): boolean {
-  return typeof path === 'string' && !!path.trim() && !/^[A-Za-z]:/.test(path)
-    && !path.includes('\\') && !path.includes('\0')
-    && path.split('/').every((part) => part !== '' && part !== '.' && part !== '..');
-}
-
 export function validateTaskGraph(nodes: ExecutionNode[]): void {
   const worktrees = new Set<string>();
   const branches = new Set<string>();
@@ -268,7 +265,7 @@ export function validateOwnershipGraph(nodes: Array<Pick<ExecutionNode, 'id' | '
   for (let i = 0; i < nodes.length; i += 1) for (let j = i + 1; j < nodes.length; j += 1) {
     const a = nodes[i]; const b = nodes[j];
     const ordered = prerequisites.get(a.id)!.has(b.id) || prerequisites.get(b.id)!.has(a.id);
-    const overlap = a.ownedPaths.some((left) => b.ownedPaths.some((right) => left === right || left.startsWith(`${right}/`) || right.startsWith(`${left}/`)));
+    const overlap = ownedPathsOverlap(a.ownedPaths, b.ownedPaths);
     if (overlap && !ordered) throw new Error(`Parallel ownership collision: ${a.id} and ${b.id}`);
   }
 }
