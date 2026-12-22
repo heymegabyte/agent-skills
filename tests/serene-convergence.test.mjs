@@ -82,6 +82,39 @@ test('invalid batches are rejected before the first side effect', async () => {
   }
   assert.throws(() => assessRound({ ...batch(), ideas: [] }));
 });
+test('reject missing and inherited ideas before asking for any authorization', async () => {
+  for (const inherited of [false, true]) {
+    const input = batch();
+    const last = input.ideas[14];
+    delete input.ideas[14];
+    if (inherited) Object.setPrototypeOf(input.ideas, Object.assign([], { 14: last }));
+    const owner = fixture();
+    owner.audit = async () => input;
+    owner.authorize = async (idea) => {
+      owner.calls.push('authorize ' + idea.id);
+      return true;
+    };
+    await assert.rejects(executeSereneConvergenceLoop(owner, 1), /Expected 15 ideas/);
+    assert.deepEqual(owner.calls, []);
+  }
+});
+
+test('keep the exact observation checked for a change', async () => {
+  const owner = fixture();
+  let reads = 0;
+  owner.verify = async ({ audit, id }) => ({
+    audit,
+    id,
+    passed: true,
+    get after() {
+      return ++reads === 1 ? '  observed  ' : 'baseline';
+    },
+  });
+  const result = await executeSereneConvergenceLoop(owner, 2);
+  assert.deepEqual(result.rounds[1].checked, [{ id: 1, after: 'observed' }]);
+  assert.equal(reads, 1);
+});
+
 test('individual threshold and consecutive empty audits control termination', async () => {
   const owner = fixture();
   const result = await executeSereneConvergenceLoop(owner, 4);
@@ -119,6 +152,10 @@ test('both CLIs support read-only plans and reject malformed arguments', (t) => 
   t.after(() => rmSync(tmp, { recursive: true, force: true }));
   const file = join(tmp, 'round data.json');
   writeFileSync(file, JSON.stringify(batch()));
+  const invalid = join(tmp, 'invalid.json');
+  const bytes = Buffer.from(JSON.stringify(batch()));
+  bytes[bytes.indexOf('baseline')] = 0xff;
+  writeFileSync(invalid, bytes);
   for (const prefix of [
     ['bin/serene-convergence-loop.ts'],
     ['control-plane/fleet-control.ts', 'converge'],
@@ -138,6 +175,7 @@ test('both CLIs support read-only plans and reject malformed arguments', (t) => 
       ['--input'],
       ['--input', file, '--history'],
       ['--input', import.meta.filename],
+      ['--input', invalid],
       ['--history', '--history'],
     ]) {
       const r = run(...args);

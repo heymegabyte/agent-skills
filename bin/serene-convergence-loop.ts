@@ -68,10 +68,14 @@ function points(value: unknown, cap: number) {
 export function assessRound(input: unknown) {
   exact(input, ['audit', 'ideas']);
   const audit = label(input.audit);
-  if (!Array.isArray(input.ideas) || input.ideas.length !== 15) throw Error('Expected 15 ideas');
+  const entries = input.ideas;
+  if (!Array.isArray(entries) || entries.length !== 15) throw Error('Expected 15 ideas');
   const ids = new Set<number>(),
     titles = new Set<string>();
-  const ideas = input.ideas.map((item: unknown) => {
+  const ideas = [];
+  for (let index = 0; index < 15; index++) {
+    if (!Object.hasOwn(entries, index)) throw Error('Expected 15 ideas');
+    const item: unknown = entries[index];
     exact(item, ['id', 'title', 'before', 'certainty', 'prevention', 'safety', 'impact']);
     const { id } = item;
     const title = label(item.title),
@@ -91,15 +95,17 @@ export function assessRound(input: unknown) {
       points(item.prevention, 3) +
       points(item.safety, 2) +
       points(item.impact, 2);
-    return Object.freeze({
-      audit,
-      id,
-      title,
-      before: label(item.before),
-      confidence: total / 100,
-      eligible: total >= 800,
-    });
-  });
+    ideas.push(
+      Object.freeze({
+        audit,
+        id,
+        title,
+        before: label(item.before),
+        confidence: total / 100,
+        eligible: total >= 800,
+      }),
+    );
+  }
   return {
     audit,
     ideas,
@@ -133,14 +139,11 @@ export async function executeSereneConvergenceLoop(owner: Owner, limit: number) 
         throw Error('Missing authorization for idea ' + idea.id);
       await owner.apply(idea);
       const result = await owner.verify(idea);
-      if (
-        result?.passed !== true ||
-        result.audit !== plan.audit ||
-        result.id !== idea.id ||
-        label(result.after) === idea.before
-      )
+      if (result?.passed !== true || result.audit !== plan.audit || result.id !== idea.id)
         throw Error('Unverified idea ' + idea.id);
-      checked.push({ id: idea.id, after: result.after.trim() });
+      const after = label(result.after);
+      if (after === idea.before) throw Error('Unverified idea ' + idea.id);
+      checked.push({ id: idea.id, after });
     }
     rounds.push({
       ...plan,
@@ -176,7 +179,11 @@ export function runConvergenceCli(args: string[]) {
     const report =
       values.input === undefined
         ? history()
-        : assessRound(JSON.parse(readFileSync(values.input, 'utf8')));
+        : assessRound(
+            JSON.parse(
+              new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(values.input)),
+            ),
+          );
     process.stdout.write(JSON.stringify(report, null, 2) + '\n');
     return 0;
   } catch {

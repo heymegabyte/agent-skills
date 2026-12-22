@@ -21,7 +21,7 @@ Older installations can execute maintenance on invocation. Verify the checkout f
 Run `node control-plane/fleet-control.ts converge --input round.json` or
 `node bin/serene-convergence-loop.ts --input round.json`. Both only score proposals.
 
-- Supply a JSON object with a nonempty string `audit` and exactly 15 `ideas`. Avoid padding an incomplete audit.
+- Supply a UTF-8 JSON object with a nonempty string `audit` and exactly 15 `ideas`. Every array position must contain its own idea. Avoid padding an incomplete audit.
 - Each idea needs a unique positive integer `id`, a unique `title` and an observed `before` value as text.
 - Include the four numeric fields below. Scores start at zero and accept up to two decimal places.
 - Reject malformed proposals as a batch. A successful CLI exit means the report was produced.
