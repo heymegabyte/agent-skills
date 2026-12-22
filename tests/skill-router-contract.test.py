@@ -37,6 +37,32 @@ class RouteTest(unittest.TestCase):
         )
         self.rules.joinpath("base.md").write_text("Base\n")
 
+    def test_interactive_tools_load_only_applicable_surface_guidance(self):
+        safety = "rules/computer-use-safety"
+        browser = "rules/browser-automation-routing"
+        for rule in (safety, browser):
+            self.root.joinpath(rule + ".md").write_text("---\npriority: 2\n---\nGuidance\n")
+        cases = {
+            "mcp__browsermcp__browser": {safety, browser},
+            "mcp__stagehand__observe": {safety, browser},
+            "mcp__playwright__browser_snapshot": {safety, browser},
+            "mcp__chrome-devtools__take_snapshot": {safety, browser},
+            "mcp__cua-driver-extra__browser_click": set(),
+            "mcp__cua_driver_fake__click": set(),
+            "mcp__browsermcp_test__browser": set(),
+        }
+        for server in ("cua-driver", "cua_driver"):
+            for action in ("click", "get_window_state", "type_text"):
+                cases[f"mcp__{server}__{action}"] = {safety}
+            for action in ("browser_prepare", "browser_click", "get_browser_state"):
+                cases[f"mcp__{server}__{action}"] = {safety, browser}
+        for tool, expected in cases.items():
+            with self.subTest(tool=tool):
+                result = router.cmd_route("", str(self.root), tool=tool, offline=True)
+                selected = {row["id"] for row in result["selected"] if row["reason"] == f"tool:{tool}"}
+                self.assertEqual(selected & {safety, browser}, expected)
+                self.assertEqual(len(router.tool_to_skills(tool)), len(set(router.tool_to_skills(tool))))
+
     def test_pack_declarations_use_release_rules(self):
         root = router.PACKS_DIR
         self.assertEqual(router.all_packs(), {})

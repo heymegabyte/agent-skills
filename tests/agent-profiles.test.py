@@ -82,6 +82,40 @@ class AgentProfiles(unittest.TestCase):
                 path = product if product == "r2" else product + "/platform"
                 self.assertIn(f"(https://developers.cloudflare.com/{path}/pricing/)", body)
 
+    def test_operator_actions_are_scoped_by_surface(self):
+        common = {"get_guide", "check_permissions", "start_session", "get_session", "end_session"}
+        for name, actions in {
+            "browser-operator": {
+                "browser_prepare",
+                "get_browser_state",
+                "browser_navigate",
+                "browser_click",
+                "browser_type",
+                "browser_select",
+                "browser_pointer",
+            },
+            "computer-use-operator": {
+                "list_windows",
+                "get_window_state",
+                "get_accessibility_tree",
+                "click",
+                "double_click",
+                "scroll",
+                "drag",
+                "type_text",
+                "press_key",
+                "set_value",
+                "verify_state",
+            },
+        }.items():
+            with self.subTest(agent=name):
+                profile, _ = parse(ROOT / "agents" / (name + ".md"))
+                expected = {"Read"} | {"mcp__cua-driver__" + tool for tool in common | actions}
+                self.assertEqual({s.strip() for s in profile["tools"].split(",")}, expected)
+                self.assertEqual(set(profile["allowed-tools"].split()), expected)
+                self.assertNotIn("memory", profile)
+                self.assertTrue({"Write", "Edit", "Bash"}.issubset(profile["disallowedTools"].split(", ")))
+
     def test_local_guide_paths(self):
         for path in PROFILES:
             with self.subTest(agent=path.stem):

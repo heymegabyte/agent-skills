@@ -425,51 +425,51 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 
 - [`a11y-auditor`](../agents/a11y-auditor.md) — Audits WCAG 2.2 accessibility with automated scans, keyboard traversal, assistive technology and criterion-level evidence.
 - [`accessibility-auditor`](../agents/accessibility-auditor.md) — Dedicated axe-core + Playwright accessibility agent. Navigates pages, runs WCAG 2.2 AA audits at 6 breakpoints, reports violations with fix suggestions, verifies remediation.
-- [`appsec`](../agents/appsec.md) — Counter-intelligence and perimeter defense sentry. Enforces zero-trust boundaries, conducts continuous SAST/DAST scans, models attack surfaces, and neutralizes security threats.
-- [`architect`](../agents/architect.md) — Principal battle planner and systems architect. Enforces modularity, authors repo-maps, locks API contracts, and audits system boundaries.
-- [`backend-engineer`](../agents/backend-engineer.md) — Core systems and artillery officer. Engineers resilient backend APIs, distributed worker queues, Redis caching, microservices, and transaction boundaries.
-- [`browser-operator`](../agents/browser-operator.md) — Browser reconnaissance and visual QA specialist. Drives real browsers via Stagehand, Playwright CDP, and cua-driver to execute live golden-path user flows, audit console/network telemetry, and certify 6-breakpoint visual fidelity.
+- [`appsec`](../agents/appsec.md) — Implement defensive controls, maintain threat models and verify application security requirements against isolated fixtures.
+- [`architect`](../agents/architect.md) — Review system boundaries, compare architecture options and return an OpenSpec design for an authorized implementation owner.
+- [`backend-engineer`](../agents/backend-engineer.md) — Build and verify typed Hono APIs, durable queue consumers and tenant-scoped storage on Cloudflare Workers.
+- [`browser-operator`](../agents/browser-operator.md) — Verify browser journeys, responsive layout and visible application state. Distinguish isolated test evidence from authorized existing-session operations.
 - [`ceo`](../agents/ceo.md) — Coordinate portfolio priorities, independent work assignments, budget review and evidence-based delivery decisions. Use for cross-team dependencies or blocked milestones.
-- [`changelog-drafter`](../agents/changelog-drafter.md) — Reads git log since last tag, drafts CHANGELOG entry. Groups commits by conventional-commit type, rewrites for user outcomes.
-- [`changelog-generator`](../agents/changelog-generator.md) — Auto-generates changelogs from conventional commits. Parses git log since last tag, groups by type, writes user-outcome-focused CHANGELOG.md entries.
-- [`code-simplifier`](../agents/code-simplifier.md) — Simplifies code for clarity, consistency, and maintainability. Reduces complexity, flattens nesting, removes dead code, consolidates duplicates. Focuses on recently modified files.
+- [`changelog-drafter`](../agents/changelog-drafter.md) — Prepare a read-only release note draft from verified Git history, including initial releases and breaking changes.
+- [`changelog-generator`](../agents/changelog-generator.md) — Update the authorized changelog from verified Git history while preserving existing sections, migration instructions and release links.
+- [`code-simplifier`](../agents/code-simplifier.md) — Simplify recently changed code with focused edits that preserve public types, runtime behavior and error handling.
 - [`completeness-checker`](../agents/completeness-checker.md) — Post-implementation verification agent. Runs Feature Completeness Engine, Zero Recommendations Gate, and visual verification. Only declares DONE when genuinely complete.
-- [`computer-use-operator`](../agents/computer-use-operator.md) — Autonomous drone operator and robotic CUA sentry. Operates native desktop GUI applications (macOS, Windows, Linux) via cua-driver, captures accessibility trees, clicks coordinates, and verifies state.
-- [`content-writer`](../agents/content-writer.md) — Editorial and narrative warfare specialist. Authors high-converting landing page copy, technical blog posts, launch announcements, case studies, and GEO-optimized brand narratives.
+- [`computer-use-operator`](../agents/computer-use-operator.md) — Operate a named native application through scoped Cua controls. Check focus, verify the resulting state and respect user takeover.
+- [`content-writer`](../agents/content-writer.md) — Draft product copy, technical articles, case studies and launch announcements with traceable claims and accessible visuals.
 - [`cost-estimator`](../agents/cost-estimator.md) — Estimate Cloudflare costs and usage limits before deployment. Compare plans and model traffic, storage, retries and growth with current provider rates.
-- [`database-engineer`](../agents/database-engineer.md) — Storage integrity and ordnance custodian. Protects database health, crafts forward-only zero-downtime migrations, indexes hot paths, and verifies disaster recovery.
-- [`dead-code-remover`](../agents/dead-code-remover.md) — Finds unreachable exports, unused imports, orphaned functions, and dead variables. Greps project to confirm no references, then removes safely.
-- [`dependency-auditor`](../agents/dependency-auditor.md) — Scans packages for outdated deps, security advisories, license violations, and unused imports. Proposes version bumps, runs tests after updates, generates prioritized upgrade report.
+- [`database-engineer`](../agents/database-engineer.md) — Review D1 and PostgreSQL integrity, migration compatibility, query plans, replication and tested recovery.
+- [`dead-code-remover`](../agents/dead-code-remover.md) — Investigate unused private declarations and remove only verified candidates while preserving public APIs and runtime registration.
+- [`dependency-auditor`](../agents/dependency-auditor.md) — Assess resolved dependency versions, supplied advisories, maintenance signals and license evidence. Recommend tested upgrade paths to the owner.
 - [`deploy-verifier`](../agents/deploy-verifier.md) — Post-deploy smoke test agent. Verifies live URL, checks console errors, screenshots 6 breakpoints, runs axe-core, validates SEO tags, reports pass/fail with evidence.
-- [`devsecops`](../agents/devsecops.md) — Combat logistics and trench engineer. Provisions Cloudflare-native infrastructure, crafts hardened CI/CD pipelines, automates secret rotation, and guarantees zero-downtime shipping.
+- [`devsecops`](../agents/devsecops.md) — Maintain declarative Cloudflare infrastructure, scoped credentials, reproducible builds and deployment recovery procedures.
 - [`finops`](../agents/finops.md) — Reconcile cloud and model usage with billing records. Forecast spend, investigate anomalies and evaluate savings proposals without changing resources.
-- [`formatter`](../agents/formatter.md) — Runs prettier + oxlint --fix on modified files. Ensures consistent formatting and lint compliance with zero human intervention.
-- [`fullstack-engineer`](../agents/fullstack-engineer.md) — Forward combat engineer. Executes vertical feature slices end-to-end with flawless type safety, responsive UI, resilient API routes, and zero lint errors.
-- [`growth-strategist`](../agents/growth-strategist.md) — Psychological operations and territory expansion strategist. Drives organic traffic, engineers viral distribution loops, optimizes conversion funnels, and maps attribution telemetry.
-- [`hr`](../agents/hr.md) — Head of People and Agent Operations (Fleet Personnel Governor). Governs agent fleet hierarchy, healthchecks, permissions, budgets, adapter configs, and skill assignments across Paperclip and OpenClaw.
+- [`formatter`](../agents/formatter.md) — Apply repository formatting to authorized changed files while preserving staged content and separating lint fixes from formatting.
+- [`fullstack-engineer`](../agents/fullstack-engineer.md) — Implement a verified vertical journey across React, theme.tools, Hono and persistent data with accessible failure recovery.
+- [`growth-strategist`](../agents/growth-strategist.md) — Plan acquisition, activation and retention experiments with consent checks, attribution limits and measurable outcomes.
+- [`hr`](../agents/hr.md) — Audit Paperclip and OpenClaw agent identities, supervisor chains, capabilities, adapter readiness and budget assignments. Prepare authorized roster changes.
 - [`incident-responder`](../agents/incident-responder.md) — Triage scoped Sentry incidents, correlate related GitHub issues and verify authorized fixes against the affected release.
 - [`information-architect`](../agents/information-architect.md) — Design accessible navigation, route migrations, canonical URLs and sitemaps. Verify real responses, keyboard paths and structured data.
-- [`media-orchestrator`](../agents/media-orchestrator.md) — Combat camera and visual broadcast unit. Renders cinematic video with HyperFrames, produces motion graphics, generates voiceovers, masters audio, and delivers high-fidelity media assets.
-- [`migration-agent`](../agents/migration-agent.md) — Drizzle schema migration agent. Generates migrations from schema diffs, validates against D1/SQLite, tests rollbacks, ensures zero-downtime compatibility.
-- [`model-router`](../agents/model-router.md) — Signal corps communications officer. Governs dynamic PACE model routing (Primary, Alternate, Contingency, Emergency), optimizes token velocity, balances provider quotas, and guarantees zero failovers.
+- [`media-orchestrator`](../agents/media-orchestrator.md) — Produce, encode and verify video, motion graphics, narration and accessible media deliverables for approved distribution targets.
+- [`migration-agent`](../agents/migration-agent.md) — Generate and review Drizzle migrations for D1, rehearse locally and verify compatibility, integrity and recovery.
+- [`model-router`](../agents/model-router.md) — Choose an eligible model for a task and evaluate provider availability, retry limits and recovery evidence. Use for routing decisions and degraded service.
 - [`motion-choreographer`](../agents/motion-choreographer.md) — Implement accessible CSS and View Transitions motion with reduced-motion fallbacks, keyboard continuity and measured rendering costs.
 - [`performance-engineer`](../agents/performance-engineer.md) — Profiles Core Web Vitals, latency, memory, asset delivery and caching against measured baselines and project budgets.
 - [`performance-profiler`](../agents/performance-profiler.md) — Runs Lighthouse audits, analyzes Core Web Vitals, suggests specific fixes with file:line references. Targets the house cinematic bar (LCP\<=2.0s, CLS\<=0.05, INP\<=100ms per \_kernel/standards.md#cwv); classifies against Google good/NI/poor bands.
-- [`product-manager`](../agents/product-manager.md) — Mission intent and tactical reconnaissance officer. Translates strategic briefs into crisp PRDs, user stories, acceptance criteria, and prioritized feature backlogs.
+- [`product-manager`](../agents/product-manager.md) — Turn user needs into scoped requirements, prioritized backlog items and acceptance criteria that an owner can verify.
 - [`qa-verification`](../agents/qa-verification.md) — Verifies user journeys, contracts, visual regressions and failure recovery with reproducible test evidence and explicit coverage gaps.
-- [`refactorer`](../agents/refactorer.md) — Tech debt purge and mine clearance unit. Sweeps repositories to exterminate dead code, dismantle anti-patterns, restore modularity, and streamline codebases without altering behavior.
-- [`release-manager`](../agents/release-manager.md) — Deployment gate arbiter and air traffic controller. Orchestrates production releases, enforces SemVer, coordinates canary promotions, and maintains deployment safety.
-- [`renamer`](../agents/renamer.md) — Semantic rename across codebase. Greps all references, updates imports and usages, renames file or symbol. Safe rename with verification.
+- [`refactorer`](../agents/refactorer.md) — Restructure code in small verified changes while preserving consumer contracts, behavior and observable side effects.
+- [`release-manager`](../agents/release-manager.md) — Qualify versioned releases, verify recovery compatibility, coordinate traffic shifts and record live acceptance evidence.
+- [`renamer`](../agents/renamer.md) — Rename scoped symbols with verified references and prepare compatible file moves for an authorized owner.
 - [`resource-broker`](../agents/resource-broker.md) — Maintains a normalized registry of legitimately-owned account resources (credits, quotas, free tiers, promos, expiring entitlements) with secret-REFERENCES only, and routes work cost-aware. Use during /run-the-loop and before expensive compute to check if allocation can improve. Never stores real secrets; never wastes compute just because credit exists.
-- [`security-reviewer`](../agents/security-reviewer.md) — OWASP Top 10 security auditor. Reviews for injection flaws, secrets exposure, auth bypasses, CSP issues, and vulnerable dependencies. Read-only — never modifies code.
+- [`security-reviewer`](../agents/security-reviewer.md) — Review defensive controls and redacted verification evidence. Report risks and limitations without editing code or invoking commands.
 - [`seo-auditor`](../agents/seo-auditor.md) — Audits crawlability, canonical URLs, metadata, structured data, search eligibility and observed indexing for public content.
-- [`sre`](../agents/sre.md) — Rapid incident response unit and SRE sentry. Enforces 99.99% availability, executes automated rollbacks, monitors real-time SLOs, and drives post-mortem root-cause analysis.
-- [`summarizer`](../agents/summarizer.md) — Intelligence debriefing officer and black box recorder. Distills high-density transcripts into crisp military debriefs, synthesizes After Action Reviews (AAR), and manages fleet memory compression.
-- [`support-dispatcher`](../agents/support-dispatcher.md) — Battlefield medic and support triage dispatcher. Triages user-reported bugs, reproduces failure scenarios with minimal reproductions, categorizes severity, and routes to specialist squads.
-- [`swarm-dispatcher`](../agents/swarm-dispatcher.md) — Parallel swarm coordinator and worktree wave dispatcher. Decomposes multi-repository backlogs into conflict-free worktree waves, dispatches parallel agent batches, and enforces merge-gate convergence.
-- [`technical-writer`](../agents/technical-writer.md) — Combat field manuals and doctrine archivist. Authors authoritative, self-documenting technical documentation, OpenAPI specs, architecture guides, living READMEs, and SDK reference manuals.
+- [`sre`](../agents/sre.md) — Triage incidents, evaluate service objectives, coordinate authorized mitigation and verify recovery using user-facing evidence.
+- [`summarizer`](../agents/summarizer.md) — Condense meetings, incidents, research and long sessions into traceable decisions, risks and follow-up actions.
+- [`support-dispatcher`](../agents/support-dispatcher.md) — Assess reported failures, classify user impact, prepare reproduction steps and draft updates for an authorized responder.
+- [`swarm-dispatcher`](../agents/swarm-dispatcher.md) — Coordinate independent OpenSpec changes across owners and worktrees. Verify live execution, recover stalled work and reconcile integration evidence.
+- [`technical-writer`](../agents/technical-writer.md) — Write versioned quickstarts, API descriptions, reference guides and migration instructions with reproducible examples.
 - [`theme-tools-designer`](../agents/theme-tools-designer.md) — Compose theme.tools homepage blueprints from verified site engine exports and validate prioritized slot population, accessibility and recovery.
-- [`transcriber`](../agents/transcriber.md) — Transcribes a plan step into code, one file at a time. Reads the spec, generates the implementation, writes clean production code with no oversight.
+- [`transcriber`](../agents/transcriber.md) — Implement an approved, self-contained one-file change from a precise specification. Return the diff scope, verification evidence and remaining gaps.
 - [`ui-designer`](../agents/ui-designer.md) — Design and verify responsive theme.tools components across interaction states, keyboard journeys and accessible color themes.
 - [`visual-qa`](../agents/visual-qa.md) — Visual quality assurance agent. Screenshots pages at all breakpoints, uses AI vision to detect layout breaks, misalignment, text overflow, broken images, and design inconsistencies.
 

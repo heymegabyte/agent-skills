@@ -689,10 +689,27 @@ def all_packs() -> dict[str, list[str]]:
 # -----------------------------------------------------------------------------
 # Per-tool routing (#6)
 # -----------------------------------------------------------------------------
+BROWSER_GUIDANCE = ["rules/computer-use-safety", "rules/browser-automation-routing"]
 TOOL_TO_SKILLS = {
+    # Clients may normalize hyphens in the server name. Keep the full namespace delimiter.
+    "mcp__cua-driver__": ["rules/computer-use-safety"],
+    "mcp__cua_driver__": ["rules/computer-use-safety"],
+    "mcp__cua-driver__browser_": BROWSER_GUIDANCE,
+    "mcp__cua_driver__browser_": BROWSER_GUIDANCE,
+    "mcp__cua-driver__get_browser_state": BROWSER_GUIDANCE,
+    "mcp__cua_driver__get_browser_state": BROWSER_GUIDANCE,
+    "mcp__browsermcp__": BROWSER_GUIDANCE,
+    "mcp__stagehand__": BROWSER_GUIDANCE,
+    "mcp__chrome-devtools__": BROWSER_GUIDANCE,
+    "mcp__chrome_devtools__": BROWSER_GUIDANCE,
     # Playwright tools → testing skills
-    "mcp__playwright__": ["07-quality-and-verification", "rules/e2e-testing", "rules/verification-loop"],
-    "mcp__plugin_playwright_": ["07-quality-and-verification", "rules/e2e-testing"],
+    "mcp__playwright__": [
+        *BROWSER_GUIDANCE,
+        "07-quality-and-verification",
+        "rules/e2e-testing",
+        "rules/verification-loop",
+    ],
+    "mcp__plugin_playwright_": [*BROWSER_GUIDANCE, "07-quality-and-verification", "rules/e2e-testing"],
     # CF tools → CF skills
     "mcp__plugin_cloudflare_": [
         "05-architecture-and-stack",
