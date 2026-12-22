@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "description": "Allowlist for Square MCP server tools — pruned from 328 to 50 high-value tools",
+  "description": "Square MCP allows 50 tools. Each appears in one category. Payments includes RefundPayment from the refunds API. The original count records the pruning event.",
   "pruned_on": "2026-06-18",
   "before_count": 328,
   "after_count": 50,

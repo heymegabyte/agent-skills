@@ -1,7 +1,8 @@
 /** Static inspection only. Parse repository text without loading server modules. */
 import { parse } from '@babel/parser';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { visit } from 'jsonc-parser';
+import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
 const position = n => n ? [n.loc.start.line, n.loc.end.line] : null;
@@ -122,22 +123,75 @@ function collectHandlers(fn, source, issue) {
   return { live, disabled };
 }
 
+function parsePolicy(text) {
+  const rules = JSON.parse(text);
+  // JSON.parse retains only the last occurrence. Inspect decoded keys at each depth.
+  const stack = [];
+  visit(text, {
+    onObjectBegin() { stack.push(new Set()); },
+    onObjectEnd() { stack.pop(); },
+    onObjectProperty(name) {
+      const keys = stack.at(-1);
+      if (keys.has(name)) throw new Error('Duplicate pruning policy key');
+      keys.add(name);
+    },
+  });
+  return rules;
+}
+
+function matchesInventory(values, names) {
+  return Array.isArray(values) && values.length > 0 && values.length === names.size
+    && new Set(values).size === names.size && values.every(name => names.has(name));
+}
+
+function policyMismatch(rules, names) {
+  const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+  if (!object(rules) || Object.hasOwn(rules, 'allowlist') === Object.hasOwn(rules, 'keep')
+    || (Object.hasOwn(rules, 'strategy') && rules.strategy !== 'name')) {
+    return 'Expected one allowlist or literal name selector';
+  }
+  let allowed = rules.allowlist;
+  if (Array.isArray(rules.keep)) {
+    // Only decode anchored identifiers. Never execute patterns from the policy.
+    allowed = rules.keep.map(item => typeof item === 'string' && /^\^([a-zA-Z0-9_/-]+)\$$/.exec(item)?.[1]);
+  }
+  if (!matchesInventory(allowed, names)) return 'Tool list differs from the pruning policy';
+  for (const field of ['after_count', 'pruned_tool_count']) {
+    if (Object.hasOwn(rules, field) && rules[field] !== names.size) return 'Incorrect current tool count';
+  }
+  if (Object.hasOwn(rules, 'before_count') && Object.hasOwn(rules, 'original_tool_count')
+    && rules.before_count !== rules.original_tool_count) return 'Conflicting original tool counts';
+  for (const field of ['before_count', 'original_tool_count']) {
+    if (Object.hasOwn(rules, field) && (!Number.isSafeInteger(rules[field]) || rules[field] < names.size)) {
+      return 'Invalid original tool count';
+    }
+  }
+  if (Object.hasOwn(rules, 'categories')) {
+    const groups = rules.categories;
+    if (!object(groups) || Object.entries(groups).some(([key, list]) => !key.trim() || !Array.isArray(list) || !list.length)
+      || !matchesInventory(Object.values(groups).flat(), names)) {
+      return 'Categories must assign every listed tool exactly once';
+    }
+  }
+}
+
 function checkPolicy(dir, names, issue) {
   const file = join(dir, '.mcp-prune-rules.json');
-  if (!existsSync(file)) return false;
-  const rules = JSON.parse(readFileSync(file, 'utf8'));
-  let allowed = rules.allowlist;
-  if (!allowed && Array.isArray(rules.keep)) {
-    // Repository keep rules are anchored literal identifiers, never execute arbitrary patterns.
-    allowed = rules.keep.map(item => /^\^([a-zA-Z0-9_/-]+)\$$/.exec(item)?.[1]);
+  try {
+    const stat = lstatSync(file, { throwIfNoEntry: false });
+    if (!stat) return false;
+    if (!stat.isFile()) {
+      issue('*', 'policy-drift', 'Expected a regular pruning policy file');
+      return false;
+    }
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(file));
+    const mismatch = policyMismatch(parsePolicy(text), names);
+    if (!mismatch) return true;
+    issue('*', 'policy-drift', mismatch);
+  } catch {
+    issue('*', 'policy-drift', 'Cannot read an unambiguous JSON pruning policy');
   }
-  if (!Array.isArray(allowed) || !allowed.length || allowed.some(name => typeof name !== 'string' || !name)
-    || new Set(allowed).size !== allowed.length || allowed.length !== names.size
-    || allowed.some(name => !names.has(name))
-    || (rules.pruned_tool_count ?? rules.after_count ?? names.size) !== names.size) {
-    issue('*', 'policy-drift', 'Tool list differs from the pruning policy');
-  }
-  return true;
+  return false;
 }
 
 export function inspectServer(dir) {

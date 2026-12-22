@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
+import { inspectServer } from '../bin/lib/mcp-tool-surface.mjs';
 
 const repo = resolve(import.meta.dirname, '..');
 const cli = join(repo, 'bin/validate-mcp-tools.mjs');
@@ -127,4 +128,101 @@ test('forge resolves component enums and preserves wire keys in both variants', 
   writeFileSync(md, 'Hand written');
   assert.equal(generate().status, 1);
   assert.equal(readFileSync(md, 'utf8'), 'Hand written');
+});
+
+test('policies reject ambiguous selectors, counts, category drift and non-files', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'policy '));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(join(dir, 'mcp-server/src'), { recursive: true });
+  writeFileSync(join(dir, 'mcp-server/src/index.ts'), source);
+  const file = join(dir, '.mcp-prune-rules.json');
+  const valid = { allowlist: ['read'], after_count: 1, categories: { records: ['read'] } };
+  const check = () => inspectServer(dir).violations.map(v => v.kind);
+  assert.deepEqual(check(), []);
+  writeFileSync(file, JSON.stringify(valid));
+  assert.deepEqual(check(), []);
+  const missed = [];
+  for (const invalid of [
+    { keep: ['^other$'] }, { strategy: 'unknown' }, { after_count: null },
+    { after_count: 2, pruned_tool_count: 1 }, { before_count: 0 }, { before_count: 5, original_tool_count: 7 }, { original_tool_count: 1.5 },
+    { categories: null }, { categories: {} }, { categories: [['read']] },
+    { categories: { records: 'read' } }, { categories: { ' ': ['read'] } },
+    { categories: { records: ['read'], other: [] } }, { categories: { records: ['other'] } },
+    { categories: { records: ['read', 'read'] } }, { categories: { records: ['read'], other: ['read'] } },
+    { categories: { records: [['read']] } },
+  ]) {
+    writeFileSync(file, JSON.stringify({ ...valid, ...invalid }));
+    if (!check().includes('policy-drift')) missed.push(invalid);
+  }
+  for (const raw of [
+    '{"keep":[["^read$"]]}', '{"keep":["^read$"],"allowlist":null}',
+    '{"allowlist":["other"],"allowlist":["read"]}',
+    String.raw`{"allowlist":["read"],"categories":{"records":[],"rec\u006frds":["read"]}}`,
+    '{"allowlist":["read"],}', 'null',
+  ]) {
+    writeFileSync(file, raw);
+    if (!check().includes('policy-drift')) missed.push(raw);
+  }
+  writeFileSync(file, Buffer.concat([Buffer.from('{"allowlist":["read"],"description":"'), Buffer.from([255]), Buffer.from('"}')]));
+  if (!check().includes('policy-drift')) missed.push('invalid UTF-8');
+  rmSync(file);
+  const target = join(dir, 'target');
+  symlinkSync(target, file);
+  if (!check().includes('policy-drift')) missed.push('dangling link');
+  writeFileSync(target, JSON.stringify(valid));
+  if (!check().includes('policy-drift')) missed.push('linked rules');
+  assert.deepEqual(missed, []);
+});
+
+test('Square categories match every listed handler route in both server variants', () => {
+  const groups = ['bookings', 'catalog', 'customers', 'inventory', 'locations', 'loyalty', 'orders', 'payments', 'webhooks'];
+  let previous;
+  for (const server of ['square-mcp', 'square-hardened-mcp']) {
+    const dir = join(repo, 'mcp-servers', server);
+    const report = inspectServer(dir);
+    assert.deepEqual(report.violations, []);
+    assert.equal(report.policy, true);
+    assert.equal(report.tools.length, 50);
+    const rules = JSON.parse(readFileSync(join(dir, '.mcp-prune-rules.json'), 'utf8'));
+    assert.deepEqual(Object.keys(rules.categories).sort(), groups);
+    const lines = readFileSync(join(dir, 'mcp-server/src/index.ts'), 'utf8').split('\n');
+    for (const { name, handler: [start, end] } of report.tools) {
+      const body = lines.slice(start - 1, end).join('\n');
+      const routes = [...body.matchAll(/let url = "https:\/\/connect\.squareup\.com\/v2\/([a-z]+)(?=\/|")/g)];
+      assert.equal(routes.length, 1, name);
+      const category = name === 'RefundPayment' ? 'payments' : routes[0][1];
+      if (name === 'RefundPayment') assert.equal(routes[0][1], 'refunds');
+      assert.ok(rules.categories[category]?.includes(name), name);
+    }
+    if (previous) assert.deepEqual(rules.categories, previous);
+    previous = rules.categories;
+  }
+});
+
+test('a stale category prevents both guide and registry publication', t => {
+  const root = mkdtempSync(join(tmpdir(), 'policy publication '));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const dir = join(root, 'mcp-servers/demo-hardened-mcp');
+  const pkg = join(dir, 'mcp-server');
+  const guide = join(pkg, 'README.md');
+  const registry = join(root, 'mcp-servers/_registry.json');
+  const file = join(dir, '.mcp-prune-rules.json');
+  mkdirSync(join(pkg, 'src'), { recursive: true });
+  writeFileSync(join(pkg, 'src/index.ts'), source);
+  const run = () => spawnSync(process.execPath, [join(repo, 'bin/gen-mcp-registry.mjs'), '--root', root, '--guides'],
+    { encoding: 'utf8', timeout: 15000 });
+  const rules = { allowlist: ['read'], categories: { records: ['read'] } };
+  writeFileSync(file, JSON.stringify(rules));
+  const initial = run();
+  assert.equal(initial.status, 0, initial.stderr);
+  const prior = readFileSync(registry);
+  const stale = readFileSync(guide, 'utf8') + 'stale\n';
+  writeFileSync(guide, stale);
+  rules.categories.records = ['other'];
+  writeFileSync(file, JSON.stringify(rules));
+  const rejected = run();
+  assert.equal(rejected.status, 1);
+  assert.match(rejected.stderr, /failed inspection/);
+  assert.deepEqual(readFileSync(registry), prior);
+  assert.equal(readFileSync(guide, 'utf8'), stale);
 });
