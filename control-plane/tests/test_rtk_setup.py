@@ -101,7 +101,7 @@ class RtkSetupTests(unittest.TestCase):
                     with patch.dict(namespace, {"archive_for": after_preflight}):
                         install(prefix, cache, True, replace_managed_from=prior)
                 except ValueError as error:
-                    self.assertIn("does not match the expected pin", str(error))
+                    self.assertRegex(str(error), "does not match the expected pin|^RTK activation lock is busy[.]")
                     return None
                 return pin
 
@@ -111,6 +111,11 @@ class RtkSetupTests(unittest.TestCase):
             self.assertEqual(len(winners), 1)
             active = (prefix / "bin/rtk").resolve(strict=True)
             self.assertEqual(active, (prefix / "share/emdash-rtk" / winners[0] / "rtk").resolve(strict=True))
+
+            loser_cache, _, loser_install = releases[results.index(None)]
+            with self.assertRaisesRegex(ValueError, "does not match the expected pin"):
+                loser_install(prefix, loser_cache, True, replace_managed_from=prior)
+            self.assertEqual(active.resolve(strict=True), (prefix / "bin/rtk").resolve(strict=True))
 
     def test_expired_release_redirect_retries_once_and_verifies_the_archive(self):
         archive_for = runpy.run_path(str(INSTALLER))["archive_for"]
@@ -249,8 +254,15 @@ class RtkSetupTests(unittest.TestCase):
                 install_candidate(prefix, next_cache, True, replace_managed_from=prior)
 
             with ThreadPoolExecutor(max_workers=2) as pool:
-                for outcome in [pool.submit(activate), pool.submit(activate)]:
+                outcomes = [pool.submit(activate), pool.submit(activate)]
+            self.assertTrue(any(outcome.exception() is None for outcome in outcomes))
+            for outcome in outcomes:
+                try:
                     outcome.result()
+                except ValueError as error:
+                    self.assertTrue(str(error).startswith("RTK activation lock is busy."))
+            self.assertIn(candidate, os.readlink(active))
+            activate()
             self.assertIn(candidate, os.readlink(active))
             install_prior(prefix, prior_cache, True, replace_managed_from=candidate)
             self.assertEqual(os.readlink(active), original)
@@ -607,6 +619,7 @@ echo '{"permission":{"*":"deny","bash":"allow"},"plugin":["file:///private/emdas
         request = runpy.run_path(str(ROOT / "control-plane/rtk-opencode-graph-cloud.py"))["cloud_request"]
         opener = MagicMock()
         response = MagicMock()
+        response.__enter__.return_value.status = 200
         response.__enter__.return_value.read.return_value = b'{"data":[]}'
         opener.open.side_effect = [TimeoutError(), response]
         with patch("urllib.request.build_opener", return_value=opener), patch("time.sleep"):

@@ -72,6 +72,34 @@ class CloudTests(unittest.TestCase):
                     self.assertEqual(self.send([self.row], {}, self.db, preview), {"pending_readback": 1})
                 request.assert_called_once()
 
+    @staticmethod
+    def response(status, body):
+        response = MagicMock()
+        response.__enter__.return_value.status = status
+        response.__enter__.return_value.read.return_value = body
+        return response
+
+    def test_partial_lookup_cannot_authorize_delivery(self):
+        with patch("urllib.request.build_opener") as build:
+            transport = build.return_value.open
+            transport.side_effect = [self.response(206, b'{"data":[]}'), self.response(200, b"{}")]
+            with self.assertRaisesRegex(ValueError, "status"):
+                self.send([self.row], {}, self.db, False)
+            transport.assert_called_once()
+            self.assertEqual(self.db.total_changes, 0)
+
+    def test_deferred_export_remains_pending_without_replay(self):
+        with patch("urllib.request.build_opener") as build:
+            transport = build.return_value.open
+            lookup = self.response(200, b'{"data":[]}')
+            transport.side_effect = [lookup, self.response(202, b"{}"), lookup, lookup]
+            with self.assertRaisesRegex(ValueError, "status"):
+                self.send([self.row], {}, self.db, False)
+            self.assertFalse(self.db.in_transaction)
+            for preview in (True, False):
+                self.assertEqual(self.send([self.row], {}, self.db, preview), {"pending_readback": 1})
+            self.assertEqual(transport.call_count, 4)
+
     def test_wire_json_rejects_duplicate_names_and_nonfinite_numbers(self):
         opener = MagicMock()
         with patch("urllib.request.build_opener", return_value=opener):
@@ -83,6 +111,7 @@ class CloudTests(unittest.TestCase):
                 b'{"x":1e500}',
                 b"[]",
             ):
+                opener.open.return_value.__enter__.return_value.status = 200
                 opener.open.return_value.__enter__.return_value.read.return_value = raw
                 with self.subTest(raw=raw), self.assertRaises(ValueError):
                     CLOUD["cloud_request"]({}, "/readback")

@@ -185,6 +185,8 @@ def cloud_request(headers, path, body=None):
     for attempt in range(attempts):
         try:
             with opener.open(request, timeout=8) as response:
+                if response.status != 200:
+                    raise ValueError("unexpected Cloud HTTP status")
                 data = response.read(1024 * 1024 + 1)
                 if len(data) > 1024 * 1024:
                     raise ValueError("Cloud response exceeds size bound")
