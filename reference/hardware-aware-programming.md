@@ -1,113 +1,49 @@
 # Hardware-Aware Programming — implementation reference
 
-Sourced on demand by rules/hardware-aware-programming.md.
+Use the [runtime rule](../rules/hardware-aware-programming.md) to decide whether a particular request is safe to cache or combine.
+Measure the original path and preserve its authorization, freshness and failure behavior.
 
----
+## D1 and KV
 
-## D1 reads behind KV cache
+- For an intentionally public catalog snapshot, key by environment, immutable publication revision, language and page. Validate records before serving them.
+- Use KV only if a stale or missing entry is acceptable. Bound expiry and write rate. On cache failure, use a bounded authoritative read or return an explicit unavailable result.
+- Never cache a user record under a global ID or make permission decisions from eventual replicas. Test cross-tenant separation and invalidation after changes.
 
-```ts
-// worker/lib/kv-cache.ts
-export async function cachedD1<T>(
-  kv: KVNamespace,
-  key: string,
-  ttlSeconds: number,
-  fallback: () => Promise<T>,
-): Promise<T> {
-  const hit = await kv.get<T>(key, 'json');
-  if (hit !== null) return hit;
-  const value = await fallback();
-  await kv.put(key, JSON.stringify(value), { expirationTtl: ttlSeconds });
-  return value;
-}
+## PostHog and background work
 
-// usage
-const user = await cachedD1(
-  env.KV,
-  `user:${userId}`,
-  60,
-  () => db.select().from(users).where(eq(users.id, userId)).get(),
-);
-```
+- Before scheduling anything, check the authorized purpose and consent state. Project only approved event names and fields into a typed payload.
+- Use the configured regional client and a bounded timeout. Handle failed responses and rejected promises. Keep credentials and event contents out of failure logs.
+- Use `ctx.waitUntil()` for best-effort delivery. A successful submission does not guarantee ingestion. Keep critical receipts in durable storage.
 
----
+## R2 and Cache API
 
-## PostHog events batched in `ctx.waitUntil()`
+- Resolve only published, content-addressed assets from a trusted manifest. Reject unexpected paths and use an approved origin in cache keys.
+- Honor variant headers, conditional requests and ranges. Bypass caching when these semantics are unsupported or the object exceeds the buffering budget.
+- Populate the cache only after a successful public response. Avoid cloning large response streams to feed a slower cache writer.
+- Test cache misses, unavailable storage, private requests, updated revisions and independent data centers.
+
+## Per-request deduplication
+
+For a single authorized public read, bind the loader to its complete input before sharing. Create this closure inside the request.
+The loader must return validated immutable data. Bound the number of independent loaders per request.
 
 ```ts
-export function trackEvent(ctx: ExecutionContext, event: string, props: Record<string, unknown>) {
-  ctx.waitUntil(
-    fetch('https://us.i.posthog.com/capture/', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ api_key: env.POSTHOG_API_KEY, event, properties: props, timestamp: new Date().toISOString() }),
-    }),
-  );
-}
-```
-
----
-
-## R2 reads behind CF Cache API
-
-```ts
-app.get('/assets/:key', async (c) => {
-  const cacheKey = new Request(c.req.url);
-  const cached = await caches.default.match(cacheKey);
-  if (cached) return cached;
-
-  const obj = await c.env.ASSETS.get(c.req.param('key'));
-  if (!obj) return c.notFound();
-
-  const response = new Response(obj.body, {
-    headers: {
-      'Content-Type': obj.httpMetadata?.contentType ?? 'application/octet-stream',
-      'Cache-Control': 'public, max-age=31536000, immutable',
-    },
-  });
-  c.executionCtx.waitUntil(caches.default.put(cacheKey, response.clone()));
-  return response;
-});
-```
-
----
-
-## Per-request fetch deduplication
-
-```ts
-// worker/lib/dedup-fetch.ts
-export function createDedupFetch() {
-  const inflight = new Map<string, Promise<Response>>();
-  return function dedupFetch(input: RequestInfo, init?: RequestInit): Promise<Response> {
-    const key = `${typeof input === 'string' ? input : input.url}:${JSON.stringify(init?.body ?? '')}`;
-    if (inflight.has(key)) return inflight.get(key)!;
-    const p = fetch(input, init).finally(() => inflight.delete(key));
-    inflight.set(key, p);
-    return p;
+export function sharePublicRead<T>(load: () => Promise<T>): () => Promise<T> {
+  let pending: Promise<T> | undefined;
+  return () => {
+    pending ??= Promise.resolve().then(load).finally(() => {
+      pending = undefined;
+    });
+    return pending;
   };
 }
-
-app.use('*', async (c, next) => {
-  c.set('fetch', createDedupFetch());
-  await next();
-});
 ```
 
----
+Concurrent callers share the result, including failures. A later call after settlement retries normally.
+Use a separate closure for any different representation or cancellation policy. Never share a response stream or a mutation.
 
-## AI Gateway call deduplication by hash
+## AI calls
 
-```ts
-// worker/lib/ai-gateway.ts
-import { createHash } from 'node:crypto';
-const requestCache = new Map<string, Promise<unknown>>();
-
-export async function dedupAiCall<T>(env: Env, model: string, messages: unknown[]): Promise<T> {
-  const hash = createHash('sha256').update(model + JSON.stringify(messages)).digest('hex');
-  if (requestCache.has(hash)) return requestCache.get(hash) as Promise<T>;
-  const p = env.AI.run(model, { messages }) as Promise<T>;
-  requestCache.set(hash, p);
-  p.finally(() => requestCache.delete(hash));
-  return p;
-}
-```
+- Reuse only approved deterministic reads with equivalent model, tool, argument, privacy and output contracts within one request.
+- Keep independent generations, streaming responses, action-taking calls and per-user decisions separate.
+- Verify gateway logging, cache isolation and retention independently. Compare measured token usage and quality before adopting an optimization.

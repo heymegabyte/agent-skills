@@ -1,6 +1,6 @@
 ---
 name: feature-expansion-mandate
-description: Every product/app/site goes FAR beyond the literal prompt — automatically SCAFFOLD every generally-recommendable feature (not just prompt-named screens) as a gorgeous prototype, then gate only CODING on approval. Products must become full-featured, secure, backwards-compatible, Enterprise-grade AI suites that make AI easier/smarter/safer/faster/more profitable. Use on any app/dashboard/SaaS/website build, feature planning, "what else", scaffolding, or roadmap.
+description: Review product features, identify missing workflows and deliver authorized enhancements for new builds, dashboards, SaaS, websites and roadmaps.
 priority: 3
 pack: "core"
 triggers:
@@ -10,52 +10,33 @@ triggers:
 
 # Feature Expansion Mandate
 
-The prompt is the FLOOR, never the ceiling. Every product is EXPECTED to be carried far past the literal
-ask by AUTOMATICALLY implementing the AI-recommended features / upgrades / enhancements / improvements
-across EVERY category the product belongs to — until it is a full-featured, secure, backwards-compatible,
-**Enterprise-grade AI software suite**. The requirements must be met; then the product must go much further.
-(Brian directive, browse.tools 2026-10-30.) This is the operational expansion contract; pair it with `[[context-hydration]]` and `[[improvement-audit]]`.
+On product builds, address the complete applicable baseline and every justified improvement within the authorized outcome. Preserve explicit exclusions and review-only scope.
 
-+ [[first-time-excellence]] + [[improvement-audit]] + [[predictive-completeness]].
+## Evaluate the full opportunity set
 
-## The core correction — any idea the AI thinks is recommendable MUST be implemented
+- At intake and after verification, compare the user journey with the product class, current requirements and relevant competitors.
+- Capture evidence, benefit, cost, dependencies, permissions and acceptance checks in OpenSpec. Separate required outcomes from speculative ideas.
+- Implement all admitted changes in the same round. Route independent changes to separate owners under [[parallel-multi-swarm-orchestration]].
+- For a recommendation-only request, provide the requested analysis. A prototype, feature flag or proposed roadmap cannot authorize an external effect.
 
-+ **Core Mandate (Brian 2026-11-04):** **Any of the ideas that the AI thinks are recommendable should be implemented.** Never present recommendable AI feature or improvement ideas as a passive Rec list and ask "which should I build?", and never cap implementation at a subset.
-+ **Implement every recommendable idea in the same turn**:
-  + For **workstations, servers, CLI tooling, and infrastructure**: implement every recommendable item end-to-end in the same turn (using Eager-Minimum + Lazy-Everywhere shims via `cnf-build-shims` for optional CLIs so zero bloat is added) and sync reusable configs to `heymegabyte/install.doctor`.
-  + For **applications, SaaS dashboards, and websites**: implement every recommendable feature end-to-end (behind feature flags per [[feature-flags]] when experimental), automatically audit and complete any missing foundational surfaces (such as a multi-tab **Settings** experience or `@theme.tools/*` bindings), and expand extensible surfaces into **full plugin catalogs implemented in massive parallel by default**.
-  + Cycle the **Architect** (`agents/architect.md`) through all 10 categorical dimensions (`C01`–`C10`), saturating each category with heavy web research and competitor analysis, convene a right-sized collaborative SCRUM deliberation quorum (`bin/scrum-deliberation-quorum.ts`) with only the required specialist agents across `claude`, `codex`, and `gemini`, author the parallel OpenSpec DAG, and offload all throughput-safe volume to parallel `opencode` (DeepSeek) swarms (approved host adapters for `bin/evidence-gated-orchestrator.ts`) through 100% unit coverage, parallel Cloudflare Browser Run (`@cloudflare/playwright`) E2E verification, and production Cloudflare deployment on `main`.
-+ **What is excluded**: ONLY ideas that are not genuinely recommendable, items on the explicit negative blocklist (`Superset`, `onlykey`, `fido2`, `Biome`, `Resend`, isolated XFCE desktop replacements), or genuinely destructive/irreversible actions (`approval-required` tier in `autonomous-engineering.md`).
+## Platform and product requirements
 
-## Always expand to every "generally recommendable" feature
+- Use the shared theme.tools catalog for product surfaces. Check settings, navigation and integrations for missing workflows and inaccessible states.
+- For workstations and infrastructure, use approved on-demand tools. Route reusable host procedures to install.doctor through its own authorization and tests.
+- For extensible platforms, cover the relevant plugin categories and verify actual setup, use, failure and removal paths.
+- Evaluate AI opportunities that simplify the workflow. Protect sensitive inputs and provide a safe recovery path when a model is unavailable.
+- Apply [[feature-flags]] to new experimental features. Verify default-off behavior and the controlled enabled path before promotion.
 
-+ On EVERY build + FREQUENTLY mid-build, re-analyze context and make architecture decisions that EXPAND the
-  surface to include every feature a discerning user/operator of this product CLASS would expect — plus the
-  differentiators that set it apart. Meeting the spec is table stakes.
-+ **AI-everywhere (`[[ai-agent-supervisor]]` + `[[ai-seniority]]`):** incorporate AI ANY time it abstracts
-  unnecessary complexity away from the user — a step removed, a config inferred, a decision made for them,
-  a blank field filled, a natural-language path over a form. An AI affordance that simplifies is default-scaffolded.
-+ **Enterprise-grade baseline is assumed:** auth + RBAC + SSO/SAML + audit log + data export/portability +
-  API + SDK + CLI + MCP + webhooks + observability/analytics + feature-flag admin + notifications + onboarding +
-  status/trust page + backups/retention + rate-limits + secrets-as-references. Secure, backwards-compatible
-  ([[backwards-compatibility-removal-cadence]]), and instrumented for profitability (usage/billing/cost controls).
-+ **Powerful/risky AI features ship as enable/disable flags** defaulted OFF/experimental ([[feature-flags]]);
-  the user promotes via admin. (browse.tools auto-heal / ask-your-data / smart-routing / agent-memory = toggles.)
+## Shared baseline catalog
 
-## The shared, GROWING baseline catalog (so every product inherits + compounds)
-
-+ The canonical "generally-recommendable feature set" lives in the `saas-feature-completeness` skill — the
-  growing catalog EVERY product auto-inherits and every build EXPANDS. A new baseline-worthy feature built
-  for one product flows BACK there ([[prompt-as-training-signal]] §5) so all future products get it for free.
-+ This is what makes the estate's apps "step apart from the rest": a compounding, shared, enterprise-grade
-  feature floor + per-product differentiators, not one-off builds.
+- Use the `saas-feature-completeness` skill for SaaS builds. Check onboarding, permissions, SSO, settings, notifications and audit history.
+- Include applicable exports, backups, retention, rate limits, secrets management, compatibility, cost controls, observability and trust surfaces.
+- Verify developer-facing API, SDK, CLI, MCP and webhook contracts against working implementations. Report unavailable integrations explicitly.
+- Promote reusable additions only with evidence that they apply beyond one project. Preserve existing user choices and project-specific boundaries.
 
 ## Reference incident (browse.tools, 2026-10-30)
 
-Offered Brian a "top 15 features" Rec list and asked which to implement. Brian: all 15 were brilliant and
-should have been SCAFFOLDED automatically (and ~the next 45) before asking — the few he skipped still have
-value to end-users; the AI must go far past the prompt by default. Lesson = this rule: auto-scaffold the
-full recommendable set, gate only the coding, and treat enterprise-grade AI-suite completeness as the floor.
+The operator wanted a complete product baseline instead of selecting from a list of 15 suggestions. Use the incident to check for neglected workflows while respecting subsequent exclusions.
 
 ## Cross-links
 

@@ -24,88 +24,37 @@ paths:
 
 # Cost-Per-Request Accountability
 
-Every feature carries an explicit cost estimate before it ships — napkin math inline. A naive cron querying D1 on every activation can exhaust the free tier in hours; no FinOps team catches runaway spend.
+Record an explicit cost estimate for each feature before release. Record the plan, currency, region, pricing date, traffic assumptions and uncertainty.
 
 ## The rule
 
-- Cost comment is **mandatory** on every new: background job, AI call, queue consumer, cron trigger, D1 query inside a hot path, and R2 read/write
-- Format: `// ~$X.XXX/run × N/day = ~$Y/month` (or `/request` for hot paths)
-- Ceilings: **≤$0.001/request** for free-tier features; document the ceiling for paid features
-- When a feature crosses $5/month, flag it in the commit message for review
+- Add cost comments to new background jobs, model calls, queue consumers, cron triggers, hot D1 queries and R2 operations.
+- Include units per operation, expected daily volume, billing period, retries, peak load and shared account consumption.
+- Keep the internal free-feature target at or below $0.001 per request. Document the approved paid-feature ceiling.
+- Flag projected costs above $5 per month in the commit for review. Apply [[autonomous-engineering]] to recurring spend above $20 and check spending authority.
 
-## CF free tier reference (verified 2026-10-04)
+## Provider accounting
 
-| Primitive | Free allowance | Cost beyond |
-|-----------|----------------|-------------|
-| Workers requests | 100K/day | $0.30/million |
-| Worker CPU | 10ms/request | $0.02/million CPU-ms |
-| D1 rows read | 5M/day | $0.001/million |
-| D1 rows written | 100K/day | $1.00/million |
-| KV reads | 100K/day | $0.50/million |
-| KV writes | 1K/day | $5.00/million |
-| R2 Class A ops | 1M/month | $4.50/million |
-| R2 Class B ops | 10M/month | $0.36/million |
-| R2 storage | 10GB/month | $0.015/GB/month |
-| Queues | 1M ops/month | $0.40/million |
-| Durable Objects | 1M requests + 400K GB-s | pay-as-you-go |
+- Separate hard limits, free allocations and billable overages. A free-plan limit may reject operations. Check the selected plan before quoting a cost.
+- Check [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/) for requests, CPU and included usage. Track wall time separately.
+- Count [D1](https://developers.cloudflare.com/d1/platform/pricing/) rows scanned and written, including indexes. For [KV](https://developers.cloudflare.com/kv/platform/pricing/) split operation types.
 
-- Workers bundle size: single **64 MiB uncompressed** limit on Free AND Paid (Sep 2026 — replaced the old 3 MB-gz free / 10 MB-gz paid compressed caps).
+- For [R2](https://developers.cloudflare.com/r2/pricing/) separate storage class, retention, retrieval and operation classes. Check rounding and minimum durations.
+- Count [Queues](https://developers.cloudflare.com/queues/platform/pricing/) operations by payload chunks, deliveries, retries and deletes.
+- Check [Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing/) requests, duration and storage backend separately.
 
-Inngest Free: 50K executions/mo (each step execution counts) + 500K events, 5 concurrent; Pro from $99/mo (1M execs). CF Workflows when unbound. (Pricing verified 2026-10-04.)
+- Account for [Workers AI](https://developers.cloudflare.com/workers-ai/platform/pricing/) model units, paid fallback calls, cache writes and reads, tools and observability.
+- For [Inngest](https://www.inngest.com/pricing) verify the plan’s execution units and concurrency. A binding count alone cannot estimate spend.
 
-AI Gateway: proxied tokens billed at model rate; no Gateway surcharge.
+## Worked estimate
 
-## Example: cost comment pattern
+- Illustrative input and output rates of $1 and $5 per million tokens give (800 × 1 + 300 × 5) / 1,000,000 = $0.0023 per summary.
+- At 500 summaries per day for 30 days that is $34.50 in model charges before retries, storage and delivery. This exceeds both review thresholds.
+- Ten D1 rows read per summary would add 5,000 rows per day. Verify actual rows read from query metadata and pending account usage.
+- Calculate the bill twice, with and without the feature. Record the difference and any plan transition required before launch.
 
-```ts
-// worker/crons/daily-digest.ts
+## Review before merging
 
-export async function dailyDigest(env: Env) {
-  // Cost: ~10 D1 reads/user × 500 users = 5K reads/run
-  //       × 1 run/day = 5K reads/day → well within 5M free tier
-  //       AI summary: ~800 in + ~300 out on Haiku 4.5 ($1/$5 per MTok, verified 2026-10)
-  //       = 800×$1/M + 300×$5/M = ~$0.0023/user
-  //       Total at 500 users: ~$1.15/day ≈ ~$35/month → CROSSES the $20/mo
-  //       review-recommended tier (see below) — flag in the commit + feature-flags description
-  const users = await env.DB.prepare('SELECT id, email FROM users WHERE digest_enabled = 1').all()
-  for (const user of users.results) {
-    await sendDigest(env, user)
-  }
-}
-```
-
-```ts
-// worker/routes/ai-search.ts
-
-// Cost: Workers AI Llama 4 Scout = $0.00/request (free tier 10K neurons/day)
-//       Fallback to Claude Haiku 4.5: ~450 in + ~150 out ($1/$5 per MTok) = ~$0.0012/request
-//       At 1K req/day → ~$1.20/day ≈ ~$36/month → crosses $20/mo review tier, flag it
-export async function aiSearch(c: Context) { ... }
-```
-
-## Red flags that require cost review before merging
-
-- Any cron that runs more than once per hour
-- AI calls in the critical request path (not `waitUntil`)
-- D1 queries that do a full table scan (no `WHERE` index hit)
-- R2 reads on every page load without CF Cache API wrapping them
-- Inngest steps that fan out to >1K sub-steps per trigger event
-
-## Cost-estimator agent
-
-Before shipping a new Worker feature, run the `cost-estimator` agent:
-
-```
-Agent({ subagent_type: 'cost-estimator', prompt: 'Estimate monthly cost for worker/routes/ai-search.ts at 10K req/day on CF free tier. Check D1, KV, R2, AI Gateway, and Inngest step usage.' })
-```
-
-The agent reads `wrangler.toml`, counts bindings, estimates usage, and warns on free tier breaches.
-
-## Cross-links
-
-- **[[cloudflare-lock-in-is-leverage]]** — CF request-based billing model; no idle server cost
-- **[[solo-builder-doctrine]]** — solo builder; runaway spend has no FinOps safety net
-- **[[background-jobs-and-workflows]]** — Inngest / Workflows step billing model
-- **[[prompt-cache]]** — AI call caching cuts 90% of token spend on repeated prefixes
-- **[[model-routing]]** — Haiku 4.5 (cheapest) for draft content; Sonnet for build; Opus for architecture only
-- **[[autonomous-engineering]]** — >$20/month new recurring cost is `review-recommended` tier
+- Review frequent monitoring, synchronous model calls, table scans, uncached object reads on every page and fan-out above 1,000 steps.
+- Use the `cost-estimator` agent where available. Supply measured units, baseline traffic and failure scenarios. Verify the assumptions independently.
+- Compare the forecast with actual usage after release. Assign an owner, alert threshold and response for unexpected spend.

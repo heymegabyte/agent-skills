@@ -62,19 +62,36 @@ function maskCode(text) {
 }
 
 const boundary = new RegExp(
-  '[.!?][*_]*(?=\\s)|;|(?:,\\s*(?:(?:and|but)\\s+)?|\\s+(?:and|but|—)\\s+)(?=[*_]*' +
+  '[.!?][*_]*(?=\\s)|;|(?:,\\s*(?:(?:and|or|nor|but)\\s+)?|\\s+(?:and|or|nor|but|—)\\s+)(?=[*_]*' +
     directive.source + ')', 'gi',
 );
+
+const prohibition = /^[*_]*(never|must not|do not)\b/i;
+const newDirective = /^[*_]*(?:always|must|prefer|required|mandatory)\b/i;
 
 function* clauses(text) {
   const plain = maskCode(text).replace(/https?:\/\/[^\s)]+/gi, url => '~'.repeat(url.length));
   let start = 0;
-  for (const divider of plain.matchAll(boundary)) {
-    const end = divider.index + (/^[.!?]/.test(divider[0]) ? divider[0].length : 0);
-    yield text.slice(start, end).trim();
-    start = divider.index + divider[0].length;
+  let inherited = '';
+  // Match only the current action. Keep the original modifier for the displayed excerpt.
+  function clause(end) {
+    const visible = plain.slice(start, end).trim();
+    if (inherited && (prohibition.test(visible) || newDirective.test(visible)
+        || /\binstead[.!?*_]*$/i.test(visible))) inherited = '';
+    return { text: text.slice(start, end).trim(), inherited };
   }
-  yield text.slice(start).trim();
+  for (const divider of plain.matchAll(boundary)) {
+    const separator = divider[0];
+    const explicit = prohibition.exec(plain.slice(start).trimStart())?.[1];
+    // An affirmative alternative such as "use Jest or use Vitest" is one choice.
+    if (/\b(?:or|nor)\b/i.test(separator) && !explicit && !inherited) continue;
+    const end = divider.index + (/^[.!?]/.test(separator) ? separator.length : 0);
+    yield clause(end);
+    const coordinated = /^(?:,|\s+(?:and|or|nor)\b)/i.test(separator) && !/\bbut\b/i.test(separator);
+    inherited = coordinated ? explicit ?? inherited : '';
+    start = divider.index + separator.length;
+  }
+  yield clause(plain.length);
 }
 
 const modifiers = new Set(['must', 'always', 'never', 'must not', 'do not']);
@@ -120,10 +137,11 @@ function authorScope(text, policy) {
   return { action: action[1], tool: tool[1], alias: tool[2] };
 }
 
-function analyze(file, line, text) {
+function analyze(file, line, { text, inherited }) {
   const lower = text.toLowerCase().replace(/https?:\/\/[^\s)]+/g, url => ' '.repeat(url.length));
   const policy = classify(lower);
   if (!policy) return;
+  if (inherited) policy.prohibited = !policy.prohibited;
   const words = new Set();
   const near = new Set();
   for (const match of lower.matchAll(/[\p{L}\p{N}]+(?:[./_-][\p{L}\p{N}]+)*/gu)) {
@@ -139,7 +157,7 @@ function analyze(file, line, text) {
   }
   const start = Math.max(0, policy.offset - 96);
   const end = Math.min(text.length, policy.end + 160);
-  const excerpt = (start ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '');
+  const excerpt = (inherited ? inherited + ' … ' : '') + (start ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '');
   return { file, line, text: excerpt, near, vendors, scope: authorScope(lower, policy), prohibited: policy.prohibited };
 }
 

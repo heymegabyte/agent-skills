@@ -11,93 +11,43 @@ triggers:
 
 # Feature Flags
 
-Every feature beyond a trivial one-file edit ships behind a flag. Default: `enabled=0, rollout_percent=0, stage='experimental'`. Admin promotes through stages + dials rollout % from `/admin/feature-flags`. Nothing ships permanently-on at launch.
+Reserve a flag for every new feature. Start with `enabled=0, rollout_percent=0, stage='experimental'` and expose governed controls at `/admin/feature-flags`.
 
-## STANDARD — Cloudflare Flagship is THE feature-flag service (Brian directive 2026-06-27)
+## Evaluation and governance
 
-> **MANDATE: use Cloudflare Flagship for ALL feature flags.** Flagship is CF's native
-> feature-flag service (OpenFeature standard, KV + DO, edge-evaluated in-isolate, public
-> beta 2026) — `cloudflare-lock-in-is-leverage` applies: prefer the CF-native primitive.
-> Every project evaluates flags through Flagship via the native Workers binding (no HTTP).
->
-> - **New builds**: define flags in Flagship from day one; bind `env.FLAGSHIP`; evaluate via
->   the OpenFeature provider. No bespoke flag worker/admin to maintain.
-> - **Existing D1-flag projects**: keep the D1 engine as the **fallback + admin source-of-truth**
->   (its rich `description`/`e2e_tests`/`smoke_steps` governance columns Flagship doesn't model),
->   but wire a `FlagshipEvaluationProvider` behind the OpenFeature port that PREFERS Flagship when
->   bound and falls back to D1 on any miss. Sync all registry flags into Flagship (boolean def +
->   default variant + % rollout + stage tag). Reference impl: projectsites.dev
->   `middleware/feature-evaluation.ts` (`FlagshipEvaluationProvider` + factory) +
->   `scripts/sync-flags-to-flagship.mjs` + ADR-0033. Go-live: provision a Flagship app at
->   dash.cloudflare.com (Feature Flags), set `FLAGSHIP_API_TOKEN`/`FLAGSHIP_APP_ID`, run the sync,
->   add the `[[flagship]]` binding to `wrangler.toml`.
-> Docs: https://developers.cloudflare.com/flagship/ · https://blog.cloudflare.com/flagship/
+- Use Cloudflare Flagship through its approved Workers binding and OpenFeature integration. Verify the app, environment and supported SDK against the project lockfile.
+- Reuse the shared flag interface. Keep D1 governance for existing registries and document the source of truth for audience, state and each override.
+- Before migration compare disabled, targeted, missing and error results. Confirm rollout and stop parity with isolated identities before switching evaluation.
+- Publish reviewed registry changes through an authorized sync. Verify each destination and revision. Keep credentials server-side.
 
-## Architecture (D1 fallback engine — kept as admin SoT + governance layer)
+## Decision order
 
-Three D1 tables:
+1. Enforce authorization and tenant boundaries. An emergency stop takes precedence over all overrides and rollout decisions.
+2. Check the authoritative stop before effects. If its state is unavailable, deny protected work. KV invalidation alone cannot enforce an immediate stop.
+3. Apply only authorized scoped overrides under the stage policy. Never interpret a valid false evaluation as a provider miss.
+4. Use a disabled default on unknown flags and evaluation errors. Allow a documented D1 fallback only for a verified current revision under the same stop policy.
+5. Keep targeting keys opaque and stable within environment and tenant. Test bucket stability, missing keys, overrides and changes to targeting.
 
-- **`feature_flags`** — `key`, `enabled` (0/1), `rollout_percent` (0-100), `stage`, `description` (full prose), `e2e_tests` (JSON paths), `smoke_steps` (markdown recipe), `owner_email`, `created_at`, `updated_at`.
-- **`feature_flag_overrides`** — pin per `user` / `email` / `role`. An emergency stop takes precedence over all overrides.
-- **`feature_flag_audit`** — every mutation logged: who, what, before/after JSON, when.
+## Server and admin surfaces
 
-Worker module (`worker/feature-flags.ts`):
+- Gate handlers, background consumers and UI entry points. Use a 404 for unavailable routes where required by the project. UI visibility grants no access.
+- Return only the caller’s eligible flag booleans from `/api/feature-flags`. Isolate caches by tenant, environment and targeting identity.
+- Revalidate at sign-in, sign-out, tenant switch and admin mutation. Show a safe disabled state during loading or failure.
+- Require scoped admin access, input validation, concurrency checks and an audit entry with actor, reason, timestamp and bounded before/after state.
+- Provide key and description search, stage filters, rollout, promotion, emergency stop, override controls and change history.
 
-- `isFlagOn(env, key, user, anonId)` — server-side guard
-- `resolveAllFlags(env, user, anonId)` — full set for caller
-- `handlePublicFlags(req, env, user)` — GET `/api/feature-flags` (boolean per key only)
-- `handleAdminListFlags(req, env)` — admin GET (full state)
-- `handleAdminUpdateFlag(req, env, key)` — admin POST (toggle/rollout/stage)
-- `handleAdminAddOverride(req, env, key)` — admin POST (pin-on/pin-off scope)
+## Registration
 
-KV can serve stale values after invalidation. Scope cached state by environment and tenant. Verify emergency stops against authoritative state and fail closed when unavailable. Use `Cache-Control: private, no-store` for personalized decisions.
-
-React hook (`src/lib/use-feature-flag.ts`):
-
-- `useFeatureFlag('key')` — single boolean, re-renders when flags arrive
-- `useFeatureFlags()` — record of every flag for batch UI gating
-- `resetFeatureFlagsCache()` — call after admin mutates
-
-Admin UI (`src/pages/admin/feature-flags.tsx`):
-
-- Stage filter pills (all / experimental / beta / stable / deprecated / killswitch)
-- Search by key or description
-- Per-flag card: on/off toggle + rollout slider + stage-promote button + killswitch button
-- Per-scope overrides panel (expandable)
-- Audit timestamp + owner attribution
-
-## Mandate (every NEW feature, no exceptions)
-
-1. **Reserve flag key first** — add row to `feature_flags` migration w/ `enabled=0, rollout_percent=0, stage='experimental'`. Naming: lowercase + snake_case + ≤32 chars (`text_to_give`, `dafpay_chariot`, `wcag_22_manual_review`).
-2. **Gate server handlers**: wrap w/ `isFlagOn(env, 'key', user, anonId)`; return 404 (not 403 — don't leak existence) when off.
-3. **Gate UI components**: `if (!useFeatureFlag('key')) return null;` — never render gated UI for unflagged users.
-4. **Wire admin row** — every flag auto-appears in `/admin/feature-flags` via seed migration; manual entry only for hot-patch flags post-deploy.
-5. **Document owner** — `owner_email` column = team-member responsible for promotion.
-6. **Full description, not a tweet** — `description` is operator's runbook entry. Covers: (a) what feature does, (b) who sees when enabled, (c) surfaces touched (routes, tables, UI), (d) failure mode when off, (e) one-line acceptance. Minimum 240 chars; cap 1200.
-7. **E2E coverage column** — `e2e_tests` JSON array of spec paths exercising feature against prod URL per `e2e-testing.md`. Empty array = build fail. Every flag has at least one Playwright spec.
-8. **Manual smoke-test column** — `smoke_steps` markdown ordered list a human runs in 2 min post-deploy. Minimum 3 steps.
+- Follow the [D1 registry schema](../reference/feature-flags.md). Use lowercase snake_case keys up to 32 characters. Keep overrides and audit history separate.
+- Record `owner_email`, a 240–1,200 character description covering purpose, audience, surfaces, off behavior and acceptance, and a retirement plan.
+- Populate `e2e_tests` with at least one Playwright spec and `smoke_steps` with three or more checks executable in two minutes. Block promotion on missing evidence.
+- Exercise both states and the unavailable provider path. Verify the actual release with isolated test identities.
 
 ## Stages
 
-- **`experimental`** — `enabled=0, rollout=0`; audience: devs + Brian (override pin); promotion: code complete + unit tests pass
-- **`beta`** — `enabled=1, rollout=5-25%`; audience: internal + selected admins; promotion: 1 week without P1 + axe-clean
-- **`stable`** — `enabled=1, rollout=100%`; audience: everyone; promotion: 2 weeks at beta + Lighthouse ≥95
-- **`deprecated`** — `enabled=1, rollout=100%`; audience: everyone (UI shows EOL banner); promotion: replacement shipped, sunsetting 30d
-- **`killswitch`** — `enabled=0`; audience: nobody; trigger: P1 incident; resolution required before un-killing
-
-Promotion = button in admin UI (`Promote → beta`); rule is policy, not mechanism.
-
-## Anti-patterns
-
-- Hardcoding feature on at launch
-- Hiding feature behind ENV var (env vars don't audit, don't roll out per user, don't surface to admin — ENV is for SECRETS, flags for FEATURES)
-- Multiple flags for one feature (sub-toggles via overrides, not new keys)
-- Flag without admin entry
-- Leaving deprecated flags in code (when feature at `stable, 100%` 30+ days, remove flag check — not feature. Quarterly cleanup)
-- Tweet-length descriptions
-- Empty `e2e_tests` array
-- Missing `smoke_steps`
-
-## Schema
-
-See `reference/feature-flags.md` for the `feature_flags` D1 table DDL (columns: `key`, `enabled`, `rollout_percent`, `stage`, `description`, `e2e_tests`, `smoke_steps`, `owner_email`, `created_at`, `updated_at`).
+- **experimental** starts off at zero. Only explicitly authorized test overrides can expose a draft.
+- **beta** starts with a reviewed 5–25% eligible audience after code and unit checks. Verify a week without P1 incidents and zero axe violations.
+- **stable** targets 100% after at least two weeks in beta, approved release checks and the local Lighthouse gate of 95 or higher.
+- **deprecated** requires a deployed replacement, end-of-life notice and a documented migration window. Review stale flags quarterly.
+- **killswitch** disables exposure even if the previous percentage is retained for recovery. Re-enable deliberately after verifying the fix.
+- Review stable flags after 30 days at 100%. Remove obsolete checks only after verifying consumers and a separate emergency control where needed.

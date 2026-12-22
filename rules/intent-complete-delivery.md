@@ -15,7 +15,7 @@ triggers:
 
 # Intent-Complete Delivery
 
-Deliver what the user is trying to accomplish, not merely the visible nouns and verbs in the prompt.
+Verify both the explicit request and the intended user workflow. Treat exclusions, review-only requests, pauses and stops as binding.
 
 ## The contract
 
@@ -32,7 +32,7 @@ Deliver what the user is trying to accomplish, not merely the visible nouns and 
 5. Durable user preferences and repeated corrections.
 6. Verified external facts when freshness or uncertainty requires research.
 
-Never let a lower rung silently override a higher one. Record material conflicts and assumptions.
+Respect platform instruction precedence before weighing evidence. Never let a lower rung silently override a higher one. Record material conflicts and assumptions.
 
 ## Action filter
 
@@ -41,6 +41,8 @@ Implement inferred adjacent work in the same turn when it directly serves the ou
 ## Completion
 
 DONE requires evidence that both the literal request and intended user workflow pass. An artifact that exists while the intended workflow remains unusable is incomplete.
+
+A status question calls for measured progress, pending scope and the last verified checkpoint. It does not authorize additional tasks or cancel the existing goal.
 
 ## Boundary examples
 

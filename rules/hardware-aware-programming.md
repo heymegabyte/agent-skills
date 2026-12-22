@@ -19,59 +19,37 @@ paths:
 
 # Hardware-Aware Programming
 
-CF Workers run on V8 isolates. Cold-start ~5ms. Every I/O call must justify its existence.
+Every I/O call must justify its existence. Profile the actual Worker before optimizing. For each I/O operation check whether caching, batching or request-local reuse preserves correctness and access boundaries.
 
-Three questions before every I/O call — if you cannot answer "no" to all three, implement the optimization before shipping:
+## D1 and KV
 
-1. Can this be cached?
-2. Can this be batched with adjacent calls in the same request?
-3. Can this be deduplicated (same data already fetched this request)?
+- Reuse validated results within the request only when identity, authorization and freshness match. Invalidate after mutations.
+- KV is eventually consistent. Prefer authoritative reads for permissions, emergency stops, billing, private profiles and read-after-write requirements.
+- Batch compatible D1 statements with bound parameters when their ordering, transaction semantics and limits fit. Test failure and rollback.
 
-## Rules
+## R2 and HTTP caching
 
-- D1 reads sit behind KV (60s TTL) — never hit D1 twice for the same record in one request.
-- PostHog events buffered and flushed via `ctx.waitUntil()` — never `await` analytics in the critical path.
-- R2 object reads flow through the CF Cache API — CDN edge is the first cache layer.
-- AI Gateway calls deduplicated by request hash — identical prompts in the same request get one upstream call.
-- `fetch()` to external APIs uses a per-request `Map` as a dedup registry — same URL + body returns the in-flight promise.
+- Cache only explicitly public, reusable responses with safe cache keys. Account for host, path, query, version and representation.
+- Reserve long immutable lifetimes for content-addressed assets. Check invalidation behavior and the Cache API’s data center locality.
+- Bypass shared caching for authenticated responses, personalized data and cookies. Verify isolation using distinct tenants and sessions.
 
-## Correct patterns
+## Request-local deduplication
 
-- `cachedD1<T>(kv, key, ttlSeconds, fallback)` — KV get-or-fallback with `expirationTtl`. Place in `worker/lib/kv-cache.ts`.
-- `trackEvent(ctx, event, props)` — wraps PostHog capture in `ctx.waitUntil(fetch(...))`. Never top-level `await`.
-- R2 handler: check `caches.default.match(cacheKey)` first; on miss, set `Cache-Control: public, max-age=31536000, immutable` and `waitUntil(caches.default.put(...))`.
-- `createDedupFetch()` — returns a closure over a per-request `Map<string, Promise<Response>>`; register as Hono middleware. Place in `worker/lib/dedup-fetch.ts`.
-- `dedupAiCall<T>(env, model, messages)` — SHA-256 hash of `model + JSON.stringify(messages)` as dedup key. Place in `worker/lib/ai-gateway.ts`.
+- Share only equivalent safe reads. Include method, identity, headers and query semantics. Separate incompatible timeouts and cancellation ownership.
+- Never return one consumed response body to multiple readers. Prefer bounded immutable parsed data. Avoid buffering unbounded streams via cloning.
+- For AI work, include model, parameters, instructions, tools, authorization and privacy scope. Skip deduplication for fresh samples and side effects.
+- Inspect the examples in [the implementation reference](../reference/hardware-aware-programming.md) against these constraints before reuse.
+  User-ID-only caching, URL-only request keys and unconditional telemetry are unsuitable defaults.
 
-See `reference/hardware-aware-programming.md` for all implementations.
+## Background work
 
-## Anti-patterns
-
-- `db.select()` on every request with no KV cache layer.
-- `await fetch('https://us.i.posthog.com/capture/', ...)` in the hot path — adds 50–200ms to every P99.
-- Two identical `fetch()` calls to the same URL in one handler — two round trips, two billing units.
-
-## Checklist
-
-- Every `db.select()`: KV key assigned. If not, add one before merging.
-- Every PostHog/analytics call: wrapped in `ctx.waitUntil()`, never top-level `await`.
-- Every `env.BUCKET.get()`: CF Cache API checked first.
-- Every external `fetch()` in a request handler: routed through `dedupFetch`.
-- Every `env.AI.run()`: hash-deduplicated if called more than once per request lifecycle.
-- `db.batch([])` used for any handler issuing ≥2 writes — never individual awaited inserts.
-- KV TTLs by data freshness: user profiles 60s, config 300s, static catalog 3600s.
-- No `await` on non-critical post-response work — use `ctx.waitUntil()`.
+- Use `ctx.waitUntil()` for bounded optional tasks after consent checks. Handle rejection and verify downstream ingestion separately.
+- Persist critical work before acknowledging it. Use durable queues or workflows with idempotent consumers, retry budgets and recovery evidence.
 
 ## Cold-start budget
 
-- Isolate initialization to module-level (`const db = drizzle(env.DB)`) — not per-request constructors.
-- Import only what the route needs; large SDK imports add parse time on cold start.
-- Use `wrangler types` bindings — avoid runtime type coercion overhead on every binding access.
-- CPU: free 10ms/request; paid default 30s (configurable to 5 min). Awaits don't accrue CPU (CPU ≠ wall). An uncached D1 read ~8ms wall, near-zero CPU — free tier dies on parsing, not proxying.
+- Check [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) for the actual plan and trigger. Measure startup, CPU, memory, subrequests and wall time separately.
+- Reuse immutable code and configuration. Never share request-specific data across invocations. Generate binding types with `wrangler types` and validate runtime input.
+- Compare cold and warm latency, hit rate, workload cost and failure behavior. Keep the simpler implementation if measurements show no justified benefit.
 
-## See
-
-- [[fetch-defaults]] — default headers, retry policy, timeout budget for external fetch calls
-- [[prompt-cache]] — AI Gateway + Workers AI prompt caching to eliminate redundant token spend
-- [[cloudflare-lock-in-is-leverage]] — why CF primitives (KV, R2, Cache API) are the feature, not the risk
-- [[hono-api]] — `ctx.waitUntil()`, D1 batch API, and R2 lifecycle patterns in the Hono context
+See [[fetch-defaults]], [[prompt-cache]], [[cloudflare-lock-in-is-leverage]] and [[hono-api]].

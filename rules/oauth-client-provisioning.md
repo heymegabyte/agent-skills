@@ -16,6 +16,7 @@ triggers:
   - "social login"
 paths: []
 ---
+
 # OAuth Client Provisioning
 
 Use the application's installed authentication runtime to derive the
@@ -55,7 +56,7 @@ Platform. Use GitHub Settings to create classic GitHub OAuth Apps.
 ## Provision through approved interfaces
 
 Use supported APIs or CLIs wherever the provider supports the operation.
-For approved console-only operations, use browse.tools and record the
+For approved console-only operations, use an approved browser session and record the
 reusable browser procedure after exact readback. Validate the signed-in
 account, project, consent settings and callback before submission. Detect
 an existing matching client before creation. Resume from verified readback
@@ -66,7 +67,7 @@ screenshots, OCR output, prompts and evidence.
 Store secrets directly through the approved broker with the exact
 organization, project, environment and path. Pass credential values by a
 private transport or standard input. For initial activation of a Worker without an existing
-native sync, use `install.doctor/scripts/stage-worker-oauth-secrets.mjs`.
+native sync, verify the installed revision and scope of `install.doctor/scripts/stage-worker-oauth-secrets.mjs`.
 Run its draft preflight with the exact account, Worker, serving version,
 D1 binding, origin and callback URLs. Provide the approved rollout
 reference before staging. Stream the exact OAuth bindings through the
@@ -81,11 +82,11 @@ readback.
 Verify the active Worker revision, required secret names, database
 binding and schema, and the provider callback configuration. Use only
 the approved dedicated test accounts for end-to-end sign-in. Check OAuth
-state and PKCE where supported, callback and session issuance, renewal,
+state, PKCE and transaction expiry, callback and session issuance, renewal,
 revocation, and recovery. Confirm console and backend telemetry and keep
 the existing rollback path.
 
-Check denied consent and cancellation with an approved test account.
+Check denied consent, replayed callbacks and cancellation with an approved test account.
 Verify that no signed-in state appears and that a clean retry is possible.
 Record only the outcome and release identifier. Exclude callback queries,
 temporary codes and account details from traces and screenshots.

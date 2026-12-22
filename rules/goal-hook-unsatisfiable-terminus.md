@@ -8,33 +8,27 @@ triggers:
 pack: "core"
 ---
 
-# Goal-Hook Unsatisfiable Terminus — Don't Infinite-Loop a Credential-Gated `/goal`
+# Goals waiting on access or approval
 
-Claude Code evaluates the native Stop hook for a session `/goal` against the transcript.
-The agent cannot edit the evaluator or force the goal to clear. A goal that requires
-operator-only credentials or approval can keep firing after the agent exhausts its options.
-Examples include vendor API keys, admin-issued registry tokens and legal authorization.
-Each retry then consumes tokens without advancing the goal.
+Use the active client's goal controls and current user instructions when progress depends on an external decision.
 
-Cross-links: `[[kill-switch-covenant]]` · `[[loop-driven-development]]` · `[[improvement-audit]]` · `[[always]]` · `[[full-autonomy]]` · `[[agent-provider-policy]]` · `[[emdash-fleet]]`
+## Verify the dependency
 
-## The reality
+- Compare every outstanding requirement with the current revision, runtime evidence and available authority. Preserve the original acceptance criteria.
+- A timeout leaves state uncertain. Poll the existing handle or check the authoritative job before retrying.
+- Distinguish missing credentials, permission, unavailable services and ordinary test failures. Try authorized alternatives and finish independent work.
+- A long run, a difficult task or a repeated status question alone cannot establish a blocker.
 
-- "Fix the hook" NEVER means hacking the harness — there is no evaluator script to edit. It means removing the UNSATISFIABILITY (author a satisfiable condition) or recognizing the gated terminus.
-- A condition is unsatisfiable-by-the-agent when its only-remaining items need a human-gated action — the one legitimate pause in `[[always]]` (a credential only the operator can mint, or an irreversible legal/business decision).
+## Handle an unresolved goal
 
-## Correct behavior (agent, when a `/goal` loops on gated items)
+- Follow the client's actual retry and blocked-state rules. Record each verified attempt, remaining effect and smallest safe unblock without secrets.
+- Report meaningful changes and the verified checkpoint. Never generate unrelated work or repeat passing checks to keep a loop active.
+- A user-requested pause or stop takes precedence. Stop new dispatch and account for any work already in flight.
+- Never bypass hooks, silently narrow the goal or mark an unmet requirement complete. Confirm any state transition through the host.
 
-- Do EVERY non-gated slice first (build / verify / deploy); confirm the product green with evidence.
-- At the gated terminus, state it ONCE, concisely: what's done + the exact operator unblock (deep link + the specific credential/approval). Do NOT re-emit a full report every re-fire — that is the token waste; keep subsequent holds to 1–2 sentences.
-- NEVER manufacture churn (a marginal feature, a re-run of passing verifications, cosmetic edits) to "feed" the loop — violates `[[improvement-audit]]` (no manufactured candidates) + `[[loop-driven-development]]` (loops must terminate).
-- NEVER fabricate gated work as done, and never auto-provision a credential the operator must mint (`[[agent-provider-policy]]`, `[[always]]` § Secrets).
-- If re-examination (measurement) surfaces a GENUINE non-gated defect, ship it — the terminus is "no non-gated confident work remains," never "I'm tired." Measure, don't assert done.
+## Authoring a goal
 
-## Correct behavior (authoring a `/goal`)
-
-- Write conditions with a built-in human-gated escape so they terminate, e.g. append: "…or, for any item needing a credential/approval only I can provide, state it precisely and hold." A goal enumerating vendor-key/legal-gated outcomes with NO escape WILL loop forever.
-- To end a stuck loop, the OPERATOR re-issues `/goal` with a satisfiable condition or clears it. The agent surfaces this plainly but never nags `/goal clear` as a dodge.
+Specify observable completion criteria, protected actions and how to record unmet dependencies. Keep delivery and blocked states distinct.
 
 ## Reference incident (browse.company, 2026-12-15)
 

@@ -24,27 +24,37 @@ paths:
 
 # Production Observability Default-On
 
-Design operational visibility and analytics when scaffolding a Worker. Assign each signal one owner and document its class, consent requirement, sampling, retention, release correlation, and destination. Activate collection only after verifying the configured surface and exporter.
+Design operational visibility when scaffolding a Worker. Assign each signal one owner. Record its purpose, consent requirement, sample rate, retention, release and destination.
 
 ## Capture policy
 
-- Exclude authentication callbacks and handoffs, private requests, connector payloads, and credential handling from passive logging, tracing, replay, and body or console capture. If automatic capture cannot exclude or sanitize these paths, disable it for the Worker. Set query-string redaction explicitly where supported and check Logpush, tail consumers, remote exporters, and SDK defaults independently.
-- Project typed allowlisted event fields before export. Use static operation names and route patterns, bounded result and timing values, and a deployment-wide release identifier. Exclude raw URLs, query strings, headers, private identifiers and names, prompts, answers, financial data, and provider payloads. Generate correlation in trusted code and propagate only to approved receivers.
-- Separate service health from product analytics. Use Cloudflare aggregate counters or equivalent for approved service operations. A successful call to a binding establishes submission. Use an authorized synthetic marker and inspect the destination to verify ingestion and queryability.
-- Start with consent denied where applicable. Test autocapture, feature-flag requests, session replay, tags, proxy traffic, and queued delivery after denial or withdrawal. A redactor or opt-out on one exporter offers no evidence about another.
-- Choose bounded sampling and admission based on volume, risk, and budget. Remove sensitive diagnostics before retrying or spooling. Integrate outside the request hot path with bounded lifecycle and truthful failure states.
+- Exclude authentication, handoffs, connector payloads, credentials and private requests from passive logs, traces, replay and console capture.
+- Disable automatic capture where exclusions cannot be verified. Configure query redaction, Logpush, tail consumers and each SDK independently.
+- Project typed allowlisted fields before export. Use route templates, operation names, bounded timing and result codes and release identifiers.
+- Exclude raw URLs, headers, private identifiers, prompts, answers, financial data and provider payloads. Generate correlation in trusted code.
+- Bound sampling, retry, retention and spooling. Scrub before enqueueing and restrict forwarding to approved receivers.
 
-## Provider responsibilities
+## Product analytics
 
-- **Cloudflare** owns Worker health and approved operational counters. Enable OTLP and structured exceptions only on verified surfaces with safe fields and explicit destinations.
-- **PostHog** owns approved product activation events and experiments. Keep passive capture off on sensitive screens and enable consented replay only where separately verified.
-- **GA4 / GTM** own acquisition attribution through one consent-aware pageview mechanism.
-- **Sentry** uses `@sentry/cloudflare` for eligible server-side exceptions with request and trace context scrubbed at the exporter. Verify the installed SDK's data collection and trace propagation options. Do not add the browser SDK as a default.
-- **Langfuse** owns permitted model telemetry. Use allowlisted model route, token, timing, cost and evaluation summaries. Raw prompts and answers require their own explicit approved purpose and privacy controls. Use the supported shared fail-open wrapper with a 2500ms timeout and three-strike breaker, and spool only sanitized data where the runtime supports it.
-- **Cloudflare AI Gateway** owns model routing. Verify gateway logging, caching, Logpush and downstream provider retention separately before sending private input.
+- Start with consent denied where applicable. Check autocapture, flags, session replay, proxy traffic, tags and delayed delivery after denial or withdrawal.
+- PostHog owns approved activation events and experiments. Disable passive collection on sensitive screens and verify replay separately.
+- GA4 and GTM share one consent-aware pageview path where approved. Check for duplicate submissions and transmissions before consent.
+
+## Operational providers
+
+- Cloudflare owns aggregate Worker health. Enable OTLP and structured exceptions only after verifying safe fields and explicit destinations.
+- Use `@sentry/cloudflare` server-side on Workers. Verify SDK scrubbing, sampling, release attribution and propagation. Keep the browser SDK disabled.
+
+## Model telemetry
+
+- Use the shared Langfuse wrapper with a 2500ms timeout, three-strike breaker and fail-open behavior. Spool only minimized data on supported runtimes.
+- Allowlist route, token, timing, cost and evaluation summaries. Treat raw inputs and outputs as sensitive and exclude them by default.
+- For product calls through AI Gateway, verify logging, caching, Logpush and provider retention before transmitting data. Keep internal subscription clients separate.
 
 ## Release checks
 
-Compare normalized build settings with the deployed version and Workers settings, including invocation logging, traces, Issues, persistence, tail consumers and destinations. Test auth and private routes with safe synthetic canaries and confirm that prohibited traffic is absent. Record positive query receipts for enabled destinations, alongside consent, sampling, budget and rollback evidence. Explicitly report any destination that remains unverified.
+- Compare build and deployed settings for invocation logs, traces, Issues, retention, consumers and destinations. Record budget and rollback evidence.
+- Verify a sanitized synthetic marker in each enabled destination. Confirm prohibited fields and private-route markers remain absent with sampling controlled.
+- Distinguish submission from ingestion. Identify unverified destinations and check primary outcomes during exporter failure.
 
 See the [implementation reference](../reference/production-observability-default-on.md) and [Workers tracing skill](../13-observability-and-growth/workers-tracing-otlp.md).

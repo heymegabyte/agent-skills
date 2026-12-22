@@ -18,7 +18,11 @@ paths:
 
 # Production Delivery Closure
 
-- **Atomic `Commit → Push → Publish (Live Deploy + CDN Purge) → Live Edge Verify` Mandate**: Every prompt touching a site, worker, or app MUST automatically build, commit, push to `origin/main`, **publish/deploy live (`pnpm deploy` / `npx wrangler deploy`)**, purge the Cloudflare CDN cache, and verify the live production domain (`https://<domain>/`, `/api/health`, `/og.png`, `/favicon.svg`, `/apple-touch-icon.png`) in the same turn. Never treat `git push` alone as completion without publishing live.
+For an authorized site, Worker or application release, complete build, commit, push, deployment, cache purge and live verification in the same turn. Review-only requests and explicit stops constrain this workflow.
+
+- Verify the target, current release owner, recovery path and remaining authorization before changing shared state.
+- Use the approved project deployment command and a scoped Cloudflare purge for affected cached assets.
+- Check the live domain, `/api/health`, `/og.png`, `/favicon.svg` and `/apple-touch-icon.png` against the release contract. Verify expected content and deployed version.
 - **Hydration and OpenSpec delivery.** Follow [the parallel delivery workflow](parallel-multi-swarm-orchestration.md) for material engineering work.
 
 Serialize the integrity boundary after those lanes reconcile:

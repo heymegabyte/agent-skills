@@ -13,35 +13,21 @@ triggers:
 
 # Kill-Switch Covenant — Nothing Runs Forever Unattended
 
-Every autonomous, scheduled, background, or long-running behavior ships with three things from day
-one: a VISIBLE pause (instant stop), an AUDIT trail (what it did), and an EXPIRY (it stops on its own
-unless renewed). A process that can run indefinitely with no off-switch and no record is a liability,
-not a feature — the covenant is a dead-man's-switch on everything that acts without a human watching.
+Every scheduled, autonomous or long-running operation needs a visible stop, durable audit history and explicit expiry before activation.
 
-Cross-links: `[[computer-use-safety]]` · `[[ai-agent-security]]` · `[[full-autonomy]]` · `[[healthchecks-job-monitoring]]` · `[[feature-flags]]` · `[[agent-permission-discipline]]`
+## The three guarantees
 
-## The three guarantees (every autonomous behavior)
-
-- **Pause — instant + visible.** A one-action stop that takes effect immediately (every pending +
-  future action refused while paused), reachable from the surface that runs it. Not buried in config.
-- **Audit — everything it did, recorded.** A durable log of actions (args summarized, never secret
-  values) so a human can answer "what has this been doing?" after the fact (`[[ai-agent-security]]`).
-- **Expiry — it stops itself.** A TTL / token expiry / renewal requirement so an unattended behavior
-  winds down by default instead of running forever. Renewal is a deliberate act, not the default.
+- **Pause.** Provide a one-action control for authorized operators. Persist the stop in authoritative state and reject new and pending actions while paused.
+- Check stop state before dispatch, retries, resumption and irreversible effects. Refuse protected actions if the current state cannot be verified.
+- Cancel in-flight operations where supported. Show pending cancellation until confirmed and reconcile completed effects before retrying or resuming.
+- **Audit.** Keep scoped actor, target, reason, revision, time and result. Exclude secrets and private arguments. Report failed stop requests explicitly.
+- **Expiry.** Require deliberate renewal of time-limited capabilities. Deny expired work even if a queued message still exists.
 
 ## The rule
 
-- **Applies to:** crons, scheduled jobs, agent loops, background workers, device/agent tokens,
-  long-running automations, computer-use sessions, autonomous deploy/ops routines.
-- **Default-deny + scoped, too.** Capabilities are granted explicitly and narrowly, never
-  blanket-on — the pause/audit/expiry sit on top of a least-privilege grant.
-- **Crons are monitoring-only by default.** A scheduled job that MUTATES must justify it + carry the
-  full covenant; prefer read/alert-only schedules (estate doctrine).
-- **A feature-flag kill-switch counts as the pause** when the behavior is a product capability (`[[feature-flags]]`).
+- Apply to workers, agent loops, computer-use sessions, device credentials, background jobs and deployment automation.
+- Keep cron schedules for monitoring only. Route remediation to separately authorized work. Do not let a monitor silently renew its own lease.
+- A feature flag qualifies only when every execution path enforces the authoritative stop. Test stale caches, overrides, queued retries and expired leases.
+- Record propagation time and unresolved work. Verify recovery at controlled volume and retain evidence of every transition.
 
-## Anti-patterns
-
-- A cron / agent loop / background worker with no pause and no "what did it do" log.
-- A device/agent token with no expiry — a leaked or forgotten one runs forever.
-- Blanket-granted autonomy with no scope and no off-switch ("it's internal, it's fine").
-- An unattended mutating schedule with no audit trail or renewal boundary.
+See [[computer-use-safety]], [[ai-agent-security]], [[full-autonomy]], the `healthchecks-monitor` skill and [[feature-flags]].

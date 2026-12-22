@@ -256,3 +256,72 @@ test('an extra excluded author prevents a single-tool inference', t => {
   }));
   assert.equal(pairs.length, 1);
 });
+
+test('a shared prohibition applies to each action without importing adjacent subjects', t => {
+  const pairs = report(fixture(t, {
+    'a.md': [
+      'Keep existing workspaces intact. Never scaffold Angular, add Spartan UI or introduce a second framework application.',
+      'Do not include private cookies, enable public headers, or add audit exports.',
+      'Must not use Jest and disable tenant checks.',
+    ].join('\n'),
+    'b.md': [
+      'Never introduce Angular, Spartan UI, or a second framework app.',
+      'Add Spartan UI or introduce a second framework application.',
+      'Enable public headers.',
+      'Add audit exports.',
+      'Disable tenant checks.',
+      'Remove private cookies.',
+      'Never enable public headers.',
+      'Never add audit exports.',
+      'Enable tenant checks.',
+    ].join('\n'),
+  }));
+  assert.deepEqual(pairs.map(c => [c.lineA, c.lineB]).sort(), [[1, 2], [2, 3], [2, 4], [3, 5]]);
+  assert.match(pairs.find(c => c.lineA === 1).textA, /Never.*add Spartan UI/);
+  assert.deepEqual(pairs.find(c => c.lineB === 3).shared, ['public', 'headers']);
+});
+
+test('prohibitions stop at contrast, positive modifiers, replacement advice and line breaks', t => {
+  for (const joiner of ['. ', '; ', ' — ', ', but ', ' but ', ', always ', '\n']) {
+    const pairs = report(fixture(t, {
+      'a.md': 'Never include session keys' + joiner + 'use audit records.',
+      'b.md': 'Use audit records.\nNever use audit records.',
+    }));
+    assert.deepEqual(pairs.map(c => [c.lineA, c.lineB]), [[joiner === '\n' ? 2 : 1, 2]], joiner);
+  }
+  const pairs = report(fixture(t, {
+    'a.md': 'Never include session keys, use audit records instead.',
+    'b.md': 'Use audit records.\nNever use audit records.',
+  }));
+  assert.deepEqual(pairs.map(c => c.lineB), [2]);
+});
+
+test('formatted list modifiers and code spans keep vendor direction and double negatives', t => {
+  const pairs = report(fixture(t, {
+    'a.md': '**Never** include `a, but use Jest`, use Resend or disable public headers.',
+    'b.md': 'Use Resend.\nUse Amazon SES.\nDisable public headers.\nEnable public headers.',
+  }));
+  assert.deepEqual(pairs.map(c => c.lineB).sort(), [1, 3]);
+  assert.equal(pairs.find(c => c.lineB === 1).confidence, 'HIGH');
+});
+
+test('a coordinated list keeps its scope across nor and clears it at a new modifier', t => {
+  const pairs = report(fixture(t, {
+    'a.md': [
+      'Never add private tokens, nor include personal details.',
+      'Do not disable public headers, remove audit logs or omit security checks.',
+      'Never use Jest, but always use Vitest and enable browser testing.',
+      'Use Vitest or use Jest.',
+    ].join('\n'),
+    'b.md': [
+      'Include personal details.',
+      'Never include personal details.',
+      'Remove audit logs.',
+      'Omit security checks.',
+      'Disable browser testing.',
+      'Use Vitest.',
+      'Include private details.',
+    ].join('\n'),
+  }));
+  assert.deepEqual(pairs.map(c => [c.lineA, c.lineB]).sort(), [[1, 1], [2, 3], [2, 4], [3, 5]]);
+});
