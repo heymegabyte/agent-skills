@@ -1,14 +1,14 @@
 """Test that the route checks actual swarm and daemon status before the hook."""
 
 import importlib.util
-from pathlib import Path
 import subprocess
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
-
 spec = importlib.util.spec_from_file_location(
-    "ruflo_task_start", Path(__file__).resolve().parents[2] / "bin" / "ruflo-task-start.py",
+    "ruflo_task_start",
+    Path(__file__).resolve().parents[2] / "bin" / "ruflo-task-start.py",
 )
 ruflo = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ruflo)
@@ -37,3 +37,21 @@ class RufloTaskStartTests(unittest.TestCase):
     def test_timeout_falls_back(self):
         with patch.object(ruflo, "invoke", side_effect=subprocess.TimeoutExpired("node", 12)):
             self.assertIn("timed out", ruflo.select_route(["node"], Path.cwd(), "test"))
+
+    def test_ambiguous_swarm_and_daemon_states_cannot_dispatch(self):
+        for identity, status in [
+            ("current", "| Status: NOT RUNNING |"),
+            ("current", "| Status: RUNNING |\n| Status: STOPPED |"),
+            ("  ", "| Status: ● RUNNING |"),
+        ]:
+            swarm = '\nResult:\n{"status":"active","swarmId":"' + identity + '"}'
+            with patch.object(ruflo, "invoke", side_effect=[swarm, status, "ok"]) as invoke:
+                self.assertIsNotNone(ruflo.select_route(["node"], Path.cwd(), "test"))
+                self.assertLessEqual(invoke.call_count, 2)
+
+    def test_daemon_mode_labels(self):
+        swarm = '\nResult:\n{"status":"active","swarmId":"test"}'
+        for status in ["│ Status: ● RUNNING (foreground) │", "| Status: ● RUNNING (background) |"]:
+            with patch.object(ruflo, "invoke", side_effect=[swarm, status, "ok"]) as invoke:
+                self.assertIsNone(ruflo.select_route(["node"], Path.cwd(), "test"))
+                self.assertEqual(invoke.call_count, 3)

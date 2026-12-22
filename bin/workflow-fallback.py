@@ -75,15 +75,28 @@ def append_event(workspace, payload):
         os.close(directory_fd)
 
 
+class JournalParser(argparse.ArgumentParser):
+    # This script is also installed on its own by the graph runtime.
+    def error(self, message):
+        super().error("Invalid fallback arguments. Check the service, tier and values.")
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = JournalParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("service", choices=ROUTES)
     parser.add_argument("next_tier")
     parser.add_argument("reason", help="Short user-visible reason with no secrets")
-    parser.add_argument("--workspace", type=Path, default=Path.cwd())
-    parser.add_argument("--file")
-    parser.add_argument("--language")
+    parser.add_argument("--workspace", action="append")
+    parser.add_argument("--file", action="append")
+    parser.add_argument("--language", action="append")
     args = parser.parse_args()
+    for name in ("workspace", "file", "language"):
+        values = getattr(args, name)
+        if values is not None:
+            if len(values) != 1 or not values[0].strip():
+                parser.error("invalid selector")
+            setattr(args, name, values[0])
+    workspace = Path(args.workspace or ".")
     if args.next_tier not in ROUTES[args.service]:
         parser.error("fallback tier does not belong to the specified service")
     reason = args.reason.strip()
@@ -102,9 +115,9 @@ def main():
     if args.language is not None:
         event["language"] = args.language
     try:
-        append_event(args.workspace.resolve(strict=True), (json.dumps(event) + "\n").encode())
-    except (OSError, ValueError, RecursionError) as error:
-        print(f"Fallback journal unavailable: {error}", file=sys.stderr)
+        append_event(workspace.resolve(strict=True), (json.dumps(event) + "\n").encode())
+    except (OSError, ValueError, RuntimeError):
+        print("Fallback journal unavailable. Check workspace and journal permissions or integrity.", file=sys.stderr)
         return 1
     print(banner)
     return 0

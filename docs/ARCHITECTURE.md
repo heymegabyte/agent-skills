@@ -495,7 +495,7 @@ The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files 
 
 ## Validators and tools
 
-228 top-level JavaScript, TypeScript, shell, Python and extensionless Emdash scripts in `bin/`. This includes tests and helpers.
+229 top-level JavaScript, TypeScript, shell, Python and extensionless Emdash scripts in `bin/`. This includes tests and helpers.
 
 - [`__init__.py`](../bin/__init__.py)
 - [`agent-mcp-map.mjs`](../bin/agent-mcp-map.mjs)
@@ -721,6 +721,7 @@ The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files 
 - [`verify-square-snapshot.mjs`](../bin/verify-square-snapshot.mjs)
 - [`with-subscription-cli.sh`](../bin/with-subscription-cli.sh)
 - [`workflow-fallback.py`](../bin/workflow-fallback.py)
+- [`workflow_cli.py`](../bin/workflow_cli.py)
 - [`workflow_context.py`](../bin/workflow_context.py)
 - [`worktree-pool.sh`](../bin/worktree-pool.sh)
 - [`xerj-query.py`](../bin/xerj-query.py)

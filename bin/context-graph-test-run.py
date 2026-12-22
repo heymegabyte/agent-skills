@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Run direct Node test callers first, escalating through an owned npm script."""
 
-import argparse
 import json
 import re
 import subprocess
@@ -25,6 +24,7 @@ def select_tests(workspace, evidence):
     head = subprocess.check_output(
         ["git", "-C", str(workspace), "rev-parse", "--verify", "HEAD"],
         text=True,
+        stderr=subprocess.PIPE,
         timeout=10,
     ).strip()
     if binding.get("worktreeRoot") != str(workspace) or binding.get("commit") != head:
@@ -80,28 +80,30 @@ def announce(workspace, reason):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--workspace", type=Path, required=True)
-    parser.add_argument("--broader-script", required=True, help="Existing npm suite owned by the workspace")
-    parser.add_argument("--context-mode-server", default=DEFAULT_SERVER, type=Path)
-    parser.add_argument("--log-query", default="fail")
+    from workflow_cli import WorkflowParser, path_value
+
+    parser = WorkflowParser(description=__doc__)
+    parser.single("--workspace", type=path_value, required=True)
+    parser.single("--broader-script", required=True, help="Existing npm suite owned by the workspace")
+    parser.single("--context-mode-server", default=DEFAULT_SERVER, type=path_value)
+    parser.single("--log-query", default="fail")
     args = parser.parse_args()
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9:_-]{0,79}", args.broader_script):
-        parser.error("provide a valid npm script name")
+        parser.reject("provide a valid npm script name")
     if not args.log_query.strip() or len(args.log_query) > 200:
-        parser.error("provide a nonempty log query of at most 200 characters")
-    workspace = args.workspace.resolve(strict=True)
+        parser.reject("provide a nonempty log query of at most 200 characters")
+    workspace = parser.workspace(args.workspace)
     try:
         scripts = json.loads((workspace / "package.json").read_bytes()).get("scripts", {})
         script = scripts.get(args.broader_script)
         if not isinstance(script, str) or not script.strip():
-            raise ValueError("broader npm script is missing or blank")
+            parser.reject("broader npm script is missing or blank")
         raw = sys.stdin.buffer.read(131073)
         if len(raw) > 131072:
-            raise ValueError("impact evidence exceeds its size limit")
+            parser.reject("impact evidence exceeds its size limit")
         tests = select_tests(workspace, json.loads(raw))
-    except (OSError, TypeError, AttributeError, ValueError, subprocess.SubprocessError) as error:
-        parser.error(str(error))
+    except (OSError, TypeError, AttributeError, ValueError, RecursionError, subprocess.SubprocessError):
+        parser.reject("Check the workspace package, Git revision and input evidence")
 
     output = Path(tempfile.mkdtemp(prefix="emdash-graph-tests-"))
     statuses = {}
@@ -147,4 +149,6 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    from workflow_cli import run_workflow
+
+    sys.exit(run_workflow(main))
