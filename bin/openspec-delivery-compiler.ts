@@ -169,6 +169,7 @@ export function reconcileDeliveryTrace(ledger: Record<string, any>, evidence: Ta
     if (record.implementation.state !== 'implemented' || !record.implementation.codePaths.length) missingEdges.push('code');
     if (record.verification.status !== 'pass' || !record.verification.receipts.length) missingEdges.push('verification');
     if (record.integration.status !== 'integrated' || record.integration.integratedCommit !== record.integration.testedTree || record.integration.remote.status !== 'observed-main' || record.integration.remote.observedSha !== record.integration.integratedCommit) missingEdges.push('integrated-remote-commit');
+    else if (!['pass', 'not-applicable'].includes(record.integration.remote.ciStatus)) missingEdges.push('ci');
     if (record.delivery.release.applicability === 'required' && record.delivery.release.status !== 'published') missingEdges.push('release');
     if (record.delivery.release.applicability === 'required' && record.delivery.consumers.some((consumer: any) => consumer.status !== 'adopted' || consumer.resolvedVersion !== record.delivery.release.version)) missingEdges.push('consumer');
     if (record.delivery.production.applicability === 'required' && record.delivery.production.status !== 'observed') missingEdges.push('production');

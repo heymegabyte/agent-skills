@@ -85,6 +85,15 @@ test('reconciliation closes only when code, verification, tested commit, and rem
   assert.equal(result.ledger.records[0].implementation.state, 'implemented');
   assert.deepEqual(result.completion[0].missingEdges, []);
 
+  for (const ciStatus of ['fail', 'pending', 'unverified', 'not-applicable']) {
+    const observation = structuredClone(evidence);
+    observation[0].integration.remote.ciStatus = ciStatus;
+    const outcome = reconcileDeliveryTrace(bundle.ledger, observation, schema);
+    assert.equal(outcome.valid, true, ciStatus);
+    assert.equal(outcome.complete, ciStatus === 'not-applicable', ciStatus);
+    assert.deepEqual(outcome.completion[0].missingEdges, ciStatus === 'not-applicable' ? [] : ['ci']);
+  }
+
   const mismatch = structuredClone(evidence);
   mismatch[0].integration.remote.observedSha = '3333333333333333333333333333333333333333';
   const rejected = reconcileDeliveryTrace(bundle.ledger, mismatch, schema);

@@ -62,6 +62,8 @@ node --experimental-strip-types bin/openspec-delivery-trace.ts reconcile \
 
 Check the receipt after a successful command. A valid reconciliation can still have `complete: false`. Inspect each incomplete record in `completion` and preserve its `missingEdges`. Fixture success establishes only fixture behavior.
 
+For a matching remote commit, `fail`, `pending` and `unverified` leave a missing `ci` edge. Record `pass` after applicable checks succeed. Use `not-applicable` only when no checks apply. Reconciliation reads supplied evidence offline. Refresh the observation for the same commit and reconcile again after CI finishes.
+
 ```bash
 node -e 'const r = require(process.argv[1])
   if (r.valid !== true || r.complete !== true) process.exitCode = 1' \
