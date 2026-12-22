@@ -10,11 +10,17 @@ itemCount: 30
 
 - **Default Verification Layer**: `ai_evaluation`
 - **Default Execution Tier**: `required_ci`
-- **Authorized Pilot Implementation**: `packages/testing/src/skill-eval-harness.ts & apps/web/e2e/generate.spec.ts`
+- **Historical pilot evidence**: `packages/testing/src/skill-eval-harness.ts & apps/web/e2e/generate.spec.ts`
+
+## Check the current revision
+
+- **Example**. Score held-out prompts against independently reviewed outcomes over repeated trials.
+- **Negative control**. Include a fluent answer with a fabricated receipt and require the evaluator to reject it.
+- **Evidence**. Record the revision, obligation ID, result, model revision, trial count and error breakdown. Pilot status alone leaves current behavior unverified.
 
 ## Complete 30-Recommendation Obligation Matrix
 
-| ID | Title | Obligation | Layer | Tier | Pilot Status | Evidence / Location |
+| ID | Title | Obligation | Layer | Tier | Historical pilot status | Pilot location |
 |---|---|---|---|---|---|---|
 | `F13.01` | **Deterministic agent state and tool schemas** | Validate all agent tool inputs/outputs with strict Zod schemas before model evaluation. | `ai_evaluation` | `required_ci` | `verified` | `packages/testing/src/skill-eval-harness.ts & apps/web/e2e/generate.spec.ts` |
 | `F13.02` | **Role-scoped tool permissions** | Enforce least-privilege tool boundaries (research vs draft vs publish) in authorizeEditorialAction. | `ai_evaluation` | `required_ci` | `verified` | `packages/testing/src/skill-eval-harness.ts & apps/web/e2e/generate.spec.ts` |

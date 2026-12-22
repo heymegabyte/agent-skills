@@ -11,13 +11,13 @@ description: "Use when sourcing, generating or mixing media for HyperFrames with
 
 # Media in HyperFrames
 
-Keep media local and record the resolved path. Look under `.media/` for resolved files, the chosen `--out` path for generated files and `assets/` for audio engine outputs. Search first with this command.
+Keep media local and record the resolved path. Look under `.media/` for resolved files, the chosen `--out` path for generated files and `assets/` for audio engine outputs. From the project root, set `HF_TYPE` to a supported type and `HF_INTENT` to the desired subject. Check rights and destination before any upload.
 
 ```bash
-npx hyperframes media-use resolve --type <type> --intent "<what you need>" --project <dir>
+node "${HF_SKILLS:?}/hyperframes/scripts/plugin-cli.mjs" media-use resolve --type "${HF_TYPE:?}" --intent "${HF_INTENT:?}" --project . --candidates
 ```
 
-It prints one line, `resolved <id> → <path> (<type>, <metadata>)`. List reusable assets first with `--candidates` and judge the fit yourself; reuse, ingest (`--from`) and adopt are in [resolve](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/skills/media-use/references/resolve.md).
+Review the candidates for fit and rights. To resolve a selection, follow the resolver guide and verify the resulting file. A successful resolution prints `resolved <id> → <path> (<type>, <metadata>)`. Reuse, ingest (`--from`) and adopt are in [resolve](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/skills/media-use/references/resolve.md).
 
 ## Choose a source
 

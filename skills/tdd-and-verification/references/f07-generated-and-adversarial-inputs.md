@@ -10,11 +10,17 @@ itemCount: 30
 
 - **Default Verification Layer**: `property`
 - **Default Execution Tier**: `required_ci`
-- **Authorized Pilot Implementation**: `packages/testing/test/testing-discipline.test.ts & apps/ui/stories/BlogComponents.stories.tsx`
+- **Historical pilot evidence**: `packages/testing/test/testing-discipline.test.ts & apps/ui/stories/BlogComponents.stories.tsx`
+
+## Check the current revision
+
+- **Example**. Generate valid records and compare round trips with an independent specification.
+- **Negative control**. Seed a local mutant that drops an optional field and replay the smallest failing input.
+- **Evidence**. Record the revision, obligation ID, result, seed, shrink path and generator version. Pilot status alone leaves current behavior unverified.
 
 ## Complete 30-Recommendation Obligation Matrix
 
-| ID | Title | Obligation | Layer | Tier | Pilot Status | Evidence / Location |
+| ID | Title | Obligation | Layer | Tier | Historical pilot status | Pilot location |
 |---|---|---|---|---|---|---|
 | `F07.01` | **Independent invariants** | Derive property tests from mathematical/domain invariants rather than copying implementation code. | `property` | `required_ci` | `verified` | `packages/testing/test/testing-discipline.test.ts & apps/ui/stories/BlogComponents.stories.tsx` |
 | `F07.02` | **Valid domain generators** | Generate valid OKLCH colors, slugs, micro-USD budgets, and Plate AST documents. | `property` | `required_ci` | `verified` | `packages/testing/test/testing-discipline.test.ts & apps/ui/stories/BlogComponents.stories.tsx` |

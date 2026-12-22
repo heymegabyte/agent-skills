@@ -21,10 +21,15 @@ api-version: 1.1.4
 
 ## Usage
 
+- Keep tokens server-side. Use only trusted HTTPS bases. The client rejects redirects and omits ambient credentials.
+- Use a least-privilege fine-grained token and confirm repository access. Use the [GitHub SDK or a reviewed redirect handler](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api) for downloads. Never forward credentials to a signed storage URL.
+
 ```ts
 import { GithubClient } from './github/client.js';
 
-const client = new GithubClient(process.env.GITHUB_API_TOKEN!);
+const token = process.env.GITHUB_API_TOKEN;
+if (!token) throw new Error('Missing GITHUB_API_TOKEN');
+const client = new GithubClient(token);
 ```
 
 ## Maintenance

@@ -14,9 +14,15 @@ itemCount: 30
 
 The workflow paths below identify the original pilot. Run every required obligation locally or on an approved independent runner under the [manual-only Actions policy](../../../rules/github-actions-manual-only.md). Retain fresh evidence for the revision under review.
 
+## Check the current revision
+
+- **Example**. Install the packed artifact in a clean consumer and exercise its documented export.
+- **Negative control**. Remove the entry point in a disposable copy and require the same import test to fail.
+- **Evidence**. Record the revision, obligation ID, result, artifact digest and consumer runtime. Pilot status alone leaves current behavior unverified.
+
 ## Complete 30-Recommendation Obligation Matrix
 
-| ID | Title | Obligation | Layer | Tier | Pilot Status | Evidence / Location |
+| ID | Title | Obligation | Layer | Tier | Historical pilot status | Pilot location |
 |---|---|---|---|---|---|---|
 | `F12.01` | **Clean checkout deterministic build** | Verify pnpm typecheck, validate, and build succeed from declared lockfile and workspace packages. | `contract` | `required_ci` | `verified` | `apps/web/worker/index.ts, nx.json & .github/workflows/ci-required-5min.yml` |
 | `F12.02` | **Workerd / Worker handler verification** | Verify Cloudflare Worker fetch handlers for /, /t/:id, /blog, /blog/:slug, and /api/*. | `contract` | `required_ci` | `verified` | `apps/web/worker/index.ts, nx.json & .github/workflows/ci-required-5min.yml` |

@@ -15,16 +15,16 @@ This skill governs test selection, Red-Green-Refactor execution, legacy characte
 
 ## 1. Core Operating Rules (Non-Negotiable)
 
-1. **Behavioral Oracle First**: Every test must assert observable domain outcomes, persisted state transitions, HTTP/RPC contracts, accessibility semantics, or security boundaries—never private implementation details or mock call counts alone (`F01.01`, `F14.07`).
+1. **Behavioral Oracle First**: Every test must assert observable domain outcomes, persisted state transitions, HTTP/RPC contracts, accessibility semantics, or security boundaries—never private implementation details or mock call counts alone (`F01.01`, `F15.02`).
 2. **Genuine Red $\to$ Green $\to$ Refactor**:
-   - **New features & bug fixes**: Write the smallest automated test at the lowest convincing layer first. Run it and confirm it **fails for the expected behavioral reason** (not syntax, import, or harness errors). Write the minimal production code to pass, re-run, and refactor while keeping tests green (`F14.01–F14.03`).
-   - **Existing untested legacy code**: Never delete working code merely to manufacture a fake test-first history. Write **characterization tests** that lock in current observable behavior first, verify they pass, then add a failing test for the new behavior or refactor safely (`F01.30`, `F14.04`).
+   - **New features & bug fixes**: Write the smallest automated test at the lowest convincing layer first. Run it and confirm it **fails for the expected behavioral reason** (not syntax, import, or harness errors). Write the minimal production code to pass, re-run, and refactor while keeping tests green (`F01.03`, `F15.01`).
+   - **Existing untested legacy code**: Never delete working code merely to manufacture a fake test-first history. Write **characterization tests** that lock in current observable behavior first, verify they pass, then add a failing test for the new behavior or refactor safely (`F01.02`).
 3. **Critical-Path Retrofit Priority**: Before expanding breadth, protect critical existing paths:
    - Authentication, session lifecycle, OAuth PKCE, Magic Links, and CSRF/Origin checks (`F08.01–F08.08`).
-   - Multi-tenant and 6-role RBAC authorization (`owner`, `publisher`, `editor`, `author`, `reviewer`, `viewer`), including negative tests proving unauthorized mutations fail closed (`403`) (`F02.07`, `F08.05`).
-   - Durable state transitions, immutable revision pointers, optimistic concurrency (`baseRevisionId`), and automatic rollback on post-publish smoke failure (`F03.04`, `F09.01`).
-   - Consequential external side effects, idempotency keys, outbox/webhook replay safety, America/New_York DST slot scheduling, and integer micro-USD budget caps (`F02.18`, `F05.03`, `F10.21`).
-   - Shared UI tokens, 15 OKLCH themes, WCAG 2.2 AA contrast, Storybook component states, and code-split Plate/Slate authoring (`F02.01`, `F06.01`).
+   - Multi-tenant and 6-role RBAC authorization (`owner`, `publisher`, `editor`, `author`, `reviewer`, `viewer`), including negative tests proving unauthorized mutations fail closed (`403`) (`F08.01–F08.04`).
+   - Durable state transitions, immutable revision pointers, optimistic concurrency (`baseRevisionId`), and automatic rollback on post-publish smoke failure (`F09.01`, `F11.23`).
+   - Consequential external side effects, idempotency keys, outbox/webhook replay safety, America/New_York DST slot scheduling, and integer micro-USD budget caps (`F01.10`, `F03.15`, `F09.03–F09.04`).
+   - Shared UI tokens, 15 OKLCH themes, WCAG 2.2 AA contrast, Storybook component states, and code-split Plate/Slate authoring (`F02.01`, `F02.19`, `F06.12`).
 
 ## 2. Layer Selection Decision Matrix
 
@@ -35,15 +35,16 @@ Always choose the **lowest layer that provides convincing fidelity**, paired wit
 | Pure domain rule, parser, validator, cost math, DST slot calculation | `unit` / `property` (Vitest) | Contract schema check | Yes (deterministic inputs) |
 | Shared UI component, Plate/Slate block, theme token, keyboard/focus state | `component_storybook` + `accessibility` | Affected Storybook + Showcase E2E | Build/unit yes; live browser no |
 | Worker route, API handler, auth/RBAC guard, DataForSEO client, SSRF guard | `worker_integration` + `contract` + `security` | Critical browser smoke | Unit/contract yes; live probe no |
-| Queue consumer, cron scheduler, retry/backoff, checkpoint recovery | `resilience_chaos` + `unit` (injected clock) | Idempotency replay test | Yes |
+| Queue consumer, cron scheduler, retry/backoff, checkpoint recovery | `resilience_chaos` + `unit` (injected clock) | Idempotency replay test | Deterministic fixtures only |
 | User-visible route, checkout/publish flow, preview deployment | `e2e_browser` (Cloudflare Browser Run / Playwright) | Post-deploy console/CSP/axe gate | **Never** (fresh execution required) |
 
 ## 3. Nx Selective Execution & Uncertainty Fallbacks (`@theme-tools/testing/nx-selector`)
 
 Use `computeAffectedSelectionManifest` (`packages/testing/src/nx-selector.ts`) and `nx.json` to select tasks within the 300-second CI budget:
-- **Deterministic cacheable tasks** (`validate`, `typecheck`, `test`, `build`): May reuse verified artifact/task cache when `namedInputs` (`production`, `default`, `testingDiscipline`, `sharedGlobals`) match.
+
+- **Deterministic cacheable tasks** (`validate`, `typecheck`, `test`, `build`): May reuse verified artifact/task cache only when the full task hash and configured `namedInputs` (`production`, `default`, `testingDiscipline`, `sharedGlobals`) match.
 - **Live browser specs** (`test:e2e`, `e2e:prod`): Marked `cacheable: false` and `freshExecutionRequired: true`.
-- **Mandatory Conservative Fallbacks**: Expand automatically to the full deterministic suite + all critical browser sentinels whenever:
+- **Mandatory Conservative Fallbacks**: Expand selection and verify the resulting manifest to the full deterministic suite + all critical browser sentinels whenever:
   1. `baselineValidInGitHistory === false` or the git base SHA is missing/shallow (`F15.14`).
   2. `impactMapFresh === false` or dynamic imports/routing changes have unmapped blast radius (`F15.13`).
   3. Global harness files (`pnpm-lock.yaml`, `tsconfig.base.json`, `nx.json`, `playwright.config.ts`, `.github/workflows/`, `packages/testing/`) are modified.
@@ -51,26 +52,30 @@ Use `computeAffectedSelectionManifest` (`packages/testing/src/nx-selector.ts`) a
 ## 4. Five-Minute (300-Second) Required CI Gate (`@theme-tools/testing/ci-gate`)
 
 Run the required gate locally or on an approved runner independent of GitHub Actions. Enforce the **300-second** wall-clock budget across all phases.
+
 - **`0–30s` (`selection_and_restore`)**: Checkout, pnpm store restore, baseline verification, `computeAffectedSelectionManifest`, and duration-balanced shard partitioning (`partitionSelectedSpecsAcrossShards`).
 - **`30–120s` (`deterministic_and_build`)**: Parallel static/typecheck, unit/property/contract suites, 15-theme contrast validation, and static preview builds (`apps/web`, `apps/ui`).
 - **`120–270s` (`remote_browser_and_smoke`)**: Sharded Playwright E2E journeys over Cloudflare Browser Run CDP against the verified preview artifact.
-- **`270–300s` (`reconciliation_and_teardown`)**: `reconcileDeploymentGate` audits every expected task and shard, verifies `discoveredTestCount > 0`, checks `QuarantineRegistry` (rejecting expired or unreplaced critical-path quarantines), and guarantees remote browser session teardown.
+- **`270–300s` (`reconciliation_and_teardown`)**: Use `reconcileDeploymentGate` to audit expected tasks and shards. Require `discoveredTestCount > 0` for test runs. Check `QuarantineRegistry` for expired or unreplaced critical-path quarantines and collect independent teardown evidence. Reserve cleanup time even on failure.
 
-**Fail-Closed Gate Rules**:
-- Any missing, cancelled, timed-out, or zero-test shard/task fails the gate immediately (`F12.11`, `F14.19`).
-- Passing on retry is classified as `flaky_passed_on_retry` with the first-failure message/trace preserved (`F13.06`).
+**Fail-Closed Gate Rules**
+
+- Missing, cancelled or timed-out required work fails the gate. Reject empty test shards and zero-test suites (`F15.03–F15.04`, `F15.25`).
+- Passing on retry is classified as `flaky_passed_on_retry` with the first-failure message/trace preserved (`F15.05`).
 - Keep the full Playwright JSON report, including setup and teardown errors. Use `collectPlaywrightExecutionEvidence` from the qualified `@theme-tools/testing/ci-gate` export. Map reporter paths to the repository-relative paths in the manifest. Pass `runErrors` to shard reconciliation and preserve the runner's exit result. A skipped-only or interrupted-only spec supplies no completed execution evidence.
 
 ## 5. Cloudflare Browser Run Parallel CDP Rules (`@theme-tools/testing/browser-run`)
 
-1. **Header Authentication & Secret Redaction**: Connect via `buildBrowserRunCdpConfig` with `Authorization: Bearer <token>` in headers—never in query strings. Scrub tokens from logs, traces, and screenshots via `redactBrowserRunDiagnostics`.
-2. **Rate & Concurrency Governance**: `BrowserRunPoolCoordinator` enforces an account concurrency semaphore (default `16`, max `200` on Workers Paid) and a sliding-window launch rate limiter (`<= 3` new sessions/sec default, max `30/sec`), respecting HTTP `429 Retry-After` within `runDeadlineMs`.
-3. **Worker Reuse & Context Isolation**: Reuse one remote Chromium session per shard worker and allocate a fresh `BrowserContext` per test (`allocateIsolatedContext`), closing all sessions in `finally` (`withWorkerSession`).
-4. **Preview Identity Verification**: Call `verifyPreviewDeploymentIdentity` before running E2E assertions to confirm `x-deployment-id` and `x-commit-sha` match the tested revision; reject unexposed `localhost` URLs in remote Browser Run.
+1. **Connect securely**. Use `buildBrowserRunCdpConfig` with bearer authentication in headers. Apply `redactBrowserRunDiagnostics` to text. Inspect traces, screenshots and reports separately before sharing. Withhold unsafe artifacts.
+2. **Budget across workers**. Check the account’s [current limits](https://developers.cloudflare.com/browser-rendering/platform/limits/) and remaining capacity. Split launch and concurrency budgets across all runners or enforce them centrally. Each `BrowserRunPoolCoordinator` tracks only its own sessions. On HTTP 429 honor Retry-After when supplied, bound retries and stop before the shared deadline including cleanup.
+3. **Isolate tests**. Reuse a Chromium session per worker where supported. `allocateIsolatedContext` records an ID. Use a fresh Playwright context fixture or call `browser.newContext()` per test and isolate backend data. Verify that cookies from one test are absent in the next.
+4. **Release resources**. Close owned contexts and remote sessions in `finally` even after test failure. Pair `withWorkerSession` bookkeeping with actual provider cleanup and verify release independently. Preserve both test and teardown errors.
+5. **Bind results to the target**. Reject unexposed localhost URLs for remote workers. Check the expected host and use `verifyPreviewDeploymentIdentity` for `x-deployment-id` and `x-commit-sha` before assertions. Repeat identity and critical journey checks on the live target after authorized promotion. A preview result covers only the preview.
 
 ## 6. Anti-Gaming & Honest Verification Reporting (`@theme-tools/testing/skill-eval-harness`)
 
-Before claiming completion, run `detectAssertionWeakeningOrFalseGreen` and report:
+Bind each result to its revision, environment, obligation, shard and attempt (`F15.23`). Treat pilot rows as historical. Before claiming completion, run `detectAssertionWeakeningOrFalseGreen` and report:
+
 - Exact commands executed, exit codes, durations, and test counts by layer.
 - Explicit separation between **`freshly_executed`**, **`reused_cached_evidence`**, and **`flaky_passed_on_retry`**.
 - Explicit disclosure of any skipped targets, `not_applicable` rationales, or missing external credentials. Never claim a live provider or remote browser ran when only local/cached fixtures executed.
@@ -78,6 +83,7 @@ Before claiming completion, run `detectAssertionWeakeningOrFalseGreen` and repor
 ## 7. Referenced 15 Testing Family Guides (`F01–F15`, 450 Recommendations)
 
 Load only the family reference(s) matching your current task:
+
 - [F01: Unit and business behavior (`F01.01–F01.30`)](references/f01-unit-and-business-behavior.md)
 - [F02: Components and interactions (`F02.01–F02.30`)](references/f02-components-and-interactions.md)
 - [F03: Integration and contracts (`F03.01–F03.30`)](references/f03-integration-and-contracts.md)

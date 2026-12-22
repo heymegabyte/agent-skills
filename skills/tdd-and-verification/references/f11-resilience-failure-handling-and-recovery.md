@@ -10,11 +10,17 @@ itemCount: 30
 
 - **Default Verification Layer**: `resilience_chaos`
 - **Default Execution Tier**: `required_ci`
-- **Authorized Pilot Implementation**: `packages/blog/src/publishing.ts & packages/testing/src/browser-run.ts`
+- **Historical pilot evidence**: `packages/blog/src/publishing.ts & packages/testing/src/browser-run.ts`
+
+## Check the current revision
+
+- **Example**. Restore a known compatible Worker version in a disposable environment and read a seeded record.
+- **Negative control**. Simulate incompatible storage and require the recovery check to fail. Worker rollback alone does not restore data.
+- **Evidence**. Record the revision, obligation ID, result, version IDs and separate data checks. Pilot status alone leaves current behavior unverified.
 
 ## Complete 30-Recommendation Obligation Matrix
 
-| ID | Title | Obligation | Layer | Tier | Pilot Status | Evidence / Location |
+| ID | Title | Obligation | Layer | Tier | Historical pilot status | Pilot location |
 |---|---|---|---|---|---|---|
 | `F11.01` | **Dependency timeout injection** | Inject timeouts at provider boundaries and verify bounded fallback without corrupting state. | `resilience_chaos` | `required_ci` | `verified` | `packages/blog/src/publishing.ts & packages/testing/src/browser-run.ts` |
 | `F11.02` | **Malformed upstream response containment** | Reject DataForSEO envelopes where HTTP 200 contains task status_code !== 20000. | `resilience_chaos` | `required_ci` | `verified` | `packages/blog/src/publishing.ts & packages/testing/src/browser-run.ts` |

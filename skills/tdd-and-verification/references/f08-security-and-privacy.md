@@ -10,11 +10,17 @@ itemCount: 30
 
 - **Default Verification Layer**: `security`
 - **Default Execution Tier**: `required_ci`
-- **Authorized Pilot Implementation**: `packages/blog/src/auth.ts, packages/blog/src/evidence.ts & apps/web/e2e/security-headers.spec.ts`
+- **Historical pilot evidence**: `packages/blog/src/auth.ts, packages/blog/src/evidence.ts & apps/web/e2e/security-headers.spec.ts`
+
+## Check the current revision
+
+- **Example**. Read a synthetic draft as its authorized owner.
+- **Negative control**. Repeat with a different tenant in an isolated fixture. Require denial without exposing draft data or changing state.
+- **Evidence**. Record the revision, obligation ID, result, role, operation and sanitized outcome. Pilot status alone leaves current behavior unverified.
 
 ## Complete 30-Recommendation Obligation Matrix
 
-| ID | Title | Obligation | Layer | Tier | Pilot Status | Evidence / Location |
+| ID | Title | Obligation | Layer | Tier | Historical pilot status | Pilot location |
 |---|---|---|---|---|---|---|
 | `F08.01` | **Role, operation, and tenant matrix** | Test all 6 roles (owner, publisher, editor, author, reviewer, viewer) and cross-tenant isolation. | `security` | `required_ci` | `verified` | `packages/blog/src/auth.ts, packages/blog/src/evidence.ts & apps/web/e2e/security-headers.spec.ts` |
 | `F08.02` | **Direct server endpoint authorization** | Prove server permission checks reject unauthorized writes even if UI buttons are bypassed. | `security` | `required_ci` | `verified` | `packages/blog/src/auth.ts, packages/blog/src/evidence.ts & apps/web/e2e/security-headers.spec.ts` |

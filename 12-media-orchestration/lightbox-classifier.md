@@ -52,7 +52,7 @@ function inferLightboxEligibility(p: ImageProfile): boolean {
 ## Interaction and verification
 
 1. Use a real button for each enabled trigger, with visible focus and a target at least 24×24 CSS pixels. Show a zoom cursor only when activation works. Never nest controls in links.
-2. Open a named modal with focus inside, a visible close button and inert background. Keep Tab and Shift+Tab inside, close with Escape and restore focus to the trigger.
+2. Open a named modal with focus inside, a visible close button and inert background. Keep Tab and Shift+Tab inside, close with Escape and restore focus to the trigger. If removed, focus a logical successor in the gallery.
 3. Test pointer, Enter and Space on each eligible trigger across required viewports. Assert the correct full-size image loads, the caption matches and navigation stays inside the selected group.
-4. Test negative cases with logos, decorative photos, failed image loads, undersized assets and missing scores. Assert that no zoom control or dialog appears even when a gallery attribute is present.
-5. Test deferred images after loading. When the enlarged asset fails, show an actionable failure and preserve a working close control. Record the route, asset hash and observed outcome.
+4. Test negative cases with logos, decorative photos, sources known to be broken before activation, undersized assets and missing scores. Assert that no zoom control or dialog appears even when a gallery attribute is present.
+5. Test deferred images after loading. When the enlarged asset fails after opening, announce an actionable error inside the dialog and preserve a working close control. Record the route, asset hash and observed outcome.

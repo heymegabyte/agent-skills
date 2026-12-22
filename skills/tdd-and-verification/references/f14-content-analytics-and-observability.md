@@ -10,11 +10,17 @@ itemCount: 30
 
 - **Default Verification Layer**: `observability`
 - **Default Execution Tier**: `required_ci`
-- **Authorized Pilot Implementation**: `apps/web/e2e/seo.spec.ts & packages/blog/src/analytics.ts`
+- **Historical pilot evidence**: `apps/web/e2e/seo.spec.ts & packages/blog/src/analytics.ts`
+
+## Check the current revision
+
+- **Example**. Send a synthetic event to a test collector and verify the expected correlation ID survives.
+- **Negative control**. Include a synthetic secret marker and fail if it survives in exported attributes or logs.
+- **Evidence**. Record the revision, obligation ID, result, sanitized event schema and marker check. Pilot status alone leaves current behavior unverified.
 
 ## Complete 30-Recommendation Obligation Matrix
 
-| ID | Title | Obligation | Layer | Tier | Pilot Status | Evidence / Location |
+| ID | Title | Obligation | Layer | Tier | Historical pilot status | Pilot location |
 |---|---|---|---|---|---|---|
 | `F14.01` | **Title, description, and canonical validation** | Verify unique <title>, meta description, and canonical URL on /, /t/:id, /blog, and /blog/:slug. | `observability` | `required_ci` | `verified` | `apps/web/e2e/seo.spec.ts & packages/blog/src/analytics.ts` |
 | `F14.02` | **Robots and sitemap publication policy** | Include only published routes in sitemap.xml and sitemap-blog.xml; stamp noindex on 404 slugs. | `observability` | `required_ci` | `verified` | `apps/web/e2e/seo.spec.ts & packages/blog/src/analytics.ts` |

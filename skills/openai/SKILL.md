@@ -21,10 +21,15 @@ api-version: 2.3.0
 
 ## Usage
 
+- Keep tokens server-side. Use only trusted HTTPS bases. The client rejects redirects and omits ambient credentials.
+- Supply a server-side project key. Use the [official SDK](https://github.com/openai/openai-node) for streaming and check the current model and endpoint before dispatch.
+
 ```ts
 import { OpenaiClient } from './openai/client.js';
 
-const client = new OpenaiClient(process.env.OPENAI_API_TOKEN!);
+const token = process.env.OPENAI_API_TOKEN;
+if (!token) throw new Error('Missing OPENAI_API_TOKEN');
+const client = new OpenaiClient(token);
 ```
 
 ## Maintenance

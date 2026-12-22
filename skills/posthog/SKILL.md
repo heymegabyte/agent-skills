@@ -21,10 +21,19 @@ api-version: 1.0.0
 
 ## Usage
 
+- Keep tokens server-side. Use only trusted HTTPS bases. The client rejects redirects and omits ambient credentials.
+- Use a scoped personal key for [private endpoints](https://posthog.com/docs/api). Match the workspace region. Public capture uses a separate ingestion host and project token.
+
 ```ts
 import { PosthogClient } from './posthog/client.js';
 
-const client = new PosthogClient(process.env.POSTHOG_API_TOKEN!, process.env.POSTHOG_BASE_URL!);
+const token = process.env.POSTHOG_API_TOKEN;
+if (!token) throw new Error('Missing POSTHOG_API_TOKEN');
+const base = process.env.POSTHOG_BASE_URL;
+if (base !== 'https://us.posthog.com' && base !== 'https://eu.posthog.com') {
+  throw new Error('Configure a trusted PostHog Cloud API origin');
+}
+const client = new PosthogClient(token, base);
 ```
 
 ## Maintenance

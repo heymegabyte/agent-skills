@@ -10,11 +10,17 @@ itemCount: 30
 
 - **Default Verification Layer**: `visual_regression`
 - **Default Execution Tier**: `conditional_release`
-- **Authorized Pilot Implementation**: `apps/ui/e2e/storybook-render.spec.ts & apps/web/e2e/theme-page.spec.ts`
+- **Historical pilot evidence**: `apps/ui/e2e/storybook-render.spec.ts & apps/web/e2e/theme-page.spec.ts`
+
+## Check the current revision
+
+- **Example**. Compare a stable page to an approved image under the same browser, fonts and viewport.
+- **Negative control**. Introduce a temporary spacing change in a fixture and require a visible diff. Restore the fixture before approval.
+- **Evidence**. Record the revision, obligation ID, result, baseline identity and reviewed image diff. Pilot status alone leaves current behavior unverified.
 
 ## Complete 30-Recommendation Obligation Matrix
 
-| ID | Title | Obligation | Layer | Tier | Pilot Status | Evidence / Location |
+| ID | Title | Obligation | Layer | Tier | Historical pilot status | Pilot location |
 |---|---|---|---|---|---|---|
 | `F05.01` | **Stable baseline environments** | Establish visual baselines with explicit browser version, OS, fonts, theme, and viewport metadata. | `visual_regression` | `conditional_release` | `verified` | `apps/ui/e2e/storybook-render.spec.ts & apps/web/e2e/theme-page.spec.ts` |
 | `F05.02` | **Shared-theme impact** | Select consuming stories in ui.theme.tools and pages in apps/web whenever theme tokens change. | `visual_regression` | `conditional_release` | `verified` | `apps/ui/e2e/storybook-render.spec.ts & apps/web/e2e/theme-page.spec.ts` |

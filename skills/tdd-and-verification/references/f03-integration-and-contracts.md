@@ -10,11 +10,17 @@ itemCount: 30
 
 - **Default Verification Layer**: `worker_integration`
 - **Default Execution Tier**: `required_ci`
-- **Authorized Pilot Implementation**: `apps/web/worker/index.ts & packages/blog/src/dataforseo.ts`
+- **Historical pilot evidence**: `apps/web/worker/index.ts & packages/blog/src/dataforseo.ts`
+
+## Check the current revision
+
+- **Example**. Write a fixture through a Worker binding and read it back in the same test.
+- **Negative control**. In a separate isolated test, prove that the unseeded store starts empty.
+- **Evidence**. Record the revision, obligation ID, result, runtime version and isolation configuration. Pilot status alone leaves current behavior unverified.
 
 ## Complete 30-Recommendation Obligation Matrix
 
-| ID | Title | Obligation | Layer | Tier | Pilot Status | Evidence / Location |
+| ID | Title | Obligation | Layer | Tier | Historical pilot status | Pilot location |
 |---|---|---|---|---|---|---|
 | `F03.01` | **Worker runtime fidelity** | Exercise real request handlers in the Cloudflare Workers runtime integration rather than Node-only mocks. | `worker_integration` | `required_ci` | `verified` | `apps/web/worker/index.ts & packages/blog/src/dataforseo.ts` |
 | `F03.02` | **Database adapter boundaries** | Execute representative reads, writes, constraint failures, and transactions against isolated test databases. | `worker_integration` | `required_ci` | `verified` | `apps/web/worker/index.ts & packages/blog/src/dataforseo.ts` |

@@ -1,25 +1,25 @@
-# Golden Reference Article vs. Rejected Counterexample (`L10–L11`)
+# Reference article acceptance and rejection examples (`L10–L11`)
 
-Canonical implementation fixtures: `packages/blog/src/seed-articles.ts` (`FLAGSHIP_ARTICLE_BUNDLE`) and `packages/blog/test/blog-system.test.ts`.
+Use these as test expectations. Neither sample supplies a provider receipt, measured article length or release decision.
 
-## 1. Golden Complete Reference Article (`FLAGSHIP_ARTICLE_BUNDLE`)
+## 1. OKLCH article acceptance plan
 
 - **Slug**: `architecting-perceptual-design-tokens-oklch-w3c-dtcg`
-- **Title**: *Architecting Perceptual Design Tokens: A Complete Engineering Reference for OKLCH, W3C DTCG 2025.10, and Multi-Theme Contrast*
+- **Title**. *Architecting Perceptual Design Tokens with OKLCH, DTCG 2025.10 and Multi-Theme Contrast*
 - **Substantive Editorial Word Count**: **2,480+ words** (excluding tables, code, captions, and bibliography).
-- **DataForSEO Brief (`kb-flagship-oklch`)**: Built from live DataForSEO v3 capture (`packages/blog/src/fixtures/live-dataforseo-brief.json`, `isFixture: false`), primary keyword `"oklch design tokens"` (`searchVolume: 1900`, `keywordDifficulty: 29`, `primaryIntent: "informational"`).
-- **Verified Claims & Citations**: 6 primary claims (`claim-flagship-1` through `claim-flagship-6`) backed by W3C DTCG `2025.10`, W3C CSS Color Module Level 4, WCAG 2.2, and Culori benchmarks, linked inline via `CitationNode` (`[1]–[5]`) to the bottom `BibliographyWidget`.
+- **Brief**. Retrieve a fresh live or valid cached capture for `oklch design tokens`. Record region, language, volume, difficulty, intent and timestamp. Leave unknown values unset.
+- **Claims**. Test six primary assertions against the DTCG 2025.10 color report, CSS Color 4, WCAG 2.2 and reproducible benchmark results. Cite each at the point of use. Record benchmark inputs and versions.
 - **12 Substantive Visual Placements**:
-  - Custom hybrid/diagrammatic figures (`E01`, `E03`, `E04`, `E06`, `E11`, `E21`, `E24`)
+  - Five illustrations (`E01`, `E03`, `E06`, `E11`, `E24`), one authentic capture (`E04`) and a live swatch (`E21`)
   - Deterministic `FiniteChart` (`E13`) with SVG hatch patterns and companion data table
   - Sortable `ComparisonTable` (`E19`) comparing sRGB Hex, HSL, CIE Lab, and OKLCH
-  - Interactive `CalculatorBlock` (`E20`) computing WCAG contrast and ΔL tolerance
+  - Interactive `CalculatorBlock` (`E20`) using WCAG relative luminance. Test black on white at 21:1 and identical colors at 1:1. Report OKLCH lightness differences separately.
   - Multi-step `SequenceSteps` (`E07`) and `ProgressiveDisclosure` (`E28`)
-- **Release Gate Outcome**: `runQualityAndReleaseGate` returns `overallStatus: "passed"` and `releaseEligible: true` (`12/12` checks passed).
+- **Acceptance**. Require all 12 checks on the candidate revision, the matching review digests and the authorized release receipt before reporting a successful publication.
 
-## 2. Rejected Counterexample (Blocked by `runQualityAndReleaseGate`)
+## 2. Rejection diagnostics
 
-The following defective article payload is deterministically rejected across multiple release gates:
+Introduce each defect separately into a passing candidate and require the corresponding rejection. Also test combined defects. The JSON illustrates expected diagnostics.
 
 ```json
 {

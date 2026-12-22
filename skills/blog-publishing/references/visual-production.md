@@ -1,14 +1,14 @@
 # Visual Production & Shared Component Catalog (`E01–E30`, `F01–F30`)
 
-Implementation modules: `@theme-tools/blog/visuals` (`packages/blog/src/visuals.ts`) and `@theme-tools/blog/components` (`packages/blog/src/components.tsx`).
-Storybook workshop: `apps/ui/stories/BlogComponents.stories.tsx`.
+Use these local application codes to plan visuals. Component names describe intended behavior. Check the installed package and workshop before choosing a renderer.
+Record purpose, provenance, rights and text alternative for each placement. Use empty alt text for purely decorative images.
 
 ## 1. Visual Density & Placement Policy
 
 - Plan approximately **12 substantive visual placements** per 2,000–3,000+ word article.
 - Prefer **12 equally useful visuals** over 8 when budget, accessibility, and Core Web Vitals (`CLS <= 0.05`) are preserved.
 - Typically combine **8–12 approved custom illustrations/diagrams** with deterministic `FiniteChart`, `ComparisonTable`, `CalculatorBlock`, and authentic UI captures.
-- Never count a crop, decorative divider, or duplicate image as an additional visual (`validateVisualPipelineAndCharts` rejects duplicates via `perceptualHash` and `promptHash`).
+- Never count crops, decorative dividers or duplicates as additional visuals. Compare perceptual and prompt hashes, then inspect similar items manually.
 
 ## 2. All 30 Visual Applications (`VISUAL_APPLICATION_CATALOG`, `E01–E30`)
 
@@ -47,6 +47,6 @@ Storybook workshop: `apps/ui/stories/BlogComponents.stories.tsx`.
 
 ## 3. Chart & Visual Integrity Rules
 
-- **Non-Color Encoding (`E13`, `F04`)**: `FiniteChart` pairs every series with an SVG pattern (`solid`, `diagonal-hatch`, `dots`, `crosshatch`) and renders a collapsible `<table>` companion for screen readers.
-- **Explicit Dimensions**: Every `VisualAsset` specifies integer `width` and `height` (`aspect-ratio`) so `CLS` stays zero.
+- **Non-color encoding (`E13`, `F04`)**. Label each series and add distinct patterns. Provide a concise takeaway and accessible data table with caption, units, source and headers. Verify keyboard access to any disclosure.
+- **Explicit dimensions**. Reserve space with positive width and height or a matching aspect ratio. Measure layout shifts on the rendered page because other elements can still move.
 - **No Fake Screenshots (`E04`)**: Never use an AI image model to fabricate a product screenshot or dense small-text table; use `authenticCapture` or deterministic SVG/HTML components.

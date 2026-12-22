@@ -1,24 +1,24 @@
 # Publishing Operations, Three Daily Slots, Security, and Budgets (`I01–K30`)
 
-Implementation modules: `@theme-tools/blog/publishing`, `@theme-tools/blog/auth`, `@theme-tools/blog/workflow`, and `@theme-tools/blog/analytics`.
+Verify these requirements against the site scheduler, publisher, identity provider and cost ledger before enabling unattended publication.
 
 ## 1. Three Daily Publishing Slots & DST Handling (`I01–I10`)
 
-- Configured default schedule for `theme.tools`: **`09:00`, `14:00`, and `19:00` in `America/New_York`**.
-- `resolveLocalSlotToUtc(localDate, localSlotTime, "America/New_York")` converts local slot times to exact UTC ISO timestamps across both EDT (`UTC-4`) and EST (`UTC-5`) DST transitions.
-- `PublicationSchedulerEngine` enforces:
+- Local schedule defaults for configured sites are **`09:00`, `14:00` and `19:00` in `America/New_York`**.
+- Cloudflare Cron Triggers use UTC. Resolve each local date with IANA zone rules. Test that 09:00 maps to 14:00 UTC in January and 13:00 UTC in July under current New York rules.
+- Require these controls before scheduling.
   - **Minimum 6-article ready buffer** (`>= 2 days` of release-eligible inventory) before auto-claiming slots.
   - **Idempotent slot claims** (`claimSlotAtomically`) keyed by `siteId + localDate + slotIndex`.
   - **Gradual catch-up after outage**: Never dumps a backlog in a single burst (`planOutageCatchUp`).
 
 ## 2. Atomic Publish, Smoke Verification, and Rollback (`I18–I25`)
 
-`PublicationSchedulerEngine.publishSlotAtomically`:
+At the authorized publisher, use one durable operation key per site, slot and approved revision.
 
-1. Verifies the target `ArticleRevision` passed all 12 checks in `runQualityAndReleaseGate` and holds an approved `ReviewRecord` matching `contentHash + bibliographyHash + visualSetHash`.
-2. Switches `publishedRevisionId` atomically while recording `previousPublishedRevisionId`.
-3. Runs post-publish smoke checks (HTTP 200, canonical URL match, zero broken citation anchors, valid JSON-LD).
-4. Automatically rolls back `publishedRevisionId` to `previousPublishedRevisionId` if the smoke check fails.
+1. Verify all 12 checks and the active approval for the exact revision and `contentHash`, `bibliographyHash` and `visualSetHash`.
+2. In one transaction, compare the expected prior pointer, switch `publishedRevisionId`, save `previousPublishedRevisionId` and record the receipt. On conflict reconcile before retry.
+3. Refresh index, sitemap, feed and affected caches. Verify the revision, HTTP 200, canonical URL, citation anchors, JSON-LD, index link and feed entry. Check an unpublished slug returns 404.
+4. On confirmed failure use the authorized rollback path only if the failed revision remains current. Preserve any newer release. Verify the restored state and record the outcome.
 
 ### Interrupted Paperclip publications
 
@@ -31,9 +31,9 @@ Resume from the host-bound release issue. Read the latest durable checkpoint and
 ## 3. Authentication vs. Site Authorization (`K01–K25`)
 
 - **OAuth & Magic-Link Hardening**:
-  - `OAuthFlowGuard`: Enforces PKCE (`S256`), single-use cryptographic `state`, and strict redirect URI allowlisting for Google and GitHub sign-in.
-  - `MagicLinkTokenStore`: Stores only SHA-256 token digests (`createHash("sha256")`), enforces 15-minute TTL, single-use consumption, per-email/IP rate limits, and redacts raw tokens from logs.
-- **6-Role RBAC (`authorizeEditorialAction`)**:
+  - Require PKCE (`S256`), single-use random `state` bound to the initiating session and exact registered redirect URIs for Google and GitHub.
+  - Generate high-entropy random magic tokens. Store only SHA-256 digests, consume atomically once within 15 minutes, rate limit by email and IP and redact raw tokens.
+- **Six site roles**. Deny by default and verify membership and action server-side on each request.
   - `viewer`: Read public articles only (default for signed-in visitors without site membership).
   - `reviewer`: Read drafts and submit review records.
   - `author`: Create and edit drafts (`article:create_draft`, `article:edit_draft`).
@@ -43,4 +43,4 @@ Resume from the host-bound release issue. Read the latest durable checkpoint and
 
 ## 4. Micro-USD Budget Accounting (`I26–I30`)
 
-`MicroUsdBudgetManager` tracks every DataForSEO, LLM, and image-generation call in integer micro-USD (`1 USD = 1,000,000 micro-USD`), enforcing per-article, per-day, and per-month caps with circuit-breaker degradation before hard exhaustion.
+Reserve estimated cost before DataForSEO, LLM and image calls against article, daily and monthly caps in integer micro-USD (`1 USD = 1,000,000 micro-USD`). Reconcile each receipt once. Keep unknown charges reserved during recovery and stop before exceeding a cap.

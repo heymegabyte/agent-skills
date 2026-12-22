@@ -10,11 +10,17 @@ itemCount: 30
 
 - **Default Verification Layer**: `meta_harness`
 - **Default Execution Tier**: `required_ci`
-- **Authorized Pilot Implementation**: `packages/testing/src/nx-selector.ts, packages/testing/src/ci-gate.ts & packages/testing/src/skill-eval-harness.ts`
+- **Historical pilot evidence**: `packages/testing/src/nx-selector.ts, packages/testing/src/ci-gate.ts & packages/testing/src/skill-eval-harness.ts`
+
+## Check the current revision
+
+- **Example**. Change a shared dependency in a fixture and verify affected consumers run.
+- **Negative control**. Invalidate the impact map and require full selection. A missing shard must still fail reconciliation.
+- **Evidence**. Record the revision, obligation ID, result, base and head revisions, selected targets and shard results. Pilot status alone leaves current behavior unverified.
 
 ## Complete 30-Recommendation Obligation Matrix
 
-| ID | Title | Obligation | Layer | Tier | Pilot Status | Evidence / Location |
+| ID | Title | Obligation | Layer | Tier | Historical pilot status | Pilot location |
 |---|---|---|---|---|---|---|
 | `F15.01` | **Red-Green-Refactor regression proof** | Prove new regression tests fail for the intended missing behavior before fix and pass after. | `meta_harness` | `required_ci` | `verified` | `packages/testing/src/nx-selector.ts, packages/testing/src/ci-gate.ts & packages/testing/src/skill-eval-harness.ts` |
 | `F15.02` | **Independent test oracle derivation** | Derive test expectations from specifications rather than copying implementation logic. | `meta_harness` | `required_ci` | `verified` | `packages/testing/src/nx-selector.ts, packages/testing/src/ci-gate.ts & packages/testing/src/skill-eval-harness.ts` |

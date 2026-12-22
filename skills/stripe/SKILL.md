@@ -29,10 +29,15 @@ api-version: 2026-05-27.dahlia
 
 ## Usage
 
+- Keep tokens server-side. Use only trusted HTTPS bases. The client rejects redirects and omits ambient credentials.
+- Start with a restricted test secret. Use a transport supporting [idempotency keys](https://docs.stripe.com/api/idempotent_requests) for retried writes. Keep the same parameters and key across attempts.
+
 ```ts
 import { StripeClient } from './stripe/client.js';
 
-const client = new StripeClient(process.env.STRIPE_API_TOKEN!);
+const token = process.env.STRIPE_API_TOKEN;
+if (!token) throw new Error('Missing STRIPE_API_TOKEN');
+const client = new StripeClient(token);
 ```
 
 ## Maintenance

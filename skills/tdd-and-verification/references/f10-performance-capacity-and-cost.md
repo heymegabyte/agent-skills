@@ -10,11 +10,17 @@ itemCount: 30
 
 - **Default Verification Layer**: `performance_load`
 - **Default Execution Tier**: `required_ci`
-- **Authorized Pilot Implementation**: `packages/testing/src/ci-gate.ts & packages/blog/src/publishing.ts`
+- **Historical pilot evidence**: `packages/testing/src/ci-gate.ts & packages/blog/src/publishing.ts`
+
+## Check the current revision
+
+- **Example**. Measure the same journey under a fixed workload and compare it to its declared budget.
+- **Negative control**. Inject a delay beyond the budget in a fixture and require the gate to fail.
+- **Evidence**. Record the revision, obligation ID, result, workload, timing distribution and threshold. Pilot status alone leaves current behavior unverified.
 
 ## Complete 30-Recommendation Obligation Matrix
 
-| ID | Title | Obligation | Layer | Tier | Pilot Status | Evidence / Location |
+| ID | Title | Obligation | Layer | Tier | Historical pilot status | Pilot location |
 |---|---|---|---|---|---|---|
 | `F10.01` | **Latency and CWV budgets** | Enforce LCP <= 2.5s (2.0s target), INP <= 200ms (100ms target), and CLS <= 0.1 (0.05 target). | `performance_load` | `required_ci` | `verified` | `packages/testing/src/ci-gate.ts & packages/blog/src/publishing.ts` |
 | `F10.02` | **Cold vs warm execution measurement** | Track cold-start vs warm-cache durations separately in the 300-second CI gate report. | `performance_load` | `required_ci` | `verified` | `packages/testing/src/ci-gate.ts & packages/blog/src/publishing.ts` |

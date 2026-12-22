@@ -52,13 +52,13 @@ Apply the [media brief](SKILL.md) to each route. Use the installed site-generati
 ## Delivery and reuse
 
 - Plan six homepage images and four per subpage against the approved brief. Match media types to user tasks. Track gaps without arbitrary provider, request or video quotas.
-- Review `_media_corpus.json` or the project register for creator, permissions, license, changes, source and expiry. Verify credits near the work or on a clearly linked credits page where permitted. Preserve [required attribution](https://creativecommons.org/licenses/by/4.0/) and avoid publishing private records.
+- Review `_media_corpus.json` or the project register for creator, permissions, license, changes, source and expiry. Verify credits near the work or on a clearly linked credits page where permitted. Check separate permissions for identifiable subjects and marks. Preserve [required attribution](https://creativecommons.org/licenses/by/4.0/) and avoid publishing private records.
 - Confirm authorized migrations against `_assets.json`. Check responsive candidates, styles, downloads, grouped slides, embeds and redirects. Exclude restricted third-party media from R2. Verify each approved derivative by SHA-256 against a deployed GET and retain originals until rollback checks pass.
 - Reuse an approved asset only while its bytes, brief, usage rights and placement remain valid. Revisit changed or failed slots on each iteration. Retain the prior release until replacement verification succeeds.
 
 ### Images and SVG
 
-- Measure transferred image bytes per page at each viewport. Enforce ≤500KB per page, ≤200KB per image and ≤150KB for a hero. Compare AVIF, WebP and fallbacks. Check intrinsic dimensions, `srcset`, `sizes` and the selected candidate.
+- Start with a cold cache at each viewport. Record initial requests, then scroll through lazy content and total image bytes across both phases, including duplicate transfers. Enforce ≤500KB per page, ≤200KB per image and ≤150KB for a hero. Compare AVIF, WebP and fallbacks. Check intrinsic dimensions, `srcset`, `sizes` and the selected candidate.
 - Expose the [LCP image](https://web.dev/articles/optimize-lcp) in initial HTML with `fetchpriority="high"`. Preload only for late discovery and match responsive candidates. Verify a single request. Lazy-load offscreen images.
 - Optimize trusted SVG copies with the installed [SVGO preset](https://svgo.dev/docs/migrations/migration-from-v3-to-v4/). Preserve viewBox, accessible titles, descriptions and referenced IDs. Inspect inline instances for collisions and compare rendering at actual sizes. Record measured savings.
 

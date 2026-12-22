@@ -672,12 +672,12 @@ function buildClientTs(methods, apiName, baseUrl, spec) {
   return tpl(template, {
     credentialHelper: twilio ? readFileSync(new URL('../forge-templates/mcp-twilio-auth.ts.tpl', import.meta.url), 'utf8') + '\n' : '',
     credentialType: twilio ? 'string | { keySid: string; keySecret: string }' : 'string',
-    authorization: twilio ? 'twilioAuthorization(this.apiToken)' : "'Bearer ' + this.apiToken",
-    redirect: twilio ? ", redirect: 'error'" : '',
+    authorization: twilio ? 'twilioAuthorization(this.apiToken)' : "this.apiToken ? 'Bearer ' + this.apiToken : ''",
+    validateToken: twilio ? '' : "\n    if (typeof apiToken !== 'string' || /[^!-~]/.test(apiToken)) throw new TypeError('Invalid API token');",
     api: slugify(apiName),
     className: identifier(titlify(apiName).replace(/\s+/g, '')) + 'Client',
     versionHeader: versionHeader(spec),
-    defaultBase: /^https?:\/\//i.test(baseUrl) ? ' = ' + JSON.stringify(baseUrl) : '',
+    defaultBase: /^https:\/\//i.test(baseUrl) ? ' = ' + JSON.stringify(baseUrl) : '',
     methods: methods.flatMap(renderMethod).join('\n'),
   });
 }
@@ -724,10 +724,18 @@ ${commandList || '_No commands generated — spec had no paths._'}
 \`\`\`ts
 import { ${identifier(titlify(apiName).replace(/\s+/g, ''))}Client } from './${skillName}/client.js';
 
-const client = new ${identifier(titlify(apiName).replace(/\s+/g, ''))}Client(${twilioMessaging(baseUrl) ? '{ keySid: process.env.TWILIO_API_KEY_SID!, keySecret: process.env.TWILIO_API_KEY_SECRET! }' : `process.env.${apiName.toUpperCase().replace(/-/g, '_')}_API_TOKEN!`}${/^https?:\/\//i.test(baseUrl) ? '' : ", process.env.API_BASE_URL!"});
+function required(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error('Missing ' + name);
+  return value;
+}
+const client = new ${identifier(titlify(apiName).replace(/\s+/g, ''))}Client(${twilioMessaging(baseUrl) ? "{ keySid: required('TWILIO_API_KEY_SID'), keySecret: required('TWILIO_API_KEY_SECRET') }" : `required('${apiName.toUpperCase().replace(/[^A-Z0-9_]/g, '_')}_API_TOKEN')`}${/^https:\/\//i.test(baseUrl) ? '' : ", required('API_BASE_URL')"});
 \`\`\`
 
 ## Auth pattern
+
+- Use trusted server configuration for HTTPS endpoints. Review the generated destination before supplying credentials.
+- Clients reject redirects and omit ambient credentials. Use a service SDK for redirecting downloads.
 
 ${twilioMessaging(baseUrl) ? 'Use a Twilio API key SID and secret with HTTP Basic. A string argument is an OAuth access token.' : 'Set `API_TOKEN` before running commands. The examples use `Authorization: Bearer $API_TOKEN`.'}
 

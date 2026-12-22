@@ -10,11 +10,17 @@ itemCount: 30
 
 - **Default Verification Layer**: `e2e_browser`
 - **Default Execution Tier**: `required_ci`
-- **Authorized Pilot Implementation**: `apps/web/e2e/blog.spec.ts & apps/web/e2e/showcase.spec.ts`
+- **Historical pilot evidence**: `apps/web/e2e/blog.spec.ts & apps/web/e2e/showcase.spec.ts`
+
+## Check the current revision
+
+- **Example**. Save a draft, reopen it after reload and compare the stored text.
+- **Negative control**. Interrupt the save and verify the UI never reports success for lost changes.
+- **Evidence**. Record the revision, obligation ID, result, journey trace and persisted revision. Pilot status alone leaves current behavior unverified.
 
 ## Complete 30-Recommendation Obligation Matrix
 
-| ID | Title | Obligation | Layer | Tier | Pilot Status | Evidence / Location |
+| ID | Title | Obligation | Layer | Tier | Historical pilot status | Pilot location |
 |---|---|---|---|---|---|---|
 | `F04.01` | **Existing critical journeys** | Inventory critical journeys by user harm and business impact and protect them before peripheral screens. | `e2e_browser` | `required_ci` | `verified` | `apps/web/e2e/blog.spec.ts & apps/web/e2e/showcase.spec.ts` |
 | `F04.02` | **Persisted business outcomes** | Finish each critical journey by asserting the persisted revision/state rather than only a toast. | `e2e_browser` | `required_ci` | `verified` | `apps/web/e2e/blog.spec.ts & apps/web/e2e/showcase.spec.ts` |

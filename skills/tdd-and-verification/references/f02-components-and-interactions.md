@@ -10,11 +10,17 @@ itemCount: 30
 
 - **Default Verification Layer**: `component_storybook`
 - **Default Execution Tier**: `required_ci`
-- **Authorized Pilot Implementation**: `apps/ui/stories/BlogComponents.stories.tsx & apps/ui/e2e/storybook-render.spec.ts`
+- **Historical pilot evidence**: `apps/ui/stories/BlogComponents.stories.tsx & apps/ui/e2e/storybook-render.spec.ts`
+
+## Check the current revision
+
+- **Example**. Submit a valid form by keyboard in a story and assert its visible confirmation.
+- **Negative control**. Submit invalid data and verify focus reaches the error and no record is written.
+- **Evidence**. Record the revision, obligation ID, result, story ID and observed focus target. Pilot status alone leaves current behavior unverified.
 
 ## Complete 30-Recommendation Obligation Matrix
 
-| ID | Title | Obligation | Layer | Tier | Pilot Status | Evidence / Location |
+| ID | Title | Obligation | Layer | Tier | Historical pilot status | Pilot location |
 |---|---|---|---|---|---|---|
 | `F02.01` | **Critical component stories** | Establish stories for components on critical existing journeys first with real exported interfaces and providers. | `component_storybook` | `required_ci` | `verified` | `apps/ui/stories/BlogComponents.stories.tsx & apps/ui/e2e/storybook-render.spec.ts` |
 | `F02.02` | **Independent story fixtures** | Give each story a minimal explicit fixture and resettable dependencies isolated from execution order. | `component_storybook` | `required_ci` | `verified` | `apps/ui/stories/BlogComponents.stories.tsx & apps/ui/e2e/storybook-render.spec.ts` |

@@ -101,6 +101,14 @@ test('every published alias resolves and every client operation preserves its HT
     const [Client] = Object.values(exports);
     const credentials = { keySid: 'SK' + 'b'.repeat(32), keySecret: 'synthetic-only' };
     const client = new Client(name === 'twilio' ? credentials : '', base);
+    for (const invalid of ['http://example.invalid', 'https://', 'https:///host', 'https://user:pass@host', 'https://@host', 'https://host?', 'https://host#fragment', 'https://host\\path', 'https://host\npath', 'https://host:99999']) {
+      assert.throws(() => new Client('token', invalid), { name: 'TypeError', message: /absolute API base URL/ });
+    }
+    if (name !== 'twilio') {
+      for (const invalid of [null, undefined, {}, ' ', 'bad token', 'token\r\n']) {
+        assert.throws(() => new Client(invalid, base), /API token/);
+      }
+    }
     const keys = Object.getOwnPropertyNames(Client.prototype).filter(k => !['constructor', 'request'].includes(k));
     assert.equal(keys.length, count);
     const marker = source.indexOf('  async ');
@@ -108,8 +116,8 @@ test('every published alias resolves and every client operation preserves its HT
     const prefix = template.split('{{methods}}')[0].replace('{{api}}', name).replace('{{className}}', Client.name)
       .replace('{{credentialHelper}}', twilio ? readFileSync(new URL('../forge-templates/mcp-twilio-auth.ts.tpl', import.meta.url), 'utf8') + '\n' : '')
       .replace('{{credentialType}}', twilio ? 'string | { keySid: string; keySecret: string }' : 'string')
-      .replace('{{authorization}}', twilio ? 'twilioAuthorization(this.apiToken)' : "'Bearer ' + this.apiToken")
-      .replace('{{redirect}}', twilio ? ", redirect: 'error'" : '')
+      .replace('{{authorization}}', twilio ? 'twilioAuthorization(this.apiToken)' : "this.apiToken ? 'Bearer ' + this.apiToken : ''")
+      .replace('{{validateToken}}', twilio ? '' : "\n    if (typeof apiToken !== 'string' || /[^!-~]/.test(apiToken)) throw new TypeError('Invalid API token');")
       .replace('{{versionHeader}}', name === 'square' ? '\n    headers.set(\'Square-Version\', "2026-05-20");' : '')
       .replace('{{defaultBase}}', source.match(/baseUrl: string(.*),/)[1]);
     assert.equal(source.slice(0, marker), prefix, name + ' template drift');
@@ -139,10 +147,19 @@ test('every published alias resolves and every client operation preserves its HT
       const before = calls;
       const result = await client[key](...inputs);
       assert.equal(calls, before + 1, label);
+      if (!twilio && routes.length === 1) {
+        await new Client('fixture', base)[key](...inputs);
+        assert.equal(request.headers.get('authorization'), 'Bearer fixture', label);
+        assert.equal(request.redirect, 'error', label);
+        assert.equal(request.credentials, 'omit', label);
+        await client[key](...inputs);
+      }
       assert.equal(request.method, verb, label);
+      assert.equal(request.redirect, 'error', label);
+      assert.equal(request.credentials, 'omit', label);
+      if (!twilio) assert.equal(request.headers.has('authorization'), false, label);
       if (name === 'twilio') {
         assert.equal(request.headers.get('authorization'), 'Basic ' + btoa(credentials.keySid + ':' + credentials.keySecret));
-        assert.equal(request.redirect, 'error');
       }
       assert.equal(request.headers.get('Square-Version'), name === 'square' ? '2026-05-20' : null, label);
       assert.ok(request.url.startsWith(base), label);

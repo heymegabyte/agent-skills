@@ -10,11 +10,17 @@ itemCount: 30
 
 - **Default Verification Layer**: `worker_integration`
 - **Default Execution Tier**: `required_ci`
-- **Authorized Pilot Implementation**: `packages/blog/src/publishing.ts & packages/blog/src/topic-strategy.ts`
+- **Historical pilot evidence**: `packages/blog/src/publishing.ts & packages/blog/src/topic-strategy.ts`
+
+## Check the current revision
+
+- **Example**. Deliver a synthetic queue event and verify a single durable effect.
+- **Negative control**. Redeliver its identifier and verify no additional effect, including after a consumer restart.
+- **Evidence**. Record the revision, obligation ID, result, event key and before/after counts. Pilot status alone leaves current behavior unverified.
 
 ## Complete 30-Recommendation Obligation Matrix
 
-| ID | Title | Obligation | Layer | Tier | Pilot Status | Evidence / Location |
+| ID | Title | Obligation | Layer | Tier | Historical pilot status | Pilot location |
 |---|---|---|---|---|---|---|
 | `F09.01` | **Transaction rollback boundaries** | Verify failed publish attempts leave previousPublishedRevisionId intact with zero partial state. | `worker_integration` | `required_ci` | `verified` | `packages/blog/src/publishing.ts & packages/blog/src/topic-strategy.ts` |
 | `F09.02` | **Constraint enforcement under concurrency** | Enforce unique topic reservation and slot claim constraints across concurrent callers. | `worker_integration` | `required_ci` | `verified` | `packages/blog/src/publishing.ts & packages/blog/src/topic-strategy.ts` |

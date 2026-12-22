@@ -10,11 +10,17 @@ itemCount: 30
 
 - **Default Verification Layer**: `unit`
 - **Default Execution Tier**: `required_ci`
-- **Authorized Pilot Implementation**: `packages/blog/test/blog-system.test.ts & packages/testing/test/testing-discipline.test.ts`
+- **Historical pilot evidence**: `packages/blog/test/blog-system.test.ts & packages/testing/test/testing-discipline.test.ts`
+
+## Check the current revision
+
+- **Example**. Freeze the clock just before expiration and assert access succeeds.
+- **Negative control**. Advance to the exact exclusive cutoff and expect rejection. Restore the real clock after each case.
+- **Evidence**. Record the revision, obligation ID, result, clock values and expected decisions. Pilot status alone leaves current behavior unverified.
 
 ## Complete 30-Recommendation Obligation Matrix
 
-| ID | Title | Obligation | Layer | Tier | Pilot Status | Evidence / Location |
+| ID | Title | Obligation | Layer | Tier | Historical pilot status | Pilot location |
 |---|---|---|---|---|---|---|
 | `F01.01` | **Independent examples** | Translate business rules into explicit input/output examples with independently calculated expectations, including rejected cases. | `unit` | `required_ci` | `verified` | `packages/blog/test/blog-system.test.ts & packages/testing/test/testing-discipline.test.ts` |
 | `F01.02` | **Legacy characterization** | Characterize correct behavior in critical existing paths before changing them; distinguish compatibility from known defects. | `unit` | `required_ci` | `verified` | `packages/blog/test/blog-system.test.ts & packages/testing/test/testing-discipline.test.ts` |

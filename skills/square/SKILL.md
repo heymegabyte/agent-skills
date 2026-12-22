@@ -23,10 +23,15 @@ api-version: 2.0
 
 ## Usage
 
+- Keep tokens server-side. Use only trusted HTTPS bases. The client rejects redirects and omits ambient credentials.
+- Pair [Sandbox credentials](https://developer.squareup.com/docs/devtools/sandbox/overview) with the Sandbox URL below. Production uses a separate token and the default host.
+
 ```ts
 import { SquareClient } from './square/client.js';
 
-const client = new SquareClient(process.env.SQUARE_API_TOKEN!);
+const token = process.env.SQUARE_SANDBOX_TOKEN;
+if (!token) throw new Error('Missing SQUARE_SANDBOX_TOKEN');
+const client = new SquareClient(token, 'https://connect.squareupsandbox.com');
 ```
 
 ## Maintenance

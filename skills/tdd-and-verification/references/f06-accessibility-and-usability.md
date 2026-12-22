@@ -10,11 +10,17 @@ itemCount: 30
 
 - **Default Verification Layer**: `accessibility`
 - **Default Execution Tier**: `required_ci`
-- **Authorized Pilot Implementation**: `apps/web/e2e/a11y.spec.ts & packages/blog/src/components.tsx`
+- **Historical pilot evidence**: `apps/web/e2e/a11y.spec.ts & packages/blog/src/components.tsx`
+
+## Check the current revision
+
+- **Example**. Open a dialog by keyboard, move through its controls and close it with Escape.
+- **Negative control**. Use a broken fixture that loses focus on close and require the focus assertion to fail even if automated scans pass.
+- **Evidence**. Record the revision, obligation ID, result, keyboard sequence and focus destinations. Pilot status alone leaves current behavior unverified.
 
 ## Complete 30-Recommendation Obligation Matrix
 
-| ID | Title | Obligation | Layer | Tier | Pilot Status | Evidence / Location |
+| ID | Title | Obligation | Layer | Tier | Historical pilot status | Pilot location |
 |---|---|---|---|---|---|---|
 | `F06.01` | **Explicit accessibility target** | Enforce WCAG 2.2 AA across all public reader and authenticated authoring surfaces. | `accessibility` | `required_ci` | `verified` | `apps/web/e2e/a11y.spec.ts & packages/blog/src/components.tsx` |
 | `F06.02` | **Enforced automated findings** | Run axe-core (@axe-core/playwright and @storybook/addon-a11y) with zero actionable violations. | `accessibility` | `required_ci` | `verified` | `apps/web/e2e/a11y.spec.ts & packages/blog/src/components.tsx` |

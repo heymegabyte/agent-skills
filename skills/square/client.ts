@@ -46,12 +46,18 @@ export class SquareClient {
     private readonly apiToken: string,
     private readonly baseUrl: string = "https://connect.squareup.com",
   ) {
-    if (!baseUrl || !/^https?:\/\//i.test(baseUrl)) throw new TypeError('An absolute API base URL is required');
-    this.baseUrl = baseUrl.replace(/\/+$/, '');
+    const invalidBase = 'An absolute API base URL using HTTPS without credentials, query or fragment is required';
+    if (typeof baseUrl !== 'string' || !/^https:\/\/[^/]/i.test(baseUrl) ||
+        /[\\?#\s\x00-\x1f\x7f]/.test(baseUrl) || baseUrl.split('/')[2].includes('@') ||
+        !URL.canParse(baseUrl)) throw new TypeError(invalidBase);
+    this.baseUrl = new URL(baseUrl).href.replace(/\/+$/, '');
+    if (typeof apiToken !== 'string' || /[^!-~]/.test(apiToken)) throw new TypeError('Invalid API token');
   }
 
   private async request<Result>(method: string, url: string, input?: unknown, encoding: Encoding = 'json', binary = false): Promise<Result> {
-    const headers = new Headers({ Authorization: 'Bearer ' + this.apiToken, Accept: binary ? '*/*' : 'application/json, text/plain, */*' });
+    const headers = new Headers({ Accept: binary ? '*/*' : 'application/json, text/plain, */*' });
+    const authorization = this.apiToken ? 'Bearer ' + this.apiToken : '';
+    if (authorization) headers.set('Authorization', authorization);
     headers.set('Square-Version', "2026-05-20");
     let body: BodyInit | undefined;
     if (input !== undefined && method !== 'HEAD' && method !== 'GET') {
@@ -62,7 +68,7 @@ export class SquareClient {
         body = JSON.stringify(input);
       }
     }
-    const response = await fetch(url, { method, headers, body });
+    const response = await fetch(url, { method, headers, body, redirect: 'error', credentials: 'omit' });
     if (!response.ok) {
       await response.body?.cancel().catch(() => {});
       throw new Error(method + ' failed with HTTP ' + response.status);

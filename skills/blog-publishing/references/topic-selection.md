@@ -1,10 +1,10 @@
 # Topic Selection, 15-Idea Slate, and Atomic Reservation (`A01–A30`)
 
-Implementation module: `@theme-tools/blog/topic-strategy` (`packages/blog/src/topic-strategy.ts`).
+`@theme.tools/blog/topic-strategy` exposes `evaluateDataForSeo15CandidateTopicBrief`. It scores volume, difficulty, audience fit and richness against supplied inventory. Verify the separate editorial rubric and reservation process below in the adopting site.
 
 ## 1. Site Editorial Charter (`A01–A06`)
 
-Every adopting repository defines a `SiteEditorialCharter` (`SiteEditorialCharterSchema`):
+Require a site charter with the following fields.
 
 - `siteId` & `tenantId`: Canonical tenant/site identifiers (e.g., `"theme.tools"`).
 - `editorialPillars`: Weighted topic pillars with target share ratios (`targetShareRatio`), audience persona levels, and pillar-specific quality criteria.
@@ -13,7 +13,7 @@ Every adopting repository defines a `SiteEditorialCharter` (`SiteEditorialCharte
 
 ## 2. Mandatory 15-Idea Research Prompt (`A07–A10`)
 
-Before drafting any article, run the 15-idea generation pass (`selectAndReserveFromFifteenSlate`):
+Before drafting a new article, generate a slate with this prompt.
 
 > “Based on fresh, heavy web research, propose the best 15 distinct blog article ideas related to this seed. For each, identify the reader's problem, search intent, original contribution, evidence available, useful visual opportunities, and overlap with existing or planned articles. Rank them and choose the strongest eligible idea.”
 
@@ -28,10 +28,10 @@ Each of the 15 candidates (`IdeaCandidateSchema`) must record:
 
 ## 3. Weighted Editorial Ranking Formula (`A09`)
 
-`computeWeightedEditorialScore` computes a deterministic 0–100 score:
+Apply this local rubric to finite inputs from 0 to 100. Clamp the final result to 0–100 because penalties can produce negative values. Break ties by original candidate rank.
 
 ```ts
-score =
+const rawScore =
   audienceFit * 0.20 +
   searchOpportunity * 0.18 +
   originality * 0.18 +
@@ -39,11 +39,12 @@ score =
   visualRichness * 0.14 +
   productRelevance * 0.12 -
   overlapPenalty * 0.35
+const score = Math.min(100, Math.max(0, rawScore))
 ```
 
 ## 4. Cannibalization & Overlap Detection (`A11–A14`)
 
-`evaluateCandidateOverlap` checks candidate #1 against all `published`, `drafted`, `scheduled`, and `reserved` articles:
+Check candidate #1 against all `published`, `drafted`, `scheduled`, and `reserved` articles:
 
 1. **Exact Slug or Primary Keyword Collision**: Immediate rejection (`overlapScore = 1.0`).
 2. **Cosine / Token Jaccard Similarity >= 0.68**: Flags substantial overlap (`recommendedAction: "update_existing"` or `"fallback_next_candidate"`).
@@ -51,7 +52,7 @@ score =
 
 ## 5. Atomic Topic Reservation (`A14`)
 
-Before spending DataForSEO SERP or image-generation budget, call `AtomicTopicReservationStore.tryReserve()`:
+Before spending on SERP or image generation, reserve the topic in shared transactional storage.
 
-- Acquires a TTL-scoped lock (`leaseExpiresAt`) keyed by normalized `siteId + primaryKeyword + canonicalSlug`.
-- Prevents concurrent Cloudflare Workflow workers from researching or drafting the same topic simultaneously.
+- Require separate unique keys for normalized slug and primary keyword within each tenant and site. Claim both in one transaction with a lease token and expiry. A single combined key permits the same slug with a different keyword.
+- On conflict roll back both claims and try the next eligible idea. Only the current lease owner may renew or release. Recheck inventory and ownership before committing a draft.

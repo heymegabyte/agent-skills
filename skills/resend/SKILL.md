@@ -21,10 +21,15 @@ api-version: 1.5.0
 
 ## Usage
 
+- Keep tokens server-side. Use only trusted HTTPS bases. The client rejects redirects and omits ambient credentials.
+- Scope the key to the sending domain. For retries, use a transport supporting [Idempotency-Key](https://resend.com/docs/dashboard/emails/idempotency-keys) and reuse the same key and payload for the same send.
+
 ```ts
 import { ResendClient } from './resend/client.js';
 
-const client = new ResendClient(process.env.RESEND_API_TOKEN!);
+const token = process.env.RESEND_API_TOKEN;
+if (!token) throw new Error('Missing RESEND_API_TOKEN');
+const client = new ResendClient(token);
 ```
 
 ## Maintenance

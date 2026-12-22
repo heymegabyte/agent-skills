@@ -53,7 +53,7 @@ These are the edits Studio itself makes, so the result stays in Studio's shape.
 
 ## Project history
 
-Every write is kept and can be undone. At the start of a turn, `npx hyperframes history begin --who <you> --label "<plan>"`, then `history --since mine --who <you>` to see what the person changed; build on their edits. A check failed or they say it got worse: `history undo --who <you>`, never hand-edit back. End the turn with `history end`.
+Save a recoverable baseline before editing. Verify history coverage for the files you change. At the start of a turn, `npx hyperframes history begin --who <you> --label "<plan>"`, then `history --since mine --who <you>` to see what the person changed; build on their edits. Before using `history undo --who <you>`, verify the affected changes belong to you and preserve any concurrent edits. Verify the resulting diff. End the turn with `history end`.
 
 <!-- /history (trial) -->
 
@@ -67,7 +67,7 @@ Every write is kept and can be undone. At the start of a turn, `npx hyperframes 
 | Hosted, no local Chrome or FFmpeg | `cloud render` ([cloud](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/skills/hyperframes-cli/references/cloud.md)) |
 | Your own AWS or GCP | `lambda render`, `cloudrun render` ([lambda](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/skills/hyperframes-cli/references/lambda.md), [cloudrun](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/skills/hyperframes-cli/references/cloudrun.md)) |
 
-Run renders in the foreground when possible. For longer jobs, retain the process handle and log, check exit status and verify the output. Bound the wait and report an unfinished render if the process stops responding.
+Before sharing or rendering remotely, verify destination, upload rights and cost authorization. Exclude secrets and unrelated files from the bundle. Run renders in the foreground when possible. For longer jobs, retain the process handle and log, check exit status and verify the output. Bound the wait and report an unfinished render if the process stops responding.
 
 For explicitly requested feedback, check the telemetry setting and read [feedback](https://github.com/heygen-com/hyperframes/blob/ce3f965242b5bf398cb0f82fedb5ed8816c924f3/skills/hyperframes-cli/references/feedback.md) first. Keep project details private.
 
