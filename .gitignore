@@ -30,3 +30,7 @@ __pycache__/
 /.claude/.worktree-pool
 /.claude/.worktree-pool.lock/
 /.claude/.worktree-pool.*.pending
+
+# Intermediate files left by MCP entrypoint generation
+/mcp-servers/*/mcp-server/src/index.ts.bak
+/mcp-servers/*/mcp-server/src/index.ts.transformed
