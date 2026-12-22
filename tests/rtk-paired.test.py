@@ -95,6 +95,25 @@ class Paired(unittest.TestCase):
                     continue
                 self.assertFalse(result["task_passed"])
 
+    def test_auxiliary_session_and_parent_identity(self):
+        for field in ("progress", "system", "assistant", "user"):
+            rows = events()
+            if field in ("progress", "system"):
+                rows.insert(2, {"type": field, "session_id": "private-other"})
+            else:
+                rows[1 if field == "assistant" else 2]["parent_tool_use_id"] = "private-parent"
+            with self.subTest(field=field):
+                with self.assertRaises(ValueError) as failure:
+                    grade(rows)
+                self.assertNotIn("private-", str(failure.exception))
+
+    def test_top_level_messages_and_sessionless_metadata(self):
+        rows = events()
+        for row in rows[1:3]:
+            row["parent_tool_use_id"] = None
+        data = b'{"type":"metadata"}\n' + stream(rows)
+        self.assertTrue(EVAL["parse_turn"](data, COMMAND, MARKER, 0, 1)[0]["task_passed"])
+
     def test_duplicate_keys(self):
         data = stream(events()).replace(b'"type": "result"', b'"type":"user","type":"result"')
         with self.assertRaises(ValueError):
@@ -115,7 +134,7 @@ class Paired(unittest.TestCase):
         self.assertFalse(receipt["exact_output_parity"])
         self.assertEqual(run.call_count, 1)
 
-    def synthetic_pair(self, *, replay=False, mutate=False):
+    def synthetic_pair(self, *, replay=False, mutate=False, corruption=None):
         calls = []
         originals = []
 
@@ -123,12 +142,20 @@ class Paired(unittest.TestCase):
             self.assertEqual(args, COMMAND.split())
             self.assertNotIn("RIPGREP_CONFIG_PATH", kwargs["env"])
             fixture = (kwargs["cwd"] / "index.txt").read_bytes()
-            originals.append(fixture)
-            return fixture
+            data = b"".join(
+                b"index.txt:%d:" % number + line for number, line in enumerate(fixture.splitlines(keepends=True), 1)
+            )
+            if corruption == "fixture":
+                (kwargs["cwd"] / "index.txt").write_bytes(b"changed during search")
+            elif corruption:
+                data = corruption(data)
+            originals.append(data)
+            return data
 
         def launch(args, **kwargs):
             if args[1].endswith("rtk-recover.py"):
                 return subprocess.CompletedProcess(args, 0, originals[0].removesuffix(b"\n"))
+            self.assertIsNone(corruption, "invalid baseline reached the provider launcher")
             self.assertTrue(args[1].endswith("rtk-claude-launch.py"))
             env = kwargs["env"]
             self.assertNotIn("RIPGREP_CONFIG_PATH", env)
@@ -158,6 +185,17 @@ class Paired(unittest.TestCase):
 
     def test_pair(self):
         self.synthetic_pair()
+
+    def test_corrupt_baseline_stops_before_launch(self):
+        for corrupt in (
+            "fixture",
+            lambda data: data.replace(b"row-0249", b"row-0248"),
+            lambda data: data.replace(b"index.txt:9:", b"index.txt:8:"),
+            lambda data: data.replace(b"index.txt:", b"other.txt:"),
+            lambda data: data.removesuffix(b"\n"),
+        ):
+            with self.subTest(corrupt=corrupt), self.assertRaisesRegex(ValueError, "baseline"):
+                self.synthetic_pair(corruption=corrupt)
 
     def test_replay(self):
         with self.assertRaisesRegex(ValueError, "session"):

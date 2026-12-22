@@ -110,12 +110,13 @@ def evaluate():
         workspace = Path(root) / "workspace"
         workspace.mkdir()
         rows = [f"RTK_EVAL_ROW {'x' * 65} marker={marker if i == 0 else f'row-{i:04}'}\n" for i in range(250)]
-        (workspace / "index.txt").write_text("".join(rows), encoding="utf-8")
-        fixture = (workspace / "index.txt").read_bytes()
+        fixture = "".join(rows).encode("utf-8")
+        expected = "".join(f"index.txt:{number}:{row}" for number, row in enumerate(rows, 1)).encode("utf-8")
+        (workspace / "index.txt").write_bytes(fixture)
         env = os.environ.copy()
         env.pop("RIPGREP_CONFIG_PATH", None)
         baseline = subprocess.check_output(COMMAND.split(), cwd=workspace, env=env, stderr=subprocess.PIPE, timeout=10)
-        if len(baseline.splitlines()) != len(rows) or marker.encode() not in baseline.splitlines()[0]:
+        if baseline != expected or (workspace / "index.txt").read_bytes() != fixture:
             raise ValueError("Unexpected marker baseline")
         sessions = set()
         turns = []

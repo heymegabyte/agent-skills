@@ -41,10 +41,14 @@ def parse_turn(stream, command, expected_answer, exit_code, wall_seconds, *, ses
     active = False
     for event in events:
         role = event.get("type")
+        if event.get("session_id", session) != session:
+            raise ValueError("Mixed Claude sessions")
         if role not in ("assistant", "user", "result") and event is not initial[0]:
             continue
-        if event.get("session_id") != session:
-            raise ValueError("Mixed Claude sessions")
+        if "session_id" not in event:
+            raise ValueError("Missing Claude session")
+        if event.get("parent_tool_use_id") is not None:
+            raise ValueError("Unexpected nested Claude event")
         if event is initial[0]:
             active = True
             continue

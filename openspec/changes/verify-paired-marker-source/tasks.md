@@ -1,0 +1,3 @@
+- [x] 1.1 Reproduce baseline corruption and conflicting event provenance with synthetic inputs.
+- [x] 1.2 Verify the full baseline and reject unrelated tool evidence.
+- [x] 1.3 Exercise the real search command, synthetic paired turns and privacy controls offline.
