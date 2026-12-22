@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
-import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -83,7 +83,27 @@ export function checkResendBuild(target, dir) {
   assert.deepEqual(readdirSync(join(dir, 'dist')).sort(), outputs, 'Review tracked Resend build outputs');
 }
 
-function verifyStdio(target, toolCount) {
+export function checkInstalledBuild(target, installed) {
+  function distribution(root) {
+    const dir = join(root, 'dist');
+    assert.ok(lstatSync(root).isDirectory() && lstatSync(dir).isDirectory(), 'Expected a distribution directory');
+    const files = readdirSync(dir, { withFileTypes: true });
+    assert.ok(files.every(entry => entry.isFile()), 'Expected a regular file for every generated output');
+    return files.map(entry => entry.name).sort();
+  }
+  const expected = distribution(target);
+  assert.ok(expected.includes('index.js'), 'No generated entrypoint');
+  assert.ok(isDeepStrictEqual(distribution(installed), expected), 'Installed file set differs from clean build');
+  for (const file of expected) {
+    const reference = readFileSync(join(target, 'dist', file));
+    const local = join(installed, 'dist', file);
+    const info = lstatSync(local);
+    assert.ok(info.isFile() && info.size === reference.length && readFileSync(local).equals(reference),
+      'Installed compiled bytes differ at dist/' + file);
+  }
+}
+
+function verifyStdio(target, toolCount, server) {
   const frames = [
     { id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities: {},
       clientInfo: { name: 'offline-check', version: '1' } } },
@@ -91,15 +111,31 @@ function verifyStdio(target, toolCount) {
     { id: 2, method: 'tools/call', params: { name: 'private-marker', arguments: {} } },
     { id: 3, method: 'tools/list', params: {} },
   ];
+  const github = server === 'github-hardened-mcp';
+  if (github) frames.push({ id: 4, method: 'tools/call', params: {
+    name: 'search/issues-and-pull-requests', arguments: { q: 'repo:example/fixture is:issue' },
+  } });
+  const mock = github
+    ? `globalThis.fetch = async url => {
+        const endpoint = new URL(url);
+        if (endpoint.origin !== 'https://api.github.com' || endpoint.pathname !== '/search/issues') process.exit(86);
+        return Response.json({message: 'private-marker'}, {status: 401});
+      }`
+    : 'globalThis.fetch=()=>process.exit(86)';
   const input = frames.map(frame => JSON.stringify({ jsonrpc: '2.0', ...frame })).join('\n') + '\n';
   const result = spawnSync(process.execPath, [
-    '--import', 'data:text/javascript,globalThis.fetch=()=>process.exit(86)', 'dist/index.js',
+    '--import', 'data:text/javascript,' + encodeURIComponent(mock), 'dist/index.js',
   ], { cwd: target, env: {}, encoding: 'utf8', input, timeout: 15000, maxBuffer: 8 * 1024 * 1024 });
   assert.ifError(result.error);
   assert.equal(result.status, 0, 'Offline MCP process failed');
-  assert.ok(!result.stdout.includes('private-marker') && !result.stderr.includes('private-marker'), 'Reflected tool name');
+  assert.ok(!result.stdout.includes('private-marker') && !result.stderr.includes('private-marker'), 'Reflected private diagnostic');
   const replies = result.stdout.trim().split('\n').map(line => JSON.parse(line));
-  assert.deepEqual(replies.map(frame => frame.id).sort(), [1, 2, 3]);
+  assert.deepEqual(replies.map(frame => frame.id).sort(), github ? [1, 2, 3, 4] : [1, 2, 3]);
+  if (github) {
+    const rejected = replies.find(frame => frame.id === 4).result;
+    assert.equal(rejected.isError, true, 'GitHub authentication failure reported as success');
+    assert.deepEqual(JSON.parse(rejected.content[0].text), { code: 'HTTP_ERROR', status: 401, message: 'HTTP 401' });
+  }
   assert.ok(replies.find(frame => frame.id === 1).result.serverInfo);
   const failure = replies.find(frame => frame.id === 2);
   assert.equal(failure.error.code, -32602);
@@ -107,7 +143,7 @@ function verifyStdio(target, toolCount) {
   assert.equal(replies.find(frame => frame.id === 3).result.tools.length, toolCount);
 }
 
-function build(work, reference, jobs, offline, probe) {
+function build(work, reference, jobs, offline, probe, installedRoot) {
   const cwd = join(work, reference.name);
   mkdirSync(cwd);
   for (const file of ['package.json', 'package-lock.json']) copyFileSync(join(reference.dir, file), join(cwd, file));
@@ -127,22 +163,48 @@ function build(work, reference, jobs, offline, probe) {
       checkResendBuild(target, dir);
     }
     if (probe && reference.name === 'resend-mcp') {
-      verifyStdio(target, toolCount);
+      verifyStdio(target, toolCount, name);
       console.log('Verified stdio dispatch for ' + name);
+    }
+    if (installedRoot) {
+      const serverDir = join(installedRoot, name);
+      assert.ok(lstatSync(serverDir).isDirectory(), 'Expected an installed server directory');
+      checkInstalledBuild(target, join(serverDir, 'mcp-server'));
+      console.log('Verified installed distribution for ' + name);
     }
     console.log('Built ' + name + ' using ' + reference.name + ' lock');
   }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { values } = parseArgs({ options: { offline: { type: 'boolean' }, 'check-only': { type: 'boolean' }, 'verify-stdio': { type: 'boolean' } } });
-  if (values['check-only'] && values['verify-stdio']) throw new Error('Stdio checks require a build');
-  const groups = plans();
+  const { values, tokens } = parseArgs({ tokens: true, options: {
+    offline: { type: 'boolean' }, 'check-only': { type: 'boolean' }, 'verify-stdio': { type: 'boolean' },
+    'verify-installed': { type: 'string' }, 'installed-root': { type: 'string' },
+  } });
+  for (const name of ['verify-installed', 'installed-root']) {
+    if (tokens.filter(token => token.kind === 'option' && token.name === name).length > 1)
+      throw new Error('Duplicate option --' + name);
+  }
+  const selected = values['verify-installed'];
+  if (values['check-only'] && (values['verify-stdio'] || selected !== undefined))
+    throw new Error('Stdio and installed checks require a build');
+  if (values['installed-root'] !== undefined && (!values['installed-root'].trim() || !selected))
+    throw new Error('A nonempty installed root requires --verify-installed');
+  let groups = plans();
+  let installedRoot;
+  if (selected !== undefined) {
+    const [reference, generated] = groups[0];
+    const job = generated.find(job => job.name === selected);
+    if (!job) throw new Error('Expected an exact generated server name from the registry');
+    groups = [[reference, [job]]];
+    installedRoot = values['installed-root'] ? resolve(values['installed-root'], 'mcp-servers') : fleet;
+    assert.ok(lstatSync(installedRoot).isDirectory(), 'Expected an installed fleet directory');
+  }
   console.log(groups.flatMap(([, jobs]) => jobs).length + ' server manifests, ' + groups.length + ' dependency graphs');
   if (!values['check-only']) {
     const work = mkdtempSync(join(tmpdir(), 'mcp-builds-'));
     try {
-      for (const [reference, jobs] of groups) build(work, reference, jobs, values.offline, values['verify-stdio']);
+      for (const [reference, jobs] of groups) build(work, reference, jobs, values.offline, values['verify-stdio'], installedRoot);
     } finally {
       rmSync(work, { recursive: true, force: true });
     }

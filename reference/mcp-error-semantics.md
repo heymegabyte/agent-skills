@@ -30,3 +30,19 @@ An accepted HTTP response alone cannot prove completion of a background job.
 
 Exercise valid and invalid bodies, split multibyte characters, oversized responses and failed requests using local fixtures.
 The 2026-06-18 incident exposed handlers that treated upstream failures as success. Check the result flag and error category in addition to content.
+
+### Check installed JavaScript
+
+Run from the source checkout. Set the installed root to the checkout used by your launcher.
+
+```sh
+node bin/check-mcp-builds.mjs --offline --verify-stdio \
+  --verify-installed github-hardened-mcp --installed-root "$HOME/.agentskills"
+```
+
+- Select one generated server by its exact registry name. Omit the root to check the current checkout. Offline builds require a populated npm cache.
+- The checker compares every generated file with a clean build using the shared lockfile. Only the fresh build runs the stdio probe.
+- GitHub search receives a simulated HTTP 401. The probe requires a sanitized error and checks that the private response body stays out of the result.
+- On drift, stage a fresh build separately and verify it first. Back up ignored outputs before replacing them. Review tracked changes separately.
+- Recheck after installation. Matching JavaScript leaves runtime dependencies, credentials and already running processes unverified.
+- Confirm access with an authorized read-only operation in a fresh process. Keep credentials and response bodies out of reports.
