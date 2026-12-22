@@ -10,84 +10,39 @@
 
 ## When to use
 
-- When documentation files have grown beyond 80 lines and contain repeated or narrative content
-- When onboarding docs include history or context that is no longer relevant
-- Before context-sensitive operations where large docs consume token budget
-- After merging multiple rounds of edits that left redundant sections
+Long or repetitive documentation obscures operational decisions.
 
 ## When not to use
 
-- For API reference docs (keep exhaustive, compress only examples)
-- For legal/provenance docs (LICENSE, CONTRIBUTORS, security policy)
-- For user-facing README that non-technical stakeholders read
-- For docs that are already under 80 lines and well-structured
+The document is an immutable record, a required legal text or generated output whose source is elsewhere.
 
 ## Full reusable prompt
 
-```
-Compress the documentation in this repo. The goal is to reduce token count while preserving ALL decisions, commands, warnings, and TODOs.
+```text
+Shorten the authorized documentation without changing its meaning. Identify readers, the canonical source, inbound links and the actual task each section supports.
 
-## Rules of compression
-
-### PRESERVE (never remove or shorten)
-- Every decision with rationale
-- Every CLI command and its flags
-- Every WARNING, CAUTION, or NOTE
-- Every TODO, FIXME, HACK, or WORKAROUND
-- Every configuration block (JSON, YAML, TOML)
-- Every error code, exit code, or return value
-- Every link to external resources
-- Every template or example block
-- Every version number and date
-- Every security-relevant instruction
-
-### REMOVE (safe to delete)
-- Stale narrative — "first we tried X, then we switched to Y" when Y is the only current approach
-- Repeated explanations — the same concept explained in 3 different places (keep the best one, drop the rest)
-- Over-explanation — "this means that X does Y" when X → Y is obvious from the command or type
-- Introduction paragraphs — "In this document we will explore..." — replace with one-line summary
-- Transition phrases — "As we discussed above", "Now that we understand X" — delete entirely
-- Gratuitous formatting — extra blank lines, decorative separators, redundant headings
-- Outdated alternatives — "You can also use Z (deprecated)" — remove the deprecated path
-
-### REWRITE (compress style)
-- Bullet lists of plain text → table where ≥2 columns add information
-- Multi-sentence explanations → one sentence, imperative mood
-- Verbatim command output → description of what it does, not the raw output
-- "In order to X, you need to Y" → "To X, Y"
-
-## Output format
-
-For each file compressed, report:
-- `file.md`: N lines → M lines (N% reduction)
-- Key deletions (what was removed)
-- Any decisions that were preserved
-
-Process every `.md` file in the repo that is not under node_modules, .git, or .claude/worktrees.
+1. Record the original line count and a preservation checklist. Include decisions and rationale, commands and flags, warnings, examples, versions, dates, links, security boundaries, configuration, exit codes, deferred items and migration constraints.
+2. Remove repeated explanations and filler. Keep one authoritative explanation with links from other locations. Retain history that explains an exception or recovery procedure.
+3. Preserve heading anchors or update every known caller. Leave quoted contracts, license language, machine-readable blocks and significant whitespace intact.
+4. Compare the rendered result and raw diff. Verify relative links and code fences. Test commands only in an authorized isolated environment.
+5. Report before and after line counts and any intentionally retained repetition. Never remove a requirement to meet a percentage target.
 ```
 
 ## Expected outputs
 
-- Per-file compression report (lines before → after, percent reduction)
-- Summary of total token savings
-- Optional: `docs/deprecated/` archive for removed content worth keeping
+File | Lines before and after | Preserved decisions | Link and example checks
 
 ## Verification checklist
 
-- [ ] Every decision, command, warning, and TODO from original is present in compressed version
-- [ ] No links broken (verify each URL still resolves)
-- [ ] Compression saved at least 30% of total markdown token count
-- [ ] All compressed files still parse correctly as markdown
-- [ ] No functional content was lost — ask a peer to spot-check key docs
+- [ ] All required behavior and warnings survive the edit.
+- [ ] Readers can still follow the documented procedure and references.
 
 ## Related skills
 
 - `docs-compression`
-- `prompt-library-curator`
-- `self-improve`
 
 ## Last updated
 
-2026-06-30
+2026-12-21
 
 For engineering and audit work, apply the [parallel dispatch policy](../rules/parallel-multi-swarm-orchestration.md). Run independent work concurrently and assign all suitable work to OpenCode with DeepSeek via LiteLLM when it improves delivery time at the required quality. Use Codex, Gemini, or Claude for work that materially benefits from premium capability or independent review.

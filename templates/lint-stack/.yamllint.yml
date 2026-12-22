@@ -1,3 +1,4 @@
+# Standalone defaults. The pre-commit hook supplies its own inline configuration.
 extends: relaxed
 rules:
   line-length: disable

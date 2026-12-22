@@ -10,101 +10,39 @@
 
 ## When to use
 
-- When CI reports test failures
-- When local `npm test` or `npx playwright test` fails
-- When adding a feature and existing tests need updates
-- Before merging any branch with test failures
+A test is failing or intermittent and you need to identify the cause.
 
 ## When not to use
 
-- For linting/formatting issues (those are style, not test logic)
-- For build failures (those go through build fix, not test repair)
-- When tests were already intentionally modified and the branch is not yet ready
+You only need a status report or an unrelated formatting change.
 
 ## Full reusable prompt
 
-```
-Execute a TDD-based test repair cycle. The goal is to go from failing tests to all-green in a structured, cause-tracking way.
+```text
+Repair failing tests in the selected project. Identify its package manager, runtime, project scripts and required services. Pin the revision and preserve concurrent edits. Use isolated fixtures and block real notifications, charges and production mutations.
 
-## Process
-
-### 1. Reproduce and capture
-
-Run the full test suite:
-```bash
-npm test 2>&1 | tee /tmp/test-failures.log
-```
-
-For each failing test, capture:
-
-- Test name and file
-- Error message (exact, including stack trace)
-- Whether the failure was already present before your changes (pre-existing failure vs regression)
-
-### 2. Triage each failure
-
-| Failure | Cause | Category | Fix strategy |
-|---------|-------|----------|-------------|
-| test name | error message | REGRESSION / PRE-EXISTING / FLAKY | fix approach |
-
-Categories:
-
-- **REGRESSION** — your changes broke a previously-passing test. Fix the implementation.
-- **PRE-EXISTING** — test was already failing. Determine: is this a real bug (fix the code) or stale test (update test)?
-- **FLAKY** — test fails intermittently. Add retries or fix the race condition.
-- **EXPECTATION SHIFT** — your feature intentionally changes behavior. Update the test expectation.
-
-### 3. Fix one at a time
-
-For each REGRESSION and PRE-EXISTING failure:
-
-1. Read the failing test to understand expected behavior
-2. Read the implementation it tests
-3. Fix the code OR the test — not both. If the test's expectation is correct, fix the code. If the code is correct and the test is wrong, fix the test.
-4. Run ONLY the failing test to confirm green
-5. Log the fix in `/tmp/test-repair-log.md`
-
-### 4. Full re-run
-
-After all individual fixes:
-
-```bash
-npm test 2>&1
-```
-
-All tests must pass.
-
-### 5. Report
-
-Summarize:
-
-- Total failures found: N
-- By category: REGRESSION (N), PRE-EXISTING (N), FLAKY (N), EXPECTATION SHIFT (N)
-- Fixes applied (per failure)
-- Any remaining concerns or follow-ups
-
+1. Reproduce the original command. Capture the exit status directly. In Bash, enable pipefail before piping logs through tee. Use a private temporary directory and redact sensitive output.
+2. Record the exact failing case, expected behavior, observed result, seed and environment. Compare with a verified baseline before calling a failure pre-existing.
+3. Distinguish implementation defects, obsolete expectations, nondeterminism and missing prerequisites. A passing retry does not resolve an intermittent failure.
+4. Establish a failing regression case and a negative control. Fix the underlying defect. Change expectations only when evidence confirms the contract changed. Never weaken assertions, skip coverage or raise retry limits to obtain green output.
+5. Rerun the focused case and control, then the relevant suites and original command. Inspect skipped cases, missing fixtures and unintended changes. If blocked, preserve the reproduction and report the specific blocker.
 ```
 
 ## Expected outputs
-- Per-failure triage with root cause
-- All tests passing after fixes
-- Repair log showing each fix and its rationale
-- Summary of findings and any follow-ups
+
+Failure | Root cause | Revision | Repair | Focused result | Suite result
 
 ## Verification checklist
-- [ ] Every failing test has a known root cause
-- [ ] All tests pass (exit code 0 on full suite)
-- [ ] No tests skipped or commented out to achieve green
-- [ ] Pre-existing failures are tracked separately from regressions
-- [ ] If a test expectation was changed, the reason is documented
-- [ ] If flaky tests remain, they have retry logic or a tracking issue
+
+- [ ] The original failure and nearby negative control are independently verified.
+- [ ] Unrun, skipped and intermittent cases remain visible.
 
 ## Related skills
+
 - `test-repair-loop`
-- `plan-execute-verify-repair`
-- `run-evals`
 
 ## Last updated
-2026-06-30
+
+2026-12-21
 
 For engineering and audit work, apply the [parallel dispatch policy](../rules/parallel-multi-swarm-orchestration.md). Run independent work concurrently and assign all suitable work to OpenCode with DeepSeek via LiteLLM when it improves delivery time at the required quality. Use Codex, Gemini, or Claude for work that materially benefits from premium capability or independent review.

@@ -1,89 +1,45 @@
-# Blast Radius Minimization — implementation reference
+# Blast radius minimization
 
-Sourced on demand by rules/blast-radius-minimization.md.
+Apply the [blast radius rule](../rules/blast-radius-minimization.md). Identify which users, data stores and external actions a bad release could affect.
 
 ## Feature-flag canary route split
 
-Use a feature-flag-driven A/B split at the route level to simulate canary deployments
-until Workers native gradual rollout is GA.
+Use a disabled-by-default feature flag for feature access. Workers gradual deployments split traffic between code versions independently. Confirm compatibility across both versions and check current rollout constraints.
 
 ```typescript
-// worker/routes/checkout.ts
+// Inside a handler after authentication, tenant checks and authorization.
 const useNewCheckout = await isFlagOn(env, 'new_checkout_v2', user, anonId);
-return useNewCheckout
-  ? handleNewCheckout(c)
-  : handleLegacyCheckout(c);
+return useNewCheckout ? handleNewCheckout(c) : handleLegacyCheckout(c);
 ```
 
-Promote via the admin rollout slider: 1% → 10% → 100%. Error budget gates each step
-per `[[error-budget]]`.
+Use stable cohorts. A possible progression is 1%, 10% and 100% after explicit promotion. At each step compare failures, latency and business outcomes against control traffic. Freeze promotion on insufficient evidence, budget exhaustion or data inconsistency.
 
 ## DO-per-tenant isolation pattern
 
-Durable Objects scope all mutable state to a single tenant. A bug or corrupt state in
-one DO cannot affect any other tenant's DO.
+Resolve a canonical tenant after verifying membership. A Durable Object ID identifies the object, not the user's authorized tenant. Restrict access to the binding, scope shared database queries and enforce authorization for each operation.
 
 ```typescript
-// worker/durable-objects/tenant-do.ts
-export class TenantDO implements DurableObject {
-  constructor(private state: DurableObjectState, private env: Env) {}
-
-  async fetch(request: Request): Promise<Response> {
-    // All state is tenant-scoped: this DO owns ONLY this tenant's data.
-    // A bug that corrupts this DO's state cannot corrupt another tenant's DO.
-    const tenantId = this.state.id.toString();
-    // ...
-  }
-}
-
-// worker/routes/api/tenant.ts — route to the tenant's own DO
-app.all('/api/tenant/*', async (c) => {
-  const tenantId = c.get('user').tenantId;
-  const id = c.env.TENANT_DO.idFromName(tenantId);
-  const stub = c.env.TENANT_DO.get(id);
-  return stub.fetch(c.req.raw);
-});
+// verifiedTenantId comes from the server's authorization result.
+const id = env.TENANT_DO.idFromName(verifiedTenantId);
+const stub = env.TENANT_DO.get(id);
 ```
 
-Recovery for a single broken tenant: `wrangler do reset --id <id>` — no other tenants
-are affected. Reference: `[[cf-agents-do-pattern]]`.
+Exercise two tenants with the same resource ID, spoofed headers and revoked membership. For corruption isolate writes first. Verify the affected namespace and storage backend. For SQLite-backed objects investigate available recovery bookmarks and restoration effects. Preserve a recovery point and reconcile shared storage and external actions separately.
 
-## Schema migration: backward-additive SQL
+## Schema migration
 
-Never combine a schema change and the code that depends on it in the same deploy.
+Expand first and keep existing payment history accurate.
 
 ```sql
--- CORRECT: backward-additive migration (deploy 1)
-ALTER TABLE donations ADD COLUMN payment_method_type TEXT DEFAULT 'card';
-
--- WRONG: DROP in the same migration as an ADD that new code depends on
--- ALTER TABLE donations DROP COLUMN legacy_processor; -- NEVER in same release
+ALTER TABLE donations ADD COLUMN payment_method_type TEXT;
 ```
 
-Three-deploy sequence:
+1. Check old readers and writers against the expanded schema. A missing value means unknown.
+2. Deploy compatible writers and readers. Backfill only from authoritative records. Reconcile totals and check both code versions.
+3. Retire old columns only after [the removal cadence](../rules/backwards-compatibility-removal-cadence.md), independent usage checks, backup verification and approval.
 
-```
-Deploy 1: ADD new column (nullable or DEFAULT) — no code reads it yet.
-  ↓ verify live for 1 hour
-Deploy 2: Ship code that reads/writes the new column.
-  ↓ verify live
-Deploy 3 (optional cleanup): DROP old column AFTER 30 days of zero reads.
-```
+## Pre-deploy rollback verification
 
-## Pre-deploy rollback verification script
-
-Automate in CI to confirm every deploy has a rollback path before it ships.
-
-```bash
-# scripts/pre-deploy-check.sh
-# 1. Confirm rollback version exists
-PREV_VERSION=$(wrangler versions list --json | jq -r '.[1].id')
-echo "Rollback target: $PREV_VERSION"
-
-# 2. Confirm D1 time travel is enabled (not older than 30 days)
-wrangler d1 time-travel info "$DB_NAME"
-
-# 3. Confirm error budget is healthy (burn rate < 5×)
-# (calls D1 slo_snapshots table, exits 1 if SHIP_STOP=true)
-node scripts/check-ship-stop.mjs
-```
+- Verify the deployment, active traffic split and last known healthy version for the intended Worker and environment. Match the release receipt and confirm rollback eligibility, including binding and Durable Object migration compatibility.
+- Verify D1 Time Travel availability and a usable recovery point for the selected database. Check retention under the actual plan. Rehearse restoration on isolated data.
+- Record the rollback owner, monitor window, error budget and stop conditions. A Worker rollback cannot undo database mutations or external payments.

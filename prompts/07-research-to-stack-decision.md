@@ -10,103 +10,39 @@
 
 ## When to use
 
-- When choosing between two or more technology options (libraries, services, patterns)
-- When evaluating whether to adopt a new tool
-- Before making a decision that affects repo-level direction
-- When existing stack decisions have degraded or been superseded
+A material technology choice needs comparable evidence and an owner.
 
 ## When not to use
 
-- For trivial choices (lodash vs native array — just decide)
-- When the options are not meaningfully different (no clear trade-offs)
-- When the decision is already made and just needs implementation
-- For personal preference questions (editor choice, color scheme)
+A binding project requirement already resolves the question and no exception is requested.
 
 ## Full reusable prompt
 
-```
-Convert research into a durable, repo-level stack decision. The output must be an actionable ADR (Architecture Decision Record) that future contributors can reference.
+```text
+Prepare a stack decision for the selected repository. State the outcome, decision owner, constraints and target runtime. Include retaining the existing approach. Separate mandatory requirements from preferences.
 
-## Process
-
-### 1. Define the decision
-
-Write a one-line decision statement:
-"We need to decide between X and Y for [purpose]."
-
-Define evaluation criteria (customize for your domain):
-- **Functionality**: does it do what we need? Any critical gaps?
-- **Ecosystem**: community size, package health, maintenance cadence
-- **Learning curve**: how long until a new contributor is productive?
-- **Performance**: benchmarks relevant to our use case
-- **Bundle size / cost**: resource impact
-- **License**: compatible with our project?
-- **Vendor risk**: single point of failure? Easy to replace?
-- **Future-proofing**: aligned with long-term direction?
-
-### 2. Gather evidence
-
-For each option:
-- Visit the official site and docs
-- Check GitHub: stars, last commit, open issues, release cadence
-- Search for real-world usage and case studies
-- Check npm trends or similar
-- Note any significant breaking changes in recent history
-- Check competitor/comparison pages
-
-### 3. Score each option
-
-| Criterion | X (score 1-5) | Y (score 1-5) | Notes |
-|-----------|--------------|--------------|-------|
-| Functionality | 4 | 3 | X covers auth + ORM, Y is ORM-only |
-| Ecosystem | 5 | 5 | Both well-maintained |
-| ... | | | |
-
-### 4. Make the decision
-
-- Choose the option with the highest total, or recommend a hybrid approach
-- Write the decision as an ADR in `docs/adr/<NNN>-decision-title.md`
-- The ADR must include: title, status (accepted), context, decision, consequences, date, and links to research
-
-### 5. Implement the decision
-
-- Create any configuration files needed
-- Install dependencies
-- Add initial code showing the pattern (even if minimal)
-- Write a brief usage example in the ADR or a companion file
-
-### 6. Propagate
-
-- Update README if the decision affects the stack section
-- Update any relevant `.claude/` rules or prompts
-- If this replaces an existing decision, mark the old ADR as superseded
+1. Define the same workload and evaluation criteria for all options before ranking. Include functionality, integration effort, support, accessibility, security, license, performance, operating cost, migration and exit strategy.
+2. Check version-specific primary docs, release notes, published packages and maintainer activity. Cite the exact sources with access dates. Distinguish provider claims, independent observations and local measurements.
+3. Run comparable isolated trials where authorized. Record versions, inputs, sample size, failures and uncertainty. Popularity is not evidence of compatibility. Keep missing data visible.
+4. Eliminate options that fail mandatory constraints. Explain weights and sensitivity to uncertain assumptions. Identify the strongest counterargument and what evidence would change the recommendation.
+5. Recommend one approach when supported, otherwise name the smallest unresolved check. Draft a decision record with status, consequences, rollout, rollback and revisit conditions. Do not treat a recommendation as approval to migrate.
 ```
 
 ## Expected outputs
 
-- Research table scoring each option against criteria
-- A written ADR in `docs/adr/` with decision, rationale, and consequences
-- Initial implementation (config, dependency, usage example)
-- Updated README and related docs
+Decision record, criteria matrix, dated sources and reproducible trial results.
 
 ## Verification checklist
 
-- [ ] At least 2 options evaluated against ≥5 criteria
-- [ ] ADR written with proper format (title, status, context, decision, consequences)
-- [ ] ADR filed in `docs/adr/` with sequential number
-- [ ] Decision is actionable — someone can follow it without re-researching
-- [ ] Old ADR marked superseded if applicable
-- [ ] Implementation reflects the decision (configs, deps, examples)
+- [ ] Each viable option was evaluated under comparable conditions.
+- [ ] Decision status, uncertainties, owner and reversal plan are explicit.
 
 ## Related skills
 
 - `research-to-stack-decision`
-- `saas`
-- `06-build-and-slice-loop`
-- `forge-stack-pack`
 
 ## Last updated
 
-2026-06-30
+2026-12-21
 
 For engineering and audit work, apply the [parallel dispatch policy](../rules/parallel-multi-swarm-orchestration.md). Run independent work concurrently and assign all suitable work to OpenCode with DeepSeek via LiteLLM when it improves delivery time at the required quality. Use Codex, Gemini, or Claude for work that materially benefits from premium capability or independent review.

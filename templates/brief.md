@@ -6,6 +6,8 @@
 <!-- Lives at: PROJECT_BRIEF.md in the project root -->
 <!-- Updated: Every prompt that changes scope or direction -->
 
+Replace sample personas, pricing and scope with sourced observations. Label assumptions, confirm project ownership and record the evidence date.
+
 ## Product Thesis
 
 **Domain:** `example.com`
@@ -20,7 +22,7 @@
 | Volunteer coordinator | Can't see who's available when | Group texts | Calendar view, shift swaps |
 | Monthly donor | No visibility into impact | Annual PDF report | Real-time dashboard |
 
-## Core Features (MVP)
+## Core Features by Priority
 
 <!-- Ordered by value delivered. Each feature is a vertical slice. -->
 <!-- Format: Feature Name — one sentence description — priority (P0/P1/P2) -->
@@ -47,7 +49,7 @@
 - Free tier: [what's included]
 - Paid tier: $[X]/month — [what upgrades]
 
-**Key Metric:** [The one number that proves product-market fit]
+**Key Metric:** [Metric, denominator, baseline, window and source]
 **Target:** [Specific number by specific date]
 
 ## Competitive Landscape
@@ -64,10 +66,10 @@
 
 <!-- Key architectural choices and WHY -->
 
-- **Hosting:** Cloudflare Workers + Pages (edge performance, free tier generous)
-- **Database:** D1 (simple relational needs, zero config)
-- **Auth:** Clerk (fast integration, handles edge cases)
-- **Payments:** Stripe (industry standard, good DX)
+- **Hosting:** Cloudflare Workers and static assets with React 19, Vite and `@theme.tools/ui`
+- **Database:** D1 or Neon after checking data placement, workload and recovery
+- **Auth:** Better Auth by default, retain compatible existing auth as required
+- **Payments:** Stripe with isolated test mode and verified webhook handling
 
 ## Success Criteria
 
@@ -75,11 +77,11 @@
 
 - [ ] Homepage loads in < 2s on 3G
 - [ ] Core user journey completable in < 3 clicks
-- [ ] Lighthouse score >= 90 on all pages
-- [ ] Zero accessibility violations (axe-core)
+- [ ] Lighthouse performance ≥90, accessibility, best practices and SEO each ≥95
+- [ ] Zero axe violations plus manual WCAG 2.2 AA checks
 - [ ] E2E tests pass on all 6 breakpoints
 - [ ] At least one real user can complete the primary flow
-- [ ] Production URL responds with correct content
+- [ ] Running release matches the approved revision and completes the primary journey
 
 ## Open Questions
 

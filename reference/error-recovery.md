@@ -1,44 +1,39 @@
-# Error Recovery — Reference Implementations
+# Error recovery
 
-Companion code for `[[error-recovery]]` § Folded from Superpowers. These are the two concrete patterns the folded rule describes — keep here (0 tokens until Read), not inline.
+Use [the recovery rule](../rules/error-recovery.md). The patterns below adapt condition-based waiting and defense in depth from Superpowers.
 
 ## condition-based-waiting
 
-Replace arbitrary `sleep`/`setTimeout` with polling on the real condition. From obra/Superpowers (MIT).
+Prefer the platform's native event or retrying assertion. For synchronous, nonblocking observations use a monotonic deadline. Return `undefined` while pending so a legitimate zero or false value can complete the wait.
 
 ```typescript
-async function waitFor<T>(
-  condition: () => T | undefined | null | false,
+export async function waitFor<T>(
+  observe: () => T | undefined,
   description: string,
-  timeoutMs = 5000
+  timeoutMs = 5000,
 ): Promise<T> {
-  const startTime = Date.now();
-  while (true) {
-    const result = condition();
-    if (result) return result;
-    if (Date.now() - startTime > timeoutMs) {
-      throw new Error(`Timeout waiting for ${description} after ${timeoutMs}ms`);
-    }
-    await new Promise(r => setTimeout(r, 10)); // poll every 10ms
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new RangeError('Invalid timeout');
+  const deadline = performance.now() + timeoutMs;
+  while (performance.now() < deadline) {
+    const value = observe();
+    const remaining = deadline - performance.now();
+    if (remaining <= 0) break;
+    if (value !== undefined) return value;
+    await new Promise(resolve => setTimeout(resolve, Math.min(50, remaining)));
   }
+  throw new Error('Timeout waiting for ' + description);
 }
 ```
 
-Quick patterns:
-
-- Wait for event: `waitFor(() => events.find(e => e.type === 'DONE'))`
-- Wait for count: `waitFor(() => items.length >= 5)`
-- Wait for file: `waitFor(() => fs.existsSync(path))`
-
-Call the getter inside the loop (fresh data). Always timeout with a clear error. Poll every ~10ms — any faster wastes CPU. The only legitimate `setTimeout` is testing real timed behavior (debounce/throttle): wait for the trigger FIRST, THEN the known interval, with a comment justifying why.
+- For an event use `await waitFor(() => events.find(e => e.type === 'DONE'), 'completion')`.
+- For a count use `await waitFor(() => items.length >= 5 ? items.length : undefined, 'five items')`.
+- Keep the label free of private values. A synchronous loop cannot interrupt blocking work. For asynchronous I/O use an operation that accepts an abort signal and enforce the same end-to-end deadline.
 
 ## defense-in-depth
 
-When you fix a bug caused by bad data, validate at EVERY layer data passes through — one check is bypassed by other code paths, mocks, or refactors. Four layers:
+1. Validate types, boundaries and required fields at entry. Refuse malformed input.
+2. Check business invariants and authorization at the operation, including direct and retry paths.
+3. Require the correct target and an isolated fixture for destructive tests. Confirm cleanup ownership.
+4. Record only approved operational classifications and a locally generated identifier. Avoid sensitive inputs and exception dumps.
 
-1. **Entry point** — reject obviously invalid input at the API boundary (type, range, not-empty).
-2. **Business logic** — assert the value makes sense for THIS operation, even if it passed entry validation.
-3. **Environment guard** — prevent dangerous ops in specific contexts (e.g. no `git init` outside `/tmp` during tests).
-4. **Debug instrumentation** — log stack + context before the dangerous op for forensics.
-
-All four are necessary — during testing, each layer catches bugs the others miss. Don't stop at one validation point.
+Reproduce the failure, change the owning implementation and retest the failing case alongside a valid control. Reconcile uncertain effects before retrying any non-idempotent operation.

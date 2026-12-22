@@ -239,13 +239,20 @@ Each task must lead to the single final task. The checker never launches workers
 | Script | Purpose |
 |--------|---------|
 | `bin/check-required-keys.sh` | API Key Gate helper — verifies per-mode required keys present, JSON output + audit log |
-| `bin/emdash-quick-lint` | Staged-file linting (ESLint+Prettier+ShellCheck) |
-| `bin/emdash-secret-scan` | Pre-commit secret detection via `detect-secrets` |
-| `bin/emdash-cost-check` | Quick Cloudflare cost estimate from wrangler.toml |
+| `bin/emdash-quick-lint` | Check staged content with ESLint, Ruff, ShellCheck and yamllint without applying fixes |
+| `bin/emdash-secret-scan` | Check staged content with an installed `detect-secrets` and network verification disabled |
+| `bin/emdash-cost-check` | Count D1, KV and R2 declarations in `wrangler.toml` across environments and link to pricing |
 | `scripts/discover-secrets.sh` | Run directly for a private priority report or use `--check KEY_NAME` for a presence hint. Never source the output. See `--help` for limits. |
 | `scripts/gpt4o-vision-analyze.sh` | Review a local screenshot with the Codex subscription CLI and return structured JSON |
 | `scripts/validate-skills.sh` | Check skill metadata, portable directory names and local references |
 | `scripts/visual-tdd-loop.sh` | Capture and review six viewport sizes. Fix and redeploy separately before retrying |
+
+Run the staged checks from a trusted project with Python 3.9+ and the applicable tools on PATH. ESLint prefers the local project executable. Lint configuration comes from the checkout and may execute project code. The checks read changed regular files from the Git index, excluding deletions, symlinks and submodules. They never restage files.
+
+- A zero exit reports no findings for the selected checks. Exit 1 reports findings and exit 2 signals an incomplete check. Review tool diagnostics before committing.
+- The scanner writes a private temporary copy of staged files and reports counts only. Its built-in filters still apply. Investigate findings privately and rotate exposed credentials.
+- Use Python 3.11+ or install `tomli` on older Python for the binding report. Counts include repeated declarations. Determine actual usage and charges from the account and plan.
+- `bin/check-version.sh` reads the installed Claude version. `bin/install-hooks.sh` preserves existing hooks and custom hook paths. `bin/rotate-hook-log.sh` keeps one previous log after the active file exceeds 1 MiB.
 
 Run `npm ci --ignore-scripts` before packaging or running the visual validators from source. The npm archive bundles its PNG and color libraries for offline installation. See the [visual inspection procedure](reference/e2e-visual-inspection.md) for Playwright and accessibility evidence.
 

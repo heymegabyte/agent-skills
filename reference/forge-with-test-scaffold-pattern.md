@@ -1,105 +1,53 @@
-# Forge-with-Test-Scaffold Pattern — implementation reference
+# Forge test scaffolds
 
-Sourced on demand by rules/forge-with-test-scaffold-pattern.md.
+Follow [the generator rule](../rules/forge-with-test-scaffold-pattern.md). These are adaptation patterns. Inspect actual generated imports, exports and operation names before writing a test. Verify test discovery and execute the generated project offline.
 
----
+## OpenAPI client unit tests
 
-## `/forge-from-openapi` → client unit tests
-
-Emit `tests/<skill-name>/client.test.ts` alongside the generated typed client.
+Exercise a generated client using a local fixture and synthetic credentials. For this Vitest example supply a project adapter called `sendFixture` that invokes the client with fixed input. Verify transport behavior and cleanup.
 
 ```typescript
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { ResendClient } from '../../.agentskills/resend-api/client'
+import { afterEach, expect, it, vi } from 'vitest';
+import { sendFixture } from './fixture';
 
-describe('/forge-from-openapi: resend client', () => {
-  beforeEach(() => { vi.clearAllMocks() })
+afterEach(() => { vi.unstubAllGlobals(); });
 
-  it('sends email — happy path returns message id', async () => {
-    global.fetch = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ id: 'msg_123' }), { status: 200 })
-    )
-    const client = new ResendClient({ apiKey: 'test_key' })
-    const result = await client.sendEmail({ from: 'a@b.com', to: 'c@d.com', subject: 'Hi', html: '<p>Hi</p>' })
-    expect(result.id).toBe('msg_123')
-  })
+it('parses an accepted result', async () => {
+  const request = vi.fn().mockResolvedValue(Response.json({ id: 'msg_123' }));
+  vi.stubGlobal('fetch', request);
+  expect(await sendFixture()).toMatchObject({ id: 'msg_123' });
+  expect(request).toHaveBeenCalledTimes(1);
+});
 
-  it('throws on 401 — invalid API key', async () => {
-    global.fetch = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ message: 'Unauthorized' }), { status: 401 })
-    )
-    const client = new ResendClient({ apiKey: 'bad_key' })
-    await expect(client.sendEmail({ from: 'a@b.com', to: 'c@d.com', subject: 'Hi', html: '' })).rejects.toThrow('401')
-  })
-})
+it('rejects an unauthorized request', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 401 })));
+  await expect(sendFixture()).rejects.toThrow();
+});
 ```
 
----
+Also assert the intended method, encoded path and body without snapshotting credentials. Exercise malformed responses, cancellation, bounded retries and the client's documented error classification. Block external traffic independently of the stub.
 
-## `/forge-webhook-handler` → signature-verification unit tests
+## Webhook verification
 
-Emit `tests/webhooks/<vendor>.test.ts`. The three cases below are the minimum
-required set: valid sig, tampered payload, stale replay timestamp.
+Use the provider's supported test helper, a synthetic secret and the original raw bytes. Generate a fresh valid header for the same payload in the positive control. Keep timestamps deterministic.
 
-```typescript
-import { describe, it, expect } from 'vitest'
-import { verifyStripeSignature } from '../../src/worker/routes/webhooks/stripe'
+| Fixture | Required result |
+|---|---|
+| Valid signed delivery | Accept once and record the intended state transition. |
+| Changed bytes with the original signature | Reject before any write. |
+| Correctly signed stale timestamp | Reject outside the configured tolerance. |
+| Duplicate valid delivery | Preserve the completed result without repeating effects. |
+| Interrupted handler | Resume safely from recorded progress after verification. |
 
-describe('/forge-webhook-handler: stripe signature verification', () => {
-  const WEBHOOK_SECRET = 'whsec_test_secret'
+## OAuth callback browser tests
 
-  it('accepts valid signature within replay window', async () => {
-    // sign a payload, verify passes
-    const result = await verifyStripeSignature(validPayload, validSig, WEBHOOK_SECRET)
-    expect(result.valid).toBe(true)
-  })
+- Start at the application using a local provider fixture and an isolated browser context. Follow the actual redirect and preserve server-issued state and session binding.
+- Exchange the fixture authorization code once with the original PKCE verifier. Verify the destination and protected session without capturing tokens.
+- In fresh flows check missing, mismatched and reused state, rejected exchanges and expired codes. Verify that no authenticated session or credential remains after failure.
+- Keep production credentials and live callbacks out of synthetic tests. Disable recording of sensitive callback URLs.
 
-  it('rejects invalid HMAC — tampered payload', async () => {
-    const result = await verifyStripeSignature('tampered', validSig, WEBHOOK_SECRET)
-    expect(result.valid).toBe(false)
-    expect(result.reason).toMatch(/signature mismatch/)
-  })
+## GraphQL query and HTTP tests
 
-  it('rejects replayed event outside 5-minute window', async () => {
-    const staleTimestamp = Math.floor(Date.now() / 1000) - 400
-    const result = await verifyStripeSignature(validPayload, sigWithTimestamp(staleTimestamp), WEBHOOK_SECRET)
-    expect(result.valid).toBe(false)
-    expect(result.reason).toMatch(/replay window/)
-  })
-})
-```
+Generate typed client tests for variables and response mapping plus an HTTP-level test against a controlled endpoint. Exercise successful data, request errors, partial data with errors and denied operations. A successful HTTP status alone does not establish success.
 
----
-
-## `/forge-oauth-callback` → Playwright E2E happy path
-
-Emit `e2e/oauth/<provider>.spec.ts`. Tests run against `PROD_URL` with a real
-Chromium session; mock accounts only, never real user credentials.
-
-```typescript
-import { test, expect } from '@playwright/test'
-
-test.describe('/forge-oauth-callback: auth0 happy path', () => {
-  test('exchanges code for token and redirects to /dashboard', async ({ page }) => {
-    await page.goto(process.env.PROD_URL + '/oauth/start/auth0')
-    // Simulate callback with mock code (test account only)
-    await page.goto(process.env.PROD_URL + '/oauth/callback/auth0?code=test_code&state=test_state')
-    await expect(page).toHaveURL(/\/dashboard/)
-    await expect(page.locator('h1')).toBeVisible()
-  })
-
-  test('handles invalid state param — shows error, no token stored', async ({ page }) => {
-    await page.goto(process.env.PROD_URL + '/oauth/callback/auth0?code=test&state=INVALID')
-    await expect(page.locator('[data-testid="error-message"]')).toBeVisible()
-  })
-})
-```
-
----
-
-## `/forge-graphql-skill` → typed query unit tests + E2E
-
-Emit `tests/<skill-name>/queries.test.ts` (typed client unit tests) AND
-`e2e/graphql/<name>.spec.ts` (HTTP surface Playwright spec).
-
-See `commands/forge-graphql-skill.md` for the full scaffold templates for both files.
+For every generator rerun with identical input and verify no unexpected writes. Reject incompatible schemas and preserve existing user edits on error.

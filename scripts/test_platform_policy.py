@@ -29,6 +29,7 @@ class PolicyTests(unittest.TestCase):
             *MODULE.ENTRYPOINTS,
             "package.json",
             "scripts/check-platform-policy.py",
+            "bin/lib/skill_metadata.py",
         ]
         for path in paths:
             target = self.root / path
@@ -43,6 +44,36 @@ class PolicyTests(unittest.TestCase):
 
     def test_valid_wiring(self):
         self.assertEqual(MODULE.validate(self.root), [])
+
+    def test_verified_oauth_review_date(self):
+        name = "rules/oauth-client-provisioning.md"
+        path = self.root / name
+        original = path.read_text()
+        for value in ("2026-12-21", '"2026-12-21"', "'2026-12-21'"):
+            with self.subTest(value=value):
+                path.write_text(original.replace("last_reviewed: 2026-12-21", "last_reviewed: " + value))
+                self.assertEqual(MODULE.validate(self.root), [])
+
+    def test_reject_unapproved_review_or_misplaced_metadata(self):
+        name = "rules/platform-agent-ui.md"
+        path = self.root / name
+        original = path.read_text()
+        field = "last_reviewed: 2026-10-31"
+        self.assertIn(field, original)
+        for case, content in {
+            "earlier": original.replace(field, "last_reviewed: 2026-10-30"),
+            "later": original.replace(field, "last_reviewed: 2026-11-01"),
+            "invalid": original.replace(field, "last_reviewed: 2026-02-30"),
+            "quote mismatch": original.replace(field, 'last_reviewed: "2026-10-31'),
+            "duplicate": original.replace(field, field + "\n" + field),
+            "body date": original.replace(field, "") + "\n" + field,
+            "body pack": original.replace('pack: "platform"', "") + "\npack: platform",
+            "missing opening": original.removeprefix("---\n"),
+            "missing closing": original.replace("\n---\n", "\n", 1),
+        }.items():
+            with self.subTest(case=case):
+                path.write_text(content)
+                self.assertTrue(any(error.startswith(name + ":") for error in MODULE.validate(self.root)))
 
     def test_all_mandatory_choices_reject_drift(self):
         for key in MODULE.EXPECTED:
@@ -161,6 +192,10 @@ class PolicyTests(unittest.TestCase):
     def test_distribution_omission(self):
         self.patch_json("package.json", lambda d: d["files"].remove("prompts/platform-convergence.md"))
         self.assertIn("Distribution excludes prompts/platform-convergence.md", MODULE.validate(self.root))
+
+    def test_missing_metadata_parser(self):
+        (self.root / "bin/lib/skill_metadata.py").unlink()
+        self.assertTrue(any(e.startswith("bin/lib/skill_metadata.py:") for e in MODULE.validate(self.root)))
 
     def test_missing_entrypoint(self):
         for entrypoint in MODULE.ENTRYPOINTS:

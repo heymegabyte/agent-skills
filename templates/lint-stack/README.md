@@ -19,12 +19,12 @@ Remove `--dry-run` to apply. See [the command guide](../../commands/install-lint
 | Format | Prettier 3 (self-contained, `prettier-config-sexy-mode`-inspired) | `.prettierrc.cjs` | pre-commit |
 | CSS | Stylelint 16 (self-contained, `stylelint-config-so-pretty`-inspired) | `.stylelintrc.cjs` | pre-commit |
 | Markdown | markdownlint-cli2 (Brian-voice relaxed) | `.markdownlint.jsonc` | pre-commit |
-| YAML | yamllint relaxed | `.yamllint.yml` | pre-commit |
+| YAML | yamllint relaxed | hook uses inline `-d`, standalone uses `.yamllint.yml` | pre-commit |
 | GH Actions | actionlint | n/a | pre-commit |
 | Dockerfile | hadolint | `.hadolint.yaml` | pre-commit |
 | Bash bug | shellcheck `-x -S warning` | inline directives | pre-commit |
 | Bash format | shfmt `-i 2 -ci -bn` | n/a | pre-commit |
-| Python | ruff (replaces flake8 + black + isort) | `pyproject.toml` | pre-commit |
+| Python | ruff check and format | hook selects E,F,W,UP | pre-commit |
 | Secrets | gitleaks (pre-commit) + trufflehog `--only-verified` (pre-push) | n/a | both |
 | Duplicates | jscpd ≤1% | `.jscpd.json` | pre-push |
 | Dead code | knip | n/a (zero-config) | pre-push (warn) |
@@ -43,10 +43,12 @@ Remove `--dry-run` to apply. See [the command guide](../../commands/install-lint
 
 ## Mandate
 
-- Pre-commit fixers run in order. Review restaged files before committing, especially in partially staged worktrees.
+- Pre-commit fixers run in order. Isolate partially staged files before running writers. Inspect the resulting commit tree against tested content after hooks finish. Rerun affected checks when writers change it.
 - For guided commits use `npm run commit` in npm projects. Use an emoji and a conventional type for ordinary manual messages.
 - Independent pre-push checks run concurrently. Some require network access. Review service and data handling settings before enabling them.
 - Run lint history analysis separately after writers finish. Local reports and backups can contain private project data.
+
+- Standalone Hadolint uses the configured registry list and warning threshold. Review version pinning separately for production builds.
 
 ## Cross-link
 

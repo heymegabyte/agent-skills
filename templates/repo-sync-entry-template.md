@@ -2,6 +2,8 @@
 
 ---
 
+Record the source checkout, expected target and full source revision. Keep private paths, credentials and raw prompts out of this report.
+
 ## What changed globally
 
 - **New artifacts:**
@@ -20,12 +22,14 @@
 
 ## What was updated in the repo
 
-| Repo | Path in repo | Files pushed | Git ref |
+| Repo | Path in repo | Reviewed paths | Observed remote ref |
 |---|---|---|---|
 | `<owner/repo>` | `<.agentskills/path/mapped-to/repo/path>` | `<file1, file2>` | `<sha>` |
 | `<owner/repo>` | `...` | `...` | `...` |
 
 ## Verification
+
+Record pending, failed, skipped and verified states separately. Confirm the remote revision with `git ls-remote` and verify the installed copy independently. A local commit alone cannot establish either result.
 
 - [ ] `<verification-step-1>` — e.g. "Claude loads skills from repo without errors"
 - [ ] `<verification-step-2>` — e.g. "Trigger phrase fires the new skill in test session"

@@ -1,22 +1,21 @@
 # <emoji> <type>(<scope>): <subject>
+# Example
+# 📝 docs(guide): explain recovery steps
 #
-# Body (wrap at 72): explain WHY, not what (the diff shows what).
+# Keep the header within 100 characters. Scope is optional.
+# Leave a blank line before the body. Explain the reason and evidence.
+# Put references and migration notes in a separate footer.
+# Use BREAKING CHANGE: <migration instructions> when applicable.
 #
-# Refs: #123, fixes #456
-#
-# ── Gitmoji cheatsheet ─────────────────────────────────
-# ✨ :sparkles:           new feature
-# 🐛 :bug:                bug fix
-# 📝 :memo:               docs
-# ♻️  :recycle:            refactor
-# 🔧 :wrench:             config
-# 🚀 :rocket:             deploy / release
-# ⚡ :zap:                perf
-# ✅ :white_check_mark:   tests
-# 🔥 :fire:               remove code
-# 🔖 :bookmark:           release/tag
-# 🚧 :construction:       WIP
-# 💥 :boom:               breaking change
-# 🔒 :lock:               security
-# 🩹 :adhesive_bandage:   minor non-critical fix
-# ── Full list: https://gitmoji.dev ─────────────────────
+# Common emoji and type pairs
+# ✨ feat
+# 🐛 fix
+# 📝 docs
+# ♻️ refactor
+# 🔧 chore
+# ⚡ perf
+# ✅ test
+# 🔨 build
+# 👷 ci
+# 🔖 chore(release)
+# Avoid including credentials or private customer details.

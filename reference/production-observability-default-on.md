@@ -10,15 +10,13 @@ If automatic capture cannot exclude private traffic, disable it at the Worker bo
 {
   "observability": {
     "enabled": false,
-    "redact_query_string": true,
-    "issues": { "enabled": false },
     "logs": { "enabled": false, "invocation_logs": false, "persist": false, "destinations": [] },
     "traces": { "enabled": false, "persist": false, "destinations": [] }
   }
 }
 ```
 
-Inspect Logpush and tail consumers independently. Some configurations are omitted from the settings response when disabled. Retain the built settings and the live response as separate evidence. A settings change does not delete existing telemetry.
+Check query redaction, issue collection, Logpush, application SDKs and tail consumers independently. Do not infer their state from this fragment. Some configurations are omitted from the settings response when disabled. Retain the built settings and the live response as separate evidence. A settings change does not delete existing telemetry.
 
 ## Approved operational events
 

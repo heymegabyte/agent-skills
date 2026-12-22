@@ -10,80 +10,39 @@
 
 ## When to use
 
-- Before a release to ensure no deferred items slipped through
-- When inheriting or revisiting a repo after time away
-- During refactoring to decide which TODOs to resolve vs defer further
-- When configuration or code references a feature that was never finished
+You need an inventory of unfinished work in Markdown before planning or release.
 
 ## When not to use
 
-- For code-level TODOs (those should be tracked in issue tracker or code comments — this is markdown-only)
-- For completed tasks that were left as checkboxes by accident (mark those done inline)
-- When you already know exactly what's pending (no discovery needed)
+You need source-code analysis or permission to implement the findings.
 
 ## Full reusable prompt
 
-```
-Sweep this repository for all deferred work items in markdown files. Be exhaustive.
+```text
+Inventory deferred work in Markdown without changing files or external tasks. Resolve the repository root and requested scope. List tracked and nonignored untracked files once using git ls-files --cached --others --exclude-standard -z. Include nested docs and hidden project directories. Do not follow external symlinks. Report exclusions and unreadable files.
 
-## What to find
-
-1. **TODO items** — any line containing "TODO", including `- [ ] TODO:`, `<!-- TODO -->`, `TODO(username):`
-2. **FIXME items** — any line containing "FIXME" or "HACK" or "WORKAROUND"
-3. **Unchecked checkboxes** — any `- [ ]` that is NOT preceded by "TODO:" (those are caught above)
-4. **Stub sections** — any `// TODO`, `<!-- TODO -->`, or `> **TODO**` markers
-5. **Deferred decisions** — phrases like "to be decided", "TBD", "decide later", "pending decision"
-6. **Incomplete lists** — numbered lists that end early or say "more to come", "incomplete"
-
-## Scope
-
-Search ALL `.md` files under these paths, excluding `node_modules/`, `.git/`, `.claude/worktrees/`:
-- `./` (repo root)
-- `./docs/`
-- `./rules/`
-- `./skills/`
-- `./scripts/`
-- `./.claude/`
-
-## Output format
-
-| File | Line | Type | Content | Age estimate |
-|------|------|------|---------|-------------|
-| docs/architecture.md | 142 | TODO | Add auth flow diagram | 2026-03 |
-| README.md | 57 | UNCHECKED | Link to deployment guide | 2026-06 |
-
-Then append a summary section:
-- Total items found: N
-- By type: TODO (N), FIXME (N), UNCHECKED (N), TBD (N), STUB (N)
-- By severity estimation:
-  - CRITICAL: blocks a feature or build (N items)
-  - IMPORTANT: should resolve this turn (N items)
-  - MINOR: nice-to-have (N items)
-- Recommendation: which 3 items to resolve first and why
+1. Inspect each Markdown file, including comments. Find TODO, FIXME, HACK, WORKAROUND, TBD, pending decisions, incomplete lists and unchecked task items, including nested lists.
+2. Distinguish active tasks from examples, templates, checked items, generated reports and historical records. Confirm ambiguous phrases in context. Keep informational matches in a separate count.
+3. Count one physical task once even when it has multiple markers. Keep all applicable labels. Record path, line, sanitized excerpt, scope and owner if known.
+4. Use attributable history for dates, otherwise record unknown. Never infer task age from a checkout timestamp.
+5. Reconcile totals by file and type, flag blockers and state whether the scan was complete. Never treat an incomplete scan as zero work.
 ```
 
 ## Expected outputs
 
-- Full table of all deferred items with file, line, type, content, and age
-- Summary by type and estimated severity
-- Top-3 recommendation for immediate resolution
+File | Line | Labels | Evidence | Status | Date basis
 
 ## Verification checklist
 
-- [ ] All markdown files searched (not just root README)
-- [ ] Every found item has a file + line reference
-- [ ] Items deduplicated (same TODO in multiple places counted once with all locations noted)
-- [ ] False positives excluded ("methodology" containing "TODO" as substring)
-- [ ] Output is actionable — someone can triage from the report alone
+- [ ] Nested task lists and example-only matches were checked separately.
+- [ ] Unique task counts reconcile with included files and documented exclusions.
 
 ## Related skills
 
 - `markdown-todo-sweep`
-- `session-recap`
-- `self-improve`
 
 ## Last updated
 
-2026-06-30
+2026-12-21
 
 For engineering and audit work, apply the [parallel dispatch policy](../rules/parallel-multi-swarm-orchestration.md). Run independent work concurrently and assign all suitable work to OpenCode with DeepSeek via LiteLLM when it improves delivery time at the required quality. Use Codex, Gemini, or Claude for work that materially benefits from premium capability or independent review.

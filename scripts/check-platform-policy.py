@@ -11,6 +11,9 @@ import sys
 from datetime import date
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bin/lib"))
+from skill_metadata import decode_header, yaml
+
 EXPECTED = {
     "builder": "Bolt.diy",
     "agentRuntime": "Cloudflare Agents",
@@ -112,7 +115,7 @@ RULE_OWNERS = {
     "rules/platform-knowledge-integrations.md": ("platform", "2026-10-31"),
     "rules/platform-content-media.md": ("platform", "2026-10-31"),
     "rules/parallel-multi-swarm-orchestration.md": ("platform", "2026-11-21"),
-    "rules/oauth-client-provisioning.md": ("platform", "2026-12-12"),
+    "rules/oauth-client-provisioning.md": ("platform", "2026-12-21"),
 }
 RULES = list(RULE_OWNERS)
 PACKS = {pack: f"_packs/{pack}.yml" for pack, _ in RULE_OWNERS.values()}
@@ -208,16 +211,26 @@ def validate(root: Path) -> list[str]:
         errors.append("Remotion upstream path drift")
     memberships = {pack: re.findall(r"^\s*-\s+(rules/[\w-]+)\s*$", read(path), re.M) for pack, path in PACKS.items()}
     for path, (pack, review_date) in RULE_OWNERS.items():
-        text = read(path)
-        if not re.search(rf'^pack:\s*["\']?{pack}["\']?\s*$', text, re.M):
+        lines = read(path).splitlines()
+        try:
+            if not lines or lines[0] != "---":
+                raise ValueError("missing opening delimiter")
+            fields = decode_header(path, lines[1 : lines.index("---", 1)])
+        except (yaml.YAMLError, ValueError, OverflowError, RecursionError):
+            errors.append(f"{path}: invalid rule frontmatter")
+            fields = {}
+        if fields.get("pack") != pack:
             errors.append(f"{path}: wrong or missing pack")
         member_count = memberships[pack].count(path[:-3])
         if member_count == 0:
             errors.append(f"{path}: absent from {pack} pack")
         elif member_count > 1:
             errors.append(f"{path}: duplicate in {pack} pack")
-        if not re.search(rf'^last_reviewed:\s*["\']?{review_date}["\']?\s*$', text, re.M):
-            errors.append(f"{path}: missing review provenance")
+        reviewed = fields.get("last_reviewed")
+        if type(reviewed) is date:
+            reviewed = reviewed.isoformat()
+        if reviewed != review_date:
+            errors.append(f"{path}: expected last_reviewed {review_date}")
     for member in memberships["platform"]:
         if member + ".md" not in RULE_OWNERS or RULE_OWNERS[member + ".md"][0] != "platform":
             errors.append(f"{member}: unexpected platform pack member")
@@ -258,6 +271,7 @@ def validate(root: Path) -> list[str]:
         *PACKS.values(),
         *ENTRYPOINTS,
         "scripts/check-platform-policy.py",
+        "bin/lib/skill_metadata.py",
         *dict.fromkeys(referenced + distribution),
     ]
     for path in needed:

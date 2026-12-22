@@ -10,115 +10,39 @@
 
 ## When to use
 
-- Periodically (monthly or quarterly) to audit skill inventory health
-- When skills have been created rapidly without consolidation passes
-- Before a major context-loading event to ensure skills are efficient
-- When agent behavior seems outdated — the skill it loaded may be stale
+A skill library needs review after behavior changes, repeated routing misses or substantial growth.
 
 ## When not to use
 
-- When you just added or updated a skill (it's already fresh — do this next cycle)
-- For skills you've never used (consider deleting instead of auditing)
-- When the skill count is under 5 and all were created recently
+You need only to install a skill or inspect one failing invocation.
 
 ## Full reusable prompt
 
-```
-Run a retrospective across all skills. The goal is to audit health, identify gaps, detect drift, and surface skills that need updates or consolidation.
+```text
+Audit the selected skill library and its actual discovery paths. Inventory authored SKILL.md files, bundled resources, installed projections and client capabilities. Record revision, source path, skill name and discovered description. Distinguish multiple installations of one source from distinct skills sharing a name.
 
-## Inventory
-
-List every skill:
-- Under `~/.agentskills/skills/` and `~/.claude/plugins/heymegabyte-agent-skills/`
-- List their name, trigger phrases, and last-updated date
-
-## Assessment criteria
-
-For each skill, score 1-5 on:
-
-| Criterion | Description |
-|-----------|-------------|
-| **Accuracy** | Does the skill still describe correct behavior? Or has the stack/process changed? |
-| **Usefulness** | Has this skill been used more than once? Would you miss it if deleted? |
-| **Token efficiency** | Could it say the same thing in half the lines? |
-| **Uniqueness** | Does it overlap significantly with another skill? Could they merge? |
-| **Trigger coverage** | Do the trigger phrases cover all the ways someone would invoke this? |
-
-## Actions by score
-
-| Score | Action |
-|-------|--------|
-| 5/5 | No action needed |
-| 4/5 | Minor update (tweak triggers, tighten examples) |
-| 3/5 | Moderate rewrite (outdated patterns, needs consolidation) |
-| 2/5 | Major rewrite or merge with another skill |
-| 1/5 | Archive — skill is no longer relevant |
-
-## Process
-
-1. Read each skill file in full
-2. Score it on the 5 criteria
-3. Check if its trigger phrases still match actual usage patterns
-4. Check for drift between what the skill says and current reality
-
-## Output format
-
-```
-
-## Skill Retrospective: YYYY-MM-DD
-
-### Keep (scored 4-5)
-
-- skill-name (5/5) — still accurate, used regularly
-
-### Update (scored 3)
-
-- skill-name (3/5) — triggers need updating, patterns have shifted
-
-### Merge candidates (overlap detected)
-
-- skill-a + skill-b — both cover auth patterns, 60% overlap
-
-### Archive (scored 1-2, or unused >60 days)
-
-- skill-name (1/5) — technology deprecated
-
-### Gaps identified
-
-- Missing: "How to configure X" — should add
-
-```
-
-Apply the updates immediately: edit files, merge overlaps, archive dead weight.
+1. Parse frontmatter and inspect the full instructions, references and executable examples. Identify stale versions, missing dependencies, broken links and unsafe default actions. Do not execute untrusted scripts.
+2. Score accuracy, usefulness, token efficiency, uniqueness and trigger coverage separately from 1 to 5. Record missing usage evidence as unknown. Explain each score. A rare recovery skill can be critical.
+3. Run a realistic positive request, a near miss and a negative control in an authorized test environment. Distinguish discovery, selection, loading and successful execution. Report the actual client and changes to behavior.
+4. Recommend a targeted update, consolidation or retention. Before proposing an archive, check dependent prompts, links, aliases, recovery paths and unique behavior. Never remove a skill solely on its score.
+5. For authorized edits change the canonical source, refresh supported projections and rerun the same checks. Report remaining untested clients.
 ```
 
 ## Expected outputs
 
-- Complete skill inventory with scores
-- Updated skills (accuracy fixes, compression, trigger improvements)
-- Merged overlapping skills
-- Archived dead skills moved to `.archive/`
-- Gap list for future skill creation
+Skill | Source | Client | Scores and evidence | Action | Retest
 
 ## Verification checklist
 
-- [ ] Every skill scored on all 5 criteria
-- [ ] 3-4/5 scores resulted in edits (not just noted)
-- [ ] 1-2/5 scores resulted in archive or merge
-- [ ] Merged skills tested (the merged version still covers all trigger scenarios)
-- [ ] Trigger phrases updated to match actual usage
-- [ ] Gaps documented for next creation cycle
+- [ ] Each scope includes discovery evidence and any missing runtime checks.
+- [ ] Repeated projections and distinct capabilities were assessed separately.
 
 ## Related skills
 
 - `agentskills-retrospective`
-- `skill-health`
-- `review-global-prompts`
-- `self-improve`
-- `prompt-library-curator`
 
 ## Last updated
 
-2026-06-30
+2026-12-21
 
 For engineering and audit work, apply the [parallel dispatch policy](../rules/parallel-multi-swarm-orchestration.md). Run independent work concurrently and assign all suitable work to OpenCode with DeepSeek via LiteLLM when it improves delivery time at the required quality. Use Codex, Gemini, or Claude for work that materially benefits from premium capability or independent review.

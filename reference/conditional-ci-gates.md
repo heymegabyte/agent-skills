@@ -7,7 +7,7 @@ Apply the [gate rule](../rules/conditional-ci-gates.md) locally or on an approve
 | Feature evidence | Required verification |
 |---|---|
 | Email sender or domain configuration | Check SPF, DKIM and DMARC with `node scripts/validate-email-auth.mjs` and scoped inputs. |
-| LLM cases or a declared evaluation suite | Run `node tools/evals/runner.mjs --fail-threshold 0.85` where that is the project's threshold. Keep stricter thresholds. Record every skipped case separately. |
+| LLM cases or a declared evaluation suite | Run `node tools/evals/runner.mjs --fail-threshold 0.85` where that is the project's threshold. Verify the runner rejects a known failing case. Keep stricter thresholds. Record every skipped case separately. |
 | A feature module or `src/**/manifest.ts` | Run `node scripts/validate-manifests.mjs` and check for modules missing manifests. |
 | Observability enabled for the target Worker | Run `node scripts/validate-observability.mjs` against that environment. |
 | Sentry client configuration | Verify source maps locally. At authorized release, upload to the verified target with the approved CLI and check the receipt. |
@@ -24,7 +24,7 @@ case "${EMAIL_AUTH_REQUIRED:-unknown}" in
   yes)
     test -f scripts/validate-email-auth.mjs
     : "${DOMAIN:?Expected the approved sender domain}"
-    node scripts/validate-email-auth.mjs
+    DOMAIN="$DOMAIN" node scripts/validate-email-auth.mjs
     ;;
   no)
     printf '%s\n' 'SKIP email authentication. No sender declared for this target.'
@@ -36,7 +36,7 @@ case "${EMAIL_AUTH_REQUIRED:-unknown}" in
 esac
 ```
 
-Verify required access through the approved broker before executing provider checks. Preserve a blocked result when access is unavailable. Do not print any values or turn an incomplete result into a pass.
+Verify required access through the approved broker before executing provider checks. Preserve a blocked result when access is unavailable. Do not print secret values or turn an incomplete result into a pass.
 
 ## Wrangler configuration
 
