@@ -12,17 +12,21 @@
 
 ## 1. Agent-level routing
 
-Use Python 3 and PyYAML 6 as described in the [installation guide](../README.md). The router reads the leading YAML header of each visible `agents/*.md` entry. Quoted and plain aliases have identical meaning. The filename determines the routing target, including sibling aliases such as `test-writer.md`.
+Use Python 3 and PyYAML 6 as described in the [installation guide](../README.md). The router reads the leading YAML header of each visible `agents/*.md` entry. Quoted and plain aliases have identical meaning. The visual exclusion checks the selected filename, resolved sibling and declared name before mapping native aliases.
 
 | Target | Profile model | DeepSeek ID | Required filenames without extension |
 | --- | --- | --- | --- |
 | Pro | `opus` | `deepseek-v4-pro` | architect, security-reviewer, completeness-checker |
-| Flash | `sonnet` or `haiku` | `deepseek-flash` | test-writer, code-simplifier, changelog-generator, visual-qa, content-writer |
+| Flash | `sonnet` or `haiku` | `deepseek-flash` | test-writer, code-simplifier, changelog-generator, content-writer |
+| Frontier | Native model alias | Excluded | visual-qa |
 
 - `bash bin/deepseek-routing.sh agent-coverage --json` reports missing targets, wrong tiers and the fraction of profiles routed to Flash. Malformed extra profiles appear in `invalid`.
 - Coverage exits 1 on drift. `resolve` exits 2 for missing or unsupported models. Both need the shared profile loader.
-- The reviewed snapshot has 37 Sonnet, 10 Haiku and 8 Opus entries. The 47 Flash entries among 55 filenames include aliases. Compute the actual call share from workload data separately.
-- The npm package omits six symlinks, yielding 42 Flash entries among 49 files in this snapshot. Missing aliases resolve to the canonical sibling from the [agent library](../_router.md#agent-library). Broken or misdirected aliases still fail.
+- The `frontier` bucket validates the native alias of the required visual profile. The Flash fraction counts eligible filenames over all visible filenames.
+- `resolve visual-qa` and explicit visual selections with `run` exit 2 before warmup or provider launch. Use the [provider policy](../rules/agent-provider-policy.md) for image review.
+- Classify the task before routing. The helper checks selected profiles and cannot infer visual work from arbitrary prompt text.
+- The reviewed snapshot has 37 Sonnet, 10 Haiku and 8 Opus entries. The 46 Flash entries among 55 filenames include aliases. Compute the actual call share from workload data separately.
+- The npm package omits six symlinks, yielding 41 Flash entries among 49 files in this snapshot. Missing aliases resolve to the canonical sibling from the [agent library](../_router.md#agent-library). Broken or misdirected aliases still fail.
 - See [routing policy](../rules/model-routing.md) for assignment decisions and [DeepSeek model IDs](https://api-docs.deepseek.com/api/create-chat-completion) for the provider interface.
 
 ## 2. Cache pre-warming
@@ -44,7 +48,7 @@ Use Python 3 and PyYAML 6 as described in the [installation guide](../README.md)
 ### Inputs
 
 - The [price snapshot](deepseek-prices.json) dated 2026-11-18 assumes equal tier rates of $0.28 per million input tokens and $0.42 per million output tokens. Cached input costs $0.028 per million under that snapshot.
-- The [model](../bin/deepseek-cost-model.py) uses ten agents across 246 calls, with 26 calls assigned to Pro. This workload differs from the full profile directory.
+- The [model](../bin/deepseek-cost-model.py) uses ten agents across 246 calls, with 26 calls assigned to Pro. The historical scenario includes 30 simulated visual calls on Flash. Exclude that assumption from current budgets and measure frontier review separately.
 - The baseline uses uncached input and unscaled output. The alternative applies the assumed cache-hit fraction to system tokens and scales Pro output independently.
 - A historical truncated sample yielded 600 Pro tokens and 85, 52 and 52 Flash tokens. The ratios 7.1 and 11.5 are sensitivity assumptions. They do not establish cost per completed task.
 

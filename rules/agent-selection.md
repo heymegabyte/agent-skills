@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-06-29
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "agent-selection"
 priority: 2
@@ -16,145 +16,46 @@ paths:
 
 # Agent Selection & Diversity
 
-Every parallel fan-out assigns each work unit to the most-specialized agent. Never default to `general-purpose`. Generic-worker overuse causes weak specialization, duplicated effort, shallow reviews — killed at decomposition AND final-review gate.
+Select a specialist who can own the entire change. Confirm the actual profile, tools, provider capabilities and permissions before dispatch.
 
-## Anti-generic mandate
+## Classify the work
 
-- NEVER spawn `general-purpose` when a registered specialist can own the task.
-- `general-purpose` allowed ONLY when no specialist maps AND must be justified in Rejected-agent note.
-- Even when `general-purpose` is chosen, it ALWAYS carries a specialist brief (role + scope + non-goals + verification). Bare generic = build fail.
-- Three identical-shaped briefs across runs → promote to new reusable agent per `prompt-as-training-signal.md`.
+- Identify the outcome, affected files, external state, risk, dependencies and required verification. Include boundaries on writes and spending.
+- Consult [[agent-provider-policy]] for provider choice and [[parallel-subagent-economy]] for concurrency. Keep architecture and final acceptance with qualified frontier agents.
+- Inspect the [agent catalog](../_router.md#agent-library) and active client. A filename, platform alias or requested model alone cannot prove availability.
+- Prefer the most specific qualified profile. If none is available, document the gap and give a capable general worker the same scoped brief.
 
-## Classify before spawning
+## Match capabilities
 
-- **Domain** — frontend · backend · worker-runtime · data · auth/billing · AI-dev · infra
-- **Artifact type** — architecture decision · implementation · test · review · content · config
-- **Risk level** — autonomous · review-recommended · approval-required · blocked (`autonomous-engineering.md`)
-- **Impacted files** — exact paths owned + what NOT to touch
-- **Required verification** — typecheck · vitest · Playwright · axe · Lighthouse · drift-detection
-- **Required integrations** — CF bindings · Stripe · PostHog · Sentry · Amazon SES · MCPs
-- **User-facing vs internal** — gates UX/visual/a11y/SEO reviewers
-- **Altitude** — architectural vs implementation vs review (drives model per `model-routing.md`)
+| Work | Candidate profiles | Evidence |
+| --- | --- | --- |
+| Architecture and contracts | `architect`, `ceo` | Decision, dependencies, typed boundaries and migration plan |
+| Application journeys | `fullstack-engineer`, `backend-engineer` | Real user path, failure cases and persisted outcomes |
+| Data and migrations | `database-engineer`, `migration-agent` | Rehearsal, compatibility and recovery |
+| Experience and design | `theme-tools-designer`, `ui-designer`, `motion-choreographer` | Component reuse, responsive states and reduced motion |
+| Browser and integration tests | `qa-verification`, `browser-operator` | Reproduction, assertions and run artifacts |
+| Visual and accessibility review | `visual-qa`, `accessibility-auditor` | Reviewed screenshots, structure, keyboard and focus behavior |
+| Security and operations | `security-reviewer`, `sre`, `incident-responder` | Permissions, isolation, telemetry and recovery |
+| Performance and maintenance | `performance-profiler`, `code-simplifier`, `dependency-auditor` | Before and after measurements and regression tests |
+| Content and discovery | `technical-writer`, `content-writer`, `seo-auditor` | Accurate instructions, links and visible metadata |
+| Coordination and routing | `swarm-dispatcher`, `model-router` | Owner ledger, approved capacity and verified provider selection |
+| Final review and release | `completeness-checker`, `deploy-verifier` | Acceptance gaps, running version and production checks |
 
-## Agent taxonomy
+Use current project conventions for React, Vite, shared theme.tools components, Hono and Zod. Preserve established project constraints.
+For visual judgment prefer Gemini, then a vision-capable Codex or Claude session. Keep screenshot review independent of mechanical test generation.
 
-### Architecture (map to `architect` / `meta-orchestrator` + CF/Angular/Hono/Zod brief)
+## Assignment record
 
-- **cloudflare-architect** — CF-primitive selection (Workers/D1/R2/KV/DO/Queues) · new edge surface · NOT impl · ADR+binding plan · drift-detection → `architect`+CF
-- **angular-ssr-architect** — Angular21+Nx+SSR-on-Workers · new app/feature shell · NOT styling · route+hydration plan · typecheck → `architect`+Angular
-- **saas-platform-architect** — tenancy/entitlements/flags topology · new SaaS area · NOT UI · platform ADR · drift-detection → `architect`
-- **multi-tenant-systems-architect** — isolation + RBAC boundaries · cross-tenant data · NOT auth-impl · isolation plan → `meta-orchestrator`
-- **api-contract-architect** — Hono+Zod+OpenAPI contracts · new endpoint family · NOT handlers · typed contract · zod-validate → `architect`+Hono/Zod (`contract-first-ai.md`)
-- **database-data-modeler** — D1/Neon schema + migrations · new tables · NOT seeding · migration+ERD · migration dry-run → `architect`/`migration-agent`
+Before parallel dispatch record the owner, purpose, scope, exclusions, interfaces, deliverable and verification for each change.
+Include a short reason when a relevant specialist was unavailable or rejected. Record actual assignments separately from proposed ones.
 
-### Implementation (`general-purpose + brief` — MUST get briefs, never bare generic)
+## Agent Diversity Review
 
-- **frontend-feature-builder** — Angular/React feature UI · new user surface · NOT API · component+spec · Playwright → `general-purpose`+brief
-- **backend-api-builder** — Hono handlers + services · new endpoint · NOT schema · handler+unit · vitest → `general-purpose`+brief
-- **worker-runtime-builder** — Worker/DO/Queue/Workflow · edge runtime · NOT UI · runtime+test · typecheck → `general-purpose`+brief
-- **integration-builder** — Stripe/Amazon SES/PostHog/MCP wiring · external service · NOT core logic · adapter+test · vitest → `general-purpose`+brief
-- **forms-and-automation-builder** — Zod forms + Turnstile + jobs · new form/automation · NOT design · form+validation · Playwright → `general-purpose`+brief
-- **auth-billing-builder** — Clerk/Stripe Link flows · auth/billing surface · NOT pricing policy · flow+test · E2E+approval → `general-purpose`+brief
-- **dashboard-builder** — admin/data dashboards · new admin view · NOT data model · view+spec · Playwright → `general-purpose`+brief
+- Confirm every change has one owner through implementation, tests, documentation, fixes and verification. Reviewers report findings to that owner.
+- Check for duplicate work, missing expertise and unsupported permissions. Evaluate architecture, security, UX, tests and observability where relevant.
+- Capture a reusable improvement when repeated evidence justifies it. Respect the scope and authority of project and shared settings.
 
-### Quality
+## Agent report
 
-- **playwright-e2e-verifier** — homepage-first E2E · any feature · NOT impl fixes · specs+run · green suite → `test-writer`
-- **vitest-unit-verifier** — unit coverage · new function · NOT E2E · tests+coverage · thresholds → `test-writer`
-- **zod-contract-verifier** — runtime contract parity · new schema · NOT impl · parity tests · validate → `general-purpose`+brief (`contract-first-ai.md`)
-- **accessibility-reviewer** — axe 6bp + WCAG 2.2 · UI surface · NOT redesign · violations+fixes · axe 0 → `accessibility-auditor`
-- **performance-reviewer** — CWV + bundle + INP · route · NOT features · budget report · Lighthouse → `performance-profiler`
-- **security-reviewer** — OWASP + secrets + CSP · risky surface · NOT features · findings · scan → `security-reviewer`
-- **observability-reviewer** — Sentry/PostHog/trace coverage · new feature · NOT infra · gap report · trace check → `general-purpose`+brief
-- **dead-code-removal-agent** — unused exports/deps · post-build · NOT behavior change · removals · knip+typecheck → `code-simplifier`
-
-### Product / Design
-
-- **ux-flow-designer** — flow + friction audit · new journey · NOT code · flow spec · review → `general-purpose`+brief
-- **visual-polish-designer** — cinematic visual QA · UI surface · NOT copy · score+fixes · AI-vision ≥8 → `visual-qa`
-- **conversion-copywriter** — CTA + hero copy · marketing surface · NOT code · copy · anti-slop grep → `content-writer`
-- **seo-metadata-specialist** — title/meta/JSON-LD/OG · any route · NOT body copy · meta+schema · Rich Results → `seo-auditor`
-- **content-structure-specialist** — IA + FAQ + headings · content page · NOT design · structure · readability → `content-writer`
-- **animation-motion-specialist** — View Transitions + scroll motion · hero/section · NOT logic · motion+reduced-motion gate · AI-vision → `motion-choreographer`
-- **media-orchestration-specialist** — image triplets (AVIF/WebP/JPEG via Sharp) + video (Veo 3.1; Sora retired 2026-09) + TTS audio · any media surface · NOT layout · optimized assets + srcset + OG/favicons · asset-exists + LCP budget → `media-orchestrator`
-
-### AI-development (`general-purpose + brief`, citing pattern rules)
-
-- **prompt-systems-architect** — prompt registry + templates · new AI surface · NOT model choice · prompt+version · eval → `general-purpose`+brief (`prompt-as-training-signal.md`)
-- **agentskills-maintainer** — rule/skill authoring + dedup · reusable lesson · NOT product code · rule edit · format lint → `general-purpose`+brief
-- **evals-designer** — eval suites · new AI capability · NOT impl · eval set · eval pass → `general-purpose`+brief (`evals.md`)
-- **drift-detection-agent** — architecture/contract drift · pre-feature scan · NOT fixes-only · drift report · `validate:features` → `general-purpose`+brief (`drift-detection.md`)
-- **tool-api-designer** — tool/MCP surface as API · new tool · NOT runtime · typed tool def · schema check → `general-purpose`+brief (`tool-design-as-api.md`)
-- **sandbox-execution-agent** — isolated code-exec · untrusted/preview · NOT prod · sandbox result · isolation check → `general-purpose`+brief (`sandbox-execution.md`)
-- **self-improvement-reviewer** — "did system improve?" · post-run · NOT product · global edits · rule lint → `general-purpose`+brief (`prompt-as-training-signal.md`)
-
-### Final review
-
-- **final-integration-reviewer** — full-brief completeness · every run · NOT new features · gap list · checklist → `completeness-checker`
-- **agent-diversity-reviewer** — owns gate below · every parallel run · NOT impl · diversity verdict · table → `general-purpose`+brief
-- **risk-and-approval-reviewer** — risk-tier + approval gate · any risky action · NOT execution · risk verdict · taxonomy → `general-purpose`+brief (`autonomous-engineering.md`)
-- **release-readiness-reviewer** — deploy + prod-E2E gate · pre-deploy · NOT features · go/no-go · prod E2E → `deploy-verifier`
-
-## Assignment table (REQUIRED every parallel run)
-
-Emit BEFORE spawning:
-
-| Agent | Purpose | Scope | Non-goals | Deliverable | Verification |
-|---|---|---|---|---|---|
-| \<agent\> | \<one line\> | \<files owned\> | \<what NOT to touch\> | \<artifact\> | \<gate\> |
-
-**Rejected-agent note** (always present): `Specialists considered but not spawned: <Agent> / <Reason>`.
-
-- Fan-out WIDTH sweet spot 3-4, hard ceiling 6, batch beyond 6 — governed by `parallel-subagent-economy.md`.
-- Spawned specialists run on `CLAUDE_CODE_SUBAGENT_MODEL=claude-sonnet-4-6` default.
-- Exceptions: security/architect/payment reviewers use explicit `model: opus` (`visual-qa` runs on the Sonnet/Flash tier since issue #6 — screenshot diffing, not judgment).
-
-## Agent Diversity Review gate (KEYSTONE — final review)
-
-`agent-diversity-reviewer` MUST verify: too many generic? each role distinct? specialist missing? work duplicated? any vague output? reviewers cover architecture + code-quality + tests + UX + security + observability? new reusable agent needed? should existing def be split / merged / renamed / deprecated? did this run leave system better for next?
-
-Required table (verbatim):
-
-| Review Question | Result | Action Taken |
-|---|---|---|
-| Were specialist agents used instead of generic workers? | | |
-| Was any agent missing? | | |
-| Did any agent overlap too much? | | |
-| Should a new reusable agent be created? | | |
-| Should any global skill or command be updated? | | |
-
-If any answer suggests improvement, update global files (`~/.claude` / `~/.agentskills`) IMMEDIATELY same turn per `prompt-as-training-signal.md`.
-
-## Structured agent report format
-
-Every spawned agent returns:
-
-```
-## Agent Report: <name>
-- Mission: <one line>
-- Files inspected: <paths>
-- Files changed: <paths>
-- Decisions: <key calls + rationale>
-- Verification performed: <commands + results>
-- Risks: <residual risk + tier>
-- Recommended follow-up: <next action or "none">
-- Should this become a reusable global improvement? <yes/no + what>
-```
-
-Reviewers add:
-
-- **Pass/fail:** `PASS | FAIL | PASS WITH WARNINGS`
-- **Blocking issues:** \<list or none\>
-- **Non-blocking improvements:** \<list or none\>
-- **Global config improvements recommended:** \<rule/skill/agent edit or none\>
-
-## Preference guardrails
-
-Every spawned specialist inherits Brian's stack (`brian-preferences.md`):
-
-- Cloudflare-first; Angular SSR / Hono / TypeScript; Zod everywhere at boundaries
-- Playwright E2E from homepage outward; contract-first structured outputs
-- plan → execute → verify → repair; no stubs, no placeholders
-- Strong docs — TypeDoc / JSDoc on exports + markdown diagrams
-- PostHog · Sentry · Stripe Link · Nx · Vitest · ESLint · Prettier · Stylelint wired by default
-- Human approval only before huge / irreversible (`autonomous-engineering.md` approval gate)
+Return the mission, inspected and changed paths, decisions, test commands and results, evidence locations, residual risks and pending work.
+Reviewers distinguish blocking issues from recommendations. Identify unverified outcomes explicitly. The integrator checks the combined result against the original request.

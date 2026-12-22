@@ -6,7 +6,7 @@
 # (rules/model-routing.md § OpenCode harness — direct DeepSeek):
 #
 #   agent-coverage          audit agents/*.md frontmatter against the target
-#                           DeepSeek routing table (pro / flash) and report drift
+#                           routing table (pro / flash / frontier) and report drift
 #   resolve <agent>         print the DeepSeek model ID that an
 #                           agent file resolves to on the DeepSeek rail
 #   warm                    send ONE no-op warmup request so the provider caches
@@ -19,7 +19,7 @@
 # provider IDs in agent frontmatter. The DeepSeek mapping lives HERE, in one
 # table, so a tier change never touches individual agent files:
 #   opus    -> deepseek-v4-pro       (architect, security-reviewer, completeness-checker)
-#   sonnet  -> deepseek-flash        (test-writer, code-simplifier, visual-qa, content-writer …)
+#   sonnet  -> deepseek-flash        (test-writer, code-simplifier, content-writer …)
 #   haiku   -> deepseek-flash
 #
 # Warmup contract (issue #6 § 2): one request with a minimal max_tokens payload.
@@ -56,7 +56,7 @@ ESCALATOR="$SKILLS_ROOT/bin/effort-escalator.py"
 # Target routing table from issue #6. Keep in sync with rules/model-routing.md
 # § OpenCode harness routing. Free-text list = agents that MUST resolve to it.
 TARGET_AGENTS_PRO="architect security-reviewer completeness-checker"
-TARGET_AGENTS_FLASH="test-writer code-simplifier changelog-generator visual-qa content-writer"
+TARGET_AGENTS_FLASH="test-writer code-simplifier changelog-generator content-writer"
 
 usage() {
   sed -n '3,44p' "$SKILLS_ROOT/bin/deepseek-routing.sh" | sed 's/^# \{0,1\}//' >&2
@@ -94,11 +94,18 @@ canonical = {
 }
 
 
+frontier = set()
+
+
 def tier(path):
     try:
         if path.is_symlink() and path.stem in canonical and path.readlink() != Path(canonical[path.stem] + ".md"):
             return "<invalid>"
-        model = read_profile(path).get("model")
+        profile = read_profile(path)
+        names = (path.stem, path.resolve(strict=True).stem, profile.get("name"))
+        if any(isinstance(name, str) and name.strip().casefold() == "visual-qa" for name in names):
+            frontier.add(path.stem)
+        model = profile.get("model")
     except (OSError, ValueError):
         return "<invalid>"
     return model if isinstance(model, str) and model else "<invalid>"
@@ -111,6 +118,9 @@ if operation == "resolve":
     if value in canonical and not path.is_symlink() and not path.exists():
         path = agents / (canonical[value] + ".md")
     model = tier(path)
+    if path.stem in frontier:
+        print("deepseek-routing: visual review requires an approved vision provider", file=sys.stderr)
+        sys.exit(2)
     if model not in aliases:
         print(f"deepseek-routing: missing or invalid profile for {value}", file=sys.stderr)
         sys.exit(2)
@@ -129,9 +139,15 @@ def bucket(names, accepted):
 
 
 groups = {"pro": bucket(pro.split(), aliases[:1]), "flash": bucket(flash.split(), aliases[1:])}
+groups["frontier"] = bucket(["visual-qa"], aliases)
 total = len(profiles)
-share = sum(model in aliases[1:] for model in profiles.values())
+share = sum(model in aliases[1:] and name not in frontier for name, model in profiles.items())
 targets = set(pro.split() + flash.split())
+for key, names in (("pro", pro), ("flash", flash)):
+    for name in names.split():
+        if name in frontier:
+            groups[key]["wrong"] += f"{name}:frontier "
+targets.add("visual-qa")
 invalid = [name for name, model in profiles.items() if name not in targets and model not in aliases]
 drift = bool(invalid) or any(group["missing"] or group["wrong"] for group in groups.values())
 if value == "--json":
@@ -141,6 +157,7 @@ if value == "--json":
     print(json.dumps(report, separators=(",", ":")))
 else:
     print("▸ DeepSeek agent routing — target table from issue #6")
+    print("  frontier only: visual-qa")
     print(f"  pro (opus): {pro}")
     print(f"  flash  (sonnet|haiku): {flash}")
     for key, label in [("missing", "missing agent files"), ("wrong", "wrong tier")]:
@@ -300,8 +317,18 @@ cmd_run() {
   local agent="" effort="" passthrough=()
   while [ $# -gt 0 ]; do
     case "$1" in
+      --)
+        passthrough+=("$@")
+        break
+        ;;
+      --agent=*)
+        [ -z "$agent" ] && [ -n "${1#*=}" ] || usage
+        agent="${1#*=}"
+        shift
+        ;;
+      -a?*) usage ;;
       -a | --agent)
-        [ -n "${2:-}" ] || usage
+        [ -z "$agent" ] && [ -n "${2:-}" ] || usage
         agent="$2"
         shift 2
         ;;

@@ -10,58 +10,39 @@ triggers:
   - "parallel agents"
   - "run_in_background"
   - "isolation worktree"
-last_reviewed: 2026-06-28
+last_reviewed: 2026-12-21
 superseded_by: null
 ---
 
 # Emdash Fleet
 
-How to run this config optimally under Emdash — the worktree-isolated parallel Claude Code fleet (FleetView UI, `worktree.baseRef: "fresh"`). Tunes context economy, model routing, CF defaults, and verification for many agents working at once.
-Cross-links: `[[parallel-subagent-economy]]` `[[delegate-when-saturated]]` `[[opus-quota-fallback]]` `[[cloudflare-lock-in-is-leverage]]` `[[prompt-cache]]` `[[main-only-branch]]` `[[verification-loop]]` `[[full-autonomy]]`
+Coordinate parallel changes under [[parallel-multi-swarm-orchestration]]. Preserve the active client's permissions, release authority and project instructions.
 
-## Launch autonomous/loop sessions in bypassPermissions — NO Opus-classifier stalls (2026-10-03)
+## Launch and permissions
 
-- **The fleet MUST launch any unattended / loop / cron session with `--dangerously-skip-permissions`** (or `--permission-mode bypassPermissions`). In AUTO permission mode the harness runs EVERY Bash command through an Opus-pinned safety classifier with NO `fallbackModel` — so an Opus outage HARD-BLOCKS all Bash ("auto mode cannot determine the safety of Bash"), stalling the whole loop (lease mutex, `git`, tests, `wrangler deploy`, prod-verify all need Bash). Verified 2026-10-03 across fires 100-101: `dangerouslyDisableSandbox: true` does NOT bypass it (classification precedes the sandbox decision).
-- **`settings.json` `defaultMode: "bypassPermissions"` alone is NOT sufficient.** Both the global AND project `settings.local.json` had it set AND `skipDangerousModePermissionPrompt: true`, yet Emdash-launched sessions still ran in auto mode (the classifier fired). The launch FLAG is the load-bearing lever; the fleet launcher must pass it — the setting was not honored on its own.
-- **When Bash is classifier-blocked mid-fire, route around it — never pause** (per `[[full-autonomy]]` § Never prompt): Read/Grep/Glob/Edit/Write are classifier-free (do all doc/config/code edits via those); commit + push WITHOUT local Bash via the **GitHub MCP** (`mcp__github__create_or_update_file`); retry (the outage is transient). A classifier outage is fan-out-attrition-class, NEVER a HARD-STOP (that's lead saturation only).
+- Confirm the repository, source revision, active session, effective account and allowed tools. Verify settings in the running client.
+- Use scoped permissions for unattended work. A denied action remains denied across shell, API, MCP and delegated execution.
+- If a permission service is unavailable, preserve the blocked operation, continue independently authorized work and retry only when safe.
+- Follow [[loop-driven-development]] for local limits and checkpoints. Keep recurring monitoring separate from implementation.
 
 ## Worktree isolation
 
-- **Mutating parallel agents → `isolation: "worktree"`** — agents that Edit/Write in parallel get a fresh worktree so they never clobber each other. `baseRef: "fresh"` branches from a clean tree.
-- **Read-only / research agents → NO worktree** — isolation costs ~200-500ms + disk; skip it for Explore/audit/search agents.
-- Worktrees auto-clean if unchanged. One coherent slice per worktree, merged when green.
-- Hooks + scripts are worktree-safe: they reference `$HOME/.claude/...` (absolute) and `getcwd()` (the agent's own worktree). Never hard-code the main checkout path.
+- Count worktrees by canonical repository before allocation, every 15 minutes during work and at closeout. Honor the configured limit and idle allowance.
+- Check `git worktree list --porcelain` and status for each candidate. Confirm active owners and recoverability before reuse.
+- Use an isolated worktree for each concurrent writer. Share read-only snapshots only when the inputs remain stable. Protect ports, databases and other shared resources separately.
+- Keep local paths relative to the owning checkout. Check hooks and environment in each worktree. Preserve unpublished commits and untracked files.
+- Close app-managed workspaces through Emdash after the owning session ends and integration or a recoverable snapshot is verified.
 
-## Context economy (every fleet agent re-pays it)
+## Context and routing
 
-- The always-load set loads in EVERY worktree agent — minimize it. The router caps loaded context at ~40K tokens and ranks per prompt; `paths: ["*"]` only sets *eligibility*, not forced load.
-- **Reserve `paths: ["*"]` for genuinely universal rules.** A domain rule (CF-only, Angular-only, payments-only) with specific `triggers:` should scope `paths` to `concern:*`/dir globs so it competes for budget only when relevant. Audit with `bin/audit-path-scope.mjs`.
-- Deterministic skill load order (01→19 + tier-1 rules, per `[[prompt-cache]]`) keeps the fleet's prompt prefix cache-warm — never reorder per-agent.
-- Compression gains are gate-locked by `bin/check-compression-regression.mjs` (gate 17) — re-bloat fails CI.
+- Load the relevant project instructions and minimal skill set. Use [[parallel-subagent-economy]] to size batches and reconcile results.
+- Follow [[agent-provider-policy]] and [[opus-quota-fallback]]. Keep visual QA on an approved vision-capable Gemini, Codex or Claude session.
+- Check actual tool and model availability. A local alias or configured fallback cannot establish active provider access.
 
-## Model routing per fleet agent
+## Delivery and recovery
 
-- Cheap tier (haiku) for mechanical agents: changelog, content, seo, cost, accessibility.
-- Sonnet for build/test/migrate/deploy agents.
-- Opus ONLY for architecture, completeness, security, meta-orchestration — and these carry `model_fallback: claude-sonnet-4-6` per `[[opus-quota-fallback]]`. `visual-qa` is screenshot diffing (Sonnet since issue #6 — DeepSeek Flash tier).
-- Pass `effort` low for mechanical stages; reserve high/xhigh for verify/judge.
-
-## Cloudflare-first defaults (the architecture)
-
-- Default stack: **CF Workers + Hono + D1 (Sessions API) + R2 + KV + Durable Objects + Queues/Workflows**, per `[[cloudflare-lock-in-is-leverage]]` + `[[projectsites-cloudflare-first]]`.
-- Deep CF lock-in is the feature — reach for CF primitives directly, no portability layer.
-- Rollback via `wrangler rollback` + D1 Time Travel + R2 versioning (no staging, per `[[no-staging-doctrine]]`).
-- Prod is standing-authorized for Brian's repos — green slice → `wrangler deploy` → prod-E2E, never hold dark.
-
-## Verification + merge in a fleet
-
-- Each worktree agent runs `npm run lint` (24 gates + the advisory `audit-all` dashboard) before its slice merges.
-- Diffs clearing all gates auto-merge to `main` (`[[solo-builder-doctrine]]`, `[[main-only-branch]]`) — no PR ritual.
-- Safety hooks fire in every worktree: `secret-scan-prewrite` (Write/Edit) + `destructive-bash-guard` (Bash), logged to `~/.claude/hooks/.hook-execution.log`.
-- Post-deploy: prod-E2E per `[[verification-loop]]` from each merged slice.
-
-## See
-
-- `docs/ARCHITECTURE.md` — auto-generated plugin map (regenerate via `bin/gen-architecture-map.mjs`)
-- `mcp-servers/_registry.json` — MCP fleet source of truth
-- `[[monitor-orchestration]]` — when to fan out vs run serial
+- Use project-selected Cloudflare services and shared libraries. Confirm target account, bindings, data migration safety and recovery before release.
+- Owners verify their changes. One integrator reconciles the final tree, runs configured checks and verifies the tested revision before publishing.
+- Serialize production promotion under the project's release lease. Verify live version, required user journeys and health after deployment.
+- Treat Worker rollback and data recovery as separate operations. Check schema compatibility and intervening writes before restoring data.
+- Record the final revision, evidence, unresolved work and resource cleanup. See [[verification-loop]] and [[main-only-branch]].
