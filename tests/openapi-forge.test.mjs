@@ -343,3 +343,40 @@ test('Twilio guidance uses its credential pair without embedding a secret in cur
   assert.match(page, /TWILIO_API_KEY_SID.*TWILIO_API_KEY_SECRET/);
   assert.doesNotMatch(page, /--user|Bearer/);
 });
+
+test('shared replacements fail before any skill or server output changes', t => {
+  for (const transport of [null, 'stdio', 'http']) {
+    const flags = transport ? ['--target=mcp-server', '--transport=' + transport, '--harden'] : [];
+    const { out } = run(t, { paths: { '/one': { get: read } } }, flags);
+    const [first, second, missing] = (transport
+      ? ['mcp-server/src/index.ts', 'mcp-server/package.json', 'mcp-server/README.md']
+      : ['client.ts', 'SKILL.md', 'commands/get-one.md']).map(name => join(out, name));
+    writeFileSync(first, 'hand-edited');
+    rmSync(second);
+    linkSync(first, second);
+    rmSync(missing);
+    const before = statSync(first, { bigint: true });
+    const result = rerun(out, [...flags, '--overwrite']);
+    for (const path of [first, second]) {
+      assert.equal(readFileSync(path, 'utf8'), 'hand-edited');
+      assert.equal(statSync(path, { bigint: true }).ino, before.ino);
+      assert.ok(result.stderr.includes(path));
+    }
+    assert.equal(existsSync(missing), false);
+    assert.match(result.stderr, /fresh directory/);
+  }
+});
+
+test('an unchanged linked output does not block a single replacement', t => {
+  const { out, text } = run(t, { paths: { '/one': { get: read } } });
+  const skill = join(out, 'SKILL.md');
+  const client = join(out, 'client.ts');
+  const expected = text('client.ts');
+  const before = statSync(skill, { bigint: true });
+  rmSync(client);
+  linkSync(skill, client);
+  rerun(out, ['--overwrite'], 0);
+  assert.equal(text('client.ts'), expected);
+  assert.equal(statSync(skill, { bigint: true }).ino, before.ino);
+  assert.equal(statSync(skill, { bigint: true }).mtimeNs, before.mtimeNs);
+});

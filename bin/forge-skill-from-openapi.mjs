@@ -25,7 +25,7 @@ import { lstat, stat, mkdtemp, rename, rm } from 'node:fs/promises';
 
 // The caller owns the output parent. Never follow a link at or below the selected root.
 async function inspectOutput(file) {
-  try { return await lstat(file); }
+  try { return await lstat(file, { bigint: true }); }
   catch (error) {
     if (error.code === 'ENOENT') return undefined;
     throw error;
@@ -33,7 +33,7 @@ async function inspectOutput(file) {
 }
 
 async function saveOutputs(files, root, source, overwrite) {
-  const input = /^https?:\/\//.test(source) ? null : await stat(source);
+  const input = /^https?:\/\//.test(source) ? null : await stat(source, { bigint: true });
   const directories = new Set([root]);
   const pending = [];
   for (const [file, text] of files) {
@@ -50,13 +50,19 @@ async function saveOutputs(files, root, source, overwrite) {
     if (entry && !entry.isDirectory()) throw new Error('Expected physical output directory: ' + dir);
   }
   const changes = [];
+  const replacements = new Map();
   for (const { file, bytes } of pending) {
     const prior = await inspectOutput(file);
     if (prior) {
       if (!prior.isFile()) throw new Error('Expected regular file: ' + file);
       if (input && prior.dev === input.dev && prior.ino === input.ino) throw new Error('Cannot replace input spec');
-      if (prior.size === bytes.length && bytes.equals(await readFile(file))) continue;
+      if (prior.size === BigInt(bytes.length) && bytes.equals(await readFile(file))) continue;
       if (!overwrite) throw new Error('Refusing to overwrite ' + file + '. Use a fresh directory or --overwrite.');
+      // Renaming the first link changes ctime on every remaining name.
+      const identity = prior.dev + ':' + prior.ino;
+      const other = replacements.get(identity);
+      if (other) throw new Error('Shared replacement targets ' + other + ' and ' + file + '. Use a fresh directory.');
+      replacements.set(identity, file);
     }
     changes.push({ file, bytes, prior });
   }
@@ -70,9 +76,9 @@ async function saveOutputs(files, root, source, overwrite) {
     const staging = await mkdtemp(join(dirname(file), '.forge-'));
     try {
       const next = join(staging, 'output');
-      await writeFile(next, bytes, { flag: 'wx', mode: prior.mode & 0o777 });
-      const current = await lstat(file);
-      if (current.dev !== prior.dev || current.ino !== prior.ino || current.ctimeMs !== prior.ctimeMs)
+      await writeFile(next, bytes, { flag: 'wx', mode: Number(prior.mode & 0o777n) });
+      const current = await lstat(file, { bigint: true });
+      if (current.dev !== prior.dev || current.ino !== prior.ino || current.ctimeNs !== prior.ctimeNs)
         throw new Error('Output changed during generation: ' + file);
       await rename(next, file);
     } finally {
