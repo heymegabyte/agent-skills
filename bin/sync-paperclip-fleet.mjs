@@ -4,9 +4,15 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { isAbsolute } from 'node:path';
+import { isAbsolute, sep } from 'node:path';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
-import { canonicalSourceRevision, projectManagedPolicy } from './manage-policy-blocks.ts';
+import { registerPluginModules } from './lib/plugin-typescript.mjs';
+
+const hooks = import.meta.filename.split(sep).includes('node_modules')
+  ? registerPluginModules(import.meta.url, ['./manage-policy-blocks.ts', './cli-entrypoint.ts'])
+  : undefined;
+const { canonicalSourceRevision, projectManagedPolicy } = await import('./manage-policy-blocks.ts').finally(() => hooks?.deregister());
+
 const COMPANY_ID = '72408921-0094-4ffb-b4f4-f24db9026191';
 const CODEX_PACE_FALLBACKS = ['fleet-cli/claude', 'fleet-cli/codex-deepseek', 'fleet-cli/deepseek', 'fleet-cli/ollama', 'fleet-cli/gemini'];
 const CLAUDE_PACE_FALLBACKS = ['fleet-cli/codex', 'fleet-cli/claude-deepseek', 'fleet-cli/deepseek', 'fleet-cli/ollama', 'fleet-cli/gemini'];

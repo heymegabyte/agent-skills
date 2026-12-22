@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const file = fileURLToPath(new URL('../bin/sync-paperclip-fleet.mjs', import.meta.url));
 test('fleet catalog contains no gateway material or direct administrative writers', () => {
@@ -386,4 +386,27 @@ test('unmanaged unrelated entries remain outside the requested skill set', async
     return current;
   }, 'agent', ['retained']);
   assert.equal(result, current);
+});
+
+test('installed fleet import loads bundled policy without running reconciliation', t => {
+  const root = mkdtempSync(join(tmpdir(), 'fleet consumer-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const bin = join(root, 'node_modules', 'fleet', 'bin');
+  mkdirSync(join(bin, 'lib'), { recursive: true });
+  for (const name of [
+    'sync-paperclip-fleet.mjs',
+    'manage-policy-blocks.ts',
+    'cli-entrypoint.ts',
+    'lib/plugin-typescript.mjs',
+  ]) {
+    copyFileSync(new URL('../bin/' + name, import.meta.url), join(bin, name));
+  }
+  const entry = pathToFileURL(join(bin, 'sync-paperclip-fleet.mjs'));
+  const result = spawnSync(process.execPath, ['--input-type=module', '-e', `await import(${JSON.stringify(entry)})`], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...process.env, NODE_OPTIONS: '' },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, '');
 });

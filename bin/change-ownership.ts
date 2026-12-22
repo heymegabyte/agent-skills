@@ -13,7 +13,7 @@
 //   change-ownership list     [--json]
 //   (global: --root <openspec-root>  default: cwd; must contain openspec/changes/)
 //
-// Exit codes: 0 ok · 1 invalid record · 2 usage · 3 refused (already owned by another instance) · 4 not-owner · 5 not-found
+// Exit codes: 0 ok · 1 invalid record · 2 usage · 3 refused (owner, terms or lock conflict) · 4 not-owner · 5 not-found
 import { linkSync, readFileSync, writeFileSync, rmSync, readdirSync, lstatSync, mkdirSync, renameSync, rmdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -99,6 +99,15 @@ function list(v: string | undefined): string[] {
   return v ? v.split(",").map((s) => s.trim()).filter(Boolean) : [];
 }
 
+// An omitted option leaves the existing assignment untouched. Explicit names
+// describe a set, so ordering and repetition do not change the assignment.
+function matchesNames(value: string | undefined, stored: string[] | undefined): boolean {
+  if (value === undefined) return true;
+  if (!Array.isArray(stored)) return false;
+  const requested = new Set(list(value));
+  return requested.size === new Set(stored).size && stored.every(name => requested.has(name));
+}
+
 function stageOwner(path: string, record: Owner): string {
   const temporary = join(path + ".lock", "next.json");
   writeFileSync(temporary, JSON.stringify(record, null, 2) + "\n", { flag: "wx" });
@@ -112,6 +121,10 @@ function cmdClaim(root: string, id: string, flags: Record<string, string>): void
   function reportExisting(cur: Owner | null): void {
     if (cur?.owner !== owner) {
       fail(3, `refused — ${id} is owned by ${cur?.owner ?? "unknown"} (serialize: wait or transfer)`);
+    }
+    if (!matchesNames(flags.deps, cur.dependencies) || !matchesNames(flags.areas, cur.allowedWriteAreas) ||
+        (flags.note !== undefined && flags.note !== cur.note)) {
+      fail(3, "refused — requested terms differ from the existing claim");
     }
     process.stdout.write(`already owned by ${owner} (idempotent)\n`);
   }
@@ -167,7 +180,7 @@ function cmdTransfer(root: string, id: string, flags: Record<string, string>): v
     owner: to,
     state: "active",
     updatedAt: now,
-    handoff: [...cur.handoff, { from, to, at: now, ...(flags.note && flags.note !== "true" ? { note: flags.note } : {}) }],
+    handoff: [...cur.handoff, { from, to, at: now, ...(flags.note ? { note: flags.note } : {}) }],
   };
   renameSync(stageOwner(path, next), path);
   process.stdout.write(`transferred ${id}: ${from} -> ${to}\n`);
@@ -230,6 +243,20 @@ function main(): void {
   const root = flags.root ?? process.cwd();
   const [cmd, id] = positional;
   if (positional.length !== (cmd === "list" ? 1 : 2)) fail(2, "unexpected argument count");
+  const options = new Map([
+    ["claim", ["owner", "deps", "areas", "note"]],
+    ["transfer", ["from", "to", "note"]],
+    ["release", ["owner"]],
+    ["list", ["json"]],
+    ["show", ["json"]],
+  ]);
+  const allowed = options.get(cmd);
+  for (const key of Object.keys(flags)) {
+    if (allowed && key !== "root" && !allowed.includes(key)) fail(2, `unsupported option for ${cmd}: --${key}`);
+  }
+  if (cmd === "transfer" && flags.from && flags.from.trim() === flags.to?.trim()) {
+    fail(2, "transfer requires a different owner");
+  }
   switch (cmd) {
     case "claim": return mutate(ownerPath(root, id), () => cmdClaim(root, id, flags));
     case "release": return mutate(ownerPath(root, id), () => cmdRelease(root, id, flags));

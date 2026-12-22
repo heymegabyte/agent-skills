@@ -71,3 +71,41 @@ test('concurrent successors cannot both take the same claim', async t => {
   assert.equal(record().handoff.length, 1);
   assert.equal(record().owner, attempts[0].status === 'fulfilled' ? 'B' : 'C');
 });
+
+test('same-owner retries verify explicit terms without rewriting the claim', t => {
+  const { run, path } = fixture(t);
+  const claim = (...args) => run('claim', 'demo', '--owner', 'A', ...args);
+  assert.equal(claim('--areas', 'a,b', '--deps', 'first,second', '--note', 'start').status, 0);
+  const original = readFileSync(path);
+  for (const args of [[], ['--areas', ' b, a,b '], ['--deps', 'second,first'], ['--note', 'start']]) {
+    assert.equal(claim(...args).status, 0);
+  }
+  for (const args of [['--areas', 'a,c'], ['--areas', 'b'], ['--deps', 'first'], ['--note', 'private-marker']]) {
+    const result = claim(...args);
+    assert.equal(result.status, 3);
+    assert.doesNotMatch(result.stderr, /private-marker/);
+  }
+  assert.deepEqual(readFileSync(path), original);
+  assert.equal(existsSync(path + '.lock'), false);
+});
+
+test('ownership commands reject ineffective options and transfers to the same instance', t => {
+  const { run, path, record } = fixture(t);
+  assert.equal(run('claim', 'demo', '--owner', 'A').status, 0);
+  const original = readFileSync(path);
+  for (const args of [
+    ['transfer', 'demo', '--from', 'A', '--to', 'A'],
+    ['transfer', 'demo', '--from', 'A', '--to', ' A '],
+    ['transfer', 'demo', '--from', 'A', '--to', 'B', '--areas', 'other'],
+    ['release', 'demo', '--owner', 'A', '--to', 'B'],
+    ['claim', 'demo', '--owner', 'A', '--from', 'B'],
+    ['show', 'demo', '--owner', 'B'],
+    ['list', '--deps', 'other'],
+  ]) {
+    assert.equal(run(...args).status, 2, args.join(' '));
+    assert.deepEqual(readFileSync(path), original);
+    assert.equal(existsSync(path + '.lock'), false);
+  }
+  assert.equal(run('transfer', 'demo', '--from', 'A', '--to', 'B', '--note', 'true').status, 0);
+  assert.equal(record().handoff[0].note, 'true');
+});
