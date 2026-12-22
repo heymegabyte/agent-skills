@@ -86,6 +86,43 @@ function checkServers(agent, profile, names) {
   }
 }
 
+// Static catalog policy. Runtime approval and sandboxing remain client responsibilities.
+const permittedModes = new Set(['default', 'manual', 'acceptEdits', 'auto', 'dontAsk', 'plan']);
+const protectedRoles = new Map([
+  ['ceo', ['mcp__stripe__*']],
+  ['incident-responder', ['mcp__stripe__*', 'mcp__*_stripe__*']],
+  ['security-reviewer', ['Write', 'Edit', 'Agent']],
+]);
+for (const role of [
+  'accessibility-auditor', 'architect', 'browser-operator', 'completeness-checker',
+  'computer-use-operator', 'cost-estimator', 'dependency-auditor', 'deploy-verifier',
+  'performance-profiler', 'visual-qa',
+]) protectedRoles.set(role, ['Write', 'Edit']);
+
+function checkAuthority(stem, profile) {
+  if (profile.invalidAuthorityKey) {
+    error(stem, 'frontmatter', 'Use exact permissionMode and disallowedTools field names');
+  }
+  if ('permissionMode' in profile && !permittedModes.has(profile.permissionMode)) {
+    error(stem, 'permissionMode', 'Unsupported or unsafe permission mode');
+  }
+  const denied = profile.disallowedTools;
+  const required = new Set([
+    ...(protectedRoles.get(stem) ?? []),
+    ...(protectedRoles.get(profile.name) ?? []),
+  ]);
+  if (denied !== undefined && (
+    !Array.isArray(denied) ||
+    denied.some(tool => !/^[A-Za-z][A-Za-z0-9_*-]*$/.test(tool)) ||
+    new Set(denied).size !== denied.length
+  )) {
+    error(stem, 'disallowedTools', 'Expected a nonempty list of distinct tool names');
+    return;
+  }
+  const missing = [...required].filter(tool => !denied?.includes(tool));
+  if (missing.length) error(stem, 'disallowedTools', 'Missing required denials: ' + missing.join(', '));
+}
+
 const profiles = readProfiles();
 const names = readServers();
 for (const [stem, profile] of profiles) {
@@ -100,6 +137,7 @@ for (const [stem, profile] of profiles) {
   if (profile.name && (agent.startsWith('-') || agent.includes(':') || [...agent].length > 256)) {
     error(agent, 'name', 'Unsupported agent name');
   }
+  checkAuthority(stem, profile);
   checkEffort(agent, profile.model, profile.effort, 'effort');
   checkEffort(
     agent,

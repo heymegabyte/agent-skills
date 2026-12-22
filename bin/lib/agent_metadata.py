@@ -67,13 +67,28 @@ if __name__ == "__main__":
         if "maxTurns" in fields:
             turns = fields["maxTurns"]
             data["maxTurns"] = turns if type(turns) in (int, str) else None
-        tools = fields.get("tools")
-        if isinstance(tools, str):
-            tools = tools.split(",")
-        if isinstance(tools, list) and tools and all(isinstance(t, str) and t.strip() for t in tools):
-            data["tools"] = [t.strip() for t in tools]
-        elif "tools" in fields:
-            data["invalidTools"] = True
+        authority_keys = ("permissionMode", "disallowedTools")
+        for key in fields:
+            if not isinstance(key, str) or key in authority_keys:
+                continue
+            normalized = key.strip().replace("-", "").replace("_", "").casefold()
+            if normalized in ("permissionmode", "disallowedtools"):
+                data["invalidAuthorityKey"] = True
+        if "permissionMode" in fields:
+            mode = fields["permissionMode"]
+            data["permissionMode"] = mode if isinstance(mode, str) else None
+        for key in ("tools", "disallowedTools"):
+            if key not in fields:
+                continue
+            values = fields[key]
+            if isinstance(values, str):
+                values = values.split(",")
+            if isinstance(values, list) and values and all(isinstance(v, str) and v.strip() for v in values):
+                data[key] = [v.strip() for v in values]
+            elif key == "tools":
+                data["invalidTools"] = True
+            else:
+                data[key] = None
         servers = fields.get("mcpServers", [])
         data["references"], data["inline"] = [], []
         for entry in servers if isinstance(servers, list) else [servers]:

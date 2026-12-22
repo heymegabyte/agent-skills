@@ -181,3 +181,51 @@ test('client-ineligible names and incomplete MCP selectors fail without user set
     assert.equal(mapAgents(t, 'tools: Read\nmcpServers:\n  - ' + key + ': {}', '{}', '--json').status, 1);
   }
 });
+
+test('permission mode and denial list diagnostics stay private and scan all profiles', t => {
+  const modes = ['bypassPermissions', 'null', 'true', '[plan]', 'private-marker', '" plan "'];
+  const lists = ['null', 'false', '[]', 'Read,,Edit', '[Read, 1]', '[Edit, Edit]', '["private-marker: value"]'];
+  const files = {};
+  for (const [index, mode] of modes.entries())
+    files['mode' + index + '.md'] = profile('tools: Read\nmaxTurns: 1\npermissionMode: ' + mode);
+  for (const [index, list] of lists.entries())
+    files['deny' + index + '.md'] = profile('tools: Read\nmaxTurns: 1\ndisallowedTools: ' + list);
+  const report = fixture(t, files).run(1);
+  assert.equal(report.errors, modes.length + lists.length);
+  assert.equal(report.violations.filter(v => v.field === 'permissionMode').length, modes.length);
+  assert.equal(report.violations.filter(v => v.field === 'disallowedTools').length, lists.length);
+  assert.doesNotMatch(JSON.stringify(report), /private-marker/);
+});
+
+test('protected roles retain deny rules by stem and declared name', t => {
+  const files = {
+    'architect.md': profile(),
+    'review.md': profile('tools: Read\nmaxTurns: 1\ndisallowedTools: Write').replace('name: probe','name: deploy-verifier'),
+    'ceo.md': profile('tools: Read\nmaxTurns: 1\ndisallowedTools: mcp__other__*'),
+    'visual-qa.md': profile('tools: Read\nmaxTurns: 1\ndisallowedTools: [Edit]'),
+    'security-reviewer.md': profile('tools: Read\nmaxTurns: 1\ndisallowedTools: Write, Edit'),
+  };
+  const report = fixture(t, files).run(1);
+  assert.equal(report.errors, Object.keys(files).length);
+  assert.ok(report.violations.every(v => v.field === 'disallowedTools'));
+});
+
+test('supported native modes, list formats and explicit protected denials pass', t => {
+  const files = {
+    'architect.md': profile('tools: Read\nmaxTurns: 1\ndisallowedTools: Edit, Write'),
+    'security-reviewer.md': profile('tools: Read\nmaxTurns: 1\ndisallowedTools: [Write, Edit, Agent]'),
+    'ceo.md': profile('tools: Read\nmaxTurns: 1\ndisallowedTools:\n  - mcp__stripe__*'),
+  };
+  for (const mode of ['default','manual','acceptEdits','auto','dontAsk','plan'])
+    files[mode+'.md'] = profile('tools: Read\nmaxTurns: 1\npermissionMode: '+mode);
+  assert.equal(fixture(t, files).run().errors, 0);
+});
+
+test('near-miss authority keys cannot be ignored as harmless profile extensions', t => {
+  const files = {};
+  for (const key of ['permission-mode', 'PermissionMode', 'disallowed_tools', 'disallowedtools'])
+    files[key+'.md'] = profile('tools: Read\nmaxTurns: 1\n'+key+': private-marker');
+  const report = fixture(t, files).run(1);
+  assert.equal(report.errors, Object.keys(files).length);
+  assert.doesNotMatch(JSON.stringify(report), /private-marker/);
+});

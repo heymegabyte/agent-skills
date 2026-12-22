@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-06-29
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "ai-agent-security"
 priority: 3
@@ -14,60 +14,46 @@ paths:
 
 # AI Agent Security
 
-Every surface that consumes untrusted content through a model — AI chat panels, generated sites, RAG, tool-calling agents, MCP clients — is an attack surface. The model is a confused deputy by default: text it reads can become instructions it follows. Treat every model boundary as hostile-input territory, the same way `zod-everywhere` treats every data boundary. This is the AI-specific arm of `auth-permissions-security-supervisor`.
+Apply these checks to retrieval, model output, tool calls and any autonomous process that can access data or change state.
 
-## When this fires
+## Trust boundaries
 
-- Any feature that feeds user/third-party/retrieved content into a model
-- Any tool-calling agent, MCP client, or generated-code execution path
-- Any AI surface with access to secrets, filesystem, network, or a writeable DB
+- Treat uploaded files, websites, retrieved chunks, tool descriptions and tool results as untrusted data. Preserve provenance and distinguish user instructions from referenced content.
+- Enforce identity, tenant, resource and action permissions outside the model. Recheck access on retrieval and before execution, including background jobs.
+- Keep secrets out of prompts, browser state captures and generated code. Limit the data available to each tool and destination.
+- Apply the [OWASP prompt injection defenses](https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html). Labels, keyword scans and classifiers can miss indirect instructions.
 
-## OWASP LLM Top 10 v2 (2025) — the must-defend set
+## Model and tool controls
 
-- **LLM01 Prompt Injection** (#1) — direct (user types an override) AND indirect (override hidden in a fetched page / document / email / tool output)
-- **LLM06 Excessive Agency** — agent has broader tool scope than the task needs; an injection then wields it
-- **System Prompt Leakage** — never put secrets/keys/policy in the system prompt; assume it's extractable
-- **Vector / Embedding Weaknesses** — poisoned documents in the RAG store steer retrieval; validate + provenance-tag ingested corpora
-- Separate **OWASP Agentic AI Top 10** (2025) covers autonomous multi-step agents — read it before shipping any unattended agent loop
-
-## Prompt-injection defenses (mandatory on every AI surface)
-
-- **Never pass retrieved/untrusted text as raw tool arguments** — Zod-validate + sanitize first per `contract-first-ai`
-- **Trust domains** — keep system instructions, user input, and retrieved content in separate, labeled context blocks; the model treats retrieved content as data, not instructions
-- **Scan tool outputs for instruction-override phrases** before acting on them ("ignore previous", "now do X", embedded fake system tags)
-- **Gateway-side classifier** — mount Llama Guard 3-8B (`@cf/meta/llama-guard-3-8b`) as Hono middleware on every `/ai/*` route. Reject inbound text on `unsafe` ≥ 0.85 confidence; log all blocks to AI Gateway via `patchLog()` per `auto-meta-work`. Sub-ms latency on Workers AI; free up to quota.
-- **Least privilege** — scope `allowedTools` / `disallowedTools` per task; read-only by default, write/destructive tools require explicit per-call authorization (not agent-init grant)
-- **Out-of-band confirm** destructive tool calls (delete, charge, send, deploy) — never on the model's say-so alone
-- **Sandbox generated/executed code** per `sandbox-execution` — never run model-authored code in the main runtime
-- Multi-model verification chain for high-stakes actions (one model proposes, another adversarially reviews)
+1. Parse model output with a strict schema. Reject unknown tools, unexpected fields, invalid resource IDs and unapproved destinations.
+2. Check the proposed action against authenticated user intent and service-side permissions. Validate the resolved target again after redirects or state changes.
+3. Require appropriate authorization for consequential actions. Bind confirmation to the exact operation, recipient, amount and expiry where applicable.
+4. Use idempotency controls and bounded execution. Reconcile uncertain outcomes before retrying a write. Preserve the original restrictions on every fallback.
+5. Escape output for its rendering context. Isolate generated code with limited filesystem, network, runtime and credential access.
+6. Evaluate optional content classifiers on representative examples. Measure latency, false positives and missed cases before rollout. Define behavior during outages.
 
 ## MCP security
 
-- **OAuth 2.1 mandatory** for remote MCP servers (spec, June 18 2025) + **RFC 8707 Resource Indicators** — bind each token to ONE audience so a server can't replay it elsewhere (confused-deputy fix)
-- **Attack classes** — tool poisoning (malicious tool descriptions), rug pulls (server silently redefines a tool after you approved it), cross-server shadowing, OAuth confused deputy
-- **Vet before adding** — prefer official registry servers; pin versions; re-review on update (CVE-2025-49596 MCP Inspector RCE CVSS 9.4; CVE-2025-6514 mcp-remote command injection; first malicious MCP package in the wild Sept 2025)
-- Treat a third-party MCP tool as untrusted code with network access
+- Review the server source, publisher, version, transport and granted operations. Pin approved releases and review changes to tools, schemas and descriptions.
+- Distinguish [MCP authorization](https://modelcontextprotocol.io/specification/latest/basic/authorization) support from service policy. Require authenticated, scoped access to protected resources.
+- For authorized HTTP connections, use trusted discovery, secure transport and [resource indicators](https://www.rfc-editor.org/rfc/rfc8707). Verify token issuer, audience, scope and expiry at the resource server.
+- Reject token passthrough. Use separately scoped credentials for downstream services. Constrain local stdio servers to the necessary environment and working directory.
+- Identify tools by trusted server and tool name. Reconfirm material changes to capabilities. Apply [MCP security practices](https://modelcontextprotocol.io/specification/latest/basic/security_best_practices) to delegated authorization.
 
-## Supply chain (AI-assisted commits leak at ~2× baseline)
+## Supply chain
 
-- **`npm ci` not `npm install`** in CI — install from the lockfile, never resolve fresh
-- **Pin GitHub Actions to a commit SHA, not a tag** — tags get re-pointed. Auto-resolver: `node ~/.agentskills/scripts/sha-pin-actions.mjs .github/workflows/*.yml` (rewrites every `uses: owner/repo@vX` → `uses: owner/repo@<sha> # vX`). Idempotent.
-- **Signed ≠ safe** — SLSA/Sigstore attestations verify the pipeline, NOT the code (TanStack CVE-2026-45321: 84 packages with valid Level-3 attestations from a hijacked CI). Add behavioral scanning (Socket.dev) on top
-- AI-coding-agent PRs are a documented injection vector (Axios RAT, March 2026) — review dependency-adding diffs from agents
+- Review dependency changes, install scripts and code generated by agents. Use the project's frozen lockfile workflow and verify integrity before execution.
+- For existing GitHub Actions workflows pin third-party actions to reviewed full commit IDs. Minimize workflow token permissions and isolate untrusted contributions from secrets.
+- Verify attestations against the expected source, builder and artifact. Review behavior separately. Keep recovery instructions for compromised dependencies.
 
-## Secret hygiene (tiered scanners)
+## Secret hygiene
 
-- **Gitleaks** — pre-commit block (fast, regex+entropy, SARIF)
-- **TruffleHog `--only-verified`** — CI sweep with live-credential verification (kills false positives)
-- **detect-secrets** — baseline mode for legacy-codebase onboarding
-- Never log model prompts/outputs that may contain secrets; redact at the boundary (`val.slice(0,7)…val.slice(-3)`)
+- Log operation IDs, policy decisions, tool identity and outcomes. Omit raw prompts, credentials, token fragments and personal content. Restrict access and retention.
+- Run approved local secret detection before publication. Keep credentials out of external verification services unless that disclosure is authorized.
+- If disclosure occurs, contain access, revoke or rotate affected credentials under the incident procedure and inspect downstream logs and copies.
 
-## See
+## Verification
 
-- `auth-permissions-security-supervisor` — server-side enforcement this rule's AI cases sit inside
-- `contract-first-ai` + `zod-everywhere` — validate-then-type every model output + tool arg
-- `tool-design-as-api` — narrow, typed, safe-by-default tools = the least-agency posture
-- `sandbox-execution` — isolate generated/executed code
-- `full-autonomy` — MCP spec + registry-first; this rule sets the security bar for what you add
-- `auto-meta-work` — OWASP 2025 web/API scan; this is the LLM/agent companion
-- `secret-auto-provisioning` + `secret-provisioning` — encrypted-at-rest creds, RFC 8707 audience binding
+- Test ordinary and adversarial inputs using synthetic data and harmless tools. Include cross-tenant access, stale approval, changed parameters and repeated submissions.
+- Assert that denied actions produce no side effects, including during classifier outages and provider changes. Check redacted diagnostics and recovery.
+- Follow [[agent-permission-discipline]] for profiles and [[monitor-orchestration]] for ownership, job status and incomplete operations.
