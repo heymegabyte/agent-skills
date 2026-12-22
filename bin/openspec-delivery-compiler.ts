@@ -156,6 +156,17 @@ export function reconcileDeliveryTrace(ledger: Record<string, any>, evidence: Ta
           errors.push(`Task ${record.task.id} must preserve ${stage} applicability`);
         }
       }
+      const previous = record.delivery;
+      if (previous.release.applicability === 'required' && Array.isArray(observed.delivery?.consumers)) {
+        const incoming = new Set(observed.delivery.consumers.map((item: { id?: string } | null) => item?.id));
+        for (const consumer of previous.consumers) {
+          const placeholder = consumer.status === 'pending' && consumer.id === `CONSUMER:${record.task.id}`
+            && consumer.lockfilePath === `pending/${record.task.id}.lock`;
+          if (!placeholder && !incoming.has(consumer.id)) {
+            errors.push(`Task ${record.task.id} must preserve consumer ${consumer.id}`);
+          }
+        }
+      }
       record.delivery = observed.delivery;
     }
     if (observed.blockers !== undefined) record.blockers = observed.blockers;

@@ -7,7 +7,7 @@ interface TraceRecord {
   recordId: string;
   requirement: Identity & { observableBehavior: string; scenarios: Identity[] };
   scenarioIds: string[];
-  task: Identity & { dependencies: string[] };
+  task: Identity & { dependencies: string[]; packages: string[] };
   implementation: { state: string; codePaths: string[] };
   verification: { status: string; receipts: Receipt[] };
   integration: {
@@ -17,7 +17,7 @@ interface TraceRecord {
     remote: { status: string; observedSha: string; branch: string };
   };
   delivery: {
-    release: { status: string; applicability: string; version: string; artifactDigest: string };
+    release: { package: string; status: string; applicability: string; version: string; artifactDigest: string };
     consumers: Array<Identity & { status: string; integratedCommit: string; resolvedVersion: string; verificationReceiptIds: string[] }>;
     production: { status: string; applicability: string; deploymentId: string };
   };
@@ -119,10 +119,17 @@ export function validateDeliveryTraceInstance(schema: Record<string, unknown>, v
     if (release.status === 'published' && (release.applicability !== 'required' || release.artifactDigest === 'pending' || release.version === 'pending')) {
       errors.push(base + '.delivery.release: publication requires an applicable release, version and digest');
     }
+    if (release.status === 'published') {
+      const packages = record.task.packages.filter(name => name !== 'repository-local');
+      if (['repository-local', 'pending'].includes(release.package) || (packages.length && !packages.includes(release.package))) {
+        errors.push(base + '.delivery.release.package: publication requires a concrete package in task scope');
+      }
+    }
     for (const [i, consumer] of consumers.entries()) {
       if (consumer.status !== 'adopted') continue;
       const path = base + '.delivery.consumers[' + i + ']';
       if (release.status !== 'published' || consumer.integratedCommit === 'pending') errors.push(path + ': adoption requires a published version and revision');
+      if (consumer.lockfilePath === 'pending/' + record.task.id + '.lock') errors.push(path + ': adoption requires a resolved lockfile path');
       if (consumer.resolvedVersion !== release.version) errors.push(path + ': adopted version differs from published release');
       for (const id of consumer.verificationReceiptIds) {
         if (receipts.get(id)?.status !== 'pass') errors.push(path + '.verificationReceiptIds: missing passing receipt ' + id);

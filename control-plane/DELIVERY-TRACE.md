@@ -50,6 +50,8 @@ node --experimental-strip-types bin/openspec-delivery-trace.ts query \
   --requirement REQ-001
 ```
 
+For a required release, report one published package from the task's declared packages. A legacy `repository-local` scope still needs a concrete published name. Resolve the generated pending consumer to the actual recipient and supply its lockfile path before claiming adoption. Retain each known consumer ID on later updates, including consumers still waiting for the release.
+
 Reconcile the compiled fixture with a JSON array of task evidence. Keep the new receipt separate from the input ledger.
 
 ```bash

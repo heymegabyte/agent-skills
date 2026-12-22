@@ -132,3 +132,55 @@ test('checked tasks require observed integration and real revisions', () => {
   assert.equal(result.complete, false);
   assert.deepEqual(ledger.records[0].verification.receipts, []);
 });
+
+test('publication must identify a package in the task scope', () => {
+  const ledger = structuredClone(complete);
+  const { task, delivery } = ledger.records[0];
+  delivery.release.package = '@theme.tools/ui-extra';
+  assert.ok(validate(ledger).some(error => error.includes('release.package')));
+  task.packages.push(delivery.release.package);
+  assert.deepEqual(validate(ledger), []);
+  task.packages = ['repository-local'];
+  assert.deepEqual(validate(ledger), []);
+  for (const name of ['repository-local', 'pending']) {
+    delivery.release.package = name;
+    assert.ok(validate(ledger).some(error => error.includes('release.package')));
+  }
+});
+
+test('a new observation cannot discard a pending consumer or replace an adopted one', () => {
+  const ledger = structuredClone(complete);
+  const { task, delivery } = ledger.records[0];
+  const observed = structuredClone(delivery);
+  delivery.consumers.push({ ...delivery.consumers[0], id: 'CONSUMER:second', status: 'pending' });
+  const apply = () => reconcileDeliveryTrace(ledger, [{ taskId: task.id, delivery: observed }], schema);
+  const dropped = apply();
+  assert.equal(dropped.complete, false);
+  assert.equal(dropped.valid, false);
+  assert.deepEqual(dropped.ledger, ledger);
+  assert.ok(dropped.errors.some(error => error.includes('CONSUMER:second')));
+  observed.consumers.unshift({ ...observed.consumers[0], id: 'CONSUMER:second' });
+  assert.equal(apply().complete, true);
+  observed.consumers[1].id = 'CONSUMER:other';
+  assert.equal(apply().valid, false);
+});
+
+test('the compiler placeholder can resolve to a named consumer', () => {
+  const scope = readJson('fixtures/delivery-trace/hydrated-scope.json');
+  const task = scope.requirements[0].tasks[0];
+  task.releaseRequired = true;
+  const { ledger } = compileHydratedDeliveryScope(scope, schema);
+  const delivery = structuredClone(ledger.records[0].delivery);
+  delivery.consumers[0].id = 'CONSUMER:real';
+  const result = reconcileDeliveryTrace(ledger, [{ taskId: task.id, delivery }], schema);
+  assert.equal(result.valid, true);
+  assert.equal(result.complete, false);
+  assert.equal(result.ledger.records[0].delivery.consumers[0].id, 'CONSUMER:real');
+});
+
+test('an adoption receipt cannot use the compiler pending lockfile', () => {
+  const ledger = structuredClone(complete);
+  const { task, delivery } = ledger.records[0];
+  delivery.consumers[0].lockfilePath = `pending/${task.id}.lock`;
+  assert.ok(validate(ledger).some(error => error.includes('lockfile path')));
+});
