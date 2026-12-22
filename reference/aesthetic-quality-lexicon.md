@@ -1,6 +1,6 @@
 ---
 name: aesthetic-quality-lexicon
-description: "Canonical creative vocabulary for the studio. Maps aesthetic adjectives (beautiful, gorgeous, cinematic, premium, sophisticated, immersive, future-forward…) to OBSERVABLE, buildable, verifiable properties — plus an anti-lexicon for detecting generated-looking work. The single source of truth that 09/10/11/12/16/22 and every creative agent interpret and evaluate against. Load when a request uses evaluative design language (make it beautiful / gorgeous / stunning / cinematic / premium / world-class / art direction / wow) or when critiquing a visual surface."
+description: "Translate aesthetic requests into specific design choices and review them against use, accessibility and rendered evidence."
 triggers:
   - beautiful
   - gorgeous
@@ -28,88 +28,53 @@ priority: 2
 
 # Aesthetic Quality Lexicon
 
-The studio's shared language for *what we are aiming at* and *what we are avoiding*. Adjectives are
-**lenses for interpretation and evaluation — never mandates to apply every technique**. A word in
-the positive list does not authorize an effect; it names a target whose *observable properties* a
-specialist then achieves through the smallest coherent means. Detection of an anti-lexicon term
-triggers **critique**, never an automatic predetermined restyle.
-
-Two hard disciplines govern every use of this vocabulary:
-
-1. **Not every term belongs in every design.** "Luxurious" ruins a children's product; "playful"
-   ruins a compliance console. The brief ([[09-brand-and-content-system]]) and the creative thesis
-   select which terms apply. Restraint is itself a positive value (see *restrained*, *effortless*,
-   *inevitable*).
-2. **The medium follows the concept.** None of these words require WebGL, particles, video, glass,
-   or motion. A breathtaking editorial typographic hero can out-score a shader. One signature
-   moment with quiet space around it beats ten competing effects.
-
----
+Use the brief and audience from [[09-brand-and-content-system]] to choose one or two qualities. Describe what a visitor should notice or accomplish, then choose the simplest change that supports it. A screenshot can establish alignment. It cannot establish trust, delight or task success.
 
 ## 1 · Positive vocabulary → observable properties
-
-Grouped so each term resolves to things you can *build, screenshot, and verify*. Achieve the
-property; do not stack the effects.
 
 ### Composition & hierarchy
 
 *coherent · harmonious · editorial · architectural · balanced · precise · intentional · refined*
 
-- Clear single focal point per view; secondary/tertiary hierarchy is unambiguous at a glance.
-- Deliberate negative space; elements grouped by Gestalt proximity, not scattered.
-- Alignment to a grid *or* intentional, confident asymmetry — never accidental drift.
-- Modular type/space scale (consistent ratio); optical centering over mechanical centering.
-- Section pacing has rhythm: dense passages earn their density; airy passages earn their rest.
-- **Reject** when it collapses to hero → 3 cards → 3 cards → testimonial → pricing → CTA.
+- Give the main task a clear starting point. Group related controls with spacing and alignment. Check that the [reading sequence](https://www.w3.org/WAI/WCAG22/Understanding/meaningful-sequence.html) still makes sense when columns stack.
+- Try a dense view and a sparse one. Repeat structures where comparison helps. Remove a panel if its heading or border competes with the information inside.
 
 ### Typography
 
 *typographic · exquisite · immaculate · expressive · meticulous*
 
-- Display vs text faces chosen for reading distance; optical sizing where the face supports it.
-- Measure 45–75ch for prose; `text-wrap: balance` on headings, `pretty` on body.
-- Tabular numerals for data; true hierarchy (size + weight + color + space), not size alone.
-- Tracking tightens as size grows; leading loosens as measure widens.
-- Subsetted, `font-display: swap`, no layout shift; multilingual + fallback stacks considered.
-- Type *can be the imagery* — a kinetic or oversized headline may be the signature moment.
+- Choose display and reading sizes for the intended distance. Try 45–75ch for prose and adjust for language, typeface and device. Use tabular numerals for aligned figures. Test long names and unbroken strings.
+- Treat [balanced wrapping](https://developer.mozilla.org/en-US/docs/Web/CSS/text-wrap) as an enhancement. Check fallback wrapping, multilingual glyph coverage, line height and punctuation before tightening letter spacing.
+- A [swap strategy](https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face/font-display) can change line breaks. Compare the fallback and final font at the same width, [measure layout shift](https://web.dev/articles/optimize-cls) and match font metrics where needed.
 
 ### Material, light & depth
 
 *material · tactile · dimensional · luminous · atmospheric · sculptural · rich · layered · textural*
 
-- One coherent material story per surface (see [[materiality]] when it lands): matte / satin /
-  glossy / frosted / metallic / paper / emissive — pick a vocabulary, don't mix all.
-- Depth from *motivated* light: a consistent light direction, soft vs hard shadow used with intent.
-- Translucency/blur only where a layer genuinely sits above another; grain 3–6% to kill banding.
-- Contrast and edge treatment carry hierarchy before color does.
-- **Reject** glass-on-everything, same-radius-everywhere, same-glow-everywhere.
+- Use light direction, edge detail and elevation to separate layers. Test a translucent overlay against both the brightest and darkest content it may cover. Inspect gradients on target displays before adding texture.
+- Keep essential boundaries visible with shadows removed. Check [forced colors](https://developer.mozilla.org/en-US/docs/Web/CSS/@media/forced-colors) and provide other cues for status, selection and error.
 
 ### Motion (defer to [[11-motion-and-interaction-system]] for the token system)
 
 *kinetic · fluid · alive · responsive · crafted*
 
-- Motion communicates feedback, continuity, or intentional delight — or it does not exist.
-- Duration bands by role (feedback ~70–180ms · transitions ~160–400ms · narrative 400–900ms);
-  easing expresses personality consistently across the product.
-- Every motion has a `prefers-reduced-motion` path that is *also* art-directed (static ≠ ugly).
-- **Reject** animation-for-animation's-sake, motion with no referent, movement that blocks reading.
+- Use shared timing and easing tokens for feedback and continuity. Start feedback immediately. Test interrupting, reversing and repeating the action while a request is pending.
+- Honor [reduced motion](https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion) with a direct state change. Retain progress and completion cues. Provide [pause, stop or hide controls](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html) for qualifying movement and auto-updates.
 
 ### Media & imagery (defer to [[12-media-orchestration]])
 
 *photographic · cinematic · striking · bespoke*
 
-- Images belong to one world (consistent light, grade, subject treatment, crop logic).
-- Each asset has a reason to exist and a responsive crop strategy; nothing merely decorative.
-- Real/authentic beats synthetic when authenticity is the point; never waxy over-processing.
+- Align crops, light and color treatment across views. Check rights, provenance and actual subject matter. Keep key details visible when the container narrows. Reserve dimensions and test a failed download.
+- Describe meaningful content. Name [functional images](https://www.w3.org/WAI/tutorials/images/functional/) by action. Use `alt=""` for [decorative images](https://www.w3.org/WAI/tutorials/images/decorative/). Provide [captions and media alternatives](https://www.w3.org/WAI/media/av/) appropriate to the content.
 
 ### Emotional & positioning effect
 
 *memorable · distinctive · original · signature · iconic · emotionally resonant · magnetic ·
 dramatic · elegant · effortless · inevitable · delightful · surprising*
 
-- A first-time viewer can name *one* feeling and *one* thing they remember.
-- The result looks authored, not assembled — it could not be mistaken for a template.
-- "Effortless"/"inevitable" = the hard choices are hidden; nothing looks fussed-over or arbitrary.
+- State the intended reaction before showing the design. Ask [representative users](https://www.w3.org/WAI/test-evaluate/involving-users/) what stood out and what they would do next without suggesting an answer.
+- Compare recall with the intended message. Label a reviewer’s impression as such and record conflicting feedback.
 
 ### Studio-grade shorthands (quality bar, not a style)
 
@@ -117,89 +82,51 @@ dramatic · elegant · effortless · inevitable · delightful · surprising*
 award-caliber · museum-grade · studio-grade · production-grade · world-class · obsessively finished ·
 portfolio-defining · future-forward · post-2030-grade*
 
-These are *outcomes*, not instructions. They are earned when the operational definitions below hold
-simultaneously. Treat **post-2030-grade** as internal aspirational shorthand — never a factual claim
-about the future (see [[always]] truth discipline).
+Treat these as aspirations. Replace each with a visible criterion and a task. For example, a polished booking flow preserves entered details after a conflict and focuses the available alternatives. Avoid claims about awards or future capabilities without evidence.
 
----
-
-## 2 · Operational definitions (the load-bearing five)
-
-Each names a target and, crucially, what it does **not** mean.
+## 2 · Operational definitions
 
 ### Cinematic
 
-**Is:** deliberate framing · clear focal hierarchy · motivated light + depth · intentional pacing and
-transitions · narrative progression · atmosphere (and, in time-based media, sound).
-**Is NOT:** particles everywhere · a dark gradient · a canvas starfield on every page.
+Frame one subject, use light to guide attention and pace the transition to the next decision. Pause on the first frame. Can a visitor recognize the subject and reach the action before playback?
 
 ### Premium
 
-**Is:** excellent typography · exact, consistent spacing · high-quality coherent media · one material
-story · restrained controls · zero broken/placeholder states · immaculate interaction details.
-**Is NOT:** more effects · gold accents · the word "premium" in the copy.
+Use precise type, intentional spacing, coherent imagery and careful feedback. Compare the main view with loading, empty, permission denied and recovery states. Check that a failed action keeps the visitor's work.
 
 ### Sophisticated
 
-**Is:** intelligent information architecture · nuanced responsive behavior · context-sensitive UI ·
-advanced yet legible state handling · precision · non-obvious capability that rewards use.
-**Is NOT:** visual complexity · density for its own sake · jargon.
+Make complex information navigable. Put common actions in reach and reveal advanced settings with clear labels. Have a keyboard user complete a task and undo it without losing context.
 
 ### Immersive
 
-**Is:** continuity between states · spatial awareness · multimodal feedback used sparingly · depth ·
-full-attention moments *earned* by the content.
-**Is NOT:** autoplaying sound · forced full-screen · motion that hijacks scroll.
-Only when it serves the product; never on a form or a settings page.
+Preserve a sense of location across changes of view. Offer explicit entry and exit for sound or full screen. Test returning from detail to the same item, focus and scroll position with motion disabled.
 
 ### Future-forward
 
-**Is:** multimodal/AI-native workflows · generative or adaptive UI · realtime/collaborative state ·
-spatial visualization · direct manipulation · voice or live context *where they reduce effort*.
-**Is NOT:** sci-fi decoration · an "advanced API" checklist · neon-on-black as a personality.
-The real frontier bar: **advanced technology becoming easier to use.** Every frontier capability
-still needs feature-detection, a permission path, a fallback, and cleanup ([[god-tier-engineering]]).
+Choose an adaptive, voice, collaborative or AI feature only when it improves the task. Compare time, corrections and control with the existing flow. Test permission denial, unsupported devices, cancellation and cleanup. Let users inspect and reverse consequential suggestions.
 
----
+## 3 · Anti-lexicon
 
-## 3 · Anti-lexicon → the observable tell (triggers critique, not auto-restyle)
+Use critique terms to start an investigation. Check the suspected cause before changing a working pattern.
 
-When a surface earns one of these, name it, locate the cause, and propose a *directed* fix — do not
-reflexively apply the house look.
-
-| Term | Observable tell |
-|---|---|
-| generic / template-like / framework-looking | hero→3 cards→3 cards→CTA; default shadcn/ Tailwind defaults unchanged |
-| default / stock / flat | one type size doing all the work; no focal hierarchy; stock-looking imagery |
-| timid / under-designed | no signature moment; everything the same weight; afraid of scale or space |
-| over-designed / overcrowded | multiple elements competing for the eye; no rest; every section "loud" |
-| gimmicky / gratuitous | effect with no referent; motion/particles unrelated to meaning |
-| AI-slop / gradient-slop / glassmorphism-slop | purple→blue gradient + glass card + blurred blob, no concept |
-| card-wall / bento-for-no-reason | bento grid used as default layout, not because the content is modular |
-| particle-noise / animation-for-animation's-sake | background motion that carries zero information |
-| centered-stack-everywhere / same-radius-everywhere | one centered column + identical radius/shadow on every element |
-| fake-premium | "premium/luxury" in copy while spacing, type, and states are sloppy |
-| uncanny / cheap-looking / sloppy / inconsistent | waxy faces, broken states, mismatched icon sets, drifting spacing |
-
-A product can be dark + cyan + animated and still be slop; it can be light, quiet, and static and be
-world-class. The discriminator is **coherence + intent + craft**, not effect count.
-
----
+| Reviewer impression | Evidence to seek | Change to try |
+| --- | --- | --- |
+| Generic or template-like | Replacing the name leaves an equally plausible competitor page | Lead with a distinctive product example |
+| Flat or timid | People miss the next action | Clarify the label and increase local emphasis |
+| Overcrowded or over-designed | Competing highlights pull attention from the task | Reduce emphasis on secondary choices |
+| Gimmicky or noisy | Particles or reveals obscure text or delay input | Remove the effect and compare task completion |
+| Excessive glass or gradients | Contrast fails as the background changes | Try an opaque text surface |
+| Card wall or repetitive bento | Separate panels make related values harder to compare | Try a list or table with aligned units |
+| Uniform centering or rounding | Equal styling hides differences in function | Group by purpose and preserve consistent tokens |
+| Fake premium or uncanny | Decorative cues substitute for evidence or imagery misrepresents the offer | Use verified examples and accurate captions |
+| Sloppy or inconsistent | Crops, baselines or button states drift between routes | Fix the shared component and compare consumers |
 
 ## 4 · Using the lexicon in practice
 
-- **Interpretation (before building):** translate the user's evaluative words into the observable
-  properties above; let the creative thesis + brand pick which terms apply.
-- **Evaluation (seeing the app):** score named *dimensions* (art direction · composition · typography ·
-  brand fidelity · originality · craft · interaction · motion · media · accessibility · performance ·
-  functional clarity · emotional effect) with reasons — never one gameable scalar. Pair each
-  anti-lexicon hit with a located, directed fix.
-- **Internal vs external layers:** this vocabulary drives *our* reasoning. It is NOT customer copy —
-  banned marketing clichés ([[copy-writing]]) still apply to shipped text.
-- **Restraint check:** before adding, run the Apple test — if two elements compete, remove one. The
-  signature needs quiet space around it.
-
-Related: [[09-brand-and-content-system]] · [[10-experience-and-design-system]] ·
-[[11-motion-and-interaction-system]] · [[12-media-orchestration]] ·
-[[16-cinematic-website-prime-directive]] · [[22-visual-experience]] · [[supreme-polish]] ·
-[[gorgeous-by-default]]
+1. Record the goal, intended audience, baseline build, route, content, theme, browser and viewport. Change one decision and repeat the same task. Preserve screenshots and interaction evidence with private data removed.
+2. Test [reflow at 320 CSS pixels](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) except where two-dimensional layout is necessary. Check [200% text resizing](https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html) and long translations.
+3. Apply [text spacing overrides](https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html) together where applicable. Test 1.5 line height, 2em after paragraphs, 0.12em letter spacing and 0.16em word spacing without clipping or lost controls.
+4. Check [text contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) of at least 4.5:1 for normal and 3:1 for large text. Check [essential non-text cues](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html) at 3:1 against adjacent colors and convey status beyond color.
+5. Exercise keyboard, touch and pointer paths. Check [visible focus](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html), [obstruction by sticky layers](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) and [target size and spacing](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html).
+6. Simulate slow delivery and failure. Check disabled controls, validation, retry and [announced status changes](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html). Record what changed, which tests failed and what still needs user research. Aesthetic preference cannot waive an accessibility failure.

@@ -1,8 +1,8 @@
 ---
 name: "Design Tokens"
-version: "1.2.0"
-updated: "2026-04-23"
-description: "Emdash brand tokens (#060610/#00E5FF/#50AAE3/#7C3AED). HSL scales 50-950, 4px spacing, 1.25 type scale, W3C DTCG JSON format. CSS custom properties + TypeScript constants. Dark-first with light overrides."
+version: "1.3.0"
+updated: "2026-12-22"
+description: "Emdash brand tokens (#060610/#00E5FF/#50AAE3/#7C3AED). HSL scales 50-950, 4px spacing, 1.25 type scale, DTCG 2025.10 Community Group JSON format. CSS custom properties + TypeScript constants. Dark-first with light overrides."
 ---
 
 # Design Tokens
@@ -203,6 +203,11 @@ export const colors = {
   text: 'var(--color-text)',
   textMuted: 'var(--color-text-muted)',
   action: 'var(--color-action)',
+  actionHover: 'var(--color-action-hover)',
+  success: 'var(--color-success)',
+  warning: 'var(--color-warning)',
+  error: 'var(--color-error)',
+  controlBorder: 'var(--color-control-border)',
   onAction: 'var(--color-on-action)',
   focus: 'var(--color-focus)',
 } as const;
@@ -233,15 +238,18 @@ export type RadiusToken = keyof typeof radius;
   color: var(--color-on-action);
   border: 1px solid var(--color-control-border);
 }
-.primary-action:hover { background: var(--color-action-hover); }
+.primary-action:not(:disabled):not([aria-disabled="true"]):hover { background: var(--color-action-hover); }
 .primary-action:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 @media (forced-colors: active) {
+  .primary-action { border-color: ButtonText; }
   .primary-action:focus-visible { outline-color: Highlight; }
 }
 ```
 
+Use a native button with `disabled` when unavailable. If discovery requires retaining focus, [aria-disabled](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-disabled) conveys state only. Guard every activation path, including keyboard and form submission. Explain why the action is unavailable and verify it causes no request.
+
 ## Conventions
 
-- Use one owner for token names. Choose the fluid scale in the design guide or the fixed 1.25 major-third reference here through theme configuration. Never load competing definitions for the same role.
-- Distinguish decorative borders from essential controls. Verify normal text ≥4.5:1, large text and essential non-text contrast ≥3:1 in both themes. Check gradients, overlays, forced colors and focus against their actual surroundings.
+- Use one owner for token names. Choose the fluid scale in the design guide or the 1.25 major-third scale above the base size here through theme configuration. Never load competing definitions for the same role.
+- Distinguish decorative borders from essential controls. Verify [normal text](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) ≥4.5:1, large text and [essential non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html) ≥3:1 in both themes. Check gradients, overlays, forced colors and focus against their actual surroundings.
 - Confirm the computed style changes when switching themes without remounting. Verify anchors, light and dark aliases, token units, output parity and missing variables in the shared package tests.

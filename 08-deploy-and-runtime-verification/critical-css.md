@@ -1,13 +1,13 @@
 ---
 name: "Critical CSS Extraction"
-version: "2.0.0"
-updated: "2026-12-12"
+version: "2.1.0"
+updated: "2026-12-22"
 description: "Measure initial styling, route CSS and font delivery in a React 19 and Vite application using SSG or streamed SSR."
 ---
 
 # Critical CSS for React and Vite
 
-Start with the shared `@theme.tools/ui` components and `@theme.tools/themes` tokens. Prove which stylesheet delays the first meaningful content before introducing an inline copy. Small cacheable stylesheets often suffice.
+Start with the shared components and tokens. Check the consumer manifest and resolved exports for `@theme-tools/ui` and `@theme-tools/themes`. Prove which stylesheet delays the first meaningful content before introducing an inline copy. Small cacheable stylesheets often suffice.
 
 ## Production baseline
 
@@ -43,7 +43,8 @@ export function CriticalStyle({ nonce }: { nonce: string }) {
 }
 ```
 
-- In a Hono Worker, supply a fresh response nonce from the existing CSP middleware to the server-rendered head and matching [style policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/style-src). React's [stream nonce](https://react.dev/reference/react-dom/server/renderToReadableStream) also covers generated scripts. Keep the header and document together through the edge.
+- In a Hono Worker, supply a fresh response nonce from the existing CSP middleware to the server-rendered head and matching [style policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/style-src). Check the effective directive in each enforced policy. [`style-src-elem`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/style-src-elem) takes precedence for style elements, falling back to `style-src` and then `default-src`.
+- React's [stream nonce](https://react.dev/reference/react-dom/server/renderToReadableStream) also covers generated scripts. Pass the style nonce explicitly. Keep header and document together through the edge and prevent shared cache reuse of nonce-bearing responses. Test a mismatched nonce with otherwise identical markup and verify the style is blocked.
 - For static HTML, use the project's approved hash of the final inline bytes or retain external CSS. A nonce baked into a static file is unsuitable. Recalculate hashes after any transformation.
 - Keep the style outside the hydrated application root when the server owns the head. For whole-document hydration, supply [matching initial output](https://react.dev/reference/react-dom/client/hydrateRoot). Preserve stylesheet order and avoid re-injecting the same CSS from the client.
 - Integrate through the existing production build. Render routes, finalize styles and CSP, then generate the service worker precache revisions. Rewriting HTML or CSS afterward can invalidate content hashes and cached revisions.
@@ -57,7 +58,7 @@ export function CriticalStyle({ nonce }: { nonce: string }) {
 ## Verification and targets
 
 - Compare production builds at the same URLs, device profiles and network conditions. Capture at least three cold runs per profile and check repeat navigation. Save versioned reports, filmstrips, transfer bytes, font requests and the LCP breakdown.
-- Check computed styles with JavaScript disabled and after hydration. Test deep links, lazy routes, long labels, reduced motion, focus rings, dark mode and delayed fonts. Reject unstyled flashes, hydration warnings, missing assets, duplicated requests and policy violations.
+- Check computed styles with JavaScript disabled and after hydration. Test deep links, lazy routes, long labels, reduced motion, focus rings, forced colors, both themes and delayed fonts. Reject unstyled flashes, hydration warnings, missing assets, duplicated requests and policy violations.
 - Inspect Chrome's [render-blocking requests insight](https://developer.chrome.com/docs/lighthouse/performance/render-blocking-resources) in current reports. Audit IDs changed in Lighthouse 13. Confirm the evidence exists before interpreting a missing audit.
 - [Core Web Vitals](https://web.dev/articles/vitals) at the 75th percentile by device class should meet LCP ≤2.5 s, CLS ≤0.1 and INP ≤200 ms. [FCP ≤1.8 s](https://web.dev/articles/fcp) is a supporting target. Measure interactions separately from navigation-only lab runs.
 - Apply the release budgets in `15-site-generation/quality-gates.md`. Report measured deltas and missing field evidence. Do not promise a fixed speedup or infer performance from counting style tags.
