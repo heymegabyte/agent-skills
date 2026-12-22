@@ -1,6 +1,6 @@
 ## Purpose
 
-Preserve tool behavior and minimize sensitive information when recording MCP invocation outcomes.
+Preserve tool behavior and minimize sensitive information when recording MCP invocation outcomes. Verify helper behavior separately from deployed D1 delivery.
 
 ## ADDED Requirements
 

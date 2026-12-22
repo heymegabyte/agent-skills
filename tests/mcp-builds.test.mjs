@@ -50,7 +50,7 @@ test('tracked Resend entry and helper must both match the compiled package', t =
     writeFileSync(entry, 'drift');
     assert.throws(() => checkResendBuild(join(root, 'compiled'), tracked), /build differs/);
     rmSync(entry);
-    assert.throws(() => checkResendBuild(join(root, 'compiled'), tracked), { code: 'ENOENT' });
+    assert.throws(() => checkResendBuild(join(root, 'compiled'), tracked), /tracked Resend build outputs/);
   }
 });
 
@@ -142,5 +142,81 @@ test('installed build selection rejects ambiguous arguments before building', ()
     assert.equal(result.status, 1);
     assert.match(result.stderr, message);
     assert.equal(result.stdout, '');
+  }
+});
+
+test('explicit lock version and dependency name agree with the build', () => {
+  const copy = structuredClone(lock);
+  copy.version = '0.0.0';
+  assert.throws(() => checkLock(manifest, copy), /lock version/);
+  copy.version = manifest.version;
+  copy.packages['node_modules/zod'].name = 'zod';
+  checkLock(manifest, copy);
+  copy.packages['node_modules/zod'].name = 'other';
+  assert.throws(() => checkLock(manifest, copy), /registry record/);
+});
+
+test('planning requires the second reference and validates optional overrides', t => {
+  const root = mkdtempSync(join(tmpdir(), 'mcp-inputs-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const copy = file => cpSync(new URL('../' + file, import.meta.url), join(root, file));
+  for (const file of ['check-mcp-builds.mjs', 'cli-entrypoint.ts', 'lib/cli-entrypoint.mjs', 'lib/plugin-typescript.mjs']) {
+    copy('bin/' + file);
+  }
+  const servers = ['github-hardened-mcp', 'github-mcp', 'posthog-hardened-mcp', 'posthog-mcp',
+    'resend-hardened-mcp', 'resend-mcp']
+    .map(name => ({ name, supersedes: name.includes('-hardened') ? name.replace('-hardened', '') : undefined }));
+  for (const { name } of servers) copy('mcp-servers/' + name + '/mcp-server/package.json');
+  writeFileSync(join(root, 'mcp-servers/_registry.json'), JSON.stringify({ servers }));
+  const file = name => 'mcp-servers/' + name + '/mcp-server/package-lock.json';
+  const run = () => spawnSync(process.execPath, ['bin/check-mcp-builds.mjs', '--check-only'],
+    { cwd: root, encoding: 'utf8', timeout: 5000 });
+  copy(file('resend-mcp'));
+  const second = file('posthog-hardened-mcp');
+  copy(second);
+  assert.equal(run().status, 0);
+  rmSync(join(root, second));
+  assert.match(run().stderr, /Missing.*posthog-hardened-mcp/);
+  symlinkSync(fileURLToPath(new URL('../' + second, import.meta.url)), join(root, second));
+  assert.match(run().stderr, /regular file/);
+  rmSync(join(root, second));
+  copy(second);
+  writeFileSync(join(root, file('github-mcp')), 'null');
+  assert.match(run().stderr, /lock object/);
+  const optional = join(root, file('github-mcp'));
+  writeFileSync(optional, '{"private-marker":');
+  const failure = run();
+  assert.equal(failure.status, 1);
+  assert.match(failure.stderr, /Invalid build JSON/);
+  assert.doesNotMatch(failure.stderr, /private-marker/);
+  rmSync(optional);
+  symlinkSync(join(root, 'missing'), optional);
+  assert.match(run().stderr, /regular file/);
+  rmSync(optional);
+  const dir = join(root, 'mcp-servers/github-mcp/mcp-server');
+  const redirected = join(root, 'redirected');
+  cpSync(dir, redirected, { recursive: true });
+  rmSync(dir, { recursive: true });
+  symlinkSync(redirected, dir, 'dir');
+  assert.match(run().stderr, /server directory/);
+});
+
+test('matching linked Resend artifacts never establish build parity', t => {
+  const root = mkdtempSync(join(tmpdir(), 'resend-links-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const source = fileURLToPath(new URL('../mcp-servers/resend-mcp/mcp-server/dist/', import.meta.url));
+  const dirs = ['compiled', 'tracked'].map(name => join(root, name));
+  for (const dir of dirs) cpSync(source, join(dir, 'dist'), { recursive: true });
+  for (const dir of dirs) {
+    const dist = join(dir, 'dist');
+    const entry = join(dist, 'index.js');
+    rmSync(entry);
+    symlinkSync(join(source, 'index.js'), entry);
+    assert.throws(() => checkResendBuild(...dirs), /regular file/);
+    rmSync(dist, { recursive: true });
+    symlinkSync(source, dist, 'dir');
+    assert.throws(() => checkResendBuild(...dirs), /distribution directory/);
+    rmSync(dist);
+    cpSync(source, dist, { recursive: true });
   }
 });

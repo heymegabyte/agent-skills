@@ -1,6 +1,6 @@
 ## Purpose
 
-Detect inconsistent build inputs and unexpected distribution files before accepting a generated MCP server.
+Detect inconsistent build inputs and unexpected distribution files before accepting a generated MCP server. Verify lock metadata separately from compilation and byte comparisons.
 
 ## ADDED Requirements
 

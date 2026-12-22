@@ -7,3 +7,7 @@
 - Check [Resend batches](https://resend.com/docs/api-reference/emails/send-batch-emails), [topic updates](https://resend.com/docs/api-reference/contacts/update-contact-topics) and [rescheduling](https://resend.com/docs/api-reference/emails/update-email). Preserve object bodies for [Square orders](https://developer.squareup.com/reference/square/orders-api/create-order) and string arrays for Bitwarden group members per the local type.
 - Offline requests exposed unresolved [GitHub route parameters](https://docs.github.com/en/rest/repos/repos) and [organization paths](https://docs.github.com/en/rest/orgs/orgs). Supply missing typed IDs, escape path values and keep them out of body fields.
 - Fresh hardened stdio output needed [explicit Node types](https://www.typescriptlang.org/tsconfig/types.html), a minimal structural [D1 prepared statement](https://developers.cloudflare.com/d1/worker-api/d1-database/) interface and SDK-compatible result records. Ship the helper with the generator and include both encoding templates in package verification.
+
+## Coverage boundary
+
+Count the tools advertised by the eight generated pairs at the revision under test. Exclude the two custom servers and disabled branches. The paired inventory changed from 676 handlers at `8d52013c` to 666 at `aa9a9467` after the [Bitwarden operations were retired](../reconcile-mcp-tool-catalogs/design.md#interpreting-changes-in-tool-counts).

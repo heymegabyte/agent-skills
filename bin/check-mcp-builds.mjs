@@ -9,10 +9,22 @@ import { join, resolve } from 'node:path';
 import { isCliEntrypoint } from './lib/cli-entrypoint.mjs';
 
 const fleet = resolve(import.meta.dirname, '../mcp-servers');
-const read = file => JSON.parse(readFileSync(file, 'utf8'));
+function read(file, optional = false) {
+  const info = lstatSync(file, { throwIfNoEntry: false });
+  if (!info && optional) return undefined;
+  assert.ok(info?.isFile(), 'Expected a regular file at ' + file);
+  const text = readFileSync(file, 'utf8');
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error('Invalid build JSON at ' + file);
+  }
+}
 
 export function checkLock(manifest, lock) {
   const label = manifest.name;
+  assert.ok(lock && typeof lock === 'object' && !Array.isArray(lock), label + ' expected lock object');
+  assert.equal(lock.version, manifest.version, label + ' lock version');
   assert.equal(lock.name, label, label + ' lock name');
   assert.equal(lock.lockfileVersion, 3, label + ' lockfile version');
   const root = lock.packages[''];
@@ -32,6 +44,7 @@ export function checkLock(manifest, lock) {
     const expected = 'https://registry.npmjs.org/' + name + '/-/' + filename + '-' + pkg.version + '.tgz';
     assert.ok(path.startsWith('node_modules/') && names.every(part => /^(?:@[\w-][\w.-]*\/)?[\w-][\w.-]*$/.test(part))
       && typeof pkg.version === 'string' && /^\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/.test(pkg.version)
+      && (!Object.hasOwn(pkg, 'name') || pkg.name === name)
       && !pkg.link && pkg.resolved === expected, label + ' invalid registry record ' + path);
     const digest = typeof pkg.integrity === 'string' && pkg.integrity.startsWith('sha512-')
       ? pkg.integrity.slice(7) : '';
@@ -42,7 +55,7 @@ export function checkLock(manifest, lock) {
 
 export function checkShared(reference, lock, manifest, override) {
   assert.deepEqual({ ...reference, name: manifest.name }, manifest, manifest.name + ' requires a separate build graph');
-  if (!override) return;
+  if (override === undefined) return;
   checkLock(manifest, override);
   const expected = structuredClone(lock);
   expected.name = expected.packages[''].name = manifest.name;
@@ -56,14 +69,18 @@ function plans() {
   const paired = new Set(servers.flatMap(s => s.supersedes ? [s.name, s.supersedes] : []));
   const jobs = servers.map(({ name, toolCount }) => {
     const dir = join(fleet, name, 'mcp-server');
+    assert.ok(lstatSync(dir).isDirectory(), 'Expected an MCP server directory for ' + name);
     const manifest = read(join(dir, 'package.json'));
     assert.equal(manifest.name, name);
     const file = join(dir, 'package-lock.json');
-    const lock = existsSync(file) ? read(file) : null;
+    const lock = read(file, true);
     return { name, dir, manifest, lock, toolCount };
   });
   const common = jobs.find(job => job.name === 'resend-mcp');
-  assert.ok(common?.lock, 'Missing generated server reference lock');
+  for (const name of ['resend-mcp', 'posthog-hardened-mcp']) {
+    assert.ok(paired.has(name) && jobs.find(job => job.name === name)?.lock !== undefined,
+      'Missing generated server reference lock for ' + name);
+  }
   checkLock(common.manifest, common.lock);
   for (const job of jobs) {
     if (paired.has(job.name)) checkShared(common.manifest, common.lock, job.manifest, job.lock);
@@ -73,24 +90,25 @@ function plans() {
     ...jobs.filter(job => !paired.has(job.name)).map(job => [job, [job]])];
 }
 
+function distribution(root) {
+  const dir = join(root, 'dist');
+  assert.ok(lstatSync(root).isDirectory() && lstatSync(dir).isDirectory(), 'Expected a distribution directory');
+  const files = readdirSync(dir, { withFileTypes: true });
+  assert.ok(files.every(entry => entry.isFile()), 'Expected a regular file for every generated output');
+  return files.map(entry => entry.name).sort();
+}
+
 export function checkResendBuild(target, dir) {
-  const outputs = readdirSync(join(target, 'dist')).sort();
+  const outputs = distribution(target);
   assert.deepEqual(outputs, ['index.js', 'mcp-error-response.js'], 'Review new Resend build outputs');
+  assert.deepEqual(distribution(dir), outputs, 'Review tracked Resend build outputs');
   for (const file of outputs) {
     const output = join('dist', file);
     assert.ok(readFileSync(join(target, output)).equals(readFileSync(join(dir, output))), 'Resend build differs at ' + output);
   }
-  assert.deepEqual(readdirSync(join(dir, 'dist')).sort(), outputs, 'Review tracked Resend build outputs');
 }
 
 export function checkInstalledBuild(target, installed) {
-  function distribution(root) {
-    const dir = join(root, 'dist');
-    assert.ok(lstatSync(root).isDirectory() && lstatSync(dir).isDirectory(), 'Expected a distribution directory');
-    const files = readdirSync(dir, { withFileTypes: true });
-    assert.ok(files.every(entry => entry.isFile()), 'Expected a regular file for every generated output');
-    return files.map(entry => entry.name).sort();
-  }
   const expected = distribution(target);
   assert.ok(expected.includes('index.js'), 'No generated entrypoint');
   assert.ok(isDeepStrictEqual(distribution(installed), expected), 'Installed file set differs from clean build');

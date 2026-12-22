@@ -19,6 +19,8 @@ The checked-in wrappers hashed unfiltered arguments before their failure guard. 
 
 ## Section review
 
+The source ranges below refer to `022e1e1b`. Use the named files and tests to locate the current implementation. The ownership hook checks workspace behavior separately from invocation logging.
+
 ### forge-templates/mcp-audit-log.ts.tpl
 
 - Lines 1–19. Declare fixed metadata fields and the minimum D1 binding interface. [developers.cloudflare.com](https://developers.cloudflare.com/d1/worker-api/prepared-statements/).

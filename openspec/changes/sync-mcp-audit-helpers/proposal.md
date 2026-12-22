@@ -1,6 +1,6 @@
 ## Why
 
-The eight checked-in audit helpers predate the generator’s redaction and error handling fixes. They serialize raw inputs before protecting the tool outcome. The generator also reads arbitrary error names and treats resolved MCP failures as successes.
+At `022e1e1b^`, the eight checked-in audit helpers predated the generator’s redaction and error handling fixes. They serialized raw inputs before protecting the tool outcome. The generator also read arbitrary error names and treated resolved MCP failures as successes.
 
 ## What changes
 

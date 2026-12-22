@@ -1,6 +1,6 @@
 ## Why
 
-The offline build check accepts a different tarball on the same registry and skips optional root dependencies. It compares only the compiled side of the Resend file list.
+At `a2ad45f7^`, the offline build check accepted a different tarball on the same registry and skipped optional root dependencies. It compared only the compiled side of the Resend file list.
 
 ## What changes
 

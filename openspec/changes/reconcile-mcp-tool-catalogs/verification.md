@@ -1,5 +1,7 @@
 # Offline verification
 
+These results describe `0950da26`. See the [repeatable checks](tasks.md#recheck-from-the-repository-root) before relying on counts or versions.
+
 - Compared ordered advertised names and disabled branches with the pre-edit source. All 713 advertised entries across 18 servers and all 1,684 disabled branches retained their order. The 114 notices cover 57 legacy GitHub names in each variant. Renaming them would break existing callers.
 - The [MCP tools contract](https://modelcontextprotocol.io/specification/2025-11-25/server/tools) informed name and schema checks. The 16 paired guides and registry regenerated a second time with zero changes.
 - Added 146 missing optional body declarations. Compared enum inputs with local provider snapshots and the [Square ordering fields](https://developer.squareup.com/reference/square/customers-api/list-customers), [Twilio service options](https://www.twilio.com/docs/messaging/api/service-resource) and [Twilio verification fields](https://www.twilio.com/docs/messaging/api/tollfree-verification-resource). Updated 38 Square and Twilio fields across both variants and two gateway result limits.

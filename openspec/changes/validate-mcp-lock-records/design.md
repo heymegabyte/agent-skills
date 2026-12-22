@@ -4,6 +4,8 @@ The repository uses npm lockfile version 3 and unaliased registry archives. Matc
 
 Run `node bin/check-mcp-builds.mjs --check-only` for structure and `node bin/check-mcp-builds.mjs --offline` with a populated cache for compilation. Both cover 18 manifests across three graphs. The [npm lockfile documentation](https://docs.npmjs.com/cli/v11/configuring-npm/package-lock-json/) explains registry substitution. The recorded URL alone cannot establish the effective network destination.
 
+The build and test line ranges below refer to `a2ad45f7`. See [build input verification](../verify-mcp-build-inputs/design.md) for the subsequent lock and output checks.
+
 ### bin/check-mcp-builds.mjs
 
 - Lines 1–13. Use the checked-in registry and package roots. [nodejs.org](https://nodejs.org/api/fs.html).
