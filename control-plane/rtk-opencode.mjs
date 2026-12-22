@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { isAbsolute, resolve as resolvePath } from 'node:path';
+import { basename, isAbsolute, resolve as resolvePath } from 'node:path';
 
 // Opt-in OpenCode 1.x adapter. OpenCode already executed and authorized the
 // command when this hook runs. Keep the rest of its result object intact.
@@ -38,7 +38,8 @@ function previewResult(bytes, store) {
 
 function project({ python, script, binary, store }, command, raw) {
   return new Promise((resolve) => {
-    const child = spawn(python, [script, '--rtk', binary, '--store', store, '--', command], {
+    const flags = basename(script) === 'rtk-present.py' ? ['-I', '-B'] : [];
+    const child = spawn(python, [...flags, script, '--rtk', binary, '--store', store, '--', command], {
       stdio: ['pipe', 'pipe', 'ignore'],
       timeout: 4500,
       killSignal: 'SIGKILL',

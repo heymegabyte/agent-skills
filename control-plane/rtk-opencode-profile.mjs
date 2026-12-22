@@ -8,6 +8,7 @@ const root = dirname(fileURLToPath(import.meta.url));
 const prepare = `
 import json, os, shutil, sys
 from pathlib import Path
+sys.path.insert(0, os.getcwd())
 from rtk_artifacts import create_run, prune_runs
 
 binary = shutil.which("rtk")
@@ -29,7 +30,7 @@ export default {
   async server() {
     if (process.env.RTK_DISABLED === '1' || process.env.EMDASH_RTK_PRESENT) return {};
     try {
-      const result = spawnSync('python3', ['-c', prepare, String(process.pid)], {
+      const result = spawnSync('python3', ['-I', '-B', '-c', prepare, String(process.pid)], {
         cwd: root, timeout: 3000, encoding: 'utf8', maxBuffer: 8192,
       });
       if (result.status !== 0) return {};
