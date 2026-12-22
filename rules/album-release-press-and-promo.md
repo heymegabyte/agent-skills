@@ -1,6 +1,6 @@
 ---
 name: album-release-press-and-promo
-description: Every new music album/EP/single/release auto-ships a 3000-word+ GROUNDED press-release blog article (working-backwards structure, track-by-track from real lyrics/wisdom, zero fabricated testimonials, dual-registered, crawlable NewsArticle JSON-LD, OG card) PLUS a 15+ idea on-site promotion playbook — same turn the release goes live, no prompt required. Use on any album/music/content release, drop, launch, or press-release/announcement task.
+description: Use when preparing or promoting a music release, album, EP or single. Prepare a sourced 3000-word+ press article and 15+ promotion ideas. Keep drafts private. Publish only authorized pages after the embargo lifts. Obtain separate approval for outbound messages.
 priority: 3
 pack: "core"
 triggers:
@@ -13,11 +13,14 @@ triggers:
 
 For each new album, EP, single or comparable drop, prepare the 3000-word+ press article and 15+ promotion ideas as part of release work.
 
-## Auto-fire trigger
+## Check release scope
 
 - Check the catalog for a new release and an existing article before generating. Match the artist, edition, embargo, rights and release status.
 - Ship authorized on-site surfaces alongside the release. Keep embargoed material private and identify missing evidence or publication authority.
 - A request to draft copy alone authorizes preparation only. Separate distribution, public site changes and external communications.
+
+- In a signed-out session, verify that private preview URLs and assets reveal no restricted content. A noindex tag alone cannot protect a draft.
+- Check that draft titles, excerpts and URLs stay out of public builds, sitemaps, feeds, search indexes and social cards.
 
 ## The press-release article
 
@@ -30,6 +33,9 @@ For each new album, EP, single or comparable drop, prepare the 3000-word+ press 
 - If evidence is thin, document gaps and complete research before publication. Never pad the piece to reach the length target.
 
 ## Publish
+
+- Match the visible headline, byline and dates to the article metadata. Use the article’s first publication time for `datePublished`, independent of the music release date.
+- Compare the social card title, canonical URL, image and image description with the approved page. Check the public image without a session after launch.
 
 - Verify content rendering and server metadata. For bz.rocks check both `CONTENT_PAGES` and `CONTENT_PAGES_SEO` against the current source.
 - Check direct navigation, index navigation, canonical URL, visible text and real HTTP status. A missing slug should produce a genuine 404.
@@ -56,7 +62,7 @@ For each new album, EP, single or comparable drop, prepare the 3000-word+ press 
 15. Prepare channel-specific social copy under the approved press directory.
 16. Prepare newsletter subject, body and links. Confirm audience, consent, sender and explicit send authority before distribution.
 
-## Make it automatic
+## Automate preparation and verification
 
 - Document the project generator and registration points. Keep drafts out of public builds. Verify repeated runs preserve edits and avoid duplicate entries.
 - Record delivered URLs, failed checks and pending approvals. Keep drafts separate from sent messages.

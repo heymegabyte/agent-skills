@@ -45,4 +45,4 @@ The operator wanted a complete product baseline instead of selecting from a list
 [[ui-first-mock-data]] (complete approved UI states before or alongside backend wiring) · [[theme-tools-canonical-components]] (Figma/shared-component authority) · [[feature-flags]] (toggles) ·
 [[competitor-research]] (the floor to beat) · [[ai-agent-supervisor]] · [[ai-seniority]] (AI-everywhere) ·
 [[backwards-compatibility-removal-cadence]] · `saas-feature-completeness` skill (the growing catalog) ·
-[[album-release-press-and-promo]] (every release ships a 3000-word+ press piece + 15-idea promo playbook).
+[[album-release-press-and-promo]] (prepare music promotion materials, keep drafts private and publish only authorized pages).
