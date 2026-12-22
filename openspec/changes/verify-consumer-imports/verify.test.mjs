@@ -60,3 +60,58 @@ test('a type-only provider cannot satisfy a value re-export', () => {
   assert.throws(() => verifyCopilot('', value, rows), /barrel/);
   assert.throws(() => verifyCopilot(barrel, value, []), /Missing/);
 });
+
+test('scan original consumer and provider blobs even when Git is redirected', async (t) => {
+  const { execFileSync } = await import('node:child_process');
+  const { copyFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'committed-imports-')));
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+  const env = { PATH: process.env.PATH, HOME: base, TS_API: process.env.TS_API, GIT_CONFIG_NOSYSTEM: '1' };
+  const git = (cwd, ...args) => execFileSync('git', args, { cwd, env, encoding: 'utf8' }).trim();
+  const repos = ['gitl.ink', 'theme.tools'].map(name => ({ name, full_name: 'heymegabyte/' + name }));
+  const scanner = join(base, 'scanner', 'verify.mjs');
+  const inventory = join(base, 'adopt-engineering-standards-kit');
+  mkdirSync(join(base, 'scanner'));
+  mkdirSync(inventory);
+  copyFileSync(new URL('./verify.mjs', import.meta.url), scanner);
+  writeFileSync(join(inventory, 'scope-inventory.json'), JSON.stringify({ repos }));
+  const consumer = join(base, 'gitl.ink');
+  const provider = join(base, 'theme.tools');
+  const src = 'packages/agent-ui/src/';
+  for (const { name, full_name } of repos) {
+    const cwd = join(base, name);
+    mkdirSync(join(cwd, src), { recursive: true });
+    git(cwd, 'init', '-q');
+    git(cwd, 'remote', 'add', 'origin', 'https://github.com/' + full_name + '.git');
+    if (cwd === consumer) {
+      writeFileSync(join(cwd, 'use.ts'), 'export { Action } from "@theme.tools/agent-ui";');
+    } else {
+      writeFileSync(join(cwd, src, 'index.ts'), 'export * from "./gitlink-copilot-actions.ts";');
+      writeFileSync(join(cwd, src, 'gitlink-copilot-actions.ts'), 'export class Action {}');
+    }
+    git(cwd, 'add', '.');
+    git(cwd, '-c', 'user.name=Fixture', '-c', 'user.email=test@example.org', 'commit', '-qm', 'fixture');
+  }
+  const scan = extra => JSON.parse(execFileSync(process.execPath, [scanner, base], {
+    env: { ...env, ...extra }, encoding: 'utf8', stdio: 'pipe',
+  }));
+  const expected = scan({});
+  assert.deepEqual(expected.copilot, ['Action']);
+  assert.equal(expected.results[0].revision, git(consumer, 'rev-parse', 'HEAD'));
+  await t.test('foreign Git environment', () => {
+    assert.deepEqual(scan({ GIT_DIR: join(provider, '.git'), GIT_WORK_TREE: provider }), expected);
+  });
+  for (const [cwd, file] of [[consumer, 'use.ts'], [provider, src + 'index.ts']]) {
+    await t.test('replace ' + file, () => {
+      const original = git(cwd, 'rev-parse', 'HEAD:' + file);
+      writeFileSync(join(cwd, file), 'export {};');
+      const other = git(cwd, 'hash-object', '-w', file);
+      git(cwd, 'replace', original, other);
+      assert.equal(git(cwd, 'show', 'HEAD:' + file), 'export {};');
+      assert.deepEqual(scan({}), expected);
+    });
+    git(cwd, 'replace', '-d', git(cwd, 'rev-parse', 'HEAD:' + file));
+  }
+});

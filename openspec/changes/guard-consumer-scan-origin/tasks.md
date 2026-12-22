@@ -1,0 +1,3 @@
+- [x] 1.1 Demonstrate redirected and substituted reads in temporary repositories.
+- [x] 1.2 Isolate Git invocations and preserve original object reads.
+- [x] 1.3 Verify the same report under each tested condition.

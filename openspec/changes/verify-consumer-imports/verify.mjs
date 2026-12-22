@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { isAbsolute, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -53,13 +53,17 @@ export function packageSymbols(rows) {
   return Object.fromEntries([...symbols.keys()].sort().map(k => [k, [...symbols.get(k)].sort()]));
 }
 
-function git(cwd, ...args) {
-  return execFileSync('git', ['--no-lazy-fetch', '-C', cwd, ...args], { maxBuffer: 128 * 1024 * 1024, stdio: 'pipe' });
+function git(cwd, args, input) {
+  // A hook can export its own repository settings even when Git receives -C.
+  const env = { PATH: process.env.PATH, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' };
+  return execFileSync('git', ['--no-lazy-fetch', '--no-replace-objects', '-C', cwd, ...args], {
+    env, input, maxBuffer: 128 * 1024 * 1024, stdio: 'pipe',
+  });
 }
 
 function collect(cwd, revision) {
   const blobs = new Map();
-  const files = git(cwd, 'ls-tree', '-rz', revision).toString().split('\0');
+  const files = git(cwd, ['ls-tree', '-rz', revision]).toString().split('\0');
   for (const entry of files) {
     const [mode, type, id] = entry.split('\t', 1)[0].split(' ');
     const path = entry.slice(entry.indexOf('\t') + 1);
@@ -71,9 +75,7 @@ function collect(cwd, revision) {
   const ids = [...blobs.keys()];
   for (let i = 0; i < ids.length; i += 100) {
     const batch = ids.slice(i, i + 100);
-    const data = execFileSync('git', ['--no-lazy-fetch', '-C', cwd, 'cat-file', '--batch'], {
-      input: batch.join('\n') + '\n', maxBuffer: 128 * 1024 * 1024,
-    });
+    const data = git(cwd, ['cat-file', '--batch'], batch.join('\n') + '\n');
     let start = 0;
     for (const id of batch) {
       const end = data.indexOf(10, start);
@@ -131,7 +133,7 @@ export function verifyCopilot(barrel, declarations, rows) {
   return [...new Set(used.map(r => r.name))].sort();
 }
 
-if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+if (process.argv[1] && existsSync(process.argv[1]) && pathToFileURL(realpathSync(process.argv[1])).href === import.meta.url) {
   const base = process.argv[2];
   if (!base || !isAbsolute(base)) throw Error('Expected absolute checkout parent');
   const inventory = JSON.parse(readFileSync(new URL('../adopt-engineering-standards-kit/scope-inventory.json', import.meta.url), 'utf8'));
@@ -143,11 +145,11 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
     // Measure this checkout even if a stale clone with the same basename is present.
     const cwd = repo === 'heymegabyte/agent-skills' ? resolve(import.meta.dirname, '../../..') : join(base, name);
     if (!existsSync(join(cwd, '.git'))) { results.push({ repo, status: 'missing' }); continue; }
-    if (!matchesOrigin(git(cwd, 'remote', 'get-url', 'origin').toString().trim(), repo)) {
+    if (!matchesOrigin(git(cwd, ['remote', 'get-url', 'origin']).toString().trim(), repo)) {
       results.push({ repo, status: 'origin-mismatch' });
       continue;
     }
-    const revision = git(cwd, 'rev-parse', '--verify', 'HEAD^{commit}').toString().trim();
+    const revision = git(cwd, ['rev-parse', '--verify', 'HEAD^{commit}']).toString().trim();
     const scan = collect(cwd, revision);
     results.push({ repo, revision, status: scan.errors.length ? 'partial' : 'scanned', ...scan });
   }
@@ -155,8 +157,8 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
   const consumer = results.find(r => r.repo === 'heymegabyte/gitl.ink');
   let copilot = null;
   if (provider?.status === 'scanned' && consumer?.status === 'scanned') {
-    const source = name => git(join(base, 'theme.tools'), 'show',
-      provider.revision + ':packages/agent-ui/src/' + name).toString();
+    const source = name => git(join(base, 'theme.tools'), ['show',
+      provider.revision + ':packages/agent-ui/src/' + name]).toString();
     copilot = verifyCopilot(source('index.ts'), source('gitlink-copilot-actions.ts'), consumer.rows);
   }
   const summary = summarize(results);

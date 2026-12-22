@@ -15,7 +15,7 @@ node "$C/verify.mjs" "$HOME/emdash/repositories" > "$HOME/consumer-imports.json"
 ```
 
 - Keep the JSON private. It includes repository names, revisions, file paths and named references. Read the missing, mismatched and partial totals even when the local scan succeeds.
-- Each checkout contributes its committed HEAD. The inventory's own repository uses this checkout to avoid accidentally scanning an older sibling clone.
+- Each checkout contributes its committed HEAD. Supply a local origin that works without global URL rewrites. The inventory's own repository uses this checkout to avoid accidentally scanning an older sibling clone.
 - This scan excludes default bindings, namespaces, dynamic imports, star exports, CommonJS calls and the generated, test and vendor paths listed in the source filter.
 - Counts describe import syntax. Dead code, copied source and nonproduction paths can still contribute. No installation, deployment, registry or runtime compatibility is inferred.
 
@@ -43,14 +43,15 @@ node "$C/verify.mjs" "$HOME/emdash/repositories" > "$HOME/consumer-imports.json"
 - Lines 11–20. Match owner and repository in the [origin URL](https://git-scm.com/docs/git-remote) and include nested workspace paths.
 - Lines 21–45. Parse top-level declarations and preserve original names across aliases and [type-only exports](https://www.typescriptlang.org/docs/handbook/modules/reference.html).
 - Lines 46–55. Collapse [package subpaths](https://nodejs.org/api/packages.html#subpath-exports) only for totals. Preserve scoped package spelling.
-- Lines 56–69. Use [NUL-separated tree records](https://git-scm.com/docs/git-ls-tree) for paths and skip symlinks and submodules.
-- Lines 70–99. Check each [batch object header](https://git-scm.com/docs/git-cat-file), byte length and delimiter. Surface parse errors in the result.
-- Lines 100–114. Count distinct pairs via [sets](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set) after removing provider self-references.
-- Lines 115–133. Verify the direct [re-export](https://www.typescriptlang.org/docs/handbook/modules/reference.html) and reject a type-only declaration used as a value.
-- Lines 134–165. Bind each observation to a [commit object](https://git-scm.com/docs/git-rev-parse) and preserve absent or mismatched origins.
+- Lines 56–73. Ignore [local replacements](https://git-scm.com/docs/git-replace) and inherited Git settings. Use [NUL-separated tree records](https://git-scm.com/docs/git-ls-tree) for paths and skip symlinks and submodules.
+- Lines 74–101. Check each [batch object header](https://git-scm.com/docs/git-cat-file), byte length and delimiter. Surface parse errors in the result.
+- Lines 102–116. Count distinct pairs via [sets](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set) after removing provider self-references.
+- Lines 117–135. Verify the direct [re-export](https://www.typescriptlang.org/docs/handbook/modules/reference.html) and reject a type-only declaration used as a value.
+- Lines 136–167. Bind each observation to a [commit object](https://git-scm.com/docs/git-rev-parse) and preserve absent or mismatched origins.
 
 ### verify.test.mjs
 
 - Lines 1–14. Test owner collisions and unsupported [remote URL forms](https://git-scm.com/docs/git-clone#_git_urls).
 - Lines 15–39. Check [import syntax](https://www.typescriptlang.org/docs/handbook/modules/reference.html) against aliases, comments, unrelated packages and malformed source.
 - Lines 40–62. Exercise excluded repositories, missing symbols and incompatible provider types with [Node assertions](https://nodejs.org/api/assert.html).
+- Lines 63–117. Compare the full report under [hook environments](https://git-scm.com/docs/githooks) and local blob substitutions.
