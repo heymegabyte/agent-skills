@@ -1,153 +1,154 @@
 #!/usr/bin/env node
 /**
- * agent-quality-tracker.mjs
+ * Usage: node bin/agent-quality-tracker.mjs [--input <path>]
+ * Default: /tmp/agent-run-log.ndjson (regular file owned by the current user,
+ * without group or other write access).
  *
- * Reads agent run log entries and produces an aggregate quality report:
- * per-agent task count, avg tokens, correction rate, and recommended model.
+ * UTF-8 NDJSON, one run per line. Blank lines and extra fields are ignored.
+ * {"agent":"test-writer","tokensIn":42000,"tokensOut":8000,"corrected":false}
  *
- * Usage:
- *   node bin/agent-quality-tracker.mjs [--input <path>]
- *
- * Default input: /tmp/agent-run-log.ndjson (placeholder for pipeline integration)
- *
- * Input format (NDJSON, one entry per line):
- *   {"agent":"test-writer","model":"sonnet","effort":"high","tokensIn":42000,"tokensOut":8000,"corrected":false,"task":"E2E for login flow"}
- *
- * Output: formatted table to stdout.
+ * All four fields are required. Agent labels must be trimmed, printable text.
+ * Labels appear in the report. Token counts
+ * and their per-agent sum must be nonnegative safe integers. No partial report
+ * is printed when a record fails. Model suggestions are advisory only.
  */
 
-import { readFileSync, existsSync } from 'node:fs';
-import { argv, exit } from 'node:process';
+import { constants } from 'node:fs';
+import { open } from 'node:fs/promises';
+import { parseArgs } from 'node:util';
+import { isCliEntrypoint } from './lib/cli-entrypoint.mjs';
 
 const INPUT_DEFAULT = '/tmp/agent-run-log.ndjson';
 
-function parseArgs() {
-  const idx = argv.indexOf('--input');
-  const path = idx !== -1 && argv[idx + 1] ? argv[idx + 1] : INPUT_DEFAULT;
-  return { path };
-}
+class InputError extends Error {}
 
-function loadEntries(path) {
-  if (!existsSync(path)) {
-    console.error(`agent-quality-tracker: no input at ${path}`);
-    console.error(`Create an NDJSON file with entries like:`);
-    console.error(`  {"agent":"test-writer","model":"sonnet","effort":"high","tokensIn":42000,"tokensOut":8000,"corrected":false,"task":"E2E for login flow"}`);
-    exit(1);
+function inputPath() {
+  try {
+    const { values } = parseArgs({ options: { input: { type: 'string', multiple: true } } });
+    if (!values.input) return INPUT_DEFAULT;
+    if (values.input.length === 1 && values.input[0].trim()) return values.input[0];
+  } catch {
+    // Parser errors can contain private arguments.
   }
-  const raw = readFileSync(path, 'utf8').trim();
-  if (!raw) {
-    console.error(`agent-quality-tracker: empty input at ${path}`);
-    exit(1);
-  }
-  return raw.split('\n').filter(Boolean).map((line, i) => {
-    try {
-      return JSON.parse(line);
-    } catch {
-      console.error(`agent-quality-tracker: invalid JSON on line ${i + 1}: ${line}`);
-      exit(1);
-    }
-  });
+  throw new InputError('usage: agent-quality-tracker [--input <path>]');
 }
 
-function modelMap() {
-  // Map short names to full model IDs
-  return {
-    haiku: 'claude-haiku-4-5',
-    sonnet: 'claude-sonnet-4-6',
-    opus: 'claude-opus-4-7',
-  };
-}
-
-function buildReport(entries) {
-  const agents = {};
-
-  for (const e of entries) {
-    const name = e.agent || 'unknown';
-    if (!agents[name]) {
-      agents[name] = { runs: [], tokensInSum: 0, tokensOutSum: 0, corrections: 0 };
-    }
-    agents[name].runs.push(e);
-    agents[name].tokensInSum += e.tokensIn || 0;
-    agents[name].tokensOutSum += e.tokensOut || 0;
-    if (e.corrected) agents[name].corrections += 1;
+function accumulate(agents, line, number) {
+  if (!line.trim()) return;
+  let row;
+  try {
+    row = JSON.parse(line);
+  } catch {
+    throw new InputError(`invalid JSON on line ${number}`);
   }
 
-  const results = Object.entries(agents).map(([name, data]) => {
-    const count = data.runs.length;
-    const avgTokens = count > 0 ? Math.round((data.tokensInSum + data.tokensOutSum) / count) : 0;
-    const correctionRate = count > 0 ? (data.corrections / count) : 0;
+  const { agent, tokensIn, tokensOut, corrected } = row ?? {};
+  if (typeof agent !== 'string' || !agent.trim() || agent !== agent.trim()
+    || /[\p{Cc}\p{Cs}\p{Zl}\p{Zp}\p{Bidi_Control}]/u.test(agent)
+    || !Number.isSafeInteger(tokensIn) || tokensIn < 0
+    || !Number.isSafeInteger(tokensOut) || tokensOut < 0
+    || typeof corrected !== 'boolean') {
+    throw new InputError(`invalid run on line ${number}`);
+  }
 
-    // Heuristic: recommend model based on correction rate + token usage
-    let recommended = 'sonnet';
-    let reasoning = '';
-    if (correctionRate > 0.25) {
-      recommended = 'opus';
-      reasoning = `High correction rate (${(correctionRate * 100).toFixed(0)}%) — upgrade to opus`;
-    } else if (correctionRate < 0.05 && avgTokens < 20000) {
-      recommended = 'haiku';
-      reasoning = `Low corrections + low token count — can downgrade to haiku`;
-    } else {
-      reasoning = `Stable pattern — keep at sonnet`;
-    }
-
-    return {
-      agent: name,
-      count,
-      avgTokens,
-      correctionRate,
-      recommended,
-      reasoning,
-    };
-  });
-
-  results.sort((a, b) => b.count - a.count);
-  return results;
+  const data = agents.get(agent) ?? { count: 0, tokens: 0, corrections: 0 };
+  const tokens = data.tokens + tokensIn + tokensOut;
+  if (!Number.isSafeInteger(tokens)) throw new InputError(`token total overflow on line ${number}`);
+  data.tokens = tokens;
+  data.count++;
+  if (corrected) data.corrections++;
+  agents.set(agent, data);
 }
 
-function printReport(report) {
+async function readTotals(path) {
+  const shared = path === INPUT_DEFAULT;
+  const file = await open(path, constants.O_RDONLY | constants.O_NONBLOCK | (shared ? constants.O_NOFOLLOW : 0));
+  try {
+    const stat = await file.stat();
+    if (!stat.isFile() || (shared && process.getuid && (stat.uid !== process.getuid() || (stat.mode & 0o022)))) {
+      throw new InputError('expected a trusted regular input file');
+    }
+    const agents = new Map();
+    const decoder = new TextDecoder('utf-8', { fatal: true });
+    const parts = [];
+    let number = 0;
+    function consume(tail) {
+      number++;
+      const bytes = parts.length ? Buffer.concat([...parts, tail]) : tail;
+      parts.length = 0;
+      let line;
+      try {
+        line = decoder.decode(bytes);
+      } catch {
+        throw new InputError(`invalid UTF-8 on line ${number}`);
+      }
+      accumulate(agents, line, number);
+    }
+    for await (const chunk of file.createReadStream({ autoClose: false })) {
+      let start = 0;
+      for (let end = chunk.indexOf(10); end !== -1; end = chunk.indexOf(10, start)) {
+        consume(chunk.subarray(start, end));
+        start = end + 1;
+      }
+      if (start < chunk.length) parts.push(chunk.subarray(start));
+    }
+    if (parts.length) consume(Buffer.alloc(0));
+    if (!agents.size) throw new InputError('empty input');
+    return agents;
+  } finally {
+    await file.close();
+  }
+}
+
+function summarize([agent, { count, tokens, corrections }]) {
+  const avgTokens = Math.round(tokens / count);
+  const correctionRate = corrections / count;
+  let recommended = 'sonnet';
+  let reasoning = 'Stable pattern — keep at sonnet';
+  if (correctionRate > 0.25) {
+    recommended = 'opus';
+    reasoning = `High correction rate (${(correctionRate * 100).toFixed(0)}%) — upgrade to opus`;
+  } else if (correctionRate < 0.05 && avgTokens < 20000) {
+    recommended = 'haiku';
+    reasoning = 'Low corrections + low token count — can downgrade to haiku';
+  }
+  return { agent, count, avgTokens, corrections, correctionRate, recommended, reasoning };
+}
+
+function printReport(agents) {
+  const report = Array.from(agents, summarize).sort((a, b) => b.count - a.count);
+  const column = (value, width) => String(value).padEnd(width - 1) + ' ';
+  const row = (name, runs, tokens, rate, model, reason) =>
+    column(name, 24) + column(runs, 6) + column(tokens, 10) + column(rate, 8) + column(model, 18) + reason;
   console.log();
   console.log('Agent Quality Report');
   console.log('='.repeat(72));
   console.log();
-  console.log('Agent'.padEnd(24) + 'Runs'.padEnd(6) + 'AvgTok'.padEnd(10) + 'Corr%'.padEnd(8) + 'Rec. Model'.padEnd(18) + 'Reasoning');
+  console.log(row('Agent', 'Runs', 'AvgTok', 'Corr%', 'Rec. Model', 'Reasoning'));
   console.log('-'.repeat(72));
-
+  let totalRuns = 0;
+  let totalCorrections = 0;
   for (const r of report) {
-    const corrPct = (r.correctionRate * 100).toFixed(1) + '%';
-    console.log(
-      r.agent.padEnd(24) +
-      String(r.count).padEnd(6) +
-      String(r.avgTokens).padEnd(10) +
-      corrPct.padEnd(8) +
-      r.recommended.padEnd(18) +
-      r.reasoning
-    );
+    console.log(row(r.agent, r.count, r.avgTokens, (r.correctionRate * 100).toFixed(1) + '%', r.recommended, r.reasoning));
+    totalRuns += r.count;
+    totalCorrections += r.corrections;
   }
-
   console.log();
-  const totalRuns = report.reduce((s, r) => s + r.count, 0);
-  const totalCorrections = report.reduce((s, r) => s + r.correctionRate * r.count, 0);
-  const overallRate = totalRuns > 0 ? (totalCorrections / totalRuns * 100).toFixed(1) : '0.0';
+  const overallRate = (totalCorrections / totalRuns * 100).toFixed(1);
   console.log(`Total runs: ${totalRuns}  |  Overall correction rate: ${overallRate}%`);
   console.log();
-
-  // Recommendations summary
-  const toUpgrade = report.filter(r => r.recommended === 'opus');
-  const toDowngrade = report.filter(r => r.recommended === 'haiku');
-  if (toUpgrade.length) {
-    console.log(`Upgrade targets: ${toUpgrade.map(r => r.agent).join(', ')}`);
-  }
-  if (toDowngrade.length) {
-    console.log(`Downgrade candidates: ${toDowngrade.map(r => r.agent).join(', ')}`);
+  for (const [model, label] of [['opus', 'Upgrade targets'], ['haiku', 'Downgrade candidates']]) {
+    const names = report.filter(r => r.recommended === model).map(r => r.agent);
+    if (names.length) console.log(`${label}: ${names.join(', ')}`);
   }
   console.log();
 }
 
-function main() {
-  const { path } = parseArgs();
-  const entries = loadEntries(path);
-  const report = buildReport(entries);
-  printReport(report);
+if (isCliEntrypoint(import.meta)) {
+  try {
+    printReport(await readTotals(inputPath()));
+  } catch (error) {
+    console.error('agent-quality-tracker: ' + (error instanceof InputError ? error.message : 'cannot read input'));
+    process.exitCode = 1;
+  }
 }
-
-main();
