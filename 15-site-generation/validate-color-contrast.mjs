@@ -9,7 +9,8 @@ const build = resolve(process.argv[2] || '.');
 const directory = (p) => statSync(p, { throwIfNoEntry: false })?.isDirectory();
 const dist = directory(join(build, 'dist')) ? join(build, 'dist') : build;
 const rules = [];
-const definitions = new Map();
+const roots = new Map();
+const scoped = new Set();
 for (const file of directory(dist) ? buildFiles(dist) : []) {
   if (!/\.css$/i.test(file)) continue;
   const css = readFileSync(file, 'utf8').replace(
@@ -33,12 +34,20 @@ for (const file of directory(dist) ? buildFiles(dist) : []) {
       if (property === 'background') {
         set('background-color', value, important);
         set('background-image', 'none', important);
+      } else if (property === 'font') {
+        // A shorthand resets both longhands. Its full grammar needs a browser.
+        set('font-size', null, important);
+        set('font-weight', null, important);
       } else set(property, value, important);
     }
     for (const [key, { value }] of declarations) {
       if (!key.startsWith('--')) continue;
-      if (!definitions.has(key)) definitions.set(key, new Set());
-      definitions.get(key).add(selector.trim() === ':root' ? value : null);
+      if (selector.trim() !== ':root') {
+        scoped.add(key);
+        continue;
+      }
+      if (!roots.has(key)) roots.set(key, new Set());
+      roots.get(key).add(value);
     }
     rules.push({ location: relative(dist, file) + ' ' + selector.trim().slice(-90), declarations });
   }
@@ -50,10 +59,13 @@ function resolveValue(value, local, seen = new Set()) {
   const [, key, fallback] = match;
   if (seen.has(key) || seen.size >= 32) return;
   seen.add(key);
-  const options = definitions.get(key);
-  if (local.has(key)) return resolveValue(local.get(key).value, local, seen);
+  if (local?.has(key)) return resolveValue(local.get(key).value, local, seen);
+  if (local && scoped.has(key)) return;
+  const options = roots.get(key);
   if (!options) return resolveValue(fallback?.trim(), local, seen);
-  if (options.size === 1) return resolveValue([...options][0], local, seen);
+  // Custom properties compute before inheritance. Root references cannot see
+  // descendant overrides, and same-named local tokens are not root cycles.
+  if (options.size === 1) return resolveValue([...options][0], undefined, local ? new Set() : seen);
 }
 
 function channel(raw, max) {
@@ -97,11 +109,16 @@ function luminance([r, g, b]) {
   return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
 }
 function largeText(get) {
-  const match = get('font-size')?.match(/^([\d.]+)(px|pt)$/i);
+  const size = get('font-size');
+  if (size === null) return;
+  const match = size?.match(/^([\d.]+)(px|pt)$/i);
   if (!match) return false;
   const pt = Number(match[1]) * (match[2].toLowerCase() === 'px' ? 0.75 : 1);
-  const weight = get('font-weight')?.toLowerCase();
-  return pt >= 18 || (pt >= 14 && (weight === 'bold' || Number(weight) >= 700));
+  if (pt >= 18) return true;
+  if (!(pt >= 14)) return false;
+  const weight = get('font-weight');
+  if (weight === null) return;
+  return weight?.toLowerCase() === 'bold' || Number(weight) >= 700;
 }
 
 let measured = 0,
@@ -131,7 +148,12 @@ for (const { location, declarations } of rules) {
     b = luminance(bg);
   const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
   const large = largeText(get);
-  const threshold = large ? 3 : 4.5;
+  if (large === undefined && ratio >= 3 && ratio < 4.5) {
+    unresolved++;
+    if (unresolved <= 20) console.warn(location + ': inspect rendered font size and weight');
+    continue;
+  }
+  const threshold = large || (large === undefined && ratio < 3) ? 3 : 4.5;
   measured++;
   if (ratio < threshold) {
     failed++;

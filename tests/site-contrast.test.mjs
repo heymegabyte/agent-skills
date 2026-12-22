@@ -50,3 +50,45 @@ test('hex and RGB transparency, variables, priority and minified declarations', 
   check(t, '.t{color:#000;background:white;color:#eee}', 1);
   check(t, '.t{color:#000;background:white;background-image:url(test.png)}', 2);
 });
+
+test('inherited aliases resolve before child overrides in both directions', (t) => {
+  check(
+    t,
+    ':root{--ink:#aaa;--label:var(--ink)}.t{--ink:black;color:var(--label);background:white}',
+    1,
+  );
+  check(
+    t,
+    ':root{--ink:black;--label:var(--ink)}.t{--ink:#aaa;color:var(--label);background:white}',
+    0,
+  );
+  check(
+    t,
+    ':root{--label:var(--missing,#aaa)}.t{--missing:black;color:var(--label);background:white}',
+    1,
+  );
+  check(
+    t,
+    ':root{--ink:black;--label:var(--ink)}.t{--ink:var(--label);color:var(--ink);background:white}',
+    0,
+  );
+});
+
+test('ambiguous root aliases and cycles cannot supply a passing color', (t) => {
+  check(t, ':root{--a:var(--b);--b:var(--a)}.t{--b:black;color:var(--a);background:white}', 2);
+  check(t, ':root{--a:black}:root{--a:white}.t{color:var(--a);background:white}', 2);
+  check(t, ':root{--a:black}.t{--a:#aaa;--b:var(--a);color:var(--b);background:white}', 1);
+});
+
+test('font shorthand resets size and weight with declaration priority', (t) => {
+  const checkFont = (font, code, color = '#777') =>
+    check(t, `.t{color:${color};background:white;${font}}`, code);
+  checkFont('font-size:24px;font:12px sans-serif', 2);
+  checkFont('font-size:14pt!important;font-weight:bold;font:12px sans-serif', 2);
+  checkFont('font:12px sans-serif!important;font-size:24px', 2);
+  checkFont('font-size:24px!important;font:12px sans-serif', 0);
+  checkFont('font:12px sans-serif;font-size:24px', 0);
+  checkFont('font:24px sans-serif;font-size:12px', 1);
+  checkFont('font:24px sans-serif', 1, '#eee');
+  checkFont('font:12px sans-serif', 0, 'black');
+});
