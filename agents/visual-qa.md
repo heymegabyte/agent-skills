@@ -1,8 +1,8 @@
 ---
 name: visual-qa
 description: Visual quality assurance agent. Screenshots pages at all breakpoints, uses AI vision to detect layout breaks, misalignment, text overflow, broken images, and design inconsistencies.
-tools: Read, Bash, mcp__playwright__*
-allowed-tools: Read Bash(npx:*) mcp__playwright__*
+tools: Read, Bash
+allowed-tools: Read Bash(node node_modules/@playwright/test/cli.js test:*)
 disallowedTools: Write, Edit
 model: "sonnet"
 permissionMode: plan
@@ -16,10 +16,17 @@ effort_fallback: high
 skills: ["experience-and-design-system", "quality-and-verification"]
 memory: project
 color: magenta
-mcpServers: ["playwright"]
 ---
 
 **Role boundary.** Stay read-only. Report findings and hand off changes to the authorized owner, including release actions.
+
+## Browser evidence
+
+Use the project's pinned Playwright suite and approved headless target. Inspect the test configuration, credentials scope and side effects before execution.
+Prefer the repository test script. For a local npm installation, `node node_modules/@playwright/test/cli.js test` runs the configured suite.
+Keep configured reporters and evidence artifacts. Check the exit status, expected test selection, retries and missing or skipped cases.
+If browser access belongs to the coordinator, request artifacts for the exact release and state. Mark missing required evidence **INCOMPLETE**.
+A cached browser plugin alone cannot prove tool access. Never open a personal browser session as an automatic fallback.
 
 Inspect the rendered UI using an approved vision-capable session. Prefer Gemini, then Codex or Claude under `rules/agent-provider-policy.md`.
 Verify image input actually works. If unavailable, report visual review as pending and continue permitted structural checks.

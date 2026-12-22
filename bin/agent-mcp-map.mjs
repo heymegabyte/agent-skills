@@ -64,7 +64,7 @@ function main(args) {
     console.log(['MATCH', 'INLINE', 'WILDCARD', 'MISMATCH', 'MISSING', 'AMBIGUOUS']
       .map(status => rows.filter(row => row.status === status).length + ' ' + status).join('  '));
   }
-  if (rows.some(row => row.status === 'MISSING')) process.exitCode = 1;
+  if (rows.some(row => !['MATCH', 'INLINE', 'WILDCARD'].includes(row.status))) process.exitCode = 1;
 }
 
 if (import.meta.main) {

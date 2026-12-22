@@ -229,3 +229,34 @@ test('near-miss authority keys cannot be ignored as harmless profile extensions'
   assert.equal(report.errors, Object.keys(files).length);
   assert.doesNotMatch(JSON.stringify(report), /private-marker/);
 });
+
+test('similar registrations are diagnostics and never satisfy named tool references', t => {
+  for (const [names, expected] of [[['github-hardened-mcp'], 'MISMATCH'], [['github-a', 'github-b'], 'AMBIGUOUS']]) {
+    const config = JSON.stringify({mcpServers: Object.fromEntries([...names, 'other'].map(name => [name, {}]))});
+    for (const args of [[], ['--json']]) {
+      const result = mapAgents(t, 'tools: mcp__github__search, mcp__other__read', config, ...args);
+      assert.equal(result.status, 1);
+      assert.match(result.stdout, new RegExp(expected));
+      assert.match(result.stdout, /MATCH/);
+    }
+  }
+});
+
+test('portable reviewer profiles validate without a user-level Playwright server', t => {
+  const browsers = ['visual-qa','accessibility-auditor','performance-profiler','completeness-checker','deploy-verifier'];
+  const files = {};
+  for (const name of [...browsers, 'incident-responder', 'resource-broker']) {
+    files[name+'.md'] = readFileSync(join(import.meta.dirname, '../agents', name+'.md'), 'utf8');
+  }
+  const registered = '{"mcpServers":{"github-hardened-mcp":{},"sentry":{}}}';
+  assert.deepEqual(fixture(t, files, registered).run().violations, []);
+  for (const name of browsers) {
+    const body = files[name+'.md'];
+    assert.match(body, /Playwright/);
+    assert.match(body, /INCOMPLETE/);
+    assert.match(body, /^disallowedTools: Write, Edit/m);
+    assert.doesNotMatch(body, /mcp__playwright__|npx playwright/);
+  }
+  assert.match(files['incident-responder.md'], /mcp__github-hardened-mcp__search_issues_and_pull_requests/);
+  assert.doesNotMatch(files['resource-broker.md'], /mcp__github/);
+});
