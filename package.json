@@ -306,7 +306,8 @@
     "reference/right-to-deletion.md",
     "reference/mcp-server-hardening.md",
     "!**/__pycache__/**",
-    "!**/*.py[co]"
+    "!**/*.py[co]",
+    "!**/node_modules/**"
   ],
   "publishConfig": {
     "access": "public"

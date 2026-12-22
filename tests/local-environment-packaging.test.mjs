@@ -98,3 +98,26 @@ test('archive verification rejects unexpected private members', (t) => {
   for (const path of settings)
     assert.throws(() => verifyArchive(cwd, cwd, [], [{ path }]), /Local configuration/);
 });
+
+test('npm keeps consumer sources and omits nested dependency installations', (t) => {
+  const { cwd, put, run } = fixture(t);
+  const consumer = 'fixtures/theme-tools-release/nexus-consumer';
+  const nested = consumer + '/node_modules/@example/local';
+  mkdirSync(join(cwd, nested), { recursive: true });
+  put(consumer + '/verify.mjs', 'export {};');
+  put(nested + '/index.js', 'module.exports = {};');
+  put(
+    'package.json',
+    JSON.stringify({
+      name: 'installed-consumer-fixture',
+      version: '1.0.0',
+      files: JSON.parse(read('package.json')).files,
+    }),
+  );
+  const [pack] = JSON.parse(
+    run('npm', ['pack', '--ignore-scripts', '--offline', '--dry-run', '--json']),
+  );
+  const paths = pack.files.map((file) => file.path);
+  assert.ok(paths.includes(consumer + '/verify.mjs'));
+  assert.deepEqual(paths.filter((path) => path.split('/').includes('node_modules')), []);
+});
