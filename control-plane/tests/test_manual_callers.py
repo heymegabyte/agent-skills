@@ -214,6 +214,50 @@ class CallerPublication(unittest.TestCase):
         self.assertEqual(self.module.remote_head(self.local), self.base)
         self.shared.assert_not_called()
 
+    def tracked_caller(self):
+        path = self.local / CALLER
+        path.parent.mkdir(parents=True)
+        path.write_text("prior caller")
+        self.git("add", "--", str(CALLER))
+        self.git("commit", "-m", "prior caller")
+        self.git("push", "origin", "main")
+        return path
+
+    def test_hidden_edits_are_never_replaced(self):
+        path = self.tracked_caller()
+        head = self.git("rev-parse", "HEAD")
+        for flag in ("assume-unchanged", "skip-worktree"):
+            self.git("update-index", "--" + flag, "--", str(CALLER))
+            path.write_text("owner edit")
+            self.assertEqual(self.git("status", "--porcelain"), "")
+            index = (self.local / ".git/index").read_bytes()
+            for push, preview in [(False, True), (False, False), (True, False)]:
+                with self.subTest(flag=flag, push=push, preview=preview), patch.object(self.module, "origin"):
+                    with self.assertRaisesRegex(ValueError, "hidden caller"):
+                        self.module.generate(PIN, push, dry_run=preview)
+                    self.assertEqual(path.read_text(), "owner edit")
+                    self.assertEqual((self.local / ".git/index").read_bytes(), index)
+                    self.assertEqual(self.git("rev-parse", "HEAD"), head)
+                    self.assertEqual(self.module.remote_head(self.local), head)
+            path.write_text("prior caller")
+            self.git("update-index", "--no-" + flag, "--", str(CALLER))
+        self.shared.assert_not_called()
+
+    def test_sparse_absence_after_preflight_is_preserved(self):
+        path = self.tracked_caller()
+        head = self.git("rev-parse", "HEAD")
+
+        def exclude_caller(revision):
+            self.git("update-index", "--skip-worktree", "--", str(CALLER))
+            path.unlink()
+
+        self.shared.side_effect = exclude_caller
+        with patch.object(self.module, "origin"), self.assertRaisesRegex(ValueError, "hidden caller"):
+            self.module.generate(PIN, True)
+        self.assertFalse(path.exists())
+        self.assertEqual(self.git("ls-files", "-v", "--", str(CALLER)), "S " + str(CALLER))
+        self.assertEqual(self.module.remote_head(self.local), head)
+
     def test_rollout_and_replay(self):
         with patch.object(self.module, "origin"):
             for _ in range(2):

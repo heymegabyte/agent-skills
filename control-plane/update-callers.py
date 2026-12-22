@@ -141,6 +141,10 @@ def inspect_target(repository, local, push, revision):
         return None
     if git(local, "rev-parse", "--show-toplevel") != str(local) or git(local, "branch", "--show-current") != "main":
         raise ValueError(f"{repository}: expected its own main checkout")
+    # Status can omit owner edits under assume-unchanged or skip-worktree.
+    entry = run(local, "git", "ls-files", "-v", "-z", "--", CALLER)
+    if entry not in (b"", b"H " + CALLER.encode() + b"\0"):
+        raise ValueError(f"{repository}: hidden caller or unexpected index state, inspect git ls-files -v")
     replay = not push and path.is_file() and path.read_bytes() == render(repository, revision).encode()
     if not replay and git(
         local, "status", "--porcelain=v1", "--untracked-files=all", "--ignored=matching", "--", CALLER
