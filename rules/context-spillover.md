@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-06-29
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "context-spillover"
 priority: 2
@@ -11,61 +11,41 @@ triggers:
 
 # Context Spillover
 
-When you open a file, you've paid the cognitive cost of understanding that surface. Before closing it, scan siblings (same dir, same feature) for adjacent gaps: aesthetics, documentation, test coverage. Fix small ones inline; surface big ones in the same turn's report.
-
-Different from `extra-mile` (unprompted improvements anywhere) and `proactive-improvements` (fix the nit in THE file you're touching). Context-spillover: siblings are already loaded — check them too while you're here.
+When a change exposes a defect, inspect related consumers and sibling files for the same cause. Keep improvements within the authorized task.
 
 ## The principle
 
-- Context is expensive. Re-loading it next turn is doubly expensive.
-- Cost ceiling: **<20% extra wall-time**. Past 20% → surface in report.
+- Use imports, callers, shared fixtures and route families to bound the search. Check that each candidate actually shares the failing behavior.
+- Reserve less than 20% of task time for optional adjacent work. Required correctness and verification remain part of the original task.
+- Keep a single owner for each change. Record evidence for larger independent improvements under [change ownership](openspec-change-ownership.md).
 
 ## The triple sweep
 
-For every file edited or feature surface touched:
-
 ### 1. Aesthetics
 
-- Scan touched component AND visual siblings (same `<feature>/` dir, same route family).
-- Look for: brand-token drift, off-grid spacing, inconsistent type ramp, missing `data-testid`, missing `aria-label`, missing `focus-visible` ring, missing `prefers-reduced-motion` gate.
-- Fix obvious nits inline; document non-obvious ones in report.
+- Check shared components for token drift, visible keyboard focus, accessible names, touch operation and reduced motion.
+- Prefer visible labels and native semantics. Add ARIA only where needed and verify the resulting accessible name.
+- Exercise related states using stable data and [end-to-end checks](e2e-testing.md). Compare deterministic screenshots in the same rendering environment.
 
 ### 2. Documentation
 
-- Check: JSDoc matches implementation? Public exports documented? Sibling `docs/<feature>.md` drifted? CLAUDE.md mentions this route family?
-- Fix small JSDoc + README + CLAUDE.md drifts inline. Big doc rewrites → Recs.
+- Check public exports, examples, consumer instructions and generated references against the implementation.
+- Update the canonical source first. Regenerate derived files and check a second run for unexpected changes.
+- Keep client-specific advice scoped according to [agent neutrality](agent-neutrality.md).
 
 ### 3. Test coverage
 
-- Check: sibling spec exists? Updated within same calendar week as code? Exercises the changed path?
-- Missing or stale spec → write/update per `[[e2e-testing]]` same turn.
-- UI changes → extend `<feature>/visual.spec.ts` with `randomSnapshot` step per `[[e2e-testing]]`.
+- Reproduce the failure on the changed path. Check a sibling that shares the cause and an unaffected control.
+- Judge coverage by behavior. Use role and label locators where possible and stable test IDs where they provide an explicit contract.
+- Run the affected tests and relevant integration checks. Preserve evidence of skipped or unavailable checks.
 
 ## Concrete patterns
 
-- **Editing one component** — scan 2-5 siblings; apply consistent brand tokens; add `data-testid` where missing; update CHANGELOG if user-visible.
-- **Adding one API route** — check `docs/<area>.md` mentions it; `e2e/<feature>/<spec>.spec.ts` exercises it; sibling routes follow same Zod-validator + audit-log pattern.
-- **Refactoring a helper** — grep all callsites; update outdated patterns (e.g. manual try/catch the helper now handles); run relevant spec dir.
-- **Writing a new feature** — add row to `e2e/FEATURES.md`; write `docs/<feature>.md`; add CLAUDE.md routes/components mention; add parallel-runner-ready specs per `[[e2e-testing]]`.
+- For a shared helper, find callers and test old and new input shapes. Preserve supported contracts during migration.
+- For an API change, check validation, permissions, error responses and client handling. Use isolated fixtures for writes.
+- For a template, verify both source navigation and a fresh install. Reapply to a modified fixture to confirm project state survives.
 
 ## Cost discipline
 
-- Triple sweep MUST stay under 20% of literal task wall-time.
-- Spillover that would 2× the work → surface in Recs with concrete next-prompt language.
-- Spillover is additive, never blocking.
-
-## Anti-patterns
-
-- Refactoring tangential code "because it's also bad" — that's scope creep, not spillover.
-- Introducing new patterns/libraries during spillover.
-- Loading files you didn't already need — spillover harvests already-loaded context only.
-- Spillover requiring a design conversation — surface in Recs.
-
-## Self-critique filter (apply before fixing a spillover item)
-
-1. Directly adjacent to the literal task? (no → skip)
-2. Would Brian wish I'd fixed it when he opens the PR? (no → skip)
-3. Costs <20% of current task wall-time? (no → surface in Recs)
-4. Requires new patterns/precedent? (yes → surface in Recs)
-
-All 4 pass → ship inline.
+- Fix small, proven adjacent defects during the change. Avoid unrelated rewrites, speculative dependencies and duplicate work.
+- Record larger authorized findings with evidence, dependencies and acceptance. Continue the highest-value independent work within scope.

@@ -11,47 +11,36 @@ triggers:
 
 # Validation + Error-Handling Supervisor
 
-Zod is the source of truth at every runtime boundary; errors are typed, human-readable on the surface, and developer-detailed in the logs. This is the validation arm of the supervisor knowledge system — the application of `zod-everywhere` + `contract-first-ai` to the dashboard revamp.
+Validate data at runtime boundaries and return safe, actionable errors to callers.
 
 ## When this fires
 
-- Every API request + response handler
-- Every form, env read, webhook, upload, AI output, editor save, CMS write, generated-site manifest
-- Every error surfaced to a user OR written to a log
+Apply to requests, forms, configuration, uploads, webhooks, generated content, saved editor state, model outputs and downstream integrations.
 
 ## Validate everywhere (the boundaries)
 
-- **Client-side** — validate before submit (fast feedback) via Zod + Reactive Forms / `forms-editors-content-supervisor`
-- **Server-side** — re-validate at the boundary; never trust the client
-- **Critical server flows** — validate AGAIN inside billing / publish / deploy / auth flows (defense-in-depth)
-- **API requests** — Zod-parse the body/params/query; reject malformed early
-- **API responses** — validate where round-trip safety matters (typed client contracts)
-- **Env vars** — `@t3-oss/env-core` + Zod; fail fast at boot on missing/invalid config
-- **AI outputs** — Zod-parse every model result per `contract-first-ai`; repair-or-reject, never raw-through
-- **Webhooks** — verify signature THEN Zod-parse payload per `notifications-email-webhooks-supervisor`
-- **Uploads** — type + size + content per `media-file-document-supervisor`
-- **Editor state** — Zod-validate saved JSON per `forms-editors-content-supervisor`
-- **CMS content + generated-site manifests** — Zod-parse before render/publish
-- **Phone numbers** — `libphonenumber-js` parse/format/validate (never a bare regex)
+- Reuse [Zod contracts](zod-everywhere.md) in React forms and the server. Reject invalid submissions even when client validation is bypassed.
+- Check body limits and media type early. Verify signatures before validating webhook data. Validate file content separately from declared metadata.
+- Check current authorization and business invariants immediately before sensitive operations.
+- Validate downstream responses before use. Bound any model repair attempts and reject unresolved output.
+- Parse required settings before using the corresponding capability. Never leak configuration values when reporting a missing binding.
 
 ## Tooling
 
-- **Zod** — the single schema source; infer types via `z.infer`, never hand-duplicate
-- **zod-validation-error** — turn `ZodError` into a readable message for the surface
-- **zod-to-json-schema** — derive JSON Schema for Formly forms, docs, AI tool input schemas, generated interfaces
-- **@t3-oss/env-core** — env validation
-- **libphonenumber-js** — phone validation
+Infer types from the parsed schema and use Zod 4 JSON Schema export for supported structures. Test transformations separately.
+
+Use a region-aware phone parser such as `libphonenumber-js` with appropriate metadata. Number validity does not establish ownership.
 
 ## Error contract ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html))
 
-- For HTTP problems use `application/problem+json` with a stable type and title, safe detail and matching HTTP status. Keep domain fields as extensions.
+- Return `application/problem+json` for HTTP problems. Use a stable type and title, safe detail and status matching the response.
+- Define application extensions such as `code`, `request_id` and `errors` explicitly. Keep field paths and corrective messages stable.
+- Preserve protocol requirements such as authentication challenges and provider-specific response formats.
 
-- Stable `code` (taxonomy) + `message` (user-safe) + `request_id`/`correlationId` + `errors[]` (field map for validation) + "what to do next"
-- `zodIssueToHumanMessage(issue)` + `zodErrorToFieldMap(error)` helpers — never show raw Zod output to a human
-- UI: inline field errors + one concise toast summary
-- **Never expose** secrets, tokens, stack traces, SQL, or internal implementation detail in a user-facing error
+- Associate field errors with their controls and provide a concise summary with next steps. Never rely on an ephemeral toast alone.
 
 ## Logging
 
-- Structured logs (pino per `observability-ops-supervisor`) carry `request_id` + `trace_id` + `tenantId` + error taxonomy code
-- Redact secrets at the log boundary (`val.slice(0,7)…val.slice(-3)`)
+Log structured error categories and opaque correlation IDs. Allowlist safe metadata and omit tokens in full, including prefixes and suffixes.
+Strip request bodies, query secrets and raw validation input. Restrict detailed diagnostics to approved internal sinks with retention limits.
+Test invalid data, unauthorized requests, upstream failure and logging failure. Assert sensitive fixtures never appear in responses or logs.

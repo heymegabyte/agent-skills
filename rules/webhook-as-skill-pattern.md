@@ -18,124 +18,69 @@ paths:
 
 # Webhook-as-Skill Pattern
 
-Every webhook-emitting service Brian's stack consumes gets a **paired skill** at `skills/<provider>-webhooks/`.
-
-Cross-links: `[[webhook-receiver-architecture]]` `[[forge-from-openapi]]` `[[hono-api]]` `[[secret-provisioning]]` `[[payments]]`
+Pair a webhook integration with a provider-specific skill that documents subscription setup, verification, identity, recovery and tests.
 
 ## Module structure (invariant across providers)
 
-```
-skills/<provider>-webhooks/
-  SKILL.md
-src/worker/routes/webhook-{provider}.ts   ← verify → idempotency → dispatch
-src/worker/webhooks/{provider}/
-  schemas.ts       ← Zod discriminated union, one type per event_type
-  handlers.ts      ← async dispatch router + one stub per event_type
-  index.ts         ← re-exports + event union type
-e2e/webhooks/{provider}/
-  valid-signature.spec.ts
-  invalid-signature.spec.ts
-  replay-attack.spec.ts
-  fixtures/        ← one realistic JSON payload per event type
-.env.template      ← <PROVIDER>_WEBHOOK_SECRET= entry
-```
-
-Only the signature algorithm and event type set change per provider.
+- Put the portable guide in `skills/<provider>-webhooks/SKILL.md` in the consuming project. Check actual discovery before relying on it.
+- Keep executable verification and dispatch in the Worker, with schemas and tested handlers per supported event.
+- Maintain synthetic fixtures under `e2e/webhooks/<provider>/`. Preserve the correct media type, including forms and batched events.
 
 ## Required processing order (non-negotiable)
 
-**Verify signature → idempotency check → audit insert → async dispatch → 200**
-
-Deviations:
-
-- Sig check after DB write → replay attacks write garbage rows.
-- Missing idempotency → duplicate provisioning, double-charges.
-- Sync dispatch → CPU/wall-time kills the Worker before handler finishes.
-- Missing DLQ → unhandled event_types lose events silently.
-
-`[[webhook-receiver-architecture]]` documents invariants, D1 schema, and Hono route template.
+Authenticate the provider representation, validate the schema and tenant, then atomically store the receipt and recoverable work.
+Acknowledge only after commit. Apply [the receiver contract](webhook-receiver-architecture.md) for leases and recovery.
+Treat synchronous provider callbacks as a separate interface.
 
 ## Provider inventory
 
-- **Stripe** — `skills/stripe-webhooks/` — HMAC-SHA256 + timestamp — `STRIPE_WEBHOOK_SECRET`
-- **Square** — `skills/square-webhooks/` — HMAC-SHA256 of URL+body — `SQUARE_WEBHOOK_SIGNATURE_KEY`
-- **GitHub** — `skills/github-webhooks/` — HMAC-SHA256 — `GITHUB_WEBHOOK_SECRET`
-- **Resend** — `skills/resend-webhooks/` — Svix — `RESEND_WEBHOOK_SECRET`
-- **Twilio** — `skills/twilio-webhooks/` — HMAC-SHA256 of URL+params — `TWILIO_AUTH_TOKEN`
-- **Clerk** — `skills/clerk-webhooks/` — Svix — `CLERK_WEBHOOK_SECRET`
-- **SendGrid** — `skills/sendgrid-webhooks/` — ECDSA P-256 — `SENDGRID_WEBHOOK_PUBLIC_KEY`
-- **PostHog** — `skills/posthog-webhooks/` — none (IP allowlist) — —
-- **Inngest** — `skills/inngest-webhooks/` — HMAC-SHA256 — `INNGEST_SIGNING_KEY`
+- Stripe, Square, GitHub, Resend and Twilio have separate [verification contracts](webhook-receiver-architecture.md).
+- For Clerk use its SDK webhook verifier and the correct endpoint secret. Resend and Clerk use Svix-style delivery metadata.
 
-New provider → add row here + run `/forge-webhook-skill <provider> <spec>` same turn.
+- For existing SendGrid Event Webhook integrations, use its signed webhook library and public key when configured. Validate each event in the batch.
 
-## Hono route wiring (`[[hono-api]]`)
+- For PostHog destinations, document the configured authentication contract. Reject unauthenticated privileged events even on recognized networks.
 
-```typescript
-// src/worker/app.ts
-import { webhookRoutes } from './routes/webhooks/index'
-app.route('/webhooks', webhookRoutes)
-```
+- For Inngest use the supported SDK serving adapter with signing configured. Its invocation contract differs from a generic event receipt.
 
-```typescript
-export const webhookRoutes = new Hono<{ Bindings: Env }>()
-  .route('/stripe', stripeWebhookRoute)
-  .route('/square', squareWebhookRoute)
-  .route('/github', githubWebhookRoute)
-  .route('/resend', resendWebhookRoute)
-```
+## Hono route wiring
 
-One `.route()` per provider — never a mega-handler with a `provider` query param.
+Use one fixed path per provider. Register size limits and verifier middleware before body validation. Keep vendor-specific response types intact.
+Test the complete mounted URL including route prefixes and configured public callback path.
 
-## Secrets (`[[secret-provisioning]]` + `[[secret-auto-provisioning]]`)
+## Secrets
 
-1. `wrangler.jsonc` → `[vars]` block (value in `.dev.vars`, never committed).
-2. `wrangler secret put <NAME>` for production.
-3. `.env.template` for onboarding documentation.
+Use the environment’s approved secret store. Never place signing credentials in Wrangler `vars`.
+Document names only in onboarding templates. Keep local secret files ignored and verify each environment separately.
 
-Forge command appends `<PROVIDER>_WEBHOOK_SECRET=` to `.env.template` automatically.
+## Verification gate
 
-## Verification gate (`[[verification-loop]]`)
-
-1. `wrangler deploy`
-2. `npx playwright test e2e/webhooks/<provider>/valid-signature.spec.ts --config=playwright.prod.config.ts`
-3. Assert 200 on valid sig, 401 on bad sig, 200+idempotent on re-delivery.
-
-Integration is NOT DONE until all three pass against the live URL.
+- Test valid and invalid signatures, duplicates, mismatched accounts, uncertain writes and recovery locally first.
+- For authorized releases verify the deployed endpoint with a supported provider test event and isolated tenant.
+- Inspect both receipt and downstream effect. Report any unavailable live checks and avoid real charges or messages.
 
 ## Zod schemas are the source of truth
 
-- Use `schemas.ts` Zod types, not provider SDK types — Zod gives runtime validation; SDK types do not.
-- `z.infer<typeof Schema>` produces the TS type — no duplication.
-- When provider ships a TS SDK (Stripe, Clerk), wrap it: `z.object({ type: z.literal('payment_intent.succeeded'), data: z.object({ object: StripePaymentIntentSchema }) })`.
+Validate the envelope before selecting a typed handler. Parse known events using provider-versioned schemas and infer output types.
+Treat new event types separately from malformed input. Never dispatch arbitrary event names to dynamic code.
 
 ## Idempotency is not optional
 
-- Stripe retries up to **15 times over 3 days**.
-- Square retries up to **5 times**.
-- GitHub retries up to **3 times** with exponential backoff.
-- `UNIQUE (provider, event_id)` on `webhook_events` is the guard — duplicate insert throws → catch → return 200.
+- GitHub does not automatically redeliver failed webhook deliveries. Monitor failures and reconcile missed events.
+- Deduplicate on the scoped delivery identity and separately guard the business transition.
+
+- Stripe and Square have different retry schedules. Set retention against the actual delivery and operator replay windows.
 
 ## Dead-letter queue discipline
 
-- Unknown `event_type` → dead-letter, never 500. A 500 on unknown types causes Stripe to mark the endpoint degraded and may disable it.
-- DLQ convention: `R2 / dlq/<provider>/<recordId>.json` with `{ error, payloadHash, receivedAt }`.
-- Never include raw payload in DLQ — log `payload_hash` (SHA-256 hex); store full payload in separate R2 object keyed by hash.
+Retain recoverable minimized work under access controls. Alert on terminal failures and audit authorized redrives.
+Use a separate outcome for intentionally ignored events.
 
 ## The forge command
 
-`/forge-webhook-skill <provider> <spec>` (see `commands/forge-webhook-skill.md`) — accepts AsyncAPI YAML, JSON event-type list, or inline JSON array. Emits the complete module tree above.
-
-Trigger it:
-
-- Any time a provider integration is added that emits webhooks.
-- Any time a new event type is added to an existing provider integration.
-- Any time a hand-rolled webhook handler is found in a project (replace it).
+Check whether the active client exposes a reviewed generator. If absent, create the paired guide and modules directly.
+Review generated output for missing verification, incomplete handlers, legacy secret defaults and unsupported replay assumptions.
 
 ## Drift signals (fix on sight)
 
-- Handler does NOT read raw body before verifying signature → body already consumed; sig check always fails.
-- Handler `await`s business logic inside request-response cycle (not in `waitUntil`) → silent Worker CPU kill.
-- Webhook endpoint without `e2e/webhooks/<provider>/` spec → build fail.
-- `<PROVIDER>_WEBHOOK_SECRET` missing from `.env.template` → secret-provisioning gap.
-- Provider in inventory above without `skills/<provider>-webhooks/` folder → forge it this turn.
+Body consumption before authentication, random fallback identities, missing duplicate tests and reliance on `waitUntil()` for guaranteed work all require correction.

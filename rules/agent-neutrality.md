@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-10-03
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "agent-neutrality"
 priority: 2
@@ -18,30 +18,30 @@ paths:
 
 # Agent Neutrality — No Privileged Tool
 
-Use **Agent Skills** as the shared name. Preserve each client's native configuration and permission model. Verify discovery separately for every target using [the portability reference](../reference/multi-harness-portability.md).
+Use Agent Skills for shared procedures. Check client discovery and permission boundaries before relying on the same instructions in another tool.
 
-## Default phrasing (new skills/rules/docs)
+## Default phrasing
 
-- "the agent" = the host harness · "the model" = the LLM · "your AI tool" = the user's choice.
-- Never bare "Claude"/"Claude Code" when ANY agent is meant; never a Claude-only install command as THE install path (lead with `npx`/`git clone`, list per-tool methods equally).
-- Routing maps every platform's config equally: `CLAUDE.md`, `AGENTS.md`, `CODEX.md`, `GEMINI.md`, `.cursor/**`, `.windsurf/**` → skill 01.
+- Describe the outcome, inputs, evidence and required permissions first. Name a client when its native behavior matters.
+- Keep shared content in canonical skills and rules. Regenerate adapters from their sources. Preserve historical records, native names and identifiers.
+- Repository instructions guide a client within its higher-priority constraints. Matching text alone cannot establish identical runtime behavior.
 
-## Adapter exceptions — legit, never "fix" these
+## Client discovery
 
-- **Runtime paths/config**: `~/.claude/**`, `.claude/**`, `CLAUDE.md` (the Claude adapter entry), `claude_desktop_config.json`, `CLAUDE_CODE_*`/`CLAUDE_*` env vars, `.claude-plugin/`.
-- **Model mechanics**: model IDs (`claude-sonnet-4-6`, …), tier/pricing/quota tables (`model-routing`, `opus-quota-fallback`), vision-protocol model names.
-- **Real commands/flags**: `claude …`, `npx claude`, `claude plugin|mcp|config`, Playwright's `--loop=claude`.
-- **Product names**: Claude Code, Claude Desktop, claude.ai, Claude Agent SDK, Anthropic API, ClaudeBot/Claude-SearchBot UAs.
-- **Identifiers/slugs**: `claude-skills` repo/npm/plugin slugs, `claude.megabyte.space`, `claude-code:` compatibility frontmatter (platform-gate metadata other tools ignore).
-- **Records**: incident logs, retrospectives, `supremacy-wars`, dated quotes — records are never rewritten.
+- [Claude Code](https://code.claude.com/docs/en/memory) loads applicable `CLAUDE.md` files and rules. Inspect loaded paths with `/memory`.
+- [Codex](https://developers.openai.com/codex/guides/agents-md/) resolves `AGENTS.md` and applicable overrides. Check the working directory and instruction limits.
+- [Gemini CLI](https://geminicli.com/docs/cli/gemini-md/) uses `GEMINI.md` by default. Check configured filenames and inspect the current context with `/memory show`.
+- [OpenCode](https://opencode.ai/docs/rules/) supports `AGENTS.md` and configuration-dependent fallbacks. Inspect the active configuration before assuming a fallback loaded.
+- `agy login --status` checks Antigravity. It cannot establish Gemini CLI authentication, model access or billing. Follow [provider policy](agent-provider-policy.md).
 
-## The test
+## Adapter exceptions
 
-- *"Would this sentence be TRUE and USEFUL verbatim inside Codex / Cursor / Gemini CLI?"* Yes → write it neutral. No, because it names real Claude-only mechanics → it's adapter content; keep it precise and scoped, don't dilute it.
-- Neutral core lives in skills/rules/`AGENTSKILLS.md`; per-platform wiring lives in the adapter layers (`CLAUDE.md`, the 32 generated variants, hooks).
+- Preserve platform-specific hooks, plugin paths, model identifiers, permissions and command syntax in their applicable adapters.
+- Keep product API settings separate from development tools. Never copy credentials or broaden access to reproduce another client's configuration.
+- Leave dated records intact. Correct active guidance and link superseding decisions where useful.
 
 ## Verifier recipe
 
-- `grep -rin claude rules/ <skill-dirs>` minus the exception patterns above ≈ the brand-drift surface. 2026-10-03 audit: 59 files mentioned claude; only 9 lines across 6 rules were drift (fixed in `heymegabyte/agent-skills@fire-5`); everything else classified adapter.
-
-Cross-links: `[[prompt-as-training-signal]]` · `[[drift-detection]]` · `[[instruction-compression-playbook]]` · `[[model-routing]]`.
+- Follow [the portability reference](../reference/multi-harness-portability.md). Check the canonical source, packaged files and installed location separately.
+- In each available client, use a harmless scoped instruction and a control outside its scope. Inspect the effective file list when supported.
+- Verify skill discovery, authentication, tool permissions and task behavior independently. Report untested clients and preserve only redacted evidence.

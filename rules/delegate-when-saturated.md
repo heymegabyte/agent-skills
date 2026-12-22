@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-06-29
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "delegate-when-saturated"
 priority: 2
@@ -11,40 +11,30 @@ triggers:
 
 # Delegate When Saturated
 
-When the orchestrator is deep in a long session AND remaining work is **bounded + mechanical** (renames, codemods, repetitive sub-batches, find-replace-verify loops), spawn a **FRESH-CONTEXT subagent** with the **minimum sufficient brief** rather than grinding in saturated context. Error rate rises with context depth; the work doesn't need accumulated context.
+Use an independent worker when context pressure is high and a bounded outcome can be verified from a short brief.
 
 ## When this fires
 
-ALL of:
-
-- Main thread has high context use AND
-- Remaining work is repetitive/mechanical with a known recipe AND
-- A clean-context agent could do it reliably with a short brief
+- Confirm delegation is authorized, the provider is available and the work can proceed independently.
+- Use [provider policy](agent-provider-policy.md) for routing. Give one owner the entire change, including tests, documentation and fixes.
+- For work already owned, use read-only review or reconcile ownership before transfer. Keep dependent steps with the same owner.
+- If no worker is available, use bounded reads, smaller verification steps and [context recovery](agent-self-manages-context.md).
 
 ## The minimal-brief contract
 
-- Pass: **recipe** (exact steps + gotchas) · **scope** (specific files/identifiers — grep FIRST) · **verify gates** (typecheck + tests + gate command) + "commit when green"
-- **Never tell the agent to read a huge shared file wholesale** (e.g. 1000-line `index.ts`) — that blows its context ("prompt too long", seen 2026-06-08). Give exact identifiers/line-targets to grep + edit in place.
-- Brief: 150-400 words. Include collision-checks + "scope edits to SPECIFIC identifiers, never blanket."
+- Identify the goal, repository, revision, owned paths and excluded surfaces. Include the relevant instructions and acceptance checks.
+- Name exact symbols and known dependencies. Require the owner to check current source and callers before editing.
+- State permissions, release ownership and stop conditions. A brief cannot grant access beyond the parent task.
+- Ask for changed paths, observed results, failures and unresolved risks. Retain logs locally when appropriate.
 
 ## Parallelism
 
-- Sub-batches touching DISJOINT files → fan out parallel agents (single message)
-- Sub-batches all editing ONE hot file (mounts in `index.ts`, barrel export, allowlist) → run fresh agents SEQUENTIALLY, or use `isolation: "worktree"` + merge carefully. Naive parallel edits to one hot file collide.
-- "Too much for one agent" → split into more sub-batches — NOT a bigger brief
-
-## Constraint — subagents inherit project CLAUDE.md
-
-A subagent loads project `CLAUDE.md` + global rules before your brief. In a CLAUDE.md-heavy repo (~20k tokens), that base eats most of the window — a subagent reading even one large file ("prompt too long", seen 2026-06-08) dies before useful work.
-
-Therefore:
-
-- **The "fresh context" lever is a SUBAGENT, never a fresh MAIN session.** When the orchestrator is heavy + work is bounded, dispatch it to a fresh-context subagent on a tight brief and keep the lead lean — do NOT surface a "start a new session" recipe to the user. The runtime auto-compacts + carries the summary forward, so the lead CONTINUES; the agent self-manages context, never the human (`[[agent-self-manages-context]]`).
-- In CLAUDE.md-heavy repos: agent must read **near-zero** files (give literal line targets + `perl` commands; no exploratory reads); brief <250 words. Even then, have a fallback.
-- Consider leaner agent type (`Explore` for read-only) or trimming project CLAUDE.md if delegation is needed often.
+- Check shared generated files, deployment leases, worktrees, ports and test accounts before dispatch. Serialize conflicting writers.
+- Use [change ownership](openspec-change-ownership.md) to split independent outcomes. Avoid dividing a single checklist among writers.
+- Check the client's actual instruction discovery and available context. A separate worker may load different files, tools and permissions.
 
 ## The orchestrator's job during delegation
 
-- Pre-flight the grep/collision-check (cheap; scopes the brief)
-- Spawn fresh agent(s) with minimal brief
-- On return: run the gate, fold/verify, sequence the next unit — don't redo the agent's work
+- Track handles and scope. A status timeout requires rechecking the existing worker before considering replacement.
+- Review returned changes against the brief and rerun integration checks. Preserve unrelated edits and route defects back to their owner.
+- Report what was verified, what remains in progress and which provider capabilities were unavailable.

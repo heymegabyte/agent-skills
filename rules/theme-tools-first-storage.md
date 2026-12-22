@@ -18,9 +18,7 @@ version so they stay current. (Brian directive 2026-12-14, re-affirmed; the oper
 
 ## The standing rules
 
-- **Never ask to take over theme.tools.** It IS taken over. Treat write/extract/publish authority as
-  already granted — commit reusable code there without seeking permission (the same way prod deploys
-  are pre-authorized per `[[brian-preferences]]`).
+- **Never ask to take over theme.tools.** It IS taken over. Carry out scoped work under standing authorization. Verify target, registry and release ownership before writing.
 - **Store most code in theme.tools, by default.** Any component, hook, library, validator, workflow,
   adapter, engine, or utility that a second site/app could reuse belongs in a `@theme.tools/*` package —
   not re-implemented per repo. Consumer repos are thin structural shells composing domain-specific glue
@@ -34,29 +32,22 @@ version so they stay current. (Brian directive 2026-12-14, re-affirmed; the oper
   refactors) routes to OpenCode+DeepSeek whenever it can reduce premium-model token usage — preserve
   Claude/Codex quota for architecture, judgment, and review (`[[agent-provider-policy]]`).
 
-## The safe landing pattern (extract INTO theme.tools without fighting concurrent sessions)
+## Safe extraction
 
-- A new reusable package lands as a **new, disjoint `packages/<name>/` dir** — the workspace globs
-  `packages/*`, so a new package auto-registers with **zero** edits to any shared root file
-  (`pnpm-workspace.yaml`, root tsconfig). That keeps it collision-free even when another session holds
-  uncommitted changes elsewhere in the tree.
-- Commit with **path-scoped staging** (`git add packages/<name> .changeset/<name>.md`) — NEVER
-  `git add -A`/`-a` — so a concurrent session's dirty files are never swept in. Push fast-forward;
-  rebase-on-reject (disjoint files → no conflict). Mirror a sibling package's `package.json`/`tsconfig`
-  conventions; add a changeset; typecheck the one package (reuse root `node_modules`, no reinstall).
-- Keep the browser/server boundary clean — a React component and a Worker handler are separate packages
-  or separate subpath exports, never mixed (`[[theme-tools-skill-integration]]`).
-- `git commit` needs no registry token; **npm/Nexus publish** is the separate step that unblocks
-  consumption-at-latest. Land code first; publish when the registry token is available.
+- Inspect existing package homes, workspace discovery, root build references, release configuration and lockfile. Extend the closest supported package first.
+- Check active writers and index state before editing. Use an isolated checkout when owners overlap. Review only intended paths and any required shared updates.
+- Check the complete staged diff before committing. On divergence, fetch and inspect competing changes before integrating and rerunning checks.
+
+## Release and adoption
+
+- Separate browser and Worker exports. Check type resolution, client bundles, package contents, changesets and installation in a clean consumer.
+- Publish the tested artifact through the approved hosted repository. Verify its exact name, version and integrity through the consuming registry.
+- Refresh compatible dependency ranges and lockfiles. Test affected consumers before rollout. A source commit alone does not establish adoption.
 
 ## Reference incident (browse.company → theme.tools, 2026-12-14)
 
-Brian re-fired a `/goal` to take over theme.tools and store most code there. Shipped the doctrine to all
-four global prompts, then physically executed the first extraction: `@theme.tools/webgl-background` v0.1.0
-(the cinematic WebGL plasma background) landed on theme.tools `origin/main` (`43bb3e3a6`) as a new disjoint
-`packages/webgl-background/`, path-scoped-committed, while a concurrent session's 105 uncommitted
-`packages/integrations/` files were left untouched. browse.company (decoupled during a version-drift)
-consumes the published packages at latest once the Nexus publish token unblocks publishing.
+The recorded extraction of `packages/webgl-background/` at `43bb3e3a6` avoided unrelated integration edits.
+Recheck publication and consumer versions independently before relying on that historical example.
 
 ## Cross-links
 

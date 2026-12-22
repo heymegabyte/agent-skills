@@ -33,7 +33,7 @@ Use this guide when maintaining or migrating existing shadcn or Radix components
 - Preserve intentional token choices with [Tailwind theme variables](https://tailwindcss.com/docs/theme). Check light and dark variants against `[[text-contrast]]`.
 - Test motion preferences, touch, keyboard and zoom. [Radix accessibility guidance](https://www.radix-ui.com/primitives/docs/overview/accessibility) leaves labelling and integration work to the application.
 - For a modal, verify the name, initial focus, tab containment, Escape and focus return against the [WAI dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/).
-- Check deep links, back navigation and visible focus after route changes. Verify restored form input and field-level errors.
+- If the opener disappears, move focus to a logical next control. Check deep links, back navigation and visible focus after route changes. Verify restored form input and field-level errors.
 - Remove old imports, aliases and dependencies only after checking remaining consumers and replaying the baseline journeys. Retain a rollback path.
 
 ## Failure conditions

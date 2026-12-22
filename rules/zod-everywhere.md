@@ -11,75 +11,52 @@ triggers:
 
 # Zod Everywhere
 
-Zod is the single source of truth at EVERY runtime boundary. Types are inferred via `z.infer` — never hand-maintained alongside a schema. If data crosses a boundary, a Zod schema guards it.
-
-Complements `[[code-style]]` (TS strict + "Zod = source of truth") and `[[hono-api]]` (`@hono/zod-validator` on all bodies).
+Validate untrusted input at each runtime boundary and use the parsed output inside the application.
 
 ## The boundaries
 
-- Env vars · Feature manifests · Feature flags
-- API request bodies · API responses (where round-trip safety matters) · Route params · Query params
-- Forms · Webhooks · Queue payloads · Durable Object messages
-- AI outputs · Tool inputs · Tool outputs · Sandbox/build events · Eval cases + results
-- Config files · Local/session storage reads · Third-party API responses
+- Check environment values, flags, manifests, API requests, external responses, forms, queues, storage reads and tool results.
+- Verify signed inputs using the provider representation before validating application data. Check authorization separately.
+- Reject malformed input without forwarding raw validation diagnostics. Use async parsing when refinements require it.
 
 ## Infer, never duplicate
 
 ```ts
 import { z } from 'zod';
 
-export const CreateSiteSchema = z.object({
-  slug: z.string().regex(/^[a-z0-9-]{1,63}$/),
-  orgId: z.uuid(),
+export const CreateSiteSchema = z.strictObject({
+  slug: z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/),
   template: z.enum(['saas', 'nonprofit', 'local', 'portfolio']),
-  primaryHostname: z.string().optional(),
 });
 
-export type CreateSiteInput = z.infer<typeof CreateSiteSchema>; // never hand-write this
+export type CreateSiteInput = z.input<typeof CreateSiteSchema>;
+export type CreateSite = z.infer<typeof CreateSiteSchema>;
 ```
 
-**Do:**
+- Derive tenant identity from authorized server context. Validate hostname ownership separately when binding domains.
+- Use an explicit unknown-field policy for vendor payloads. Never forward unchecked extra keys into a write.
+- Test empty, malformed, boundary-length and unexpected fields. Validate the server’s final object after applying a partial update.
 
-- `z.infer<typeof Schema>` for the type — one definition, zero drift
-- Validate at the boundary, pass the typed object inward
-- Colocate schema with the feature in `libs/features/<slug>/schemas.ts` per `[[feature-module-architecture]]`
-- Parse env once at startup with a single `EnvSchema` — fail fast on missing/invalid config
-- `safeParse` at I/O edges; `parse` only where a throw is the intended control flow
+## Zod 4 idioms
 
-**Don't:**
+- Use top-level formats such as `z.uuid()`, `z.email()` and `z.iso.datetime()` where applicable.
+- Defaults can populate omitted optional fields. Keep PATCH schemas free of creation defaults and distinguish omission from explicit null.
+- Prefer `safeParse` for expected failures. Use `parse` when a thrown validation error is handled deliberately.
 
-- Write a manual `interface` mirroring a schema — it will drift
-- Trust unvalidated `JSON.parse(...)` output
-- `as any` / `as SomeType` past a boundary to skip validation
-- Validate client-side only — server re-validates at its own boundary
-- Scatter duplicate schemas — one schema per shape, imported everywhere
+- Map `error.issues` to approved field messages. Use `z.treeifyError` for nested structures and `z.flattenError` for shallow forms.
 
-## Zod 4 idioms (4.6.x current — GA Jul 2025)
+## Front-end + back-end parity
 
-- Format validators are top-level: `z.uuid()` · `z.email()` · `z.url()` · `z.iso.datetime()` — not `z.string().uuid()` chains. `z.uuid()` enforces RFC-9562 version/variant bits strictly; `z.guid()` accepts any 8-4-4-4-12 hex.
-- Errors: read `ZodError.issues` (`.errors` removed); use `z.treeifyError(err)` / `z.flattenError(err)` — `.format()` / `.flatten()` are deprecated.
-- `.default()` applies whenever input is `undefined` — PATCH gotcha: an omitted field gets the default, not "leave unchanged"; keep update schemas `.optional()` without defaults.
-- Incremental migration: `zod/v4` + `zod/v3` subpath imports coexist in one codebase.
-
-## Front-end + back-end parity (MANDATE — every processed input field)
-
-Every input field a user fills that the system PROCESSES MUST be Zod-validated on BOTH sides from ONE shared schema:
-
-- **One shared schema** in `src/shared/<feature>.ts` (or `libs/features/<slug>/schemas.ts`) — imported by client form AND server handler. Never two hand-kept copies.
-- **Front end** — validate live (on change/blur) for instant feedback; gate submit on validity.
-- **Back end** — re-validate the SAME schema at the boundary (`@hono/zod-validator` on every `POST`/`PATCH`, or `safeParse` at the edge). Client check is UX; server check is the contract.
-- **Visible per-field affordance is the standard** — green check (valid) / red × (invalid) + `aria-invalid` on each processed field. Reference impl: pdf.megabyte.space Mail widget (`src/shared/postcard.ts` `isValidName` + `lobAddressSchema`).
-- **Pure validity helpers** (`isValidName`, etc.) live beside the schema, are unit-tested, and drive both the live affordance and schema `.refine()`.
-
-Retrofit discipline: when you touch ANY surface with a processed input lacking shared FE+BE Zod, fix it that turn per `[[drift-detection]]`; audit the rest of the app's forms as a tracked sweep.
+Use one shared input schema for processed form fields. Validate in the browser for feedback and again on the server before use.
+Associate specific errors with their fields, set `aria-invalid` on invalid inputs and provide a navigable summary. Avoid relying on color or icons alone.
+Keep privileged refinements and access checks server-side.
 
 ## Type-safety baseline
 
-- TS config enforces `"strict": true` + `"noUncheckedIndexedAccess": true` + `"exactOptionalPropertyTypes": true` per `[[code-style]]`
-- Zod adds the RUNTIME guarantee TypeScript can't — strict types prove compile-time shape, Zod proves runtime shape
-- `z.infer` is the bridge — schemas drive both at once
+Use strict TypeScript with `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`. Distinguish `z.input` from `z.output` for transformations.
+Avoid unchecked assertions at I/O boundaries.
 
 ## Zod as the OpenAPI + boundary SSOT
 
-- OpenAPI is **derived** from Zod via `@asteasolutions/zod-to-openapi` (`extendZodWithOpenApi` + `OpenApiGeneratorV31`) — never hand-maintain an OpenAPI YAML/JSON; see `[[hono-api]]` for the serving layer.
-- `effect/Schema` does **NOT** replace Zod at I/O boundaries — Effect is for control-flow/errors/concurrency INSIDE services; Zod owns every runtime edge.
+Use Zod 4 JSON Schema generation for representable contracts. Choose the correct input or output view and check unsupported transformations.
+For [Hono APIs](hono-api.md), generate OpenAPI from the same contracts and test parity with the running handlers.

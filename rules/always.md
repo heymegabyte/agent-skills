@@ -124,9 +124,8 @@ See the [jurisdiction worksheet](../07-quality-and-verification/wcag-2-2-2026.md
 - Include relevant revision links, tests, release evidence and restart points when available. Distinguish local edits from published changes.
 - Only report measured time and cost. Keep account details, private prompts and secrets out of reports.
 
-## Context budget — kill the autocompact thrash (2026-09-22)
+## Context budget
 
-- **Main thread NEVER reads trackers/ledgers** (`SCOPE.md`, `DECISIONS.md`, `_LOOP_LEDGER.md`, `progress.md`, subagent `.output` transcripts) or any file it cannot act on directly. Delegate inventory reads to a fresh Explore agent with a <=150-line cap; hold conclusions only.
-- **Never ingest a giant file wholesale** (index.html/styles.css/app.js-class, >200KB): targeted grep/sed/Python extraction with capped output, or a windowed Read.
-- **Oversized tool outputs are the #1 refiller** — `guard-oversized-output.py` (PostToolUse) warns the moment one lands; heed it and shrink BEFORE the next request, never re-request the bytes.
-- **When context grows long, SELF-MANAGE — NEVER tell the user to start a fresh session** (`[[agent-self-manages-context]]`). The runtime auto-compacts + carries the summary forward (`autoCompactEnabled`), so keep the lead lean (delegate heavy reads/passes to fresh subagents, hold conclusions only, cap tool outputs) and CONTINUE. On a genuine `autocompact thrashing` / "Prompt is too long" / `subagent_tokens: 0` orchestrator error → checkpoint to `progress.md`, let autocompact run, and continue IN-SESSION — never retry in place, never hand the context problem to the user.
+- Read the sections needed for the current decision. Keep large tool results in approved local storage and inspect bounded excerpts.
+- Preserve current goals, user limits, owners, revisions, pending work and verification evidence before compaction.
+- Follow [context recovery](agent-self-manages-context.md). Verify actual worker state before retrying and continue authorized work within client limits.
