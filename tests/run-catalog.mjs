@@ -113,7 +113,7 @@ export function runTests({ node, python }, run = spawnSync) {
   return 0;
 }
 
-if (isCliEntrypoint(import.meta.url)) {
+if (isCliEntrypoint(import.meta)) {
   const plan = catalogPlan();
   console.log(`Catalog tests: ${plan.node.length} Node, ${plan.python.length} Python, ${plan.assigned.length} assigned to other steps`);
   process.exitCode = runTests(plan);

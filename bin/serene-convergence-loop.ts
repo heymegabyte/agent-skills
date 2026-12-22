@@ -186,4 +186,4 @@ export function runConvergenceCli(args: string[]) {
     return 2;
   }
 }
-if (isCliEntrypoint(import.meta.url)) process.exitCode = runConvergenceCli(process.argv.slice(2));
+if (isCliEntrypoint(import.meta)) process.exitCode = runConvergenceCli(process.argv.slice(2));

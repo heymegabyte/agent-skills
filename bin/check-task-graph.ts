@@ -84,7 +84,7 @@ export function checkTaskGraph(input: unknown) {
   return { planningOnly: true, tasks: nodes.length, waves: waves.length, criticalPathMinutes };
 }
 
-if (isCliEntrypoint(import.meta.url)) {
+if (isCliEntrypoint(import.meta)) {
   try {
     if (process.argv.length > 3) throw new Error('Usage: node bin/check-task-graph.ts [plan.json]');
     const path = process.argv[2] ?? new URL('../templates/task-graph.json', import.meta.url);

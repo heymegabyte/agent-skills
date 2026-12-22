@@ -2017,7 +2017,7 @@ export async function main(): Promise<void> {
   else process.stdout.write(`${formatHydratedBrief(hydrated)}${cascade ? `\n## Cascade summary\n\n- ${cascade.capabilities.length} capabilities\n- ${cascade.workflows.length} workflows\n- ${cascade.researchPrompts.length} research prompts\n- ${cascade.scenarios.length} executable scenarios\n- ${cascade.gapReview.queued.length} queued gap(s)\n` : ''}`);
 }
 
-if (isCliEntrypoint(import.meta.url)) {
+if (isCliEntrypoint(import.meta)) {
   main().catch((error: unknown) => {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;

@@ -125,4 +125,4 @@ function cli(): void {
   process.stdout.write(JSON.stringify(result, null, values.json ? 2 : 0) + '\n');
   process.exitCode = result.status === 'DRIFT' ? 1 : 0;
 }
-if (isCliEntrypoint(import.meta.url)) try { cli(); } catch (error) { console.error(error instanceof Error ? error.message : error); process.exitCode = 2; }
+if (isCliEntrypoint(import.meta)) try { cli(); } catch (error) { console.error(error instanceof Error ? error.message : error); process.exitCode = 2; }

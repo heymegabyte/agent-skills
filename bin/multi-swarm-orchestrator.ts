@@ -170,7 +170,7 @@ export function planMultiSwarmExecution(prompt: string, missingSurfaces: string[
   };
 }
 
-if (isCliEntrypoint(import.meta.url)) {
+if (isCliEntrypoint(import.meta)) {
   const prompt = process.argv.slice(2).join(' ');
   if (!prompt.trim()) {
     console.error('Usage: node bin/multi-swarm-orchestrator.ts <planning request>');

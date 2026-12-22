@@ -1230,7 +1230,7 @@ function refreshRegistry(dryRun: boolean, offline: boolean, failures: Set<string
   }
 }
 
-if (isCliEntrypoint(import.meta.url)) {
+if (isCliEntrypoint(import.meta)) {
   const args = process.argv.slice(2);
   const usage =
     'Usage: fleet-cr-sync.ts [--dry-run | --refresh-offline]\n' +

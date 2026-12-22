@@ -420,7 +420,7 @@ async function main() {
   process.exitCode = report.summary.exit;
 }
 
-if (isCliEntrypoint(import.meta.url))
+if (isCliEntrypoint(import.meta))
   main().catch(() => {
     console.error(
       'Documentation audit failed. Check arguments and source files. Use --help for usage.',

@@ -190,7 +190,7 @@ export function enforceAcrossRoot(rootDir: string) {
   return apply(plan(realpathSync(rootDir)));
 }
 
-if (isCliEntrypoint(import.meta.url)) {
+if (isCliEntrypoint(import.meta)) {
   const args = process.argv.slice(2);
   let check = false;
   let selected: string | undefined;

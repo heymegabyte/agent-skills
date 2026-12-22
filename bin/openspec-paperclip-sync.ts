@@ -804,7 +804,7 @@ process.stdout.write(JSON.stringify(receipt));
   }
 }
 
-if (isCliEntrypoint(import.meta.url)) {
+if (isCliEntrypoint(import.meta)) {
   try {
     const { values } = parseArgs({
       options: {

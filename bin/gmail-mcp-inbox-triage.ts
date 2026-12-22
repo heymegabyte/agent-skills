@@ -73,7 +73,7 @@ async function main(args: string[]) {
   return { threadId, action, verified: true };
 }
 
-if (isCliEntrypoint(import.meta.url)) {
+if (isCliEntrypoint(import.meta)) {
   main(process.argv.slice(2)).then(result => console.log(JSON.stringify(result))).catch(() => {
     console.error('Gmail triage unverified. Check credentials and current thread state before retrying.');
     process.exitCode = 1;

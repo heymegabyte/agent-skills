@@ -310,7 +310,7 @@ async function main() {
   if (values.ci && levels.HIGH) process.exitCode = 1;
 }
 
-if (isCliEntrypoint(import.meta.url)) main().catch(error => {
+if (isCliEntrypoint(import.meta)) main().catch(error => {
   const message = error.code ? 'Cannot audit MCP inventory (' + error.code + ')' : error.message;
   if (process.argv.slice(2).includes('--json')) console.log(JSON.stringify({ summary: { error: message }, findings: [] }));
   else console.error(message);

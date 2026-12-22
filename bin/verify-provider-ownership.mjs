@@ -69,7 +69,7 @@ export function verifyProjection(script = GLOBAL_INSTRUCTION_SYNC) {
   }
 }
 
-if (isCliEntrypoint(import.meta.url)) {
+if (isCliEntrypoint(import.meta)) {
   try {
     verifyInstalled(homedir());
     verifyHooks(JSON.parse(read(join(root, 'hooks/hooks.json'))).hooks);

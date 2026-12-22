@@ -571,7 +571,7 @@ export function writeScrumArtifacts(result: ScrumSynthesisResult, outputDir: str
   writeFileSync(join(target, 'task-graph.json'), `${JSON.stringify(result.dagTasks, null, 2)}\n`, 'utf8');
 }
 
-if (isCliEntrypoint(import.meta.url)) {
+if (isCliEntrypoint(import.meta)) {
   const promptArg = process.argv.slice(2).join(' ');
   if (!promptArg.trim()) {
     console.error('Supply a request to plan.');

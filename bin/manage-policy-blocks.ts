@@ -319,4 +319,4 @@ function runCli(args: string[]): number {
   }
 }
 
-if (isCliEntrypoint(import.meta.url)) process.exitCode = runCli(process.argv.slice(2));
+if (isCliEntrypoint(import.meta)) process.exitCode = runCli(process.argv.slice(2));

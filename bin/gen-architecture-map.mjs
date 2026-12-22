@@ -338,4 +338,4 @@ function main(args) {
   return 0;
 }
 
-if (isCliEntrypoint(import.meta.url)) process.exitCode = main(process.argv.slice(2));
+if (isCliEntrypoint(import.meta)) process.exitCode = main(process.argv.slice(2));
