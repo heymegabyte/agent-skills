@@ -1,3 +1,5 @@
+import { prepareGraphCheckpoint } from '../bin/context-graph-checkpoint.ts';
+import { claimRepositoryIntegrationWriterLease, createRunState, digest, dispatchReadyTaskInRun, loadRunState, registerDurableTask, releaseRepositoryIntegrationWriterLeaseAtPath, saveRunState } from '../bin/orchestration-run-state.ts';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -202,4 +204,128 @@ printf '%s\\n' '{"isError":false}'
   assert.equal((await call('index_status', {})).isError, false);
   assert.equal(env.GIT_DIR, 'foreign');
   assert.throws(() => bindCodebaseMemoryCli(binary, ''), /checkout/);
+});
+
+function checkpointFixture(t: import('node:test').TestContext) {
+  const { checkout } = graphFixture(t);
+  const root = mkdtempSync(join(tmpdir(), 'checkpoint-state-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const statePath = join(root, 'state.json');
+  const now = new Date().toISOString();
+  const taskId = 'query';
+  const taskDigest = digest({ taskId });
+  const state = registerDurableTask(createRunState('graph-fixture', 'fixture'), {
+    taskId, taskDigest, owner: 'fixture',
+  }, now);
+  const dispatched = dispatchReadyTaskInRun(state, {
+    taskId, taskDigest, workerId: 'fixture', centralOwner: 'fixture', objective: 'Check fixture symbol',
+    ownedPaths: ['marker.ts'], acceptance: ['query graph'], now,
+  });
+  const leased = claimRepositoryIntegrationWriterLease(dispatched.state, {
+    repository: 'fixture', claimantRunId: state.runId, now, ttlMs: 240_000,
+  });
+  saveRunState(statePath, leased.state);
+  const release = () => releaseRepositoryIntegrationWriterLeaseAtPath(statePath, {
+    repository: 'fixture', holderRunId: state.runId, leaseId: leased.lease.leaseId, now: new Date().toISOString(),
+  });
+  const calls: string[] = [];
+  const project = 'selected';
+  const input: Parameters<typeof prepareGraphCheckpoint>[0] = {
+    statePath, checkout, repoId: 'fixture', project, paths: ['marker.ts'], previousGeneration: 'g1',
+    durableRunId: state.runId, dispatchId: dispatched.execution!.dispatchId, attempt: 1, leaseId: leased.lease.leaseId,
+    context: {
+      taskId, policyVersion: 'fixture', toolVersions: { cbm: '0.12.1' }, evidence: [], decisions: ['original'],
+      failedAttempts: [], uncertainties: [], tests: [], nextAction: 'Verify', expiresAt: new Date(Date.now() + 480_000).toISOString(),
+    },
+    call: async (tool) => {
+      calls.push(tool);
+      if (tool === 'index_status') return { structuredContent: { project, status: 'ready', root_path: checkout } };
+      if (tool === 'index_repository') return { structuredContent: { status: 'indexed' } };
+      assert.equal(tool, 'check_index_coverage');
+      return { structuredContent: {
+        project, path_has_more: false, metadata: {
+          generation: calls.includes('index_repository') ? 'g2' : 'g1',
+          generation_matches: true, hash_records_complete: true, index_mode: 'full',
+        },
+        paths: [{ requested_path: 'marker.ts', freshness: 'metadata_match', status: 'no_recorded_issue' }],
+      } };
+    },
+  };
+  return { input, calls, release, lease: leased.lease, original: leased.state.stateDigest };
+}
+
+test('invalid checkpoint requests never reach graph tools', async (t) => {
+  const { input, calls, original } = checkpointFixture(t);
+  for (const change of [
+    { expiresAt: '2000-01-01T00:00:00Z' }, { expiresAt: '2099-02-30T00:00:00Z' },
+    { nextAction: '' }, { decisions: ['x'.repeat(32768)] }, { toolVersions: {} },
+  ]) {
+    await assert.rejects(prepareGraphCheckpoint({ ...input, context: { ...input.context, ...change } }));
+    assert.deepEqual(calls, []);
+    assert.equal(loadRunState(input.statePath).stateDigest, original);
+  }
+});
+
+test('revoked writer stops between baseline coverage and graph mutation', async (t) => {
+  const { input, calls, release } = checkpointFixture(t);
+  const call = input.call;
+  input.call = async (tool, args) => {
+    const result = await call(tool, args);
+    if (tool === 'check_index_coverage' && !calls.includes('index_repository')) release();
+    return result;
+  };
+  await assert.rejects(prepareGraphCheckpoint(input), /state digest mismatch/);
+  assert.deepEqual(calls, ['index_status', 'check_index_coverage']);
+  assert.equal(loadRunState(input.statePath).integrationWriterLeases[0].status, 'released');
+});
+
+test('expiry during an index update stops subsequent graph calls and publication', async (t) => {
+  const { input, calls, lease, original } = checkpointFixture(t);
+  const call = input.call;
+  input.call = async (tool, args) => {
+    const result = await call(tool, args);
+    if (tool === 'index_repository') t.mock.method(Date, 'now', () => Date.parse(lease.expiresAt));
+    return result;
+  };
+  await assert.rejects(prepareGraphCheckpoint(input), /expired/);
+  assert.deepEqual(calls, ['index_status', 'check_index_coverage', 'index_repository']);
+  assert.equal(loadRunState(input.statePath).stateDigest, original);
+});
+
+test('a valid refresh preserves the original request and clips expiry to the lease', async (t) => {
+  const { input, calls, lease } = checkpointFixture(t);
+  const { call, statePath } = input;
+  input.call = async (tool, args) => {
+    input.context.decisions[0] = 'changed';
+    input.statePath = join(statePath, 'unrelated');
+    input.context.expiresAt = '2000-01-01T00:00:00Z';
+    return call(tool, args);
+  };
+  const result = await prepareGraphCheckpoint(input);
+  assert.equal(result.expiresAt, lease.expiresAt);
+  const saved = loadRunState(statePath).checkpoints.at(-1)!;
+  assert.equal(result.checkpointId, saved.checkpointId);
+  assert.deepEqual(saved.context?.decisions, ['original']);
+  assert.equal(saved.context?.graph?.generation, 'g2');
+  assert.equal(calls.filter((tool) => tool === 'index_repository').length, 1);
+});
+
+test('read-only observation respects the shorter context deadline at publication', async (t) => {
+  const { input, calls, original } = checkpointFixture(t);
+  delete input.previousGeneration;
+  const deadline = Date.now() + 60_000;
+  input.context.expiresAt = new Date(deadline).toISOString();
+  const call = input.call;
+  input.call = async (tool, args) => {
+    const result = await call(tool, args);
+    if (tool === 'check_index_coverage') t.mock.method(Date, 'now', () => deadline);
+    return result;
+  };
+  await assert.rejects(prepareGraphCheckpoint(input), /expired/);
+  assert.deepEqual(calls, ['index_status', 'check_index_coverage']);
+  assert.equal(loadRunState(input.statePath).stateDigest, original);
+  t.mock.restoreAll();
+  input.call = call;
+  assert.equal((await prepareGraphCheckpoint(input)).expiresAt, input.context.expiresAt);
+  assert.ok(!calls.includes('index_repository'));
 });

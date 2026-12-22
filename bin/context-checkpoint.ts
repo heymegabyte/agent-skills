@@ -15,21 +15,16 @@ export interface ContextCheckpoint {
   expiresAt: string;
 }
 
-export function assertContextCheckpoint(value: unknown, recordedAt: string): asserts value is ContextCheckpoint {
-  const nonempty = (item: unknown): item is string => typeof item === 'string' && item.trim().length > 0;
-  const object = (item: unknown): item is Record<string, unknown> => !!item && typeof item === 'object' && !Array.isArray(item);
-  const sha256 = (item: unknown) => nonempty(item) && /^[a-f0-9]{64}$/.test(item);
+const nonempty = (item: unknown): item is string => typeof item === 'string' && item.trim().length > 0;
+const object = (item: unknown): item is Record<string, unknown> => !!item && typeof item === 'object' && !Array.isArray(item);
+const sha256 = (item: unknown) => nonempty(item) && /^[a-f0-9]{64}$/.test(item);
+
+export function assertContextCheckpointMetadata(value: unknown, recordedAt: string): asserts value is Record<string, unknown> {
   if (!object(value) || Buffer.byteLength(JSON.stringify(value)) > 32_768) throw new Error('Invalid or oversized context checkpoint');
-  const { worktree, taskId, policyVersion, toolVersions, graph, evidence, nextAction, expiresAt } = value;
-  if (!object(worktree) || !nonempty(worktree.repoId) || !nonempty(worktree.worktreeRoot)
-    || !nonempty(worktree.commit) || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(worktree.commit)
-    || !sha256(worktree.dirtyFingerprint)) throw new Error('Invalid context checkpoint worktree');
+  const { taskId, policyVersion, toolVersions, evidence, nextAction, expiresAt } = value;
   if (!nonempty(taskId) || !nonempty(policyVersion) || !nonempty(nextAction)
     || !object(toolVersions) || !Object.keys(toolVersions).length || !Object.values(toolVersions).every(nonempty)) {
     throw new Error('Invalid context checkpoint metadata');
-  }
-  if (graph !== undefined && (!object(graph) || ![graph.project, graph.generation, graph.scope].every(nonempty))) {
-    throw new Error('Invalid context checkpoint graph metadata');
   }
   if (!Array.isArray(evidence) || !evidence.every((item) => object(item)
     && nonempty(item.reference) && sha256(item.sha256) && typeof item.complete === 'boolean')) {
@@ -48,5 +43,16 @@ export function assertContextCheckpoint(value: unknown, recordedAt: string): ass
   }
   if (!nonempty(expiresAt) || !Number.isFinite(Date.parse(expiresAt)) || !(Date.parse(expiresAt) > Date.parse(recordedAt))) {
     throw new Error('Invalid context checkpoint expiry');
+  }
+}
+
+export function assertContextCheckpoint(value: unknown, recordedAt: string): asserts value is ContextCheckpoint {
+  assertContextCheckpointMetadata(value, recordedAt);
+  const { worktree, graph } = value;
+  if (!object(worktree) || !nonempty(worktree.repoId) || !nonempty(worktree.worktreeRoot)
+    || !nonempty(worktree.commit) || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(worktree.commit)
+    || !sha256(worktree.dirtyFingerprint)) throw new Error('Invalid context checkpoint worktree');
+  if (graph !== undefined && (!object(graph) || ![graph.project, graph.generation, graph.scope].every(nonempty))) {
+    throw new Error('Invalid context checkpoint graph metadata');
   }
 }
