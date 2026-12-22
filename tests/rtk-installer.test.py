@@ -1,10 +1,12 @@
 """Check setup and inspection with local archives and disposable prefixes."""
 
+import fcntl
 import hashlib
 import io
 import os
 import platform
 import runpy
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -90,6 +92,30 @@ class Installer(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.install()
         self.assertEqual(list(elsewhere.iterdir()), [])
+
+    def test_busy_activation_returns_before_release_and_allows_retry(self):
+        artifact = installer["ARTIFACTS"].get((platform.system(), platform.machine()))
+        if artifact is None:
+            self.skipTest("No default pin for this host")
+        target = self.binary.parent.parent / (installer["VERSION"] + "-" + artifact[1]) / "rtk"
+        target.parent.mkdir(parents=True)
+        target.write_bytes(PAYLOAD)
+        self.active.parent.mkdir(parents=True)
+        link = os.path.relpath(target, self.active.parent)
+        self.active.symlink_to(link)
+        command = [sys.executable, "-B", ROOT / "bootstrap/install-rtk.py", "--prefix", self.prefix, "--remove"]
+        lock = self.active.parent / ".emdash-rtk.lock"
+        lock.touch(mode=0o600)
+        with lock.open("r+b") as holder:
+            fcntl.flock(holder, fcntl.LOCK_EX)
+            result = subprocess.run(command, capture_output=True, timeout=5)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn(b"activation lock is busy", result.stderr)
+            self.assertTrue(os.path.samestat(os.fstat(holder.fileno()), lock.stat()))
+            self.assertEqual(os.readlink(self.active), link)
+        subprocess.run(command, capture_output=True, timeout=5, check=True)
+        self.assertFalse(os.path.lexists(self.active))
+        self.assertEqual(target.read_bytes(), PAYLOAD)
 
     def test_linked_lock_cannot_serialize_publication(self):
         self.active.parent.mkdir(parents=True)

@@ -1,0 +1,3 @@
+- [x] 1.1 Reproduce a blocked removal with a live lock holder.
+- [x] 1.2 Report contention without changing the activation or lock.
+- [x] 1.3 Verify retry, offline setup, candidate rollback and output recovery.

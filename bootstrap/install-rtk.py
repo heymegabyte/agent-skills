@@ -2,6 +2,7 @@
 """Install a verified, versioned rtk-oss binary without editing harness settings."""
 
 import argparse
+import errno
 import fcntl
 import gzip
 import hashlib
@@ -171,7 +172,12 @@ def activation_lock(binary_dir):
         info = os.fstat(descriptor)
         if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_nlink != 1 or info.st_mode & 0o077:
             raise ValueError("Invalid RTK activation lock")
-        fcntl.flock(descriptor, fcntl.LOCK_EX)
+        try:
+            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as error:
+            if error.errno not in (errno.EACCES, errno.EAGAIN):
+                raise
+            raise ValueError("RTK activation lock is busy. Retry after the other setup finishes.") from error
         if not os.path.samestat(info, lock.lstat()):
             raise ValueError("RTK activation lock changed")
         yield
