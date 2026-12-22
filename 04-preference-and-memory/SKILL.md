@@ -2,8 +2,8 @@
 name: "preference-and-memory"
 description: "Use when recording a user correction, repeated preference or customer feedback. Separates project-specific memory from durable preferences and tracks confidence."
 metadata:
-  version: "2.2.0"
-  updated: "2026-12-21"
+  version: "2.2.1"
+  updated: "2026-12-22"
   effort: "medium"
   model: "haiku"
 license: "Rutgers"
@@ -33,23 +33,14 @@ Use current instructions first. Separate a request for this turn from a confirme
 
 Inspect the active client's memory settings. In Claude Code, use `/memory` to find the current project store. A disabled or unavailable store is not a successful write.
 
-## Memory types
+## Memory types and candidate signals
 
-- **user** — role, goals, responsibilities, knowledge
-- **feedback** — guidance on how to approach work (corrections AND confirmations)
-- **project** — ongoing initiatives, bugs, incidents, who/why/when
-- **reference** — pointers to external resources
+Even explicit save requests require authorization, scope, privacy and destination checks.
 
-## Candidate signals
-
-- User explicitly says "remember X" / "save Y" → check scope, privacy and destination before saving
-- Correction ("no not that", "don't") → feedback memory
-- Confirmation of unusual approach ("yes exactly", "perfect") → feedback memory
-- New role / preference / responsibility detail → user memory
-- Project milestone / decision / deadline → project memory
-- External system reference ("check the Linear project X") → reference memory
-
-Treat these signals as candidates. Check authorization and scope before storing anything.
+- **user** — roles, goals, preferences, responsibilities and expertise
+- **feedback** — corrections and confirmations
+- **project** — initiatives, decisions, milestones, incidents, owners, reasons and deadlines
+- **reference** — external resources
 
 ## Example topic file
 

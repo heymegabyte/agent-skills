@@ -105,3 +105,19 @@ test('both generated Codex guides resolve all three canonical references', () =>
     assert.doesNotMatch(body, /silence\s*=\s*approval|emdash projects user-push/i);
   }
 });
+
+test('each preference guide checks save requests before routing a candidate', () => {
+  for (const entry of [
+    skill,
+    ...['04-preference-and-memory.md', 'preference-and-memory/SKILL.md'].map((name) =>
+      readFileSync(new URL('../.agents/skills/' + name, import.meta.url), 'utf8'),
+    ),
+  ]) {
+    assert.match(entry, /explicit save requests.*authorization.*scope.*privacy.*destination/i);
+    for (const kind of ['user', 'feedback', 'project', 'reference']) {
+      assert.ok(entry.includes('**' + kind + '**'), kind);
+    }
+    assert.match(entry, /preferences require explicit confirmation at every confidence level/i);
+    assert.match(entry, /expectedRevision.*reread after a conflict/);
+  }
+});
