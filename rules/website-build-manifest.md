@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-10-04
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "website-build-manifest"
 priority: 2
@@ -47,15 +47,15 @@ Cross-links: `[[always]]` `[[website-build-doctrine]]` `[[predictive-completenes
 1. **Phase -1 competitor research** — top 5-10 peer sites, 100-pt rubric, set the floor (`[[competitor-research]]`). Skipping = build fail.
 2. **Phase 0 context saturation** — research → `_research.json`/`_brand.json`/`_assets.json` before code (`[[website-build-doctrine]]`).
 3. **Phases 1-6 build loop** — template clone → maximalist enrichment → swap-out authority → AI-native spiral → agent swarm → "what else" loop.
-4. **Fan out** — multi-faceted site prompt fires the Monitor in the FIRST tool message (`[[monitor-orchestration]]`, `[[emdash-fleet]]`).
+4. **Fan out** independent changes at intake within authorized capacity (`[[monitor-orchestration]]`, `[[emdash-fleet]]`).
 
 ## Per-page technical gates (see `[[website-page-and-site-gates]]` § Every page)
 
 - Keyphrase-first title 50-60 chars · meta desc 120-156 · one H1 · canonical.
-- **`<head>` server-side per-route** via Worker `HTMLRewriter` — NEVER client-only (else whole site collapses to one indexable URL).
+- Verify route-specific head and body in raw HTML, including H1 and copy. Check hydration preserves them.
 - JSON-LD only when accurate (WebPage floor; never pad; FAQPage only with real Q&A).
 - OG 1200×630 ≤100KB branded card · 2+ internal + 1+ outbound links · Yoast GREEN.
-- `fetchpriority="high"` on LCP img + preload · font woff2 preload · DNS-prefetch.
+- `fetchpriority="high"` on LCP img + preload · font woff2 preload · consent-aware DNS-prefetch.
 
 ## Per-site required assets (see `[[website-page-and-site-gates]]` § Every site)
 
@@ -72,18 +72,18 @@ Cross-links: `[[always]]` `[[website-build-doctrine]]` `[[predictive-completenes
 
 ## Architecture (CF-first, `[[cloudflare-lock-in-is-leverage]]`)
 
-- **Authoritative infra LAW: `[[projectsites-cloudflare-first]]`** — pull it on every projectsites.dev build. It carries the detail this index can't: allowed-infra law (CF + Neon + Upstash + Fly only), the public-request hot path, Hyperdrive shard-level bindings, the `browser.projectsites.dev` automation abstraction (vs internal Browserbase/Skyvern), the observability gateway, DB-allocation order, and the signed Site Capability Manifest. It's pack:core (not website-build) so it DROPS for budget on site prompts — recover it from here.
+- Load reserved `[[projectsites-cloudflare-first]]` for infrastructure, public requests, automation, observability, database allocation and the signed Site Capability Manifest.
 - For existing shadcn components, follow the migration checks in `[[shadcn-design-system]]` before replacing them.
 - Use React 19 + Vite with `@theme.tools/ui`, SSR/SSG, TanStack Router and Tailwind v4 per [[frontend-stack]].
 - CF Workers + Hono + D1 + R2 + KV + DO (`[[hono-api]]`). Deep lock-in is the feature.
 - Every clickable entity linked (email/phone/URL/route) — unlinked email/phone = build fail.
-- Every form: Turnstile + Zod + Amazon SES deliverability gate.
+- Every form requires server-side Turnstile Siteverify, Zod and the Amazon SES deliverability gate.
 - Analytics instrumented before DONE through `@theme.tools/telemetry`: server-side Sentry + PostHog + Workers Tracing baseline, with consent-aware GA4/GTM and site-specific adapters when applicable. Use a Worker reverse proxy, autocapture OFF by default, and schema-controlled events (`[[production-observability-default-on]]`).
 
 ## Quality gates (every gate green before DONE)
 
 - Deployed + CDN-purged at real URL · Playwright E2E GREEN at 6 breakpoints (`[[verification-loop]]`).
-- AI vision ≥9/10 · Lighthouse perf ≥90 / a11y ≥95 / SEO ≥95 / BP ≥95 · axe 0 violations (WCAG 2.2 AA). Thresholds are authoritative from the active provider’s shared build environment (`EMDASH_LIGHTHOUSE_MIN_*`, `EMDASH_AI_VISION_MIN`, `EMDASH_AXE_MAX_VIOLATIONS`) — read those, never hardcode looser.
+- AI vision ≥9/10 · Lighthouse perf ≥90 / a11y ≥95 / SEO ≥95 / BP ≥95 · axe 0 violations plus manual WCAG 2.2 AA review. Thresholds are authoritative from the active provider’s shared build environment (`EMDASH_LIGHTHOUSE_MIN_*`, `EMDASH_AI_VISION_MIN`, `EMDASH_AXE_MAX_VIOLATIONS`) — read those, never hardcode looser.
 - CSP Level 3 strict-dynamic + nonce · Trusted Types · all hyperlinks valid · INP ≤200ms. Full security-header set + nonce/TT policy detail: `[[csp-trusted-types]]` (+ `[[security-hardening]]` for HSTS/referrer-policy/nosniff/COOP/COEP).
 - Every new feature behind a flag (`[[feature-flags]]`, default off) · JSON-LD per page (accurate types only).
 - Zero errors / stubs / TODO in shipped strings · zero unactioned Recs.
@@ -100,7 +100,7 @@ The harness config is the source of truth for site-build defaults; read these, d
 
 ## Build-gate validators — where they live (don't hunt the plugin)
 
-The `validate-*.mjs` build-gates a rule names (and their `build_validators.ts` orchestrator) live in the **generated site's** repo, scaffolded from `template.projectsites.dev` — NOT in this plugin. The rule defines WHAT each checks + the fail codes; the build CREATES the validator from that spec, wires it into `build_validators.ts`, and runs it in CI. A referenced validator missing from `bin/` is expected — generate it, don't skip the gate.
+The generated site owns its `validate-*.mjs` gates and `build_validators.ts` orchestrator. Scaffold missing validators from the rule contracts in the site repo. Wire each into the local build and verify a failing fixture blocks release without hosted CI.
 
 ## Done definition (overrides generic gates for site prompts)
 

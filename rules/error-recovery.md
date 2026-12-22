@@ -13,15 +13,11 @@ triggers:
 
 # Error Recovery
 
-Classify failures (transient/code/config/deploy/data/auth) and apply the matching structured recovery path before escalating or asking the user.
-
 ## Failure classification
 
-- **Transient read** (rate limit or timeout) — retry with exponential backoff, up to three attempts
-- **Code bug** — read → diagnose → fix → test
-- **Config** (missing env/binding) — `.env.local` → `wrangler.jsonc` → fix
-- **Architecture mismatch** — stop → reassess → propose
-- **External down** — status → fallback → note
+- For retryable reads only, allow at most three total attempts within the deadline. Respect Retry-After, add jitter and check SDK retries first.
+- For deterministic failures, correct the input, binding or code first. For an outage, verify service status and the fallback’s permissions.
+- Stop affected work on cancellation or denied authority. Continue independent work within scope.
 
 ## Recover uncertain writes and runs
 
@@ -31,11 +27,13 @@ Classify failures (transient/code/config/deploy/data/auth) and apply the matchin
   after the operation is proven absent or the service guarantees deduplication
   for the original key and scope. If neither condition holds, retain the
   ownership fence and record the evidence needed to resume.
+
 - An expired controller lease or a closed SSH connection does not prove that
   a remote process exited. Require a trusted worker receipt bound to the
   tenant, run, lease, host boot and process birth identity. Verify new work
   could no longer enter that scope and the owned scope drained. A shared
   endpoint or workspace path cannot establish run ownership.
+
 - Before resuming interrupted Git work, verify the recovered HEAD, staged
   changes, unstaged changes and untracked files. Recover into an isolated
   workspace. Compare artifact digests and preserve concurrent work before
@@ -43,85 +41,61 @@ Classify failures (transient/code/config/deploy/data/auth) and apply the matchin
 
 ## Self-heal protocol
 
-- Read FULL error + stack trace
-- Check `CONVENTIONS.md` known fixes
-- After fix: verify
-- After 3 fails: escalate with context
+- Contain impact under the authorized incident procedure. Capture the revision, symptoms and redacted diagnostic context.
+- Check `CONVENTIONS.md`, reproduce the failure, test one hypothesis and verify the user outcome after repair.
+- After three failed fixes, reassess architecture and escalate with evidence, ownership and a safe restart point.
 
 ## Never
 
-- Repeat a deterministic failure without addressing its cause
-- Suppress errors without logging
-- Use `--force` / `--no-verify` to bypass
-- Ignore TypeScript errors
+- Never repeat deterministic failures unchanged, bypass checks with force options, suppress errors or ignore type errors.
+- Never paste raw traces, credentials or request bodies into public logs or support channels.
 
 ## Deploy failure
 
-- Read error → fix → retry
-- 3 fails → rollback via `wrangler rollback` → diagnose → deploy
-- Post-deploy fail → fix → redeploy → retest
-- Gradual deployments: auto-rollback fires on error-rate spike during 1% → 10% → 100% ramp
+- Read the actual deployment state before retrying. Halt promotion on regressions. Confirm the release lease and compatible rollback version.
+- Use an authorized [Workers rollback](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/) only after checking bindings, data and migrations.
+- Verify the resulting live version, critical journeys and recovery metrics. Gradual traffic shifting alone cannot detect regressions.
 
 ## D1 recovery
 
-- **Time Travel** 30-day PIT recovery (`wrangler d1 time-travel restore`)
-- D1 → R2 backup for long-term (1 TB per account, 10 GB per database)
-- Batch failures: individual stmt errors in batch response array — check each
-- Read-only queries auto-retry (2025-09-11) — don't double-wrap
-- Sessions API replicas: handle stale-read by re-issuing with fresh `bookmark`
+- Check the database ID, plan-specific [Time Travel window](https://developers.cloudflare.com/d1/reference/time-travel/) and target bookmark. Preserve subsequent writes before any restore.
+- Require recovery authority, a write fence and a reconciliation plan. Validate integrity, tenant isolation and post-restore changes before reopening traffic.
+
+- A failing D1 batch rolls back the transaction. Check rejected calls and results. Reconcile ambiguous delivery before replaying a write.
+
+- For replica reads, preserve the session bookmark across requests. Use `first-primary` when the first query requires primary freshness.
 
 ## Workers errors
 
-- **CPU exceeded** (10ms free / 50ms paid default) → split into `ctx.waitUntil()`
-- **Memory exceeded** → stream instead of buffer
-- **Unhandled rejection** → `ctx.passThroughOnException()` for graceful degradation
-- **Binding missing** → check `wrangler.jsonc` `[vars]` / ``d1_databases`` / ``kv_namespaces`` + `secrets.required` declaration
-- WebSocket payload now 32 MiB — frame larger messages
+- Check plan and configured CPU limits. Profile CPU work, split large jobs and stream large bodies. `waitUntil()` grants no extra CPU budget.
+- Check deployed bindings and environment names. Enforce WebSocket payload limits and reject oversized input.
+
+- Catch rejected promises and return a safe response. Never expose an unprotected origin after a failed authorization check.
 
 ## Durable Objects
 
-- SQLite DO size limit 10 GB — shard by entity
-- Alarm misfires → idempotent handler
-- Use `getByName(name)` not `idFromName` → `get`
+- Make alarm handlers idempotent. Persist progress, track retry exhaustion and check the object’s tenant scope before recovery.
+
+- Verify namespace and stable object name before obtaining a stub. Check actual storage limits before sharding.
 
 ## MCP limits + priority
 
-- **Rate limits**: Stripe 25/sec, GitHub 5000/hr, Firecrawl 1/sec/domain
-- **Priority order**:
-  1. Dedicated MCP
-  2. Bash + API
-  3. Computer Use (native only)
-- OAuth expired → re-auth (OAuth 2.1 + RFC 8707 for remote servers)
-- Rate limited → backoff
-- Unreachable → check Coolify
+- Prefer the dedicated connector. Use a permitted API or native workflow only within the same authorization.
+- Check provider-specific quota headers and current service health. For expired credentials, use the configured authorization flow without exposing secrets.
 
 ## Sentry integration
 
-- `withSentry` wrapper from `@sentry/cloudflare` v11 (stream trace lifecycle default since 11.0)
-- Breadcrumbs before risky ops
-- Capture exception with context tags (`worker` | `route` | `userId`)
-- Release tracking via `SENTRY_RELEASE` env
-- Workers Tracing handles I/O spans automatically — Sentry should focus on exceptions
+- Use the project’s `@sentry/cloudflare` wrapper. Attach release, worker, route template and sanitized breadcrumbs. Check ingestion with a synthetic error and avoid duplicate captures.
 
 ## Cache misses (Anthropic prompt cache)
 
-- If hit rate <70%, check:
-  - `cache_control` placement (must be on stable static content)
-  - TTL choice (5m default vs 1h with `{"ttl":"1h"}`)
-  - 4-breakpoint limit
-- Don't place `cache_control` on per-request varying content (timestamps)
+- Below the local 70% hit-rate target, verify eligible token counts, model support, cache duration, breakpoint placement and observed usage.
+- Keep stable instructions before dynamic content. Separate cache writes, cache reads and uncached tokens.
 
 ## Folded from Superpowers — systematic-debugging
 
-*Vendored discipline from [obra/Superpowers](https://github.com/obra/Superpowers) (MIT, Jesse Vincent). Full skill: `20-superpowers` → systematic-debugging/SKILL.md.*
+Adapted from [Superpowers](https://github.com/obra/superpowers/blob/main/skills/systematic-debugging/SKILL.md) by Jesse Vincent, MIT.
 
-- **Iron Law** — no fix without root-cause investigation first. Symptom patches are failure, even under time pressure.
-- **4-phase method** — (1) read the error + stack trace completely (2) reproduce reliably; if not reproducible, gather data, never guess (3) trace to root cause (4) fix the cause + add a failing-then-passing regression test.
-- **Single-hypothesis testing** — state "X is root cause because Y", make the SMALLEST change to test it, one variable at a time; failed → form NEW hypothesis, don't stack fixes.
-- **3-fix architecture stop** — after 3 failed fixes, stop fixing and question the architecture; cascading new symptoms = wrong pattern, not a bad hypothesis.
-- **Root-cause tracing** — bug deep in the call stack: trace backward up the call chain to the original trigger, fix at the source, never at the symptom point.
-- **Stack-trace instrumentation** — when manual tracing dead-ends, log `new Error().stack` + context BEFORE the dangerous op; in tests use `console.error` (logger may be suppressed).
-- **Condition-based waiting** — replace arbitrary `sleep`/`setTimeout` with `waitFor(condition, desc, timeoutMs)` polling every ~10ms; always timeout with a clear error, call the getter inside the loop for fresh data.
-- **Arbitrary timeout only when** — testing real timed behavior (debounce/throttle): first wait for the triggering condition, then the known interval, with a comment justifying WHY.
-- **Defense-in-depth** — after finding root cause, validate at EVERY layer data passes (entry / business-logic / environment guard / debug log) to make the bug structurally impossible — one check is bypassed by other paths, mocks, refactors.
-- See `reference/error-recovery.md` (condition-based-waiting + defense-in-depth TS code) · `20-superpowers`
+- Trace from symptom to original input. Gather sanitized evidence at boundaries, change one variable and test a failing case before repair.
+- Wait on observable conditions with a deadline. Reserve fixed intervals for testing time-based behavior.
+- Add boundary checks and verify the original failure and a healthy control. See `reference/error-recovery.md`.

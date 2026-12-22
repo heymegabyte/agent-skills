@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-06-29
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "website-page-and-site-gates"
 priority: 2
@@ -16,7 +16,7 @@ paths:
 
 # Website Page & Site Gates
 
-> Numeric stats + first-load animation → `[[cinematic-ui-patterns]]` (`<app-rolling-counter>` + `appReveal` mandatory on every projectsites.dev surface).
+> Use React components from `@theme.tools/ui` for mandatory rolling counters and first-load reveals per `[[cinematic-ui-patterns]]`.
 
 ## Every page
 
@@ -26,10 +26,10 @@ paths:
 - One H1 in HTML shell (prerender)
 - Canonical
 - **`<head>` AND `<body>` content MUST be server-rendered per-route, NEVER client-only.**
-  - Client `PageHead`/Helmet (post-hydration) is invisible to Googlebot/ChatGPT/Perplexity/social scrapers.
-  - Client SPA serves empty `<div id="root">` → crawlers see NO page content. Use `vite-ssg`/SSR so raw-HTTP body holds real H1 + copy per route.
-  - Non-prerendered routes falling back to one `index.html` collapse whole site to one indexable URL with homepage title + `canonical=/`.
-  - Fix: Worker `HTMLRewriter` keyed on `getMeta(pathname)` rewrites title/desc/og/twitter/canonical/`<html lang>` per route.
+  - Google can render JavaScript. Provide useful content to clients that skip rendering or encounter script failures.
+  - Use React SSR or SSG. Check direct requests to nested routes before hydration.
+  - Reject fallback shells that repeat the home title, canonical or body on distinct pages.
+  - Worker `HTMLRewriter` can set title, description, OG, Twitter, canonical and language by pathname. Verify the body independently.
   - Gate: RAW-HTTP `curl` (no JS) must show the page's H1 + body text. Incident: njsk.org pass-10 (site-wide `canonical=/` on all 32 routes).
 - JSON-LD per page only when accurate. WebPage is floor; add Organization/BreadcrumbList/FAQPage/Person/Product/Service ONLY when describing real entities. Never pad.
   - **MUST be server-rendered in raw HTML — NEVER client-injected only.** Gate: RAW-HTTP `curl` must show `<script type="application/ld+json">` per route.
@@ -38,9 +38,9 @@ paths:
 - 2+ internal links, 1+ outbound
 - Yoast GREEN
 - `<meta name="color-scheme">` present
-- DNS-prefetch + preconnect for fonts/analytics
+- Use DNS-prefetch and preconnect only for critical external origins when consent permits.
 - Font woff2 preload for primary display + body
-- Speculation Rules prerender when navigation dominant (multi-page funnels, doc sites). Skip on landing where analytics integrity matters — prerender double-counts GA4 pageviews + can fire conversions before user interaction.
+- Limit speculative prerendering to safe navigations. Exclude sign-out and state changes. Defer analytics until activation.
 - `fetchpriority="high"` on LCP `<img>` AND its preload link
 
 ## Every site (REQUIRED)
@@ -48,17 +48,17 @@ paths:
 - `site.webmanifest` w/ `screenshots[]` 3+ form_factor:"wide"|"narrow", working `shortcuts[]`. Include `share_target`, `file_handlers` and `protocol_handlers` only with implemented and tested handlers.
 - `robots.txt` — split AI crawlers by purpose, never blanket-block:
   - **Allow (search/retrieval)**: `OAI-SearchBot`, `Claude-SearchBot`, `Claude-User`, `PerplexityBot`
-  - **Disallow (training-only)**: `GPTBot`, `ClaudeBot`, `Google-Extended`, `Applebot-Extended`, `CCBot`, `Bytespider`
+  - **Disallow (training and reuse policy)**: `GPTBot`, `ClaudeBot`, `Google-Extended`, `Applebot-Extended`, `CCBot`, `Bytespider`
   - Explicit `Allow`/`Disallow` per UA — never default
-  - **Cloudflare gotcha**: CF "AI Audit / Managed robots.txt" edge-injects `# BEGIN Cloudflare Managed content` block ABOVE origin robots.txt (`ai-train=no`, training-bot disallow). Origin that also allows/disallows the same bots = contradictory duplicates → undefined crawler behavior. Fix: reconcile origin to agree with managed block, or disable CF managed feature. Always `curl` the LIVE robots.txt. Incident: music.megabyte.space 2026-06-10.
+  - Fetch live robots.txt. Reconcile Cloudflare managed directives with origin groups. Test the effective policy per crawler.
 - `humans.txt`
 - `sitemap.xml` — every `<url>` has `<lastmod>`
   - **`<lastmod>` MUST reflect when the URL's content changed, NOT build time.** Stamping `TODAY` on every build → Google stops trusting the field (developers.google.com/search/blog/2023/06/sitemaps-lastmod-ping).
-  - Fix: committed `{ url: { hash, lastmod } }` store — preserve stored date while hash unchanged, bump to today only on new/changed URL. Single-writer per URL. Gate: raw `<lastmod>${TODAY}</lastmod>` inside `<url>` must not reappear.
+  - Keep one writer for committed `{ url: { hash, lastmod } }` records. Preserve unchanged dates. Derive changes from verified content history and reject build-time defaults.
   - Reference impl: brickcitylabor `scripts/lib/sitemap-lastmod.mjs`.
 - `browserconfig.xml`
 - `.well-known/security.txt`
-  - **Cloudflare gotcha**: CF account-level managed `security.txt` edge-serves across EVERY zone, shadowing any `public/.well-known/security.txt` — repo file NEVER serves. Edit the **account security.txt dashboard setting**, not the asset; keep repo copy reconciled or delete it. Always `curl` the LIVE security.txt. Incident: pdf.megabyte.space 2026-06-12.
+  - Check live HTTPS response for UTF-8 plain text, Contact and future Expires per RFC 9116. Identify the active edge or origin source before correcting drift.
 - `favicon.ico` + `favicon-16x16.png` + `favicon-32x32.png`
 - `apple-touch-icon.png` (180×180)
 - OG image
@@ -66,13 +66,13 @@ paths:
 
 ### Optional
 
-- `llms.txt` — not a build gate, but Lighthouse `agentic-browsing` (Chrome DevTools 2026) scores it: missing/invalid drops the category. For AI-native/catalog sites, ship a data-driven one (llmstxt.org: H1 + summary + linked sections, generated from data). Verify by re-running `lighthouse_audit` (chrome-devtools MCP).
+- `llms.txt` is a proposed convention. Include only current, verified public links.
 
 ### Asset rules
 
 - Every internal asset ref must resolve to real file in build (**asset existence gate**)
-- PNG >200KB → re-encode AVIF primary (20–30% smaller than WebP, 94% browser support) + WebP fallback + JPEG legacy
-- Drop JPEG XL (10% support, Chrome flag-only)
+- PNG >200KB → re-encode AVIF primary with responsive WebP or JPEG fallback.
+- Omit JPEG XL from default output.
 - JS chunks ≤250KB gzip via route code-splitting (React.lazy + manualChunks)
 
 ## Every site (interactive)
@@ -87,9 +87,9 @@ paths:
 ## Every contact page WITH a headquarters / physical address (REQUIRED)
 
 - **Full-width Google Maps widget is MANDATORY** on any contact/page showing HQ/address.
-- Map MUST be pointed at the exact address (`?q=<urlencoded address>&output=embed` for keyless Embed iframe, or JS-API marker at geocoded address).
-- Map MUST be **styled to the site**: brand-framed container (rounded corners, brand border/shadow), brand-tinted overlay, **floating branded info card overlaid on the map carrying the LOGO** + business name + full address + "Get directions" CTA (`maps/dir/?api=1&destination=<address>`).
-- Keyless path: Google Maps Embed iframe + floating logo card satisfies "address + logo". Key path: Maps JavaScript API `AdvancedMarkerElement` with site logo as marker glyph.
+- Pin the exact address. Use a Google Maps share-generated iframe or Maps Embed API with a restricted key.
+- Frame the map in brand colors. Place a logo card with business name, address and directions alongside it. Preserve controls and attribution at every width.
+- Verify the pin and the keyless directions link (`https://www.google.com/maps/dir/?api=1&destination=<encoded address>`).
 - `loading="lazy"` + `title` on the iframe; never block LCP (place below the fold).
 - Build-fail when a contact/HQ page renders an address but no embedded map.
 
@@ -112,7 +112,7 @@ paths:
 
 ### Validator
 
-`validate-hyperlinks.mjs` greps dist/ HTML:
+Use `validate-hyperlinks.mjs` to flag candidates in dist/ HTML. Inspect visible text and enclosing anchors before assigning failures. Verify live destinations independently.
 
 - Build-fail on unlinked email regex `[\w.+-]+@[\w-]+\.[\w.-]+`
 - Build-fail on unlinked US phone `(\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4})`
@@ -121,7 +121,7 @@ paths:
 
 ## Every form
 
-- Turnstile (invisible, `data-appearance="interaction-only"`, NEVER visible widgets)
+- Use invisible Turnstile for the no-widget profile. Managed widgets with `interaction-only` can still prompt. Require server-side Siteverify success and expected hostname/action before writes. Reject expired and replayed tokens.
 - Zod
 - Amazon SES — every send path passes the `[[email-deliverability]]` gate (SPF+DKIM+DMARC, RFC 8058 one-click unsub on marketing, spam <0.3%)
 
@@ -131,7 +131,7 @@ paths:
 - NEVER DALL·E, GPT Image, Midjourney, Ideogram, Stable Diffusion, "evocative" stock next to dated event
 - NEVER decorative gray boxes or placeholder silhouettes
 - Blank entry > faked entry
-- Build gate: `validate-timeline-photos.mjs` rejects `/dall-?e/i|/ai-bank/|/midjourney/i|/ideogram/i|/stable-?diffusion/i|stock-site domains` without primary-source whitelist
+- Build gate: `validate-timeline-photos.mjs` rejects `/dall-?e/i|/ai-bank/|/midjourney/i|/ideogram/i|/stable-?diffusion/i|stock-site domains` without primary-source whitelist. Verify provenance and reuse rights against the source record even when filename checks pass.
 - Required per photo: `image` URL, `imageAlt` (factual, never inventing), `imageCredit` ("Author · Source institution · License · Year")
 - Contextual photos (1860 Brady portrait next to 1846 event) MUST disclose rhyme in alt ("representative of the era")
 

@@ -6,7 +6,7 @@ triggers: ["agent provider policy", "agent-provider-policy", "OpenCode delegatio
 
 # Agent Provider Policy (canonical SSOT)
 
-The standing team is Codex + three Claude subscription accounts + Gemini for independent frontier judgment, with OpenCode + DeepSeek swarms handling context-light research, mechanical coding, tests, migrations and documentation that do not materially lose quality. Paperclip owns tasks, budgets and approvals; GitHub Sync mirrors Paperclip-owned engineering work using immutable origin IDs. Machine-readable routing and the monthly lane exercise live in `config/agent-fleet-routing.json`; never invoke every provider on every task merely to satisfy utilization.
+The standing team is Codex + configured Claude subscription accounts + Gemini for independent frontier judgment, with OpenCode + DeepSeek swarms handling context-light research, mechanical coding, tests, migrations and documentation that do not materially lose quality. Paperclip owns tasks, budgets and approvals; GitHub Sync mirrors Paperclip-owned engineering work using immutable origin IDs. Machine-readable routing and the monthly lane exercise live in `config/agent-fleet-routing.json`; never invoke every provider on every task merely to satisfy utilization.
 
 > Single source of truth for which providers our **internal development / research /
 > agent-orchestration** layer may use. These are hard rules. `CLAUDE.md`, `AGENTS.md`, and
@@ -25,9 +25,8 @@ OpenCode+DeepSeek is the throughput default (`litellm/deepseek-v4-pro` as the op
 - **Visual inspection / multimodal QA is a FIRST-CLASS, highest-priority escalation.** Any screenshot review, rendered-UI critique, visual diff, design-rubric score, or multimodal judgment MUST route to a frontier CLI — **Gemini** first (multimodal/visual-QA lead), then **Codex** / **Claude** — and **NEVER DeepSeek/OpenCode** (text-only; it literally cannot see). Pair CF Browser Run / Playwright screenshots → frontier-vision critique on every UI-touching change.
 - Also escalate for: frontier architecture, ambiguous requirements, security-sensitive judgment, novel/hard debugging, cross-cutting synthesis, conflict resolution, independent/adversarial review, final acceptance.
 - Run them **in parallel** (native parallel calls / `invoke_subagent` / parallel CLI launches) whenever the work is independent.
-- Subscription CLIs ONLY (via `bin/with-subscription-cli.sh`) — never `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` (HARD rules below). Codex/Gemini unavailable/unauthed is not fatal — the remaining frontier CLI (or Claude) does the pass.
-
-## Tiers
+- Use subscription CLIs for interactive frontier sessions. Follow the supported launcher commands under Enforcement tooling.
+- If a client is unavailable, record the gap and route to an approved alternative. Never enable API billing to recover a subscription session.
 
 ## Cross-harness OpenCode delegation mandate
 
@@ -45,7 +44,7 @@ When two or more independent throughput-safe slices exist, launch an **OpenCode 
 
 ### Frontier — architecture · research · judgment · OpenSpec Authoring (subscription CLIs ONLY)
 
-- **Claude Code** (`claude` CLI, user's Claude subscription) — **Primary Architect** with a fully-loaded, hydrated context (`<=900K tokens`), OpenSpec specification author (`proposal.md`, `design.md`, `tasks.md`, `specs/`), integrator, final implementation judge, hard debugging, requirements reconciliation, deep architectural expansion, final verification.
+- **Claude Code** (`claude` CLI, user's Claude subscription) — **Primary Architect** with a fully-loaded, hydrated context within the active model budget, OpenSpec specification author (`proposal.md`, `design.md`, `tasks.md`, `specs/`), integrator, final implementation judge, hard debugging, requirements reconciliation, deep architectural expansion, final verification.
 - **Codex** (`codex` CLI, user's ChatGPT subscription) — independent heavy researcher, architecture challenger, OpenSpec Architect/critic, second opinion, adversarial reviewer, plan/prompt critic, independent solution generator.
 - **Gemini CLI / Antigravity** (user subscription) — independent multimodal/frontier Architect, OpenSpec author, judgment, and review; like Codex and Claude, it delegates throughput-safe execution to OpenCode rather than consuming its premium context on routine volume.
 - **HARD RULE — OpenSpec Authorship (`[[openspec-operating-contract]]`, `[[total-convergence-and-openspec-handoff]]`)**: **NEVER spell out the details of the app or author OpenSpec architectural specifications (`proposal.md`, `design.md`, `tasks.md`, `specs/`) with `opencode` (DeepSeek).** Prefer `claude` (with a fully-loaded, informative context), `codex`, or `antigravity` as the Architect who writes the OpenSpec details and posts the linked task to Paperclip MCP / API.
@@ -78,15 +77,11 @@ When two or more independent throughput-safe slices exist, launch an **OpenCode 
 - Before consolidating existing registrations, verify one durable agent can acquire each required runner and requested model, under the applicable trust and workspace policy. Recheck assignment, isolation, budget, and recovery behavior. Keep placement-specific registrations until their work is drained and equivalent routing has been demonstrated.
 - Treat qualification fixtures as temporary. Verify their assignments, active runs, routine ownership, and project leadership. Hand off remaining work where needed, retire the fixture through the lifecycle API, and read back its terminal state. Preserve history and reconcile a timed-out retirement before retrying.
 
-### Research expansion (beginning-of-build research) → `bin/research-orchestrator.sh`
+### Research expansion
 
-- The Phase 0 / prompt-expansion research that used to reach for the OpenAI/Anthropic **APIs** now
-  runs on the CLIs: **claude** (deep/judgment + synthesis — replaces Anthropic-API research) +
-  **codex** (independent 2nd angle — replaces OpenAI-API research, when provided) +
-  **opencode/DeepSeek** (throughput breadth — always leveraged). Codex unavailable → claude extra pass.
-- Drive it through `bin/research-orchestrator.sh` so every expansion is `gum`-logged: announce each
-  major step, a before/after + summary box per session, run/skip(+why), and a USED/NOT-USED(+why)
-  verdict per session + a final table. The orchestrator and its tests are the canonical flow and honesty gate.
+- Use Claude for architecture and synthesis, Codex for independent research and Gemini for long-context or visual review.
+- Delegate bounded evidence collection to OpenCode with DeepSeek. Verify findings against primary sources and local versions.
+- Record scope, provider, outcome and gaps for each pass. Check installed helpers before relying on host-specific orchestration.
 
 ## Fleet management plane — Paperclip over OpenClaw (recommended, as of 2026-10)
 
@@ -157,6 +152,7 @@ When two or more independent throughput-safe slices exist, launch an **OpenCode 
 - `opencode models deepseek` lists model identifiers. This check does not run inference.
 - Launch Claude and Codex via `with-subscription-cli.sh`. It clears `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `OPENAI_API_KEY` and `CODEX_API_KEY` for the child.
 - The launcher also permits `agy --version` and `agy login --status` only. Check the effective account separately before relying on a billing method.
+- The launcher does not accept `gemini`. Verify Gemini CLI authentication independently through its approved subscription path.
 - `check-required-keys.sh` reports legacy profile key presence, including `DEEPSEEK_API_KEY`, and warns on the four inherited overrides above.
   Use `provider-capability.sh` separately for CLI status. Key presence alone cannot establish authentication or billing.
 
@@ -182,8 +178,7 @@ When two or more independent throughput-safe slices exist, launch an **OpenCode 
   escalation. Do NOT "correct" it back to subscription-only or delete the premium deployments.
 - Scope of the exception: ONLY the LiteLLM-proxy premium models + the `paperclip/auto` router. It does NOT
   authorize minting new keys, auto-enabling PAYG, or using `ANTHROPIC_API_KEY`/`OPENAI_API_KEY` for
-  interactive `claude`/`codex`/`gemini` CLI sessions (those stay subscription-only via
-  `bin/with-subscription-cli.sh`). The keys live in the LiteLLM container env (Coolify), never the dev shell.
+  interactive CLI sessions, which stay subscription-only. The keys live in the LiteLLM container env (Coolify), never the dev shell.
 - Credit stewardship: promo credits are FINITE — the `complexity_router` classifier (`gpt-4o-mini`) bills
   per request and COMPLEX escalation bills claude/gpt/gemini. Prefer `paperclip/normal` (v4) for routine
   coding; reserve escalation for genuinely complex work; monitor premium balances (extend the DeepSeek

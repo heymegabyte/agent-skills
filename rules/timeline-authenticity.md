@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-06-29
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "timeline-authenticity"
 priority: 3
@@ -27,7 +27,7 @@ paths:
 4. **Verified press wire / news photo** — publisher permission documented in `_credits.json`
 5. **Official portrait pages on the subject's Wikipedia article** — trace back to Wikimedia Commons file page and capture author + license + URL
 
-NEVER hot-link a JPG from a third-party site without the Commons/archive backstop.
+Check the original item record and [rights statement](https://www.loc.gov/legal/understanding-copyright/) before reuse. A local copy, public listing or government host alone cannot establish permission. Store a permitted copy and link to the item page.
 
 ## Banned sources
 
@@ -44,10 +44,10 @@ Probe order:
 
 1. Wikipedia article on the named person/event
 2. Wikimedia Commons category for the institution
-3. Library of Congress Chronicling America (period newspapers, 1789–1963)
+3. Library of Congress newspaper collections for the applicable years
 4. Newark Public Library Charles F. Cummings NJ Information Center (or local equivalent)
 5. Diocesan / archdiocesan archives
-6. Academic JSTOR-indexed reproductions of period engravings
+6. Academic catalogs for archive references. Engravings cannot serve as photographs
 7. Contemporary book scans on Internet Archive (1909 parish histories, 1872 Newark histories)
 
 ## Required metadata per photo
@@ -56,18 +56,19 @@ Probe order:
 - `imageAlt` — factual description of what's in the frame, never inventing details not visible
 - `imageCredit` — `author name · source institution · license name · year`
 
-Example: `'Mathew Brady studio · Library of Congress LC-BH82-4318 · Public Domain · c. 1860'`
+In `_credits.json` record the stable source page, item identifier, creator, capture date or documented range, license and version, license URL, modifications and review decision. Keep private releases out of published data.
 
 ## Confidence labeling
 
-- If image only contextually rhymes with the entry, `imageAlt` MUST disclose the rhyme: `"Mathew Brady studio portrait of Irish-American family in NYC, c. 1860 — representative of the 1840s Famine cohort that swelled St. John's parish"`.
-- NEVER let a contextual photo read as a literal record.
+- Verify the subject, place and date. Use the catalog’s stated uncertainty. Distinguish capture, publication and digitization dates.
+- A confirmed portrait may illustrate a biography. Caption its actual date and context. Never present it as evidence of an event it does not show.
+- Replace uncertain, unrelated or rights-unclear images with year cards. Alt text cannot cure a misleading juxtaposition.
 
 ## Build gate
 
-- `validate-timeline-photos.mjs` — **BUILD-BREAK**
-- Greps every `image:` field in timeline data
-- Rejects any value matching `/dall-?e/i`, `/ai-bank/`, `/midjourney/i`, `/ideogram/i`, `/stable-?diffusion/i`, or stock-site domains without `_credits.json` override
+- Run `node 15-site-generation/validate-photo-authenticity.mjs <build-dir>` for supported identity pages. Verify actual coverage before treating it as timeline evidence.
+- Require a consumer timeline check for every rendered entry, including translated and lazy-loaded images. Block missing credits, prohibited imagery, broken references and unapproved reuse.
+- Check source records manually against the image. A credit entry cannot override the ban on synthetic or stock substitutes.
 
 ## Visual hierarchy
 

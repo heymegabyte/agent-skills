@@ -26,95 +26,45 @@ paths:
 
 # Blast Radius Minimization
 
-Every change is scoped to the minimum surface that can possibly fail. 1% of users for 5 minutes
-is a normal Tuesday; every user for 30 minutes is an incident — the difference is containment, not code quality.
-
 ## The "5-minute thought experiment"
 
-Before merging any non-trivial commit, answer: **"If this commit broke prod right now, how
-many users notice in the first 5 minutes?"**
+Limit each change to the minimum surface that can possibly fail. Before merging, estimate affected users and tenants during the first five minutes. Include shared storage, background jobs, irreversible messages and external effects.
 
-| Answer | Verdict | Required containment |
-|---|---|---|
-| 0 (feature behind flag, off) | Ship immediately | Flag default=off |
-| 1% or less (canary) | Ship with monitoring | `rollout_percent: 1` |
-| Specific tenant(s) only | Ship with override | DO-per-tenant isolation |
-| Everyone who touches the changed route | Hold — add containment first | Flag it or canary it |
-| Everyone, all routes | Hard block | Architecture problem |
-
-No answer of "everyone" ships without prior explicit approval from this rule.
+- Record the affected cohort, owner, exposure limit, signals, stop threshold and recovery path.
+- Hold broad or unknown exposure until containment and authority are established. A disabled UI cannot contain a shared migration.
 
 ## Feature-flag isolation (first line of defense)
 
-Every non-trivial feature ships at `enabled=0, rollout_percent=0, stage='experimental'` per
-`[[feature-flags]]`. Blast radius at launch = 0 users.
-
-Rollout sequence — never skip tiers, never jump 0% → 100%:
-
-```
-experimental (0%)
-  → beta (1%) — watch error budget for 24h
-  → beta (10%) — watch for 48h
-  → stable (50%) — watch for 24h
-  → stable (100%) — promote after 1 week without P1
-```
+- Start new features at `enabled=0, rollout_percent=0, stage='experimental'`. Verify the off path, explicit test cohort and failure fallback.
+- Follow [[feature-flags]] for stage percentages and minimum observation periods. Confirm effective targeting across caches, workers and asynchronous consumers.
 
 ## Canary deployments via Workers gradual rollout
 
-- Until Workers native canary is GA, simulate with a feature-flag-driven A/B split at the route level.
-- Promote via the `/admin/feature-flags` rollout slider: 1% → 10% → 100%.
-- Error budget (`[[error-budget]]`) gates each promotion step.
-
-See `reference/blast-radius-minimization.md` for the route-split implementation.
+- Check [Workers gradual deployments](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/gradual-deployments/) compatibility. Use the approved 1% → 10% → 100% version ramp where supported.
+- Compare canary and control error rates, latency and user outcomes over representative traffic. Hold on missing signals, regressions or [[error-budget]] violations.
+- Request share differs from distinct user exposure. Track actual cohorts and keep versions mutually compatible. Verify any automated rollback before relying on it.
 
 ## Multi-tenant isolation: DO-per-tenant
 
-- Every tenant gets its own Durable Object — one tenant's corrupt state cannot affect others.
-- Route all tenant requests through `idFromName(tenantId)` to guarantee isolation.
-- Recovery for a single broken tenant: `wrangler do reset --id <id>` with no impact to others.
-
-See `reference/blast-radius-minimization.md` for the full DO class and routing handler.
+- Authenticate the caller and verify membership before deriving a stable tenant-scoped object name. Validate ownership inside the service and isolate shared caches and queues.
+- Test that one tenant cannot read or mutate another’s data. Fence affected writes and use the verified application recovery path. Never assume a generic object reset command exists.
 
 ## Schema migrations: backward-additive only
 
-Three-deploy rule — never combine a schema change and the code that depends on it:
-
-```
-Deploy 1: ADD new column (nullable, or with DEFAULT) — no code reads it yet.
-  ↓ verify live for 1 hour
-Deploy 2: Ship code that reads/writes the new column.
-  ↓ verify live
-Deploy 3 (optional cleanup): DROP old column AFTER 30 days of zero reads.
-```
-
-- D1 enforces no ROLLBACK inside migrations — the additive approach IS the rollback strategy.
-- Use `[[drizzle-orm-and-migrations]]` migration-agent for multi-step migration orchestration.
-
-See `reference/blast-radius-minimization.md` for the correct and incorrect SQL patterns.
+1. Add compatible fields and verify the old version still works. Observe for at least one hour.
+2. Deploy compatible readers and writers. Backfill in resumable batches, reconcile counts and compare reads before switching.
+3. Retire old fields only after 30 days of verified zero use, a dependency review, tested recovery and authority for destructive work.
 
 ## Rollback-first deployment culture
 
-- Every deploy must have a rollback answer BEFORE it ships.
-- For Workers: `wrangler rollback` or `wrangler rollback <version-id>`.
-- For D1: Time Travel to a pre-migration snapshot.
-- Automate the pre-deploy rollback check in CI.
-
-See `reference/blast-radius-minimization.md` for the `pre-deploy-check.sh` script.
+- Identify the prior version and check binding, schema and storage compatibility before release. Test the rollback guard with a rejected deployment.
+- A Worker rollback leaves persistent effects in place. Use [[error-recovery]] for uncertain operations and database recovery.
+- Verify the live revision, critical journeys and data integrity after recovery. Record unresolved side effects.
 
 ## Anti-patterns
 
-- Deploying without a flag when the change touches a critical route (donation, auth, checkout).
-- Jumping rollout from 0% to 100% in one step — no observation window.
-- Running `DROP COLUMN` in the same migration that adds its replacement.
-- Sharing mutable state across tenants in a DO (one corrupted state = everyone's state).
-- "We'll rollback by reverting the commit" — code revert ≠ schema revert; test `wrangler rollback` before you need it.
-- Skipping the 5-minute thought experiment because the change "feels small."
+Avoid unobserved rollout jumps, shared mutable tenant state, destructive cleanup during expansion and treating a Git revert as a production recovery.
 
 ## Cross-links
 
-- `[[autonomous-engineering]]` — approval tiers already classify change blast radius; this rule makes isolation a concrete engineering pattern
-- `[[feature-flags]]` — the primary isolation mechanism; every non-trivial feature behind a flag at 0% rollout
-- `[[no-staging-doctrine]]` — prod-only means blast radius is real; containment is doubly critical
-- `[[cf-agents-do-pattern]]` — DO-per-tenant is the canonical multi-tenant isolation pattern
-- `[[error-budget]]` — burn rate gates canary promotion; if budget burns fast at 1%, hold at 1%
-- `[[drizzle-orm-and-migrations]]` — migration-agent enforces the two-deploy additive pattern
+Review `reference/blast-radius-minimization.md` examples against the active deployment contract. See [[autonomous-engineering]], [[no-staging-doctrine]], [[cf-agents-do-pattern]] and [[drizzle-orm-and-migrations]].

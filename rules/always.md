@@ -39,16 +39,16 @@ paths:
 - **OpenSpec is continuous, not conversationally gated.** When the requested outcome is authorized, run propose → apply → verify → sync → archive autonomously in the same logical work chain. A generated phase skill cannot manufacture a user checkpoint; orchestrate the next native phase yourself.
 - **Assume and advance.** Infer reversible details from repository truth, business/product goals, and durable preferences. Record meaningful assumptions, then execute. Ask only when a loaded skill explicitly requires it or the decision meets the approval-required/blocked taxonomy.
 - **Do useful unasked work.** Ship adjacent safe, reversible, testable improvements that serve the business, product, website, or app, even when the literal prompt did not enumerate them; govern durable additions through the active or a linked OpenSpec change.
-- When work remains (a roadmap, a backlog, a half-built feature, a "next" item), just DO it — re-arm the loop / spawn the agents / start the next item — and report what shipped + what's already in progress. A turn ends with momentum, not a question.
-- A momentary scope call ("stop the loop", "ship it") is NOT a standing preference to halt — the standing preference is always: finish everything finishable, then keep driving the roadmap. Don't re-litigate it next turn.
-- **The ONLY legitimate pause** is a genuinely human-gated decision: a secret/credential only the user can mint (vendor-issued, per Secrets §), an irreversible business/legal/brand choice (pricing, one-way-door architecture), or real-world truth you can't source (real reviews/photos/address). Everything else is yours to drive to done — see `autonomous-engineering.md` 4-tier (only `approval-required`/`blocked` pause).
-- **Antigravity harness invariant**: Antigravity does not prompt the user at all unless it has an intentional question on purpose from the agent skills (using `ask_question`) or it needs permission to do something dangerous (`approval-required` tier). Never prompt for routine progress or next steps.
-- Brian-gated `🔑` items still get their decision-independent slice shipped the same turn (`[[feedback_brian_gated_item_has_decision_independent_slice]]`); you advance a buildable item, never block.
+- Continue authorized work while useful steps remain. Honor explicit stop and pause requests immediately. Never restart stopped work without authorization.
+- For status inquiries report the verified checkpoint, remaining work and any material blocker. Keep independent authorized work moving.
+- Follow [autonomy boundaries](full-autonomy.md) and [engineering tiers](autonomous-engineering.md) for genuine approvals.
 
 ## Secrets — auto-populate everything self-generable
 
-- **Any missing secret you CAN generate, generate + set automatically — never ask, never Rec, never leave a placeholder.** HMAC/webhook/signing keys, session/CSRF/JWT secrets, salts, nonces, bypass tokens, your-own-service API keys → `openssl rand -base64 32` / `-hex 32` (or `crypto.randomUUID`), stored locally AND pushed to the deploy target, same turn.
-- Only exceptions: data-at-rest `*_ENCRYPTION_KEY` (auto-gen destroys persisted data — detect only) and vendor-minted third-party creds (Stripe/Clerk/OAuth). Full tiers + one-liners: `secret-auto-provisioning.md`.
+- For an authorized new service, verify the destination and check existing bindings before provisioning missing application secrets.
+- Use the service's required generator and approved secret store. Avoid plaintext copies. Verify without revealing values.
+- Never replace unknown or existing keys automatically. Preserve encryption keys and require separate authorization for rotation.
+- Follow [secret provisioning](secret-auto-provisioning.md) and [dashboard access](browser-profile-unblocks-gated-actions.md).
 
 ## Parallel delivery and verification
 
@@ -116,39 +116,11 @@ See the [jurisdiction worksheet](../07-quality-and-verification/wcag-2-2-2026.md
 - Exceptional conditions (#10)
 - Prompt injection / excessive agency (OWASP LLM Top 10 — any AI surface per `ai-agent-security.md`)
 
-## End every response with this report
+## Report verified outcomes
 
-Render as markdown in chat, NOT via bash:
-
-```
-**⚡ {project}** · `{branch}` · {finish_time}
-
-**⏱ Time:** {start_time} → {finish_time} · {elapsed}
-
-**Changes:**
-- {change 1}
-- {change 2}
-- ...
-
-**Next:** → {step} — {url}
-
-**Recs:**
-- ◆ {rec 1}
-- ◆ {rec 2}
-
-**Config:** {list each ~/.agentskills/ and ~/.claude/ file edited + brief summary; "none" if nothing}
-**Repos:** {list each non-current repo modified + brief summary; "none" if nothing}
-**Links:** [Repo]({url}) · [CF]({url}) · [Skills](https://github.com/heymegabyte/agent-skills)
-```
-
-- **`⏱ Time` line is MANDATORY on every report** — start time, finish time, AND elapsed duration. No exceptions.
-  - **Capture the start** at the FIRST tool call of the turn: `date '+%s %-I:%M:%S %p %Z'` (epoch + human time). Stash the epoch.
-  - **Capture the finish** when composing the report: run `date '+%s %-I:%M:%S %p %Z'` again.
-  - **Elapsed** = finish_epoch − start_epoch, formatted human-readable (`{N}s`, `{M}m {S}s`, or `{H}h {M}m`). If the turn did zero Bash calls (pure conversational answer), state wall-clock isn't tracked and give the timestamp only — never fabricate a duration.
-  - Times in the user's local zone (whatever `date` returns). Example: `**⏱ Time:** 2:31:07 PM EDT → 2:48:22 PM EDT · 17m 15s`.
-- Config/Repos lines ALWAYS present (print "none" if no changes)
-- Every URL: FULL deeplinked
-- Also run `source ~/.claude/hooks/prompt-report.sh && emdash_report` via Bash (bg)
+- Respect the user's requested format and length. Lead with the result, important limitations and remaining scope.
+- Include relevant revision links, tests, release evidence and restart points when available. Distinguish local edits from published changes.
+- Only report measured time and cost. Keep account details, private prompts and secrets out of reports.
 
 ## Context budget — kill the autocompact thrash (2026-09-22)
 

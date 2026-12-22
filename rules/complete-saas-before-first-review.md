@@ -5,7 +5,7 @@ pack: "core"
 triggers: ["saas", "build app", "ship", "release", "deploy", "verify", "coverage", "mutation", "acceptance", "done", "e2e", "production journey"]
 paths:
   - "*"
-last_reviewed: 2026-11-28
+last_reviewed: 2026-12-21
 superseded_by: null
 ---
 
@@ -52,8 +52,8 @@ This is the capstone contract over `[[intent-complete-delivery]]` (scope), `[[ve
 | Enumerated critical integration / permission / boundary / failure / state-transition / forbidden-action cases | 100% verified at the appropriate layer |
 
 - Apply the HIGHER applicable threshold; enforce critical-module gates separately.
-- Denominators INCLUDE unimported + untested owned production source; test/fixture code can't inflate them. Merge coverage by SOURCE IDENTITY, never average percentages. Measure changed LINES, not whole changed files.
-- Mutation: full valid-mutant score including uncovered mutants; FAILING exit enforced. Investigate surviving critical mutants; separate mutant-timeouts from runner failures; report + independently justify every exclusion/invalid/equivalent mutant.
+- Denominators INCLUDE unimported + untested owned production source; test/fixture code can't inflate them. Merge coverage by SOURCE IDENTITY, never average percentages. Measure changed LINES, not whole changed files. Set Vitest `coverage.include` explicitly and reconcile the report against the source inventory.
+- Mutation: full valid-mutant score including uncovered mutants; FAILING exit enforced. Investigate surviving critical mutants; separate mutant-timeouts from runner failures; report + independently justify every exclusion/invalid/equivalent mutant. Record detected and total valid counts. A zero denominator leaves the gate unverified.
 - Behavior/requirement coverage governs functional + E2E completeness — don't invent an E2E code-coverage quota; a behavior counts only when its OUTCOME is asserted.
 - Never weaken assertions, thresholds, scope, or visual baselines merely to pass.
 
@@ -76,14 +76,14 @@ This is the capstone contract over `[[intent-complete-delivery]]` (scope), `[[ve
 
 - One local command (`pnpm ship`) enforces every gate with CI unset: resolve affected scope → local type/lint/security/build-readiness + required local tests → small coherent main commit + safe push → build an IMMUTABLE artifact from a clean checkout of the committed SHA (inject release identity as build metadata) → deploy prod → readiness → fresh prod E2E/visual/operational → fix or recover → publish evidence.
 - Commit + deploy promptly after local gates; don't wait for hosted CI; no mandatory staging/PR (`[[solo-rituals-eliminated]]`, `[[no-staging-doctrine]]`). Preserve unrelated work; never force-push over it.
-- ONE deployment authority: acquire a per-app release LEASE before pushing a deployable candidate; hold it through verify/recovery. Coordinate or disable git-triggered deploys so they can't race or bypass. A newer-than-expected deployment INVALIDATES earlier candidate verification.
+- ONE deployment authority: acquire a per-app release LEASE before pushing a deployable candidate; hold it through verify/recovery. Coordinate or disable git-triggered deploys so they can't race or bypass. A newer-than-expected deployment INVALIDATES earlier candidate verification. Check lease ownership and expected deployment before every publish or rollback. Stop writes on lease loss.
 - Bind every test/build/deploy record to source SHA + artifact digest + config/dependency inputs + shared-package versions + actual deployment identity. Rerun affected gates after any intervening edit/merge/rebase/hook/generated-source change. Never report one version's results for another.
 
 ## Verify the ACTUAL running production release
 
 - Every deployed HTTP service exposes a readiness check = EXACTLY `200` + a populated structured body + release identity. Non-HTTP workers: instrumented synthetic-work completion surfaced via readiness/telemetry.
 - A successful HTML route = exact `200` + correct content-type + nonempty route-specific document identity + permitted redirect/final URL + a populated post-hydration DOM with the actionable controls + required scripts/styles + release marker. Reject stale releases, wrong-context login/interstitial, wrong-route SPA fallback, empty shells, stuck loaders, failed required assets, unexpected exceptions (`[[verify-against-source-of-truth]]`; soft-404 + assets-first gotchas in `[[verification-loop]]`).
-- Respect each endpoint's contract: legitimate `201/202/204` and negative `401/403/404` must NOT be forced to `200`/HTML to make a check green. Inspect correlated logs/telemetry for the tested failures (never expose secrets).
+- Respect each endpoint's contract: legitimate `201/202/204` and negative `401/403/404` must NOT be forced to `200`/HTML to make a check green. Inspect correlated logs/telemetry for the tested failures (never expose secrets). Redact credentials, cookies and personal data from proof.
 
 ## Isolate prod tests; verify lifecycle compatibility
 
@@ -95,7 +95,7 @@ This is the capstone contract over `[[intent-complete-delivery]]` (scope), `[[ve
 ## Browser profiles (honest labels)
 
 - Routine release: run required journeys primarily in REAL Chrome desktop + mobile layout/interaction checks (narrow-screen nav, forms, dialogs, overflow, touch targets). Select actual Chrome (Playwright `chrome` channel) and record the real browser/version; label emulation accurately — never claim Chrome when you ran Chromium.
-- Final / major-feature handoff (or material compatibility risk): run Chromium + Firefox + WebKit across the support matrix; record the chosen profile + the expansion reason. "Final" = acceptance-ready, not every intermediate push.
+- Final / major-feature handoff (or material compatibility risk): run Chromium + Firefox + WebKit across the support matrix; record the chosen profile + the expansion reason. "Final" = acceptance-ready, not every intermediate push. Website builds always require all three engines at 375, 390, 768, 1024, 1280 and 1920 CSS px.
 
 ## Parallelize, but keep evidence fresh + complete
 

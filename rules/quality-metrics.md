@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-10-04
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "quality-metrics"
 priority: 2
@@ -20,10 +20,10 @@ triggers:
 
 ## Performance
 
-- **Core Web Vitals — house cinematic targets per `_kernel/standards.md#cwv`** (LCP ≤2.0s · CLS ≤0.05 · INP ≤100ms; INP >200ms = fail). Phase-debug: LCP 4-phase (TTFB→load-delay→load-time→render-delay), INP 3-phase (input-delay→processing→presentation).
-- Worker CPU ≤ 50ms p99 as OUR budget (plan limits: free 10ms CPU; paid default 30s CPU, config to 5 min; wall unlimited while connected)
-- Debug INP via **Long Animation Frames API** (`PerformanceObserver` type:`long-animation-frame`, web-vitals v6 — `longAnimationFrameEntries` since v4)
-- SPA per-route CWV: **Soft Navigations API** (`softNavs:true`, web-vitals v6 — since v4)
+- **Core Web Vitals — house cinematic targets per `_kernel/standards.md#cwv`** (LCP ≤2.0s · CLS ≤0.05 · INP ≤100ms; INP >200ms = fail). Phase-debug: LCP 4-phase (TTFB→load-delay→load-time→render-delay), INP 3-phase (input-delay→processing→presentation). Report field p75 separately for mobile and desktop. Mark missing field data unknown. Lighthouse lab scores cannot establish field INP.
+- Worker CPU ≤50ms p99 house budget. Respect tighter plan and trigger limits. Measure CPU separately from elapsed time.
+- For INP diagnosis, inspect long animation frames when supported and correlate attribution with interaction timing.
+- Feature-detect experimental soft navigation metrics. Report SPA route diagnostics separately from page-level Core Web Vitals.
 
 ## Budgets
 
@@ -31,8 +31,8 @@ triggers:
 - CSS ≤ 50KB gz
 - Fonts ≤ 100KB woff2 preload + unicode-range subset
 - Images: use-based, not per-image cap (icons 5–50KB · cards 40–120KB · content 80–250KB · hero 250–500KB · fullscreen 400–900KB when justified). Page budget: <1MB above-fold, <2MB total.
-- Photos → **AVIF primary** (20-30% smaller than WebP, 94% browser support (94.9%, caniuse Mar 2026)) + WebP fallback + JPEG legacy; SVG for logos/icons. Responsive `srcset` 320/640/960/1280/1920w.
-- Drop JPEG XL (10% support)
+- Photos → AVIF primary with WebP or JPEG fallback. Compare encoded size and visual fidelity for each asset.
+- Exclude JPEG XL from the default delivery profile.
 - og-image 1200×630 ≤ 100KB BRANDED CARD (not raw photo)
 - apple-touch-icon 180×180 mandatory
 - WebSocket payload up to 32 MiB (CF Workers + DOs, 2025-10-25)
@@ -40,12 +40,12 @@ triggers:
 
 ## A11y
 
-- axe-core 0 violations — **axe 0 ≠ AA conformance** (auto-tests only 2.5.8 of 9 new WCAG 2.2 SC, ~57% of issues by volume). Green axe is necessary, never sufficient.
-- Lighthouse ≥ 95
-- Contrast ≥ 4.5:1
-- Target size ≥ 24px (WCAG 2.2 2.5.8 — the one criterion axe auto-tests)
-- Focus Not Obscured (2.4.11, AA) — focused element never hidden behind sticky headers/footers
-- **Manual review REQUIRED** — the 8 WCAG 2.2 criteria axe can't auto-test (per `_kernel/standards.md#wcag22`). Run that checklist every a11y pass.
+- Require zero axe-core violations. Review incomplete results and document manual findings separately.
+- Lighthouse accessibility, SEO and best practices ≥95 each. Performance ≥90.
+- Text contrast ≥4.5:1 house floor. Check essential component boundaries and graphics at ≥3:1.
+- Use at least 24×24 CSS px for targets by default. WCAG 2.2 SC 2.5.8 also defines spacing and other exceptions.
+- Keep focus visible around sticky headers and footers. SC 2.4.11 (AA) prohibits complete obscuration by author content.
+- **Manual review REQUIRED** per `_kernel/standards.md#wcag22`. Include keyboard, screen reader, zoom, reflow, dragging alternatives, authentication and recovery across complete workflows.
 
 ## Code
 
@@ -76,19 +76,19 @@ triggers:
 
 ### Cookies + integrity
 
-- **CHIPS** — set `Partitioned` on any cross-site cookie (OAuth iframe, embedded widget) or the session silently breaks under third-party-cookie partitioning. Safari ignores the attribute but partitions independently; Firefox partitions via Total Cookie Protection — test all three.
-- **SRI** — `integrity` (SHA-384) + `crossorigin="anonymous"` on every externally-hosted `<script>`/`<link rel="stylesheet">`; pair with CSP `require-sri-for script style`. Not applied to dynamically-injected scripts — guard those separately.
-- **CSP reporting** — emit BOTH `report-to` AND `report-uri` until report-to has universal support; Trusted Types is Chromium-full / Firefox+Safari-partial.
+- Use `Partitioned` for embedded cookies scoped to a top-level site. Require `Secure` and use `SameSite=None` for cross-site delivery. Test blocked cookies and independent sessions across sites.
+- Require SHA-384 SRI for external scripts and stylesheets including dynamic loads. Pin immutable bytes, use `crossorigin="anonymous"` and verify the CORS response. Test rejection on integrity mismatch.
+- Emit CSP `report-to` with a matching Reporting-Endpoints group and retain `report-uri` for compatibility. Verify receipt and redact sensitive URLs.
 
 ## SEO strict
 
-- Title 50-60 chars HARD
+- Title 50–60 chars HARD. Title, description and density limits are editorial gates. Search engines may rewrite or truncate previews.
 - Meta desc 120-156 chars HARD
 - Keyphrase 0.5-3%
 - JSON-LD per page per `_kernel/standards.md#jsonld` (WebPage floor; add Organization/BreadcrumbList/FAQPage/Person/Product/Service only for real on-page entities; FAQPage only for real Q&A — never pad)
 - Exactly 1 H1 in HTML shell (prerender, NOT script-injected)
 - Every internal asset ref resolves to real file in build output
-- `sitemap.xml` every `<url>` has `<lastmod>`
+- `sitemap.xml` every `<url>` has a verified `<lastmod>` for the last significant content change.
 - Canonical uses custom hostname when `primary_hostname` set
 - `color-scheme` meta present
 - JSON-LD claims must match visible content (don't lie via schema)
@@ -100,7 +100,7 @@ triggers:
 - transform/opacity only
 - `prefers-reduced-motion` on all
 - `will-change` sparingly
-- Scroll-driven off main thread (Chrome stable, Safari 26+, Firefox unsupported — pair with `prefers-reduced-motion` AND `animation-duration:1ms` Firefox fallback)
+- Feature-detect scroll timelines, preserve static content on fallback and profile rendering under load.
 
 ## CSS
 
@@ -108,6 +108,6 @@ triggers:
 - Container queries for components (Baseline Widely Available 2025)
 - `:has()` for parent selection (Baseline Newly Available)
 - Native nesting
-- View Transitions (same-document SPA / cross-document MPA both `@view-transition { navigation: auto; }`)
-- Anchor Positioning (Chrome/Edge 133+ stable, Firefox late 2025, polyfill v0.7+ for Safari)
+- Use `document.startViewTransition()` for SPA updates and `@view-transition { navigation: auto }` in both documents for same-origin navigations. Keep navigation usable without transitions.
+- Feature-detect anchor positioning and test fallback placement at viewport edges.
 - Popover API (Baseline Newly Available)

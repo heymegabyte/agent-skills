@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-10-04
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "i18n-by-demographics"
 priority: 3
@@ -16,92 +16,65 @@ paths:
 
 # i18n by Community Demographics
 
-Auto-trigger locale mirrors and hreflang when a physical service area has ≥10% community share for a non-English language per ACS B16001 data.
+Use language spoken at home in the documented service area to decide when to add locale mirrors.
 
 ## Rule
 
-- Auto-fires ONLY when ALL FOUR conditions are met:
-  1. Org has a defined **local physical service area** (not national, not online-only)
-  2. Service area demographic shows ≥10% community share for the additional language
-  3. Org type is in: `local-business`, `nonprofit`, `church`, `government`, `healthcare`, `legal`, `edu` (NOT `saas`, `portfolio`, `b2b-tool`)
-  4. Org has bilingual staff — manual confirmation `_research.json.has_bilingual_staff = true`
-- If ANY condition fails, locale mirror is NOT auto-generated.
-- **Manual opt-in**: set `_research.json.i18n_opt_in = ['es','pt']` to override.
-- When auto-fire conditions ARE met, rebuilt site MUST ship full route mirrors for every qualifying language.
-- Single-language sites for qualifying multilingual communities = build fail.
+- Auto-generate mirrors when all four local policy conditions hold.
+  1. The organization has a defined local physical service area.
+  2. At least 10% of the measured population speaks the additional language at home.
+  3. The organization is a local business, nonprofit, church, government, healthcare, legal or education provider.
+  4. Confirm staff support for that language and set `_research.json.has_bilingual_staff = true`.
+- Flag a share of at least 5% with more than 25,000 metro speakers for manual review. This secondary signal alone cannot trigger publication.
+- Record manual opt-ins in `_research.json.i18n_opt_in`, for example `["es","pt"]`. Review applicable language access obligations separately.
 
 ## Phase order
 
-1. **`geo_extract`** — pull service area from `_research.json` (Google Places `formatted_address` + `service_area[]`) or scrape footer/contact-page
-2. **`demographics_lookup`** — query ACS 5-year `B16001 Language Spoken at Home` via census.gov API for US; equivalents: Statistics Canada `Mother Tongue`, ONS `Main Language` (UK), IBGE (BR), INE (ES), INSEE (FR), ABS (AU), Stats NZ. Cache 30 days in KV `demographics:{geohash}`.
-3. **`locale_select`** — ≥10% community share → locale; also ≥5% AND >25k metro speakers → locale
-4. **`translate`** — Workers AI `@cf/meta/llama-3.3-70b-instruct` first pass; Claude Opus 4.8 tone polish for top 10 highest-traffic routes (home, about, donate, contact, services, faq)
-5. **`route_emit`** — `/{locale}/*` prefix (`/es/donate`, `/pt/about`) + `<link rel="alternate" hreflang="{locale}">` cross-references + `x-default` on English root
-6. **`hreflang_audit`** — every page has hreflang entries for every shipped locale + x-default; missing entry = build fail
+1. **`geo_extract`** — confirm the service area in `_research.json`. A mailing address alone cannot establish coverage.
+2. **`demographics_lookup`** — use the latest suitable US ACS five-year B16001 or comparable local statistics. Cache 30 days by dataset, vintage and geography.
+3. **`locale_select`** — record qualifying languages, staff confirmation, opt-ins and unresolved cases.
+4. **`translate`** — draft and review all public routes for each selected language.
+5. **`route_emit`** — emit localized URLs and reciprocal alternates for equivalent pages.
+6. **`hreflang_audit`** — verify each alternate returns 200, is indexable and includes itself, its peers and the chosen x-default fallback.
 
 ## LOCALE_INFER_TABLE
 
-- **Newark NJ** → `en|es|pt` — 36% Hispanic + 4th-largest Brazilian-American population in US
-- **Miami FL** → `en|es|ht` — 66% Hispanic + Haitian-Creole community
-- **Los Angeles CA** → `en|es|zh|ko|tl` — 48% Hispanic + Koreatown + Chinatown + Filipinotown
-- **San Francisco CA** → `en|es|zh` — Cantonese + Mandarin
-- **NYC Manhattan** → `en|es|zh`
-- **NYC Queens** → `en|es|zh|ko|bn`
-- **Houston TX** → `en|es|vi`
-- **Chicago IL** → `en|es|pl`
-- **Boston MA** → `en|es|pt|zh`
-- **Minneapolis MN** → `en|es|so|hmn` — Somali + Hmong
-- **Detroit MI** → `en|es|ar` — Arab-American hub
-- **Phoenix AZ** → `en|es`
-- **Toronto** → `en|fr|zh|pa`
-- **Montréal** → `fr|en|es|ar`
-- **London UK** → `en|pl|bn|ur|fr`
-- **Madrid** → `es|ca|en|ar`
-- **Berlin** → `de|tr|en|ar`
-- **Paris** → `fr|ar|en|es`
-- **Mumbai** → `hi|mr|en|gu`
-- **São Paulo** → `pt|es|ja|en`
-- **Mexico City** → `es|en`
-- **Buenos Aires** → `es|en|it`
-
-Unlisted geographies: query ACS/equivalent and apply the ≥10% rule fresh.
+- Record the source URL, release year, geography IDs, universe, counts, margins of error and calculation. Avoid overlapping areas and rounded thresholds.
+- In the [2024 B16001 table](https://api.census.gov/data/2024/acs/acs5/groups/B16001.html), Spanish share is `B16001_003E / B16001_001E` for residents aged five and older. Verify labels for every vintage.
+- Include speakers across English proficiency levels. Never add a category subtotal to its children or assign an entire grouped category to one language.
+- Route suppressed, negative, missing, zero-denominator or threshold-uncertain estimates to review. Keep uncertainty visible.
+- Ethnicity, ancestry and neighborhood names cannot establish language. Compare [survey definitions](https://www.census.gov/topics/population/language-use/about.html) before using international data.
 
 ## ROUTE_SHAPE
 
-- `/{locale}/{path}` — never query param (`?lang=es` fails Google hreflang validation, never indexed by AI crawlers)
-- English stays unprefixed at `/` (NEVER `/en/*` — duplicates content + dilutes pagerank)
-- Locale switcher in header (flag + native language name `Español`, not `Spanish`)
-- Cookie + localStorage persistence + auto-detect via `Accept-Language` on first visit; manual override always wins
-- `<html lang="{locale}" dir="{ltr|rtl}">` per route (Arabic, Hebrew, Urdu, Persian = `rtl`)
+- Keep English unprefixed on English-default sites. Use `/{locale}/{path}` for translations and self-canonical URLs for distinct translations.
+- Use [fully qualified alternate links](https://developers.google.com/search/docs/specialty/international/localized-versions) on every equivalent page.
+- Link to the same page in the chosen language from the header using native names such as Español. Preserve explicit selection on future visits.
+- Use `Accept-Language` as a hint. Keep every URL directly accessible without cookies or forced redirects.
 
 ## TRANSLATION_QUALITY
 
-- Workers AI Llama 4 Scout is FIRST PASS only
-- Every translated string runs through tone-check ("does this sound like a native speaker would write it on a nonprofit page?")
-- Top-10 conversion-critical routes get Claude Opus 4.8 second pass with explicit "no calque, no literal-translate-from-English, use locale-natural phrasing" prompt: `/`, `/about`, `/donate`, `/contact`, `/services`, `/faq`, `/team`, `/volunteer`, `/ways-to-give`, `/planned-giving`
-- Reference: `donate now` → ES native is `Dona ya` NOT `Donar ahora` (calque); PT-BR native is `Doe agora` NOT `Doar agora`
-- Banned: placeholder translations, Google-Translate-direct output without tone pass
+- Use the approved Workers AI model for drafts and an approved Claude review for the ten highest-impact routes. Follow current routing policy.
+- Have a fluent reviewer check tone, calls to action, form errors, dates, amounts, names and terminology in context. Escalate regulated content to a qualified reviewer.
+- Reject placeholders, unreviewed machine output, broken interpolation and missing strings. Test the full conversion journey.
 
 ## JSON-LD per locale
 
-- Every `Organization`/`LocalBusiness`/`NGO` block gets `inLanguage:"{locale}"` + per-locale `name`/`description`/`alternateName` when org has a native-language name
-- `FAQPage` Q&A translated entity-by-entity (not bulk-translated paragraph dump)
-- `BreadcrumbList` `name` translated; `item` URL stays language-prefixed
+- Set [inLanguage](https://schema.org/inLanguage) on WebPage and other supported types. Preserve organization identity and use only verified localized names.
+- Translate visible FAQ questions and answers individually. Match breadcrumb names and URLs to the localized route.
 
 ## SEO_CITY_PAGES
 
-- Every locale × every city = a route (`/es/newark`, `/es/east-orange`, `/pt/ironbound`)
-- Use `15-site-generation/local-seo` pSEO templates per locale-city combo
-- Cap at 200 city pages per locale to avoid thin-content flag
+- Use local SEO templates only for served locations with distinct, verified local information. Avoid [doorway pages](https://developers.google.com/search/docs/essentials/spam-policies).
+- Keep the internal cap of 200 city pages per locale. Review usefulness even below the cap.
 
 ## ACCESSIBILITY_TIE_IN
 
-- WCAG 3.1.1 Language of Page (Level A) + 3.1.2 Language of Parts (Level AA) MUST be respected
-- `<html lang>` for primary; `<span lang="{other}">` for inline foreign phrases
-- NEVER assume English is default for screen readers in locale-prefixed routes
+- Set `<html lang>` to the primary language and mark changes in language per WCAG [3.1.1](https://www.w3.org/WAI/WCAG22/Understanding/language-of-page.html) and [3.1.2](https://www.w3.org/WAI/WCAG22/Understanding/language-of-parts.html).
+- Set [direction](https://www.w3.org/International/questions/qa-html-dir) separately for RTL scripts. Check mixed-direction text, focus order and localized labels.
 
 ## FAILURE_CASE
 
-- English-only site for an entity serving a community where ≥10% speak another language at home = build fail
-- Newark NJ nonprofit serving 36% Hispanic + significant Brazilian-Portuguese population MUST ship `/es/*` AND `/pt/*`
-- English-only = exclusion of one-third the served community = ADA Title II risk (extended 2026-04: ≥50K pop due 2027-04-26, <50K due 2028-04-26; WCAG 2.1 AA)
+- Fail the build for a missing required mirror or broken alternate. Test exactly 10%, just below threshold, missing staff evidence and manual opt-in.
+- For example, 1,000 Spanish speakers among 10,000 eligible residents meets the threshold. A Hispanic population count alone leaves the decision unresolved.
+- The threshold is internal policy. Assess [Title II applicability](https://www.ada.gov/resources/web-rule-first-steps/) separately for state and local public entities.

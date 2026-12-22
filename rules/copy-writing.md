@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-06-29
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "copy-writing"
 priority: 2
@@ -20,8 +20,8 @@ Write sharp, punchy, Flesch ≥60 copy with action-verb CTAs, servant framing, a
 ## Voice
 
 - Sharp. Punchy. Irreverent. No bullshit.
-- Flesch ≥60. Active voice. Action-verb CTAs.
-- Servant framing. Cut 50% before presenting.
+- Flesch ≥60 for English marketing copy. Use native-language review elsewhere. Active voice. Action-verb CTAs.
+- Servant framing. Aim to cut 50% without losing material disclosures.
 - No "Welcome to / Discover / Unleash / leverage".
 
 ## Length limits
@@ -52,7 +52,7 @@ plethora, supercharge, unleash, boundless
 ```
 
 - `transform | unlock | empower | redefine | reimagine | elevate | transcend` — allowed only when literally accurate; banned as filler hype.
-- Replace with specific, concrete language: "Our innovative platform" → "Ship SaaS in 4 weeks."
+- Replace with specific, concrete language: "Our innovative platform" → "Export a report as CSV."
 
 ## Banned unsourced authority signals
 
@@ -67,24 +67,22 @@ typically, generally
 
 ## Microcopy
 
-- **Errors** — helpful + specific. "Email already registered. Sign in?" not "Error 409".
+- **Errors** — helpful + specific. "Check your email for next steps." Avoid revealing whether an account exists on public sign-in flows.
 - **Empty states** — actionable. "No projects yet. Create your first →".
-- **Loading** — contextual. "Analyzing 47 records..." not "Loading...".
-- **Success** — brief + next. "Saved. View dashboard →".
+- **Loading** — announce progress accessibly. Show counts only when measured.
+- **Success** — confirm a durable outcome before offering the next step. "Saved. View dashboard →".
 
 ## pSEO copy
 
 - 5 page types: integration | comparison | use-case | template | location
 - Each gets unique H1 + meta desc + 2 paragraphs.
-- Never templatize verbatim — vary sentence structure, swap synonyms, reorder points.
+- Require unique user value, such as supported integrations, verified local coverage or specific instructions. Merge or omit pages differing only by keywords or word order.
 
 ## GEO / AI search
 
-- Quotable answer blocks 40-60 words (LLMs cite these).
-- **FAQPage schema** has highest AI-citation rate — mandate on every content page.
-- JSON-LD facts MUST also appear as visible HTML body text (ChatGPT/Claude don't fetch JSON-LD on direct read).
-- Lead paragraphs answer query directly in <40 words.
-- **EEAT signals** — author bio + `Person` schema w/ `sameAs` + dated revision + ownership statement outweigh keyword density.
+- Answer the query directly in under 40 words when practical. Use 40–60 word summaries where useful. These are editorial preferences.
+- Use FAQPage only for visible, genuine FAQs. Match structured facts to visible content and verify author identity, dates and affiliations.
+- Follow [Google’s AI guidance](https://developers.google.com/search/docs/appearance/ai-features). Never guarantee citations or visibility from formatting.
 
 ## Sourced facts (tiered by surface)
 
@@ -108,7 +106,7 @@ typically, generally
 
 ## Production-review copy gate (pre-ship sweep)
 
-Grep shipped DIST (not source) — ANY match = build fail:
+Inspect built pages, rendered states and translations. Reject unresolved placeholders. Review candidate matches in context to distinguish examples, citations and legitimate names.
 
 - `\[[A-Z][A-Za-z ]{2,40}\]` bracket placeholders ("[Executive Director Name]", "[Insert Title]", "[Your Name]")
 - `TODO` / `FIXME` / `XXX` / `PLACEHOLDER` / `TBD` in user-visible strings
@@ -120,7 +118,7 @@ Grep shipped DIST (not source) — ANY match = build fail:
 - "[date]" / "[YYYY]" / "[month]" tokens
 - Any `???` / `xxx` / `tk` (journalism "to come")
 
-Validator: `validate-production-copy.mjs` greps `dist/**/*.{html,js,css}` and lists each violation with `file:line:context`.
+Use a consumer build check such as `validate-production-copy.mjs`. Include route and location in failures, redact personal data and check runtime content separately. Require a failing fixture before relying on the gate.
 
 ### Per-figure rule
 
@@ -132,7 +130,7 @@ Financial numbers carry `_status: 'audited' | 'estimated' | 'placeholder'` tag i
 
 ### Person names
 
-Only ship names confirmed against one of:
+Confirm identity and role using one of the following. Public employment records cannot establish permission to publish a quote.
 
 1. A public LinkedIn
 2. An institutional staff page
@@ -143,11 +141,9 @@ Otherwise slot stays blank ("Executive Director" w/ no name) or omitted. Blank >
 
 ### Fabricated-people build gate (DETERMINISTIC — ship in every people-bearing site)
 
-- Ship `validate-no-fabricated-people.mjs` wired into `check` + `build` — the "Blank > faked" rule is unenforceable without it.
-- **Detects TWO shapes:**
-  - (1) Person-like `name: '<literal>'` (`First L.` / `First Last` / `Rev. James O.`, plus org-endorser tokens `Bank|Corp|Inc|LLC|Foundation|Company|University|Reserve|Group|Partners`) paired in the same object window with `quote:` / `reviewBody:` / `testimonial:`, OR `body:` alongside `role:`/`years:`.
-  - (2) Object-KEY attribution — a person-like quoted KEY mapped to a quote-like value (`'Barbara Cary': 'a sentence they never said.'`).
-- **NOT flagged:** staff directories (name + role, no quote), citation authors, blog posts (no name+role+body trio), dynamic `name: t.name` (no string literal).
-- **`_confirmations.json`** is the allowlist: `{ "confirmed_voices": [] }`. A name enters only when the testimonial is collected with permission AND verified (signed release / public LinkedIn / staff page / press release).
-- Partnerships tied to a real primary source are NOT fabrications — the gate targets attributed first-person quotes, not sourced org mentions.
+- Integrate `validate-no-fabricated-people.mjs` in the consuming project’s check and build steps. Require negative controls for named objects, quote maps, dynamic records and structured reviews.
+- Inspect rendered output and structured data alongside source. Verify directory roles independently from testimonials.
+- Match each testimonial to a specific `_confirmations.json` record under `confirmed_voices` covering speaker, exact quote, permitted channels and current permission. A name alone cannot authorize other quotes.
+- Keep releases and private details outside public artifacts. Withhold unconfirmed or revoked endorsements and disclose material relationships clearly.
+
 - **Reference incident (njsk.org, 2026-06):** invented testimonials shipped to prod across 3 surfaces. All used `First L.` personas + first-person quotes + `Person`/`Review` JSON-LD. Fix = remove people, reframe to cited patterns. Reference impl: `scripts/validate-no-fabricated-people.mjs` + `_confirmations.json`.
