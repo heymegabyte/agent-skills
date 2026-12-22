@@ -214,3 +214,30 @@ test('the Gmail stream reader ends on a complete split event and cancels the rem
   assert.equal(reply.content[0].text, '✉');
   assert.equal(cancelled, true);
 });
+
+test('Gmail accepts mixed event endings and never confirms an incomplete response', async t => {
+  const { gmailClient } = await import('../bin/lib/gmail-mcp.ts');
+  const original = process.env;
+  process.env = { ...original, GMAIL_MCP_OAUTH_TOKEN: 'fixture', GMAIL_MCP_PROXY_URL: '' };
+  t.after(() => { process.env = original; });
+  let calls = 0;
+  let ending;
+  t.mock.method(globalThis, 'fetch', async (_, init) => {
+    calls++;
+    const { id } = JSON.parse(init.body);
+    const result = { content: [{ type: 'text', text: '✉' }] };
+    const event = ': heartbeat\r\ndata: {"jsonrpc":"2.0",\r\ndata: "id":"' + id + '","result":' + JSON.stringify(result) + '}' + ending;
+    return new Response(new ReadableStream({
+      start(controller) {
+        for (const byte of Buffer.from(event)) controller.enqueue(Uint8Array.of(byte));
+        controller.close();
+      },
+    }), { headers: { 'content-type': 'text/event-stream' } });
+  });
+  const call = gmailClient();
+  for (ending of ['\r\r', '\n\r', '\r\n\r', '\r\r\n', '\n\n', '\n\r\n', '\r\n\n', '\r\n\r\n']) {
+    assert.equal((await call('search_threads', {})).content[0].text, '✉');
+  }
+  for (ending of ['', '\r', '\n', '\r\n']) await assert.rejects(call('search_threads', {}), /could not be verified/);
+  assert.equal(calls, 12);
+});

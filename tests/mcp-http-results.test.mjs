@@ -45,6 +45,11 @@ for (const [provider, count] of Object.entries(counts)) {
         const expected = status >= 300 ? { code: 'HTTP_ERROR', status, message: 'HTTP ' + status }
           : [204, 205].includes(status) ? {} : payload;
         assert.deepEqual(JSON.parse(result.content[0].text), expected, name);
+        if (status >= 300) {
+          assert.deepEqual(Object.keys(result).sort(), ['content', 'isError'], name);
+          assert.deepEqual(Object.keys(result.content[0]).sort(), ['text', 'type'], name);
+          assert.equal(result.content[0].text, JSON.stringify(expected), name);
+        }
         if ((result.isError ?? false) !== (status >= 300)) failures.push([name, status]);
       }
     }

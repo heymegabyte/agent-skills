@@ -38,22 +38,32 @@ async function readReply(response: Response, id: string): Promise<ToolReply> {
   const decoder = new TextDecoder('utf-8', { fatal: true });
   let remaining = byteLimit;
   let buffer = '';
+  let previousCR = false;
   try {
     while (true) {
       const { done, value } = await reader.read();
       remaining -= value?.byteLength ?? 0;
       if (remaining < 0) throw new Error('Gmail response too large.');
-      buffer += decoder.decode(value, { stream: !done });
+      let chunk = decoder.decode(value, { stream: !done });
       if (type === 'application/json') {
+        buffer += chunk;
         if (done) return validate(JSON.parse(buffer), id);
         continue;
       }
-      // Wait for a complete SSE event, even when line endings span chunks.
+      // CR ends a line immediately. A following LF belongs to that same ending,
+      // even if the two bytes arrive in separate reads.
+      if (chunk) {
+        if (previousCR && chunk.startsWith('\n')) chunk = chunk.slice(1);
+        previousCR = chunk.endsWith('\r');
+      }
+      let start = Math.max(0, buffer.length - 1);
+      buffer += chunk.replace(/\r\n?/g, '\n');
       let boundary;
-      while ((boundary = /\r?\n\r?\n/.exec(buffer))) {
-        const event = buffer.slice(0, boundary.index);
-        buffer = buffer.slice(boundary.index + boundary[0].length);
-        const data = event.split(/\r?\n/).filter(line => line.startsWith('data:'))
+      while ((boundary = buffer.indexOf('\n\n', start)) !== -1) {
+        const event = buffer.slice(0, boundary);
+        buffer = buffer.slice(boundary + 2);
+        start = 0;
+        const data = event.split('\n').filter(line => line === 'data' || line.startsWith('data:'))
           .map(line => line.slice(5).replace(/^ /, '')).join('\n');
         if (!data) continue;
         const message: unknown = JSON.parse(data);

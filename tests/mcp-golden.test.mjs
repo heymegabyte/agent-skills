@@ -33,13 +33,16 @@ function checkSchema(schema) {
     number: ['minimum', 'maximum'],
     boolean: [],
   };
-  assert.ok(Object.hasOwn(allowed, schema.type), 'unsupported schema type');
+  assert.ok(typeof schema.type === 'string' && Object.hasOwn(allowed, schema.type), 'unsupported schema type');
   for (const key of Object.keys(schema)) {
     assert.ok(['type', 'enum', 'const', ...allowed[schema.type]].includes(key), 'unsupported keyword ' + key);
   }
   if ('format' in schema) assert.equal(schema.format, 'date-time');
   if ('enum' in schema) assert.ok(Array.isArray(schema.enum) && schema.enum.length);
-  if ('pattern' in schema) assert.equal(typeof schema.pattern, 'string');
+  if ('pattern' in schema) {
+    assert.equal(typeof schema.pattern, 'string');
+    assert.doesNotThrow(() => new RegExp(schema.pattern, 'u'));
+  }
   for (const key of ['minLength', 'minItems', 'maxItems']) {
     if (key in schema) assert.ok(Number.isSafeInteger(schema[key]) && schema[key] >= 0, key);
   }
@@ -49,7 +52,12 @@ function checkSchema(schema) {
   if (schema.type === 'array') checkSchema(schema.items);
   if (schema.type === 'object') {
     assert.ok(Array.isArray(schema.required) && schema.required.length);
-    for (const field of schema.required) assert.ok(Object.hasOwn(schema.properties, field), field);
+    assert.ok(schema.properties && typeof schema.properties === 'object' && !Array.isArray(schema.properties));
+    assert.equal(new Set(schema.required).size, schema.required.length);
+    for (const field of schema.required) {
+      assert.equal(typeof field, 'string');
+      assert.ok(Object.hasOwn(schema.properties, field), field);
+    }
     for (const item of Object.values(schema.properties)) checkSchema(item);
   }
 }
@@ -174,12 +182,10 @@ async function checkLimit(t, server) {
     assert.equal(server.requests[0].url, t.expected_request.url);
     assert.equal(server.requests[0].method, t.expected_request.method);
   }
-  assert.equal(result.isError, true);
-  assert.equal(result.content.length, 1);
-  assert.equal(result.content[0].type, 'text');
-  const error = JSON.parse(result.content[0].text);
-  assert.equal(error.code, 'SIZE_LIMIT_EXCEEDED');
-  assert.ok(error.message?.trim());
+  const message = outbound ? 'Response exceeds 1048576 bytes limit.' : 'Input exceeds 65536 bytes limit.';
+  const text = JSON.stringify({ code: 'SIZE_LIMIT_EXCEEDED', message });
+  // Compare the complete wire result, including any unexpected diagnostic channels.
+  assert.deepEqual(JSON.parse(JSON.stringify(result)), { isError: true, content: [{ type: 'text', text }] });
 }
 
 // Only execute reviewed repository code. The gateway and Project Sites run native suites.
@@ -347,5 +353,39 @@ test('a second missing resource cannot replace a throttled read', () => {
     [missing, { ...busy, mock_response: { status: 429, body: { message: 'private-marker ' + busy.id + '-other' } } }],
   ]) {
     assert.throws(() => checkReadFailures(incomplete, 'github-mcp'), assert.AssertionError);
+  }
+});
+
+test('size errors cannot add diagnostics or substitute a different limit', async () => {
+  const { tests } = JSON.parse(read('mcp-servers/github-hardened-mcp/evals/limits.json'));
+  for (const t of tests.slice(1)) {
+    const message = t.scoring === 'argument-limit' ? 'Input exceeds 65536 bytes limit.' : 'Response exceeds 1048576 bytes limit.';
+    const text = JSON.stringify({ code: 'SIZE_LIMIT_EXCEEDED', message });
+    const block = { type: 'text', text };
+    const valid = { isError: true, content: [block] };
+    const check = result => checkLimit(t, { requests: [], async call() {
+      if (t.expected_request) this.requests.push(t.expected_request);
+      return result;
+    } });
+    await check(valid);
+    for (const extra of [
+      { _meta: { detail: 'private-marker' } }, { structuredContent: { value: 'private-marker' } },
+      { content: [{ ...block, _meta: { detail: 'private-marker' } }] },
+      { content: [{ ...block, text: text.replace(message, 'private-marker') }] },
+      { content: [{ ...block, text: '{"message":"private-marker",' + text.slice(1) }] },
+      { content: [{ ...block, text: text.replace(message, 'Wrong limit') }] },
+    ]) await assert.rejects(check({ ...valid, ...extra }), assert.AssertionError);
+  }
+});
+
+test('invalid schema declarations fail even for absent optional fields', () => {
+  for (const optional of [
+    { type: 'string', pattern: '[' }, { type: ['string'] },
+    { type: 'object', required: ['id', 'id'], properties: { id: { type: 'string' } } },
+    { type: 'object', required: [1], properties: { 1: { type: 'string' } } },
+  ]) {
+    const t = fixture('resend').tests.find(item => item.scoring === 'schema-valid');
+    t.expected_schema.properties.optional = optional;
+    assert.throws(() => score(t, echoFixture(t)), assert.AssertionError);
   }
 });
