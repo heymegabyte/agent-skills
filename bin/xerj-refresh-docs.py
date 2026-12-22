@@ -30,7 +30,8 @@ SECRET_MARKER = re.compile(
 
 def git(workspace, *args):
     return subprocess.check_output(
-        ["git", "--literal-pathspecs", "-C", str(workspace), *args],
+        ["git", "--no-replace-objects", "--literal-pathspecs", "-C", str(workspace), *args],
+        env={name: value for name, value in os.environ.items() if not name.startswith("GIT_")},
         timeout=15,
         stderr=subprocess.DEVNULL,
     )
@@ -66,6 +67,25 @@ def snapshot(workspace, paths):
     return revision, records
 
 
+def unique_fields(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("duplicate JSON key in XERJ response")
+    return result
+
+
+def complete(result):
+    shards = result.get("_shards", {"failed": 0})
+    return (
+        "error" not in result
+        and result.get("timed_out", False) is False
+        and result.get("terminated_early", False) is False
+        and isinstance(shards, dict)
+        and type(shards.get("failed")) is int
+        and shards["failed"] == 0
+    )
+
+
 def call(port, method, path, body=None, content_type="application/json"):
     connection = HTTPConnection("127.0.0.1", port, timeout=12)
     try:
@@ -74,7 +94,8 @@ def call(port, method, path, body=None, content_type="application/json"):
         raw = response.read(1048577)
         if len(raw) > 1048576:
             raise ValueError("XERJ response exceeded its verification limit")
-        result = json.loads(raw) if raw else {}
+        result = json.loads(raw, object_pairs_hook=unique_fields) if raw else {}
+        json.dumps(result, allow_nan=False, ensure_ascii=False).encode("utf-8")
         if not isinstance(result, dict):
             raise ValueError("XERJ returned a non-object response")
         return response.status, result
@@ -83,7 +104,7 @@ def call(port, method, path, body=None, content_type="application/json"):
 
 
 def stage(port, index, records):
-    status, _ = call(port, "GET", f"/{index}/_count")
+    status, initial = call(port, "GET", f"/{index}/_count")
     if status == 404:
         mapping = {
             "mappings": {
@@ -94,10 +115,10 @@ def stage(port, index, records):
                 }
             }
         }
-        status, _ = call(port, "PUT", f"/{index}", json.dumps(mapping))
-        if status not in (200, 201):
+        status, created = call(port, "PUT", f"/{index}", json.dumps(mapping))
+        if status not in (200, 201) or not complete(created) or created.get("acknowledged", True) is not True:
             raise ValueError(f"XERJ index creation returned HTTP {status}")
-    elif status != 200:
+    elif status != 200 or not complete(initial):
         raise ValueError(f"XERJ generation check returned HTTP {status}")
 
     if records:
@@ -117,6 +138,7 @@ def stage(port, index, records):
         items = result.get("items")
         if (
             status != 200
+            or not complete(result)
             or result.get("errors") is not False
             or not isinstance(items, list)
             or len(items) != len(expected)
@@ -126,15 +148,16 @@ def stage(port, index, records):
             action = item.get("index") if isinstance(item, dict) else None
             if (
                 not isinstance(action, dict)
+                or len(item) != 1
                 or action.get("_id") != identifier
                 or action.get("_index") != index
                 or type(action.get("status")) is not int
                 or action["status"] not in (200, 201)
-                or "error" in action
+                or not complete(action)
             ):
                 raise ValueError("XERJ did not acknowledge the complete document batch")
     status, result = call(port, "GET", f"/{index}/_count")
-    if status != 200 or type(result.get("count")) is not int or result["count"] != len(records):
+    if status != 200 or not complete(result) or type(result.get("count")) is not int or result["count"] != len(records):
         raise ValueError("XERJ generation count did not match the approved corpus")
 
 
@@ -171,10 +194,11 @@ def main():
         lock = args.receipt.with_name(args.receipt.name + ".lock")
         with os.fdopen(os.open(lock, os.O_CREAT | os.O_NOFOLLOW | os.O_WRONLY, 0o600), "w") as stream:
             fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            revision, records = snapshot(args.workspace, args.path)
+            workspace = args.workspace.resolve()
+            revision, records = snapshot(workspace, args.path)
             identity = json.dumps(
                 {
-                    "workspace": str(args.workspace.resolve()),
+                    "workspace": str(workspace),
                     "corpus": sha256(json.dumps(records, sort_keys=True).encode()).hexdigest(),
                     "schema": INDEX_SCHEMA,
                     "revision": revision,
@@ -183,20 +207,26 @@ def main():
                 sort_keys=True,
             )
             index = f"{args.prefix}-{sha256(identity.encode()).hexdigest()[:24]}"
-            stage(args.port, index, records)
-            if git(args.workspace, "rev-parse", "HEAD").decode().strip() != revision:
-                raise ValueError("source revision changed during refresh")
             report = {
                 "index": index,
                 "revision": revision,
                 "documents": len(records),
-                "workspace": str(args.workspace.resolve()),
+                "workspace": str(workspace),
                 "paths": sorted(set(args.path)),
                 "port": args.port,
             }
+            # The query client reads at most 8192 bytes from a receipt.
+            if len(json.dumps(report).encode()) > 8192:
+                raise ValueError("XERJ receipt exceeds the query client size limit")
+            stage(args.port, index, records)
+            if (
+                args.workspace.resolve() != workspace
+                or git(workspace, "rev-parse", "HEAD").decode().strip() != revision
+            ):
+                raise ValueError("source revision or workspace changed during refresh")
             publish(args.receipt, report)
         print(json.dumps(report))
-    except (OSError, HTTPException, ValueError, subprocess.SubprocessError) as error:
+    except (OSError, HTTPException, ValueError, RecursionError, subprocess.SubprocessError) as error:
         parser.exit(1, f"XERJ refresh failed: {error}\n")
     return 0
 
