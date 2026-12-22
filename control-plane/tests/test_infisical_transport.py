@@ -1,8 +1,12 @@
 import importlib.util
 import json
 import os
+import runpy
+import sys
 import tempfile
 import unittest
+from contextlib import closing, redirect_stderr, redirect_stdout
+from io import BytesIO, StringIO
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -69,6 +73,13 @@ class InfisicalTransportTests(unittest.TestCase):
 
 
 class ProviderFiles(unittest.TestCase):
+    def respond(self, token="test", **changes):
+        secret = {"secretKey": "EXAMPLE", "secretValue": "fixture", "type": "shared", "secretValueHidden": False}
+        secret.update(changes)
+        self.opener.open.side_effect = [
+            closing(BytesIO(json.dumps(data).encode())) for data in [{"accessToken": token}, {"secret": secret}]
+        ]
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -116,23 +127,77 @@ class ProviderFiles(unittest.TestCase):
         with self.assertRaises(OSError):
             real_stat(seen[0])
 
+    def test_invalid_settings_stop_before_authentication(self):
+        self.write_config()
+        config = json.loads(self.config.read_text())
+        for change in [
+            {"url": "https://@host"},
+            {"url": "https://host?"},
+            {"url": "https://host#"},
+            {"url": "https://host:99999"},
+            {"url": "https://[::1]suffix"},
+            {"url": "https://host///"},
+            {"transport": "clii"},
+            {"environment": " "},
+            {"projectId": 42},
+            {"secretPath": "relative"},
+        ]:
+            with self.subTest(change=change):
+                self.config.write_text(json.dumps({**config, **change}))
+                with self.assertRaises(ValueError):
+                    provider.get("EXAMPLE")
+                self.opener.open.assert_not_called()
+
+    def test_direct_response_requires_requested_visible_shared_key(self):
+        self.write_config()
+        for change in [
+            {"secretKey": "OTHER"},
+            {"secretKey": None},
+            {"type": "personal"},
+            {"secretValueHidden": True},
+            {"secretValueHidden": 0},
+            {"secretValueHidden": None},
+        ]:
+            with self.subTest(change=change):
+                self.respond(**change)
+                with self.assertRaises(ValueError) as error:
+                    provider.get("EXAMPLE")
+                self.assertNotIn("fixture", str(error.exception))
+        self.respond(secretPath="/imported", secretValue="  fixture  ")
+        self.assertEqual(provider.get("EXAMPLE"), "  fixture  ")
+
+    def test_unconfirmed_direct_lookup_cannot_reach_local_fallback_or_confirm_presence(self):
+        self.write_config()
+        stale = self.config.parent / "secrets" / "EXAMPLE"
+        stale.parent.mkdir()
+        stale.write_text("stale-marker")
+        stale.chmod(0o600)
+        broker = Path(provider.__file__).with_name("fleet-get-secret.py")
+        for flags in ([], ["-e"], ["--exists"]):
+            self.respond(secretKey="OTHER", secretValue="private-marker")
+            output, errors = StringIO(), StringIO()
+            with (
+                patch.dict(os.environ, {}, clear=True),
+                patch.object(sys, "argv", [str(broker), *flags, "EXAMPLE"]),
+                patch("urllib.request.build_opener", return_value=self.opener),
+                redirect_stdout(output),
+                redirect_stderr(errors),
+                self.assertRaises(SystemExit) as exit_status,
+            ):
+                runpy.run_path(str(broker), run_name="__main__")
+            self.assertEqual(exit_status.exception.code, 3)
+            self.assertEqual(output.getvalue(), "")
+            self.assertNotIn("marker", errors.getvalue())
+        self.assertEqual(self.opener.open.call_count, 6)
+
     def test_malformed_response_never_means_unconfigured(self):
         self.write_config()
-        from contextlib import closing
-        from io import BytesIO
-
         for token, value in [("", "value"), ("test", None), ("test", 42)]:
-            self.opener.open.side_effect = [
-                closing(BytesIO(json.dumps(data).encode()))
-                for data in [{"accessToken": token}, {"secret": {"secretValue": value}}]
-            ]
+            self.respond(token=token, secretValue=value)
             with self.assertRaises(ValueError):
                 provider.get("EXAMPLE")
 
     def test_valid_response_and_private_file_requirements(self):
-        from contextlib import closing
-        from io import BytesIO
-
         self.write_config()
         for path in (self.config, self.identity):
             path.chmod(0o644)
@@ -140,10 +205,7 @@ class ProviderFiles(unittest.TestCase):
                 provider.get("EXAMPLE")
             path.chmod(0o600)
         self.opener.open.assert_not_called()
-        self.opener.open.side_effect = [
-            closing(BytesIO(json.dumps(data).encode()))
-            for data in [{"accessToken": "test"}, {"secret": {"secretValue": "fixture"}}]
-        ]
+        self.respond()
         self.assertEqual(provider.get("EXAMPLE"), "fixture")
         login, lookup = self.opener.open.call_args_list
         self.assertIsNone(login.args[0].get_header("Authorization"))

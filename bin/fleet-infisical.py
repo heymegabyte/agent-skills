@@ -5,9 +5,16 @@ import os
 import shlex
 import stat
 import subprocess
+import sys
 from pathlib import Path
-from urllib.parse import quote, urlencode, urlsplit
+from urllib.parse import quote, urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+try:
+    from fleet_infisical_origin import infisical_origin
+finally:
+    sys.path.pop(0)
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -35,18 +42,17 @@ def get(name):
     except FileNotFoundError:
         return None
     c = json.loads(data)
-    base = c["url"].rstrip("/")
-    url = urlsplit(base)
-    if (
-        url.scheme != "https"
-        or not url.hostname
-        or url.username
-        or url.password
-        or url.query
-        or url.fragment
-        or url.path not in ("", "/")
-    ):
-        raise ValueError("Infisical URL must be an HTTPS origin")
+    base = infisical_origin(c.get("url"))
+    transport = c.get("transport", "https")
+    folder = c.get("secretPath", "/")
+    if transport not in ("cli", "https"):
+        raise ValueError("Unsupported Infisical transport")
+    for field in ("projectId", "environment"):
+        value = c.get(field)
+        if not isinstance(value, str) or not value.strip() or value != value.strip():
+            raise ValueError("Invalid Infisical lookup scope")
+    if not isinstance(folder, str) or not folder.startswith("/"):
+        raise ValueError("Expected an absolute Infisical folder")
     credential_path = Path(c.get("credentialsFile", str(root / "infisical-credentials.json"))).expanduser()
     raw = protected(credential_path)
     if credential_path.suffix == ".env":
@@ -64,7 +70,7 @@ def get(name):
         }
     else:
         credentials = json.loads(raw)
-    if c.get("transport") == "cli":
+    if transport == "cli":
         env = os.environ.copy()
         for key in ("INFISICAL_TOKEN", "GITHUB_ENV", "GITHUB_OUTPUT", "GITHUB_STEP_SUMMARY", "GITHUB_STATE"):
             env.pop(key, None)
@@ -100,7 +106,7 @@ def get(name):
                 "--env",
                 c["environment"],
                 "--path",
-                c.get("secretPath", "/"),
+                folder,
                 *common,
             ],
             env=env,
@@ -128,11 +134,18 @@ def get(name):
         {
             "projectId": c["projectId"],
             "environment": c["environment"],
-            "secretPath": c.get("secretPath", "/"),
+            "secretPath": folder,
             "type": "shared",
         }
     )
-    value = request("/api/v4/secrets/" + quote(name, safe="") + "?" + query, token=token)["secret"]["secretValue"]
-    if not isinstance(value, str):
+    result = request("/api/v4/secrets/" + quote(name, safe="") + "?" + query, token=token)
+    secret = result.get("secret") if isinstance(result, dict) else None
+    if (
+        not isinstance(secret, dict)
+        or secret.get("secretKey") != name
+        or secret.get("type") != "shared"
+        or secret.get("secretValueHidden") is not False
+        or not isinstance(secret.get("secretValue"), str)
+    ):
         raise ValueError("Invalid provider secret response")
-    return value
+    return secret["secretValue"]

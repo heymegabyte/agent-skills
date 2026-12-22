@@ -2,33 +2,12 @@
 """Enroll a machine identity interactively without contacting the provider."""
 
 import json
-import re
 import sys
 from pathlib import Path
-from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
 import fleet_enrollment as enrollment
-
-
-def origin(value):
-    error = "Use a trusted HTTPS origin without credentials, query or fragment."
-    if not re.fullmatch(r"https://[^/?#@%\\\s\x00-\x1f\x7f]+/?", value):
-        raise SystemExit(error)
-    try:
-        parsed = urlsplit(value)
-        port = parsed.port
-    except ValueError:
-        raise SystemExit(error) from None
-    if not parsed.hostname or port == 0 or parsed.netloc.endswith(":"):
-        raise SystemExit(error)
-    if ":" in parsed.hostname and not re.fullmatch(r"\[[0-9a-fA-F:.]+\](?::[0-9]+)?", parsed.netloc):
-        raise SystemExit(error)
-    if ":" not in parsed.hostname and not all(
-        re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?", part) for part in parsed.hostname.split(".")
-    ):
-        raise SystemExit(error)
-    return value.removesuffix("/")
+from fleet_infisical_origin import infisical_origin
 
 
 def main():
@@ -39,8 +18,12 @@ def main():
     with enrollment.destination() as directory:
         enrollment.require_absent(directory, config, credentials)
         base = input("Infisical HTTPS origin [https://us.infisical.com]: ").strip() or "https://us.infisical.com"
+        try:
+            base = infisical_origin(base)
+        except ValueError as error:
+            raise SystemExit(str(error)) from None
         settings = {
-            "url": origin(base),
+            "url": base,
             "projectId": input("Project ID: ").strip(),
             "environment": input("Environment slug [dev]: ").strip() or "dev",
             "secretPath": input("Secret folder [/]: ").strip() or "/",
