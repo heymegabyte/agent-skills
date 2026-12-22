@@ -78,14 +78,20 @@ A skipped advisory contributes only to `info_skip`. Blocking checks use `skip`. 
 
 ## `jq` recipes for composed envelopes
 
-Run from the source checkout. Save the pipeline exit separately when checks must block delivery.
+Run from the source checkout. Capture one report for all queries. This Bash example stops on blocking failures and rejects missing or multiple envelopes. Check the reported advisory outcomes separately.
 
 ```bash
-set -o pipefail
-bash bin/lint-all.sh --json | jq '.summary.info_drift'
-bash bin/lint-all.sh --json | jq '.info[] | select(.name=="skill-pack-claim") | .payload.drift'
-bash bin/lint-all.sh --json | jq '[.gates[], (.info[] | {name, status})]'
+(
+  report=$(bash bin/lint-all.sh --json) || exit "$?"
+  jq -es 'length == 1 and (.[0] | .summary.exit == 0 and
+    (.summary.info_drift | type == "number") and
+    (.gates | type == "array") and (.info | type == "array"))' <<<"$report" >/dev/null || exit 1
+  jq '.summary.info_drift, (.info[] | select(.name=="skill-pack-claim") | .payload.drift),
+      [.gates[], (.info[] | {name, status})]' <<<"$report"
+)
 ```
+
+Local lint children emit an absolute repo path, a valid UTC second in `YYYY-MM-DDTHH:MM:SSZ` format and a hexadecimal Git ID or `unknown`. Valid syntax cannot establish checkout identity. Verify the expected commit before relying on the evidence.
 
 ## `emit-json.sh` usage
 

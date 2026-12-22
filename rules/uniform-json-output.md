@@ -39,14 +39,14 @@ See `reference/uniform-json-output.md` § Canonical examples for the full `secur
 ## Rules
 
 - **Human report → stderr**, JSON → stdout. Composable: `... --json | jq ...`.
-- **Validate before declaring**: `... --json | python3 -m json.tool >/dev/null` must succeed.
+- Capture stdout once and check the producer exit before parsing. Validate the envelope and reconcile the reported exit with the actual exit. A parser can succeed on a failed command.
 - **No bare strings in payload arrays** — always wrap in `{}` so future fields don't break consumers.
 - **Use snake_case for keys** consistent with `bin/`'s shell convention.
 - Use a JSON encoder or the shared shell escape function for quotes, backslashes and control characters.
 
 ## Anti-patterns
 
-- Stdout pollution from helper scripts mixed with JSON. Fix: `... 2>&1 | tail -3 >&2`.
+- Keep diagnostics on stderr. Merging the streams can corrupt JSON and hide a failing producer behind a successful filter.
 - Mixing JSON and human output on stdout. Stderr is for the human; stdout is for the machine.
 - Inconsistent meta keys across helpers (e.g., `created_at` vs `generated_at`). Use `generated_at`.
 - Missing `--json` flag on a helper that prints structured output.
@@ -59,7 +59,7 @@ When one helper orchestrates others, aggregate sub-envelopes into an `info[]` ar
 
 - **Preserve valid output.** Validate the UTF-8 JSON object, metadata, payload and integer exit field before embedding. Use `null` for unusable evidence.
 - **Check both exits.** For lint advisories, compare process and summary exits with the reported rows. Use `clean` for verified zero and `drift` for matching findings and exit 1. Report malformed, contradictory or unexpected outcomes as `fail`.
-- **Count skips separately.** An explicit Semgrep skip with zero exits and no findings adds one to `summary.info_skip`.
+- **Count skips separately.** An explicit Semgrep skip with zero exits, no findings and no contradictory count adds one to `summary.info_skip`.
 - **Count affected sections.** Include both `drift` and `fail` in `summary.info_drift`. Advisory outcomes leave the blocking exit unchanged.
 - **No nesting beyond depth 2** — orchestrator → sub-scripts. Sub-scripts don't re-orchestrate.
 

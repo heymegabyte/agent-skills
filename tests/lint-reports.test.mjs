@@ -200,3 +200,26 @@ test('unannotated pricing remains advisory and skip flags cannot hide drift', t 
   assert.equal(report.summary.info_skip, 0);
   assert.equal(report.summary.info_drift, 3);
 });
+
+test('invalid provenance and contradictory skips cannot hide advisory failures', t => {
+  const result = run(t, [
+    [envelope(0).replace('/example', 'relative'), 0],
+    [envelope(0).replace('2026-05-12', '2026-02-29'), 0],
+    [envelope(0).replace('0123456', 'not-a-revision'), 0],
+    [envelope(0).replace('"exit": 0', '"exit": 0, "skipped": true, "drift_count": 1'), 0],
+  ]);
+  const report = JSON.parse(result.stdout);
+  assert.equal(result.status, 0);
+  assert.deepEqual(report.info.map(row => row.status), ['fail', 'fail', 'fail', 'fail']);
+  assert.ok(report.info.slice(0, 3).every(row => row.payload === null));
+  assert.equal(report.info[3].payload.summary.drift_count, 1);
+  assert.equal(report.summary.info_skip, 0);
+  assert.equal(report.summary.info_drift, 4);
+});
+
+test('unknown revisions and exact zero counts remain valid with a UTC leap day', t => {
+  const valid = envelope(0).replace('0123456', 'unknown').replace('2026-05-12', '2024-02-29');
+  const result = run(t, [[valid, 0], [envelope(0), 0], [envelope(0), 0],
+    [envelope(0).replace('"exit": 0', '"exit": 0, "skipped": true, "drift_count": 0'), 0]]);
+  assert.deepEqual(JSON.parse(result.stdout).info.map(row => row.status), ['clean', 'clean', 'clean', 'skip']);
+});
