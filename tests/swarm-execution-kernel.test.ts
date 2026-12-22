@@ -181,7 +181,9 @@ test('local development worktree starts at the frozen commit and preserves local
     const { nodes } = fixture();
     let selected = created;
     const processAdapter = createApprovedProcessAdapter({
-      checkout, safeWorktreeRoots: [root], launchers: {}, allowedAcceptanceExecutables: [],
+      checkout, safeWorktreeRoots: [root], allowedAcceptanceExecutables: [],
+      launchers: { codex: { executable: process.execPath, fixedArgs: ['-e', 'process.exit(0)'], approved: true,
+        budgetReceipt: 'fixture', enforcesWorktreeIsolation: true, enforcesBoundedEgress: true } },
       resolveSecretReference: () => undefined, snapshotGitBeforeAcceptance: true,
       async createWorktree() { return selected; },
       async sourceDigest() { return selected.sourceDigest; },
@@ -190,6 +192,16 @@ test('local development worktree starts at the frozen commit and preserves local
     });
     await assert.rejects(() => processAdapter.createWorktree(nodes[0], base, { first, second }), /does not contain required revision/);
     selected = dependent;
+    const identity = ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test'];
+    const unrelated = git(checkout, ...identity, 'commit-tree', 'HEAD^{tree}', '-m', 'Unrelated');
+    const alternate = git(checkout, ...identity, 'commit-tree', 'HEAD^{tree}', '-p', first, '-p', unrelated, '-m', 'Alternate');
+    git(checkout, 'replace', second, alternate);
+    assert.equal(git(checkout, 'merge-base', '--is-ancestor', unrelated, second), '');
+    await assert.rejects(processAdapter.createWorktree(nodes[0], base, { unrelated }), /does not contain required revision/);
+    git(checkout, 'replace', '-d', second);
+    git(checkout, ...identity, 'tag', '-a', 'worker-base', '-m', 'Tag', first);
+    const tag = git(checkout, 'rev-parse', 'refs/tags/worker-base');
+    await assert.rejects(processAdapter.createWorktree(nodes[0], base, { tag }), /direct Git commit/);
     assert.equal((await processAdapter.createWorktree(nodes[0], base, { first, second })).sourceDigest, second);
     writeFileSync(join(dependent.directory, 'fixture.txt'), 'updated');
     const changedFiles = await processAdapter.changedFiles(nodes[0]);
@@ -197,7 +209,22 @@ test('local development worktree starts at the frozen commit and preserves local
     const prepared = await processAdapter.prepareAcceptance!(nodes[0], changedFiles);
     assert.equal(await processAdapter.sourceDigest(nodes[0]), prepared);
     writeFileSync(join(dependent.directory, 'fixture.txt'), 'changed after preparation');
+    const previous = { ...process.env };
+    try {
+      Object.assign(process.env, { GIT_DIR: join(checkout, '.git'), GIT_WORK_TREE: checkout });
+      await assert.rejects(processAdapter.sourceDigest(nodes[0]), /no longer clean/);
+    } finally {
+      for (const key of ['GIT_DIR', 'GIT_WORK_TREE']) {
+        if (previous[key] === undefined) delete process.env[key];
+        else process.env[key] = previous[key];
+      }
+    }
     await assert.rejects(() => processAdapter.sourceDigest(nodes[0]), /no longer clean/);
+
+    selected = { directory: dependent.directory, sourceDigest: prepared };
+    await processAdapter.createWorktree(nodes[0], prepared);
+    git(dependent.directory, ...identity, 'commit', '--allow-empty', '-qm', 'Moved before launch');
+    await assert.rejects(processAdapter.launch('codex', nodes[0], 'fixture', new AbortController().signal), /HEAD changed before launch/);
 
     git(checkout, 'switch', '--detach', base);
     writeFileSync(source, 'divergent source');

@@ -1,5 +1,5 @@
 import { hasProviderSession, parseProviderJson } from './evidence-gated-deliberation.ts';
-import { parseOpenSpecArtifacts, validateOwnershipGraph, verifyImprovementBindings } from './swarm-execution-kernel.ts';
+import { isRepositoryOwnedPath, parseOpenSpecArtifacts, validateOwnershipGraph, verifyImprovementBindings } from './swarm-execution-kernel.ts';
 import type { OpenSpecCompilerInput } from './evidence-gated-orchestrator.ts';
 
 interface ArchitectDraft {
@@ -63,8 +63,7 @@ export function createModelOpenSpecPlanner(
       changes.push({ changeId, title, dependsOn, ownedPaths, proposal, design, spec, tasks });
     }
     for (const { ownedPaths } of changes) {
-      if (ownedPaths.some((path: string) =>
-        path.includes('\\') || path.includes('\0') || path.split('/').some((part) => !part || part === '.' || part === '..'))) {
+      if (!ownedPaths.every(isRepositoryOwnedPath)) {
         throw new Error('OpenSpec plan contains an unsafe owned path');
       }
     }

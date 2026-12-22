@@ -5,7 +5,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve, relative, sep } from 'node:path';
-import { listDevelopmentChangedFiles, readCommittedReuseEvidence, snapshotDevelopmentChanges } from './local-development-worktree.ts';
+import { localCheckoutEnvironment, listDevelopmentChangedFiles, readCommittedReuseEvidence, snapshotDevelopmentChanges } from './local-development-worktree.ts';
 
 export type ArchitectFamily = 'claude' | 'codex' | 'gemini' | 'antigravity';
 export type ExecutionProvider = ArchitectFamily | 'opencode-deepseek';
@@ -204,6 +204,12 @@ function assertSafeWorktree(directory: string, safeRoots: string[]): string {
   return resolvedDirectory;
 }
 
+export function isRepositoryOwnedPath(path: string): boolean {
+  return typeof path === 'string' && !!path.trim() && !/^[A-Za-z]:/.test(path)
+    && !path.includes('\\') && !path.includes('\0')
+    && path.split('/').every((part) => part !== '' && part !== '.' && part !== '..');
+}
+
 export function validateTaskGraph(nodes: ExecutionNode[]): void {
   const worktrees = new Set<string>();
   const branches = new Set<string>();
@@ -227,8 +233,8 @@ export function validateTaskGraph(nodes: ExecutionNode[]): void {
     if (node.classification === 'bounded' && node.provider !== 'opencode-deepseek' && !node.providerExceptionReason?.trim()) {
       throw new Error(`Bounded task ${node.id} requires OpenCode or a concrete exception receipt`);
     }
-    for (const path of node.ownedPaths) {
-      if (path.startsWith('/') || path.split('/').includes('..')) throw new Error(`Unsafe owned path in ${node.id}: ${path}`);
+    if (!node.ownedPaths.length || !node.ownedPaths.every(isRepositoryOwnedPath)) {
+      throw new Error(`Unsafe owned path in ${node.id}`);
     }
     for (const reference of node.secretReferences ?? []) if (!/^secret:\/\/[a-zA-Z0-9/_-]+$/.test(reference)) throw new Error(`Unsafe secret reference in ${node.id}: ${reference}`);
     for (const host of node.allowedEgressHosts ?? []) if (!/^[a-z0-9.-]+$/i.test(host) || host.includes('..')) throw new Error(`Unsafe egress host in ${node.id}: ${host}`);
@@ -362,7 +368,9 @@ export function createApprovedProcessAdapter(options: ProcessAdapterOptions): Sc
     throw new Error('Git acceptance snapshots require the built-in Git ownership reader');
   }
   const git = (directory: string, ...args: string[]) =>
-    execFileSync('git', ['-C', directory, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    execFileSync('git', ['-C', directory, '--no-replace-objects', ...args], {
+      env: localCheckoutEnvironment(directory), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+    }).trim();
   const directoryFor = (node: ExecutionNode): string => {
     const directory = directories.get(node.id);
     if (!directory) throw new Error(`Worktree ${node.worktree} was not created`);
@@ -391,6 +399,9 @@ export function createApprovedProcessAdapter(options: ProcessAdapterOptions): Sc
           if (!revision || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(revision)) {
             throw new Error('Dependent worktree requires full Git commit identities');
           }
+          if (git(directory, 'rev-parse', '--verify', `${revision}^{commit}`) !== revision) {
+            throw new Error('Dependent worktree requires a direct Git commit');
+          }
           try {
             git(directory, 'merge-base', '--is-ancestor', revision, head);
           } catch {
@@ -400,8 +411,10 @@ export function createApprovedProcessAdapter(options: ProcessAdapterOptions): Sc
         if (created.sourceDigest !== head) throw new Error('Dependent worktree source receipt does not match Git HEAD');
         verifiedHeads.set(node.id, head);
       }
-      if (!options.listChangedFiles && git(directory, 'rev-parse', '--verify', 'HEAD') !== created.sourceDigest) {
-        throw new Error('Git ownership evidence requires the returned base to match the created worktree HEAD');
+      if (!options.listChangedFiles) {
+        const head = git(directory, 'rev-parse', '--verify', 'HEAD');
+        if (head !== created.sourceDigest) throw new Error('Git ownership evidence requires the returned base to match the created worktree HEAD');
+        verifiedHeads.set(node.id, head);
       }
       directories.set(node.id, directory);
       worktreeBases.set(node.id, created.sourceDigest);
@@ -413,7 +426,7 @@ export function createApprovedProcessAdapter(options: ProcessAdapterOptions): Sc
       const directory = directoryFor(node);
       const verifiedHead = verifiedHeads.get(node.id);
       if (verifiedHead && git(directory, 'rev-parse', '--verify', 'HEAD') !== verifiedHead) {
-        throw new Error('Dependent worktree HEAD changed before launch');
+        throw new Error('Worktree HEAD changed before launch');
       }
       const secretEnv = Object.fromEntries((node.secretReferences ?? []).map((reference, index) => [`BROKERED_SECRET_REF_${index}`, reference]));
       const taskArgs = launcher.taskArgs?.(node, correlationId, directory)

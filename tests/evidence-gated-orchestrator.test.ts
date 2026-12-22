@@ -772,6 +772,25 @@ test('materialized OpenSpec commit becomes the frozen worker base', async () => 
   assert.equal(result.contract.frozenBaseRevision, materializedRevision);
   assert.equal(result.contract.researchedSourceRevision, sourceRevision);
 
+  await assert.rejects(runEvidenceGatedPipeline({ ...request, sourceRevision: 'HEAD' }, adapters), /direct Git commit/);
+  const other = join(suiteRoot, 'other-materialization');
+  execFileSync('git', ['clone', '-q', checkout, other]);
+  execFileSync('git', ['-C', other, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', 'commit', '--allow-empty', '-qm', 'Foreign']);
+  const foreign = execFileSync('git', ['-C', other, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const before = { ...process.env };
+  try {
+    Object.assign(process.env, { GIT_DIR: join(other, '.git'), GIT_WORK_TREE: other });
+    assert.equal((await runEvidenceGatedPipeline(request, adapters)).contract.frozenBaseRevision, materializedRevision);
+    adapters.compileOpenSpec = async (job) => ({ ...await compile(job), materializedRevision: foreign });
+    await assert.rejects(runEvidenceGatedPipeline(request, adapters), /must match the current Git commit/);
+  } finally {
+    adapters.compileOpenSpec = async (job) => ({ ...await compile(job), materializedRevision });
+    for (const key of ['GIT_DIR', 'GIT_WORK_TREE']) {
+      if (before[key] === undefined) delete process.env[key];
+      else process.env[key] = before[key];
+    }
+  }
+
   writeFileSync(join(checkout, paths[0]), readFileSync(join(checkout, paths[0]), 'utf8') + '\nUncommitted edit\n');
   await assert.rejects(runEvidenceGatedPipeline(request, adapters), /Materialized OpenSpec revision lacks compiled artifact/);
 });
@@ -1311,4 +1330,28 @@ test('two eligible names on one provider cannot satisfy two assignments in a sin
     ...input(checkout, specialists), prompt: 'Review architecture',
   }, configured(checkout, paths, calls)), /second eligible architect assignment/);
   assert.deepEqual(calls, []);
+});
+
+test('foreign review base cannot certify completion', async () => {
+  const { request, adapters } = reviewFixture();
+  const other = join(suiteRoot, 'foreign-review');
+  execFileSync('git', ['clone', '-q', request.checkout, other]);
+  execFileSync('git', ['-C', other, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', 'commit', '--allow-empty', '-qm', 'Other']);
+  const foreign = execFileSync('git', ['-C', other, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  assert.notEqual(foreign, request.sourceRevision);
+  const refresh = adapters.refreshImprovements!;
+  adapters.refreshImprovements = async context => {
+    const result = await refresh(context);
+    return { ...result, next: { ...result.next, sourceRevision: foreign } };
+  };
+  const before = { ...process.env };
+  try {
+    Object.assign(process.env, { GIT_DIR: join(other, '.git'), GIT_WORK_TREE: other });
+    await assert.rejects(runEvidenceGatedPipeline(request, adapters), /current integrated Git revision/);
+  } finally {
+    for (const key of ['GIT_DIR', 'GIT_WORK_TREE']) {
+      if (before[key] === undefined) delete process.env[key];
+      else process.env[key] = before[key];
+    }
+  }
 });

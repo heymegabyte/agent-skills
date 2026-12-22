@@ -12,6 +12,7 @@ import { resolve } from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
+import { localCheckoutEnvironment } from './local-development-worktree.ts';
 import { isCliEntrypoint } from './cli-entrypoint.ts';
 import {
   convergeArchitecture,
@@ -536,7 +537,7 @@ function verifyReviewBase(original: PipelineInput, next: PipelineInput, executio
     throw new Error('Improvement reviews require the original repository and authority');
   }
   const git = (...args: string[]) => execFileSync('git', ['-C', original.checkout, '--no-replace-objects', ...args], {
-    encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+    env: localCheckoutEnvironment(original.checkout), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
   }).trim();
   const head = git('rev-parse', '--verify', 'HEAD^{commit}');
   if (head !== next.sourceRevision) {
@@ -641,17 +642,22 @@ export async function runEvidenceGatedPipeline(input: PipelineInput, configured:
   ];
   const frozenBaseRevision = compiled.materializedRevision ?? input.sourceRevision;
   if (compiled.materializedRevision !== undefined) {
+    const env = localCheckoutEnvironment(input.checkout);
     const git = (...args: string[]) => execFileSync('git', ['-C', input.checkout, '--no-replace-objects', ...args], {
-      encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+      env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
     }).trim();
     if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(frozenBaseRevision)
       || git('rev-parse', '--verify', 'HEAD') !== frozenBaseRevision) {
       throw new Error('Materialized OpenSpec revision must match the current Git commit');
     }
+    if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(input.sourceRevision)
+      || git('rev-parse', '--verify', `${input.sourceRevision}^{commit}`) !== input.sourceRevision) {
+      throw new Error('Materialization requires a direct Git commit for the researched revision');
+    }
     git('merge-base', '--is-ancestor', input.sourceRevision, frozenBaseRevision);
     for (const { artifacts } of plans) {
       for (const { path, content } of artifacts) {
-        const blob = execFileSync('git', ['-C', input.checkout, '--no-replace-objects', 'show', `${frozenBaseRevision}:${path}`], { stdio: ['ignore', 'pipe', 'pipe'] });
+        const blob = execFileSync('git', ['-C', input.checkout, '--no-replace-objects', 'cat-file', 'blob', `${frozenBaseRevision}:${path}`], { env, stdio: ['ignore', 'pipe', 'pipe'] });
         if (!blob.equals(Buffer.from(content))) {
           throw new Error(`Materialized OpenSpec revision lacks compiled artifact: ${path}`);
         }

@@ -58,6 +58,18 @@ test('assigned architect proposes independent changes before host materializatio
   assert.deepEqual(planned.changes, changes.map((draft) => ({
     ...draft, requirements: ['Normalize input'], scenarios: ['Padded input'], traceabilityIds: [draft.changeId],
   })));
+  const directApproval = createLocalChangeApproval(() => new Map(changes.map(({ changeId }, index) => [changeId, {
+    ownedPaths: ['src'],
+    execution: { provider: 'opencode-deepseek', classification: 'bounded', worktree: changeId,
+      branch: `swarm/${changeId}`, port: 4120 + index, acceptance: [{ command: 'bun', args: ['test'] }] },
+  }])));
+  assert.equal((await directApproval(input, planned)).size, 2);
+  for (const ownedPaths of [[], ['src/../private'], ['src//file'], ['src/./file'], ['src/file\\nested'], ['src/\0']]) {
+    const draft = structuredClone(planned);
+    draft.changes[0].ownedPaths = ownedPaths;
+    await assert.rejects(directApproval(input, draft), /ownership/);
+  }
+  await assert.rejects(directApproval(input, { ...planned, changes: [planned.changes[0], planned.changes[0]] }), /authorized change set/);
   let approved = false;
   let writes = 0;
   const compile = createModelOpenSpecCompiler({
@@ -167,7 +179,7 @@ test('assigned architect proposes independent changes before host materializatio
   await assert.rejects(plan(input), /Cycle detected/);
   output = JSON.stringify({ changes: [change, { ...changes[1], ownedPaths: ['src'] }] });
   await assert.rejects(plan(input), /Parallel ownership collision/);
-  for (const path of ['../outside.ts', '/absolute', 'src//empty', 'src/./file', 'src\\file', 'src/\0']) {
+  for (const path of ['../outside.ts', '/absolute', 'C:/outside.ts', 'C:outside.ts', 'src//empty', 'src/./file', 'src\\file', 'src/\0']) {
     output = JSON.stringify({ changes: [{ ...change, ownedPaths: [path] }] });
     await assert.rejects(plan(input), /unsafe owned path/);
   }
