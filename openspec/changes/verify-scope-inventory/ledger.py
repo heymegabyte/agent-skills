@@ -5,6 +5,7 @@ import io
 import json
 import re
 from collections import defaultdict
+from decimal import Decimal
 from pathlib import Path
 
 from reconcile import check, decode, distinct, inputs, reconcile, require
@@ -63,9 +64,10 @@ def sheets_report(sheets):
     origins = {r["repo"]: r["origin"] for r in lint}
     require(origins == {r["repo"]: r["origin"] for r in clones}, "baseline origin mismatch")
     require(all(r["exit"] == "0" for r in lint + clones), "worksheet exit")
+    require(all(row["oxlintrc"] in ("yes", "no") for row in lint), "oxlintrc")
     for row in clones:
         percent = row["percentage"]
-        require(re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", percent) and float(percent) <= 100, "percentage")
+        require(re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", percent) and Decimal(percent) <= 100, "percentage")
     baselines = {
         "worktrees": len(origins),
         "origins": len(set(origins.values())),

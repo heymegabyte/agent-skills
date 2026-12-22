@@ -46,8 +46,17 @@ def distinct(values, field):
     return values
 
 
+def check_observations(row, *, flags=(), counts=()):
+    for field in flags:
+        require(type(row.get(field)) is bool, field)
+    for field in counts:
+        require(type(row.get(field)) is int and row[field] >= 0, field)
+
+
 def inventory(scope):
     rows, meta = scope["repos"], scope["meta"]
+    for row in rows:
+        check_observations(row, flags=("localClone", "isDomainNamed"))
     local = [r for r in rows if r["localClone"]]
     distinct([r["full_name"].casefold() for r in rows], "duplicate identity")
     check(
@@ -57,7 +66,7 @@ def inventory(scope):
         domainNamed=sum(r["isDomainNamed"] for r in rows),
         locallyCloned=len(local),
     )
-    require(set(meta["orgs"]) == set(scope["summary"]["byOrg"]), "organization list")
+    require(set(distinct(meta["orgs"], "organization list")) == set(scope["summary"]["byOrg"]), "organization list")
     ranges = defaultdict(Counter)
     consumers = Counter()
     routes = []
@@ -69,6 +78,12 @@ def inventory(scope):
         if adoption is None:
             require("routeInventory" not in row and "themeToolsUsage" not in row, "unknown adoption")
             continue
+        check_observations(adoption, flags=("jsonRender",))
+        infra = row["infra"]
+        check_observations(
+            infra, flags=("lefthook", "husky"), counts=("ciWorkflowCount", "ciWorkflowsPushPr", "customGitHooks")
+        )
+        require(infra["ciWorkflowsPushPr"] <= infra["ciWorkflowCount"], "ciWorkflowsPushPr")
         versions = adoption["themeToolsVersions"]
         require(set(distinct(adoption["themeToolsPackages"], "packages")) == set(versions), "versions")
         check(adoption, consumesThemeTools=bool(versions))
@@ -103,6 +118,12 @@ def inventory(scope):
             meta["versionDrift"][package], consumers=consumers[package], distinctRanges=len(counts), distribution=counts
         )
     fields = ("routeElements", "honoRouteDecls", "registryEntries", "componentFiles")
+    for route in routes:
+        check_observations(
+            route,
+            flags=("isMonorepo", "routeTreeGen"),
+            counts=(*fields, "routeFiles", "layoutFiles", "appTsxBytes", "sourceRoots"),
+        )
     check(
         meta["routeInventoryScan"],
         consumersScanned=len(routes),
@@ -154,6 +175,7 @@ def reconcile(scope, usage):
         observed.add(row["full_name"])
         recorded = row["themeToolsUsage"]
         counts = recorded["byPackage"]
+        check_observations(counts, counts=counts)
         check(recorded, packages=len(counts), distinctSymbols=sum(counts.values()))
         require(set(packages) == set(counts), "usage package coverage")
         package_keys.update(packages)

@@ -19,6 +19,8 @@ python3 -B "$C/reconcile.py"
 
 ## Section review
 
+The line references below describe revision `4bb00a80`. See the [current observation checks](../validate-standards-observation-types/design.md).
+
 ### openspec/changes/adopt-engineering-standards-kit/scope-inventory.json
 
 - Lines 1–6. [GitHub repository identity](https://docs.github.com/en/rest/repos/repos#list-organization-repositories) and [CLI pagination](https://cli.github.com/manual/gh_api) explain the source fields. The offline check cannot establish current organization membership.

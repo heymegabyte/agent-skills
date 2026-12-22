@@ -19,6 +19,8 @@ The checker reads committed observations from the checkout. It makes no network 
 
 ## Section review
 
+The line references below describe revision `a32f71e4`. See the [current observation checks](../validate-standards-observation-types/design.md).
+
 ### openspec/changes/adopt-engineering-standards-kit/ledger.json
 
 - Lines 1–6. Preserve the owner and historical cycle while attaching a structured correction. [www.rfc-editor.org](https://www.rfc-editor.org/rfc/rfc8259).
@@ -92,12 +94,22 @@ The checker reads committed observations from the checkout. It makes no network 
 - Lines 53–57. Exercise malformed headers and row widths. [docs.python.org](https://docs.python.org/3/library/csv.html).
 - Lines 58–75. Reject contradictory exits, premature completion and fabricated runtime totals. [docs.python.org](https://docs.python.org/3/library/unittest.html).
 
-### openspec/changes/adopt-engineering-standards-kit/evidence/exports-inventory-2026-12-20.tsv\n\n- Lines 1–89. Sum exports, reexports and aliases for the coarse population. [www.typescriptlang.org](https://www.typescriptlang.org/docs/handbook/modules/reference.html).
+### openspec/changes/adopt-engineering-standards-kit/evidence/exports-inventory-2026-12-20.tsv
 
-### openspec/changes/adopt-engineering-standards-kit/evidence/site-route-inventory-2026-12-20.tsv\n\n- Lines 1–89. Match each row with the export worksheet and sum surface counts. [docs.python.org](https://docs.python.org/3/library/csv.html).
+- Lines 1–89. Sum exports, reexports and aliases for the coarse population. [www.typescriptlang.org](https://www.typescriptlang.org/docs/handbook/modules/reference.html).
 
-### openspec/changes/adopt-engineering-standards-kit/evidence/jscpd-baseline-uninstalled-2026-12-20.tsv\n\n- Lines 1–66. Check every exit and percentage and sum duplicates and clones. [github.com](https://github.com/kucherenko/jscpd).
+### openspec/changes/adopt-engineering-standards-kit/evidence/site-route-inventory-2026-12-20.tsv
 
-### openspec/changes/adopt-engineering-standards-kit/evidence/oxlint-baseline-uninstalled-2026-12-20.tsv\n\n- Lines 1–66. Compare each origin to the duplicate detector and sum findings. [oxc.rs](https://oxc.rs/docs/guide/usage/linter/cli.html).
+- Lines 1–89. Match each row with the export worksheet and sum surface counts. [docs.python.org](https://docs.python.org/3/library/csv.html).
 
-### openspec/changes/adopt-engineering-standards-kit/evidence/stale-tarball-pin-worklist-2026-12-20.tsv\n\n- Lines 1–592. Require unique repository, package and file path triples and compare distinct paths within each package. [docs.npmjs.com](https://docs.npmjs.com/cli/v11/using-npm/package-spec).
+### openspec/changes/adopt-engineering-standards-kit/evidence/jscpd-baseline-uninstalled-2026-12-20.tsv
+
+- Lines 1–66. Check every exit and percentage and sum duplicates and clones. [github.com](https://github.com/kucherenko/jscpd).
+
+### openspec/changes/adopt-engineering-standards-kit/evidence/oxlint-baseline-uninstalled-2026-12-20.tsv
+
+- Lines 1–66. Compare each origin to the duplicate detector and sum findings. [oxc.rs](https://oxc.rs/docs/guide/usage/linter/cli.html).
+
+### openspec/changes/adopt-engineering-standards-kit/evidence/stale-tarball-pin-worklist-2026-12-20.tsv
+
+- Lines 1–592. Require unique repository, package and file path triples and compare distinct paths within each package. [docs.npmjs.com](https://docs.npmjs.com/cli/v11/using-npm/package-spec).
