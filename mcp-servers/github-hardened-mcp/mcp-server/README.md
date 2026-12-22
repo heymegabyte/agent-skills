@@ -21,7 +21,7 @@ Review the provider configuration in [the entry point](src/index.ts) before conn
 - `orgs/get` — Get an organization
 - `orgs/list-members` — List organization members
 - `repos/list-for-org` — List organization repositories
-- `repos/create-in-org` — Create an organization repository
+- `repos/create-in-org` — Create an organization repository. For heymegabyte, disable Actions and verify the new repository before success. Reconcile errors before any push or retry.
 - `repos/get` — Get a repository
 - `repos/update` — Update a repository
 - `repos/delete` — Delete a repository

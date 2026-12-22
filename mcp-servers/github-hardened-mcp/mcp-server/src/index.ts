@@ -632,7 +632,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
   },
   {
     "name": "repos/create-in-org",
-    "description": "Create an organization repository",
+    "description": "Create an organization repository. For heymegabyte, disable Actions and verify the new repository before success. Reconcile errors before any push or retry.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2627,6 +2627,65 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
 
 // ── CallTool ──────────────────────────────────────────────────────────────────
 
+// Curated stdio postcondition for repos/create-in-org only. Recheck after regeneration.
+async function createManagedRepository(creationUrl: string, name: string, body: string) {
+  const uncertain = () => ({
+    isError: true,
+    content: [{ type: 'text' as const, text: JSON.stringify({
+      code: 'REPOSITORY_POLICY_UNCONFIRMED',
+      message: 'Reconcile repository identity and disabled Actions before pushing or retrying. Creation may have succeeded.',
+    }) }],
+  });
+  if (!/^[A-Za-z0-9_.-]{1,100}$/.test(name) || name === '.' || name === '..') {
+    return mcpValidationError('Invalid repository name.');
+  }
+  const signal = AbortSignal.timeout(30_000);
+  const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (process.env['API_KEY'] ?? '') };
+  async function send(url: string, method: 'POST' | 'GET' | 'PUT', status: number, payload?: string) {
+    let accepted = false;
+    const result = await mcpFetch(async () => {
+      const response = await fetch(url, {
+        method, headers, body: payload, signal, redirect: 'error', credentials: 'omit',
+      });
+      accepted = response.status === status;
+      return response;
+    });
+    if (!accepted || result.isError) return undefined;
+    return { result, data: JSON.parse(result.content[0].text) as unknown };
+  }
+  // Project the provider response to identity fields only. Never follow returned URLs.
+  const identity = z.object({
+    id: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+    owner: z.object({ login: z.string() }), name: z.string(), full_name: z.string(),
+  });
+  const current = identity.extend({
+    archived: z.literal(false), disabled: z.literal(false), permissions: z.object({ admin: z.literal(true) }),
+  });
+  function matches(repo: z.infer<typeof identity>) {
+    return repo.owner.login.toLowerCase() === 'heymegabyte' && repo.name === name &&
+      repo.full_name === repo.owner.login + '/' + name;
+  }
+  try {
+    const created = await send(creationUrl, 'POST', 201, body);
+    const receipt = identity.safeParse(created?.data);
+    if (!created || !receipt.success || !matches(receipt.data)) return uncertain();
+    const id = receipt.data.id;
+    const repo = 'https://api.github.com/repositories/' + id;
+    const permissions = repo + '/actions/permissions';
+    async function sameRepository() {
+      const found = current.safeParse((await send(repo, 'GET', 200))?.data);
+      return found.success && found.data.id === id && matches(found.data);
+    }
+    if (!await sameRepository()) return uncertain();
+    if (!await send(permissions, 'PUT', 204, JSON.stringify({ enabled: false }))) return uncertain();
+    const verified = await send(permissions, 'GET', 200);
+    if (!z.object({ enabled: z.literal(false) }).safeParse(verified?.data).success) return uncertain();
+    return await sameRepository() ? created.result : uncertain();
+  } catch {
+    return uncertain();
+  }
+}
+
 const checkCallBudget = createCallBudget(process.env.MCP_STDIO_CALLS_PER_MINUTE);
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
   const limited = checkCallBudget();
@@ -2765,6 +2824,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{org}', encodeURIComponent(String(input.org)));
         const bodyKeys = new Set<string>(["org"]);
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
+        if (input.org.toLowerCase() === 'heymegabyte') {
+          return await createManagedRepository(url, input.name, JSON.stringify(bodyPayload));
+        }
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',

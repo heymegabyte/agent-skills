@@ -119,3 +119,106 @@ for (const variant of ['-mcp', '-hardened-mcp']) {
     }
   });
 }
+
+const githubSource = readFileSync(new URL('../mcp-servers/github-hardened-mcp/mcp-server/src/index.ts', import.meta.url), 'utf8');
+const newRepo = { id: 12345, name: 'demo.site', full_name: 'heymegabyte/demo.site', owner: { login: 'heymegabyte' } };
+const currentRepo = { ...newRepo, archived: false, disabled: false, permissions: { admin: true } };
+const createParams = { org: 'HeyMegabyte', name: 'demo.site', private: true };
+
+function githubCreate(overrides = {}, env = {}, helpers = {}) {
+  const responses = [
+    () => Response.json(newRepo, { status: 201 }),
+    () => Response.json(currentRepo),
+    () => new Response(null, { status: 204 }),
+    () => Response.json({ enabled: false }),
+    () => Response.json(currentRepo),
+  ];
+  let index = 0;
+  const server = recordingServer(githubSource, helpers, () => {
+    const step = index++;
+    return (overrides[step] ?? responses[step])();
+  }, { API_KEY: 'fixture-only', ...env });
+  return {
+    requests: server.requests,
+    call: (args = createParams) => server.call({ params: { name: 'repos/create-in-org', arguments: args } }),
+  };
+}
+
+test('hardened GitHub confirms Actions disabled on the new organization repository before success', async () => {
+  const { call, requests } = githubCreate();
+  const result = await call();
+  assert.equal(result.isError, false);
+  assert.deepEqual(JSON.parse(result.content[0].text), newRepo);
+  assert.deepEqual(requests.map(r => r.method + ' ' + r.url), [
+    'POST https://api.github.com/orgs/HeyMegabyte/repos',
+    'GET https://api.github.com/repositories/12345',
+    'PUT https://api.github.com/repositories/12345/actions/permissions',
+    'GET https://api.github.com/repositories/12345/actions/permissions',
+    'GET https://api.github.com/repositories/12345',
+  ]);
+  assert.deepEqual(await requests[0].json(), { name: 'demo.site', private: true });
+  assert.deepEqual(await requests[2].json(), { enabled: false });
+  for (const req of requests) {
+    assert.equal(req.headers.get('authorization'), 'Bearer fixture-only');
+    assert.equal(req.redirect, 'error');
+    assert.equal(req.credentials, 'omit');
+  }
+});
+
+test('hardened GitHub stops on uncertain creation, missing authority, or failed Actions confirmation', async () => {
+  const cases = [
+    [0, () => Response.json(newRepo)],
+    [0, () => Response.json({ ...newRepo, text: 'x'.repeat(1_048_576) }, { status: 201 })],
+    [0, () => new Response('private-marker', { status: 403 })],
+    [0, () => Response.json({ detail: 'private-marker' }, { status: 422 })],
+    [0, () => new Response('private-marker', { status: 201 })],
+    ...[{ id: 0 }, { id: 1.5 }, { id: '12345' }, { id: Number.MAX_SAFE_INTEGER + 1 },
+      { name: 'other' }, { full_name: 'different/demo.site' }, { owner: { login: 'different' } },
+    ].map(change => [0, () => Response.json({ ...newRepo, ...change }, { status: 201 })]),
+    ...[{ id: 12346 }, { archived: true }, { disabled: true }, { permissions: {} },
+      { permissions: { admin: false } }, { permissions: { admin: 'true' } }, { full_name: 'other/demo.site' },
+    ].map(change => [1, () => Response.json({ ...currentRepo, ...change })]),
+    [2, () => Response.json({ enabled: false })],
+    [2, () => new Response('private-marker', { status: 403 })],
+    [3, () => Response.json({ enabled: false }, { status: 202 })],
+    ...[true, 'false', 0, null, undefined].map(enabled => [3, () => Response.json({ enabled })]),
+    [3, () => new Response('private-marker', { status: 403 })],
+    [4, () => Response.json({ ...currentRepo, id: 6789 })],
+    [4, () => Response.json({ ...currentRepo, owner: { login: 'another' } })],
+    ...[0, 1, 2, 3, 4].map(i => [i, () => { throw new Error('private-marker'); }]),
+  ];
+  for (const [index, response] of cases) {
+    const { call, requests } = githubCreate({ [index]: response });
+    const result = await call();
+    assert.equal(result.isError, true, 'unexpected success at step ' + index);
+    assert.doesNotMatch(JSON.stringify(result), /private-marker|fixture-only/);
+    assert.match(result.content[0].text, /reconcile/i);
+    assert.equal(requests.length, index + 1);
+    assert.equal(requests.filter(r => r.method === 'POST').length, 1);
+    assert.equal(requests.filter(r => r.method === 'PUT').length, index >= 2 ? 1 : 0);
+  }
+});
+
+test('hardened GitHub preserves organization boundaries, strict arguments and admission', async () => {
+  const { call, requests } = githubCreate({}, { MCP_STDIO_CALLS_PER_MINUTE: '2' });
+  assert.equal((await call({ ...createParams, enabled: true })).isError, true);
+  assert.equal(requests.length, 0);
+  const other = await call({ ...createParams, org: 'heymegabyte-other' });
+  assert.equal(other.isError, false);
+  assert.equal(requests.length, 1);
+  assert.match((await call()).content[0].text, /LOCAL_RATE_LIMITED/);
+  assert.equal(requests.length, 1);
+});
+
+test('hardened GitHub uses one deadline and never creates a malformed target', async () => {
+  const deadlines = [];
+  const server = githubCreate({}, {}, {
+    AbortSignal: { timeout(ms) { deadlines.push(ms); return new AbortController().signal; } },
+  });
+  for (const name of ['', '.', '..', 'other/repo', 'invalid repo', 'a'.repeat(101)]) {
+    assert.equal((await server.call({ org: 'heymegabyte', name })).isError, true);
+  }
+  assert.equal(server.requests.length, 0);
+  assert.equal((await server.call({ org: 'heymegabyte', name: 'demo.site' })).isError, false);
+  assert.deepEqual(deadlines, [30_000]);
+});
