@@ -329,14 +329,19 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     LaunchSiteInput,
     async (rt, input) => {
       const { wait_ms: waitMs, ...create } = input;
-      const created = await request<{ id?: string; site?: { id?: string } }>(rt, '/api/sites', {
-        method: 'POST',
-        body: create,
-      });
-      const id = created?.id ?? created?.site?.id;
-      if (typeof id !== 'string' || !siteId.safeParse(id).success ||
-          (created?.id !== undefined && created.id !== id) ||
-          (created?.site?.id !== undefined && created.site.id !== id)) {
+      let created: unknown;
+      try {
+        created = await request(rt, '/api/sites', { method: 'POST', body: create });
+      } catch (error) {
+        if (error instanceof ApiError && (
+          ['NOT_CONFIGURED', 'INVALID_INPUT', 'INVALID_ENDPOINT'].includes(error.code) ||
+          (error.status !== undefined && error.status < 500 && error.status !== 408)
+        )) throw error;
+        throw new ApiError('CREATE_UNVERIFIED', 'Check list_sites before retrying creation.', undefined,
+          { next: ['list_sites'], cause: error instanceof ApiError ? error.code : 'UNKNOWN' });
+      }
+      const id = creationId(created);
+      if (!id) {
         throw new ApiError('CREATE_UNVERIFIED', 'Check list_sites before retrying creation.', undefined,
           { next: ['list_sites'] });
       }
@@ -354,14 +359,14 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
           throw new ApiError('WORKFLOW_UNVERIFIED', 'Site created. Check get_site_status before continuing.',
             undefined, { ...recovery, cause: error instanceof ApiError ? error.code : 'UNKNOWN' });
         }
-        const state = workflowState(status);
+        const state = workflowState(status, id);
         if (['completed', 'complete', 'success', 'succeeded', 'published', 'ready', 'deployed'].includes(state)) {
           return { id, created, status, next: ['deploy_site (with a built ZIP)', 'add_domain', 'get_site_health'] };
         }
         if (['failed', 'errored', 'error', 'cancelled', 'canceled', 'terminated'].includes(state)) {
           throw new ApiError('WORKFLOW_FAILED', 'Site workflow failed.', undefined, recovery);
         }
-        if (!['queued', 'pending', 'running', 'building', 'in_progress', 'started', 'waiting', 'paused'].includes(state)) {
+        if (!['queued', 'pending', 'running', 'building', 'in_progress', 'started', 'waiting', 'waitingforpause', 'paused'].includes(state)) {
           throw new ApiError('WORKFLOW_UNVERIFIED', 'Unknown workflow state.', undefined, recovery);
         }
         if (deadline - performance.now() <= 2_000) break;
@@ -466,9 +471,40 @@ export function listToolsPayload() {
   }));
 }
 
-function workflowState(payload: unknown): string {
-  if (!payload || typeof payload !== 'object') return '';
-  const { status, state, phase } = payload as Record<string, unknown>;
-  const value = status && typeof status === 'object' && 'state' in status ? status.state : status ?? state ?? phase;
-  return typeof value === 'string' ? value.toLowerCase() : '';
+function record(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+function creationId(payload: unknown): string | undefined {
+  if (!record(payload)) return;
+  const ids: unknown[] = [];
+  if ('id' in payload) ids.push(payload.id);
+  for (const key of ['site', 'data']) {
+    if (!(key in payload)) continue;
+    const site = payload[key];
+    if (!record(site)) return;
+    ids.push(site.id);
+  }
+  const id = ids[0];
+  return typeof id === 'string' && siteId.safeParse(id).success && ids.every(value => value === id) ? id : undefined;
+}
+
+function workflowState(payload: unknown, id: string): string {
+  if (!record(payload)) return '';
+  if ('site_id' in payload && payload.site_id !== id) return '';
+  const states: unknown[] = [];
+  if ('data' in payload) {
+    const data = payload.data;
+    if (!record(data) || data.site_id !== id || data.workflow_available !== true ||
+        typeof data.instance_id !== 'string' || !data.instance_id.trim()) return '';
+    if (data.workflow_error != null && data.workflow_status !== 'errored') return '';
+    states.push(data.workflow_status);
+  }
+  if ('status' in payload) states.push(record(payload.status) ? payload.status.state : payload.status);
+  if ('state' in payload) states.push(payload.state);
+  if ('phase' in payload) states.push(payload.phase);
+  const state = states[0];
+  if (typeof state !== 'string') return '';
+  const normalized = state.toLowerCase();
+  return states.every(value => typeof value === 'string' && value.toLowerCase() === normalized) ? normalized : '';
 }

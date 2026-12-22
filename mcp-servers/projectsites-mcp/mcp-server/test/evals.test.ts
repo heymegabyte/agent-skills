@@ -163,3 +163,63 @@ test('launch failures cross the SDK with recovery context and no raw exceptions'
   workflow = () => Response.json({ status: { state: 'complete' } });
   assert.match((await launch()).next[0], /deploy_site/);
 });
+
+test('launch binds native ProjectSites envelopes to the created site and reconciles uncertain writes', async t => {
+  const client = new Client({ name: 'native-launch', version: '1' });
+  const [local, peer] = InMemoryTransport.createLinkedPair();
+  const calls: string[] = [];
+  const created = { data: { id: 's1', status: 'draft' } };
+  const complete = { site_id: 's1', workflow_available: true, instance_id: 's1-reset-2', workflow_status: 'complete', workflow_error: null };
+  let creation = () => Response.json(created, { status: 201 });
+  let workflow: unknown = { data: complete };
+  const server = createServer({ env: { PROJECT_SITES_API_KEY: 'private-marker' }, fetchImpl: async (url, init) => {
+    calls.push(init?.method + ' ' + new URL(String(url)).pathname);
+    return init?.method === 'POST' ? creation() : Response.json(workflow);
+  } });
+  t.after(() => client.close());
+  await server.connect(peer);
+  await client.connect(local);
+  async function launch(code?: string) {
+    calls.length = 0;
+    const result = CallToolResultSchema.parse(await client.callTool({
+      name: 'launch_site', arguments: { business_name: 'Fixture', wait_ms: 0 },
+    }));
+    const [part] = result.content;
+    assert.ok(part?.type === 'text');
+    assert.doesNotMatch(part.text, /private-marker/);
+    const data = JSON.parse(part.text);
+    assert.equal(data.code, code);
+    assert.equal(!!result.isError, !!code);
+    assert.deepEqual(calls, code === 'CREATE_UNVERIFIED' ? ['POST /api/sites'] :
+      ['POST /api/sites', 'GET /api/sites/s1/workflow']);
+    if (code === 'CREATE_UNVERIFIED') assert.deepEqual(data.detail.next, ['list_sites']);
+    else if (code) {
+      assert.equal(data.detail.id, 's1');
+      assert.deepEqual(data.detail.next, ['get_site_status']);
+    }
+    return data;
+  }
+  const result = await launch();
+  assert.equal(result.id, 's1');
+  assert.match(result.next[0], /deploy_site/);
+  for (const workflow_status of ['queued', 'waitingForPause', 'running']) {
+    workflow = { data: { ...complete, workflow_status } };
+    assert.deepEqual((await launch()).next, ['get_site_status']);
+  }
+  workflow = { data: { ...complete, workflow_status: 'errored', workflow_error: 'private-marker' } };
+  await launch('WORKFLOW_FAILED');
+  for (workflow of [
+    { data: { ...complete, site_id: 'other' } },
+    { data: { ...complete, workflow_available: false } },
+    { data: { ...complete, instance_id: null } },
+    { data: { ...complete, workflow_status: null, site_status: 'published' } },
+    { data: { ...complete, workflow_error: 'private-marker' } },
+    { data: complete, state: 'failed' },
+    { status: 'complete', state: 'failed' },
+    { status: 'complete', site_id: 'other' },
+  ]) await launch('WORKFLOW_UNVERIFIED');
+  creation = () => Response.json({ ...created, id: 'other' });
+  await launch('CREATE_UNVERIFIED');
+  creation = () => { throw new Error('private-marker'); };
+  assert.equal((await launch('CREATE_UNVERIFIED')).detail.cause, 'NETWORK');
+});
