@@ -14,13 +14,13 @@ Seven local warnings cover six fixture files. They have no automatic fixes. Trea
 
 ## Verify locally
 
-Run from the repository root with Bash, awk and Semgrep. The reference engine for these fixtures is 1.165.0.
+Run from the repository root with Bash, Python 3 and Semgrep. The reference engine for these fixtures is 1.165.0.
 
 ```bash
 bash semgrep-rules/theme-tools/verify.sh
 ```
 
-The runner checks each config against one fixture. Exit 127 indicates a missing CLI. Other nonzero results require investigation. Inspect parse errors and skipped targets before interpreting an empty report.
+The runner checks each config against one fixture. It requires a successful exit and a JSON report for every rule. Both expected and reported line numbers must match the positive annotations exactly. Exit 127 indicates a missing CLI. Other nonzero results require investigation. Inspect parse errors and skipped targets before interpreting an empty report.
 
 For an advisory scan, specify the consumer checkout as the target so the kit's own examples stay outside it.
 
