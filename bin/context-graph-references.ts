@@ -7,7 +7,7 @@ const MAX_SOURCE_BYTES = 64 * 1024;
 
 export function relativeGraphPath(path: unknown): path is string {
   return typeof path === 'string' && path.length > 0 && path.length <= 240
-    && !isAbsolute(path) && !path.includes('\\') && !path.split('/').some((part) => !part || part === '.' || part === '..');
+    && !/^[A-Za-z]:/.test(path) && !path.includes('\0') && !isAbsolute(path) && !path.includes('\\') && !path.split('/').some((part) => !part || part === '.' || part === '..');
 }
 
 export function readScopedGraphSource(root: string, reference: string): string | undefined {
@@ -49,15 +49,80 @@ export function literalReferences(root: string, target: string, graphName: strin
   return edges;
 }
 
+interface GraphRow {
+  name: string;
+  qualified: string;
+  file?: string;
+  label?: string;
+  hop?: number;
+  test?: boolean;
+}
+
+function record(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function identifier(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0 && value.trim() === value && !/[\0\r\n]/.test(value);
+}
+
+// An empty table is evidence only when the entire response validates.
+export function groupedRows(value: unknown, kind: 'search' | 'callers' | 'callees'): GraphRow[] | undefined {
+  if (!record(value)) return;
+  const search = kind === 'search';
+  const table = search ? value : value[kind];
+  if (!record(table) || !Array.isArray(table.cols) || !Array.isArray(table.groups)) return;
+  if (search) {
+    if (table.has_more !== false || table.truncated !== false) return;
+  } else if ((value.truncated !== undefined && value.truncated !== false)
+    || value[kind + '_total_relation'] !== 'eq') return;
+  const cols: unknown[] = table.cols;
+  const required = search ? ['name', 'label'] : kind === 'callers' ? ['name', 'hop', 'test'] : ['name', 'hop'];
+  if (!cols.every(identifier) || new Set(cols).size !== cols.length || !required.every(key => cols.includes(key))) return;
+  const rows: GraphRow[] = [];
+  for (const group of table.groups) {
+    if (!record(group) || !Array.isArray(group.rows) || !group.rows.length) return;
+    const prefix = group.qn_prefix;
+    if (prefix !== '' && !identifier(prefix)) return;
+    for (const raw of group.rows) {
+      if (!Array.isArray(raw) || raw.length !== cols.length) return;
+      const cell = (key: string): unknown => raw[cols.indexOf(key)];
+      const name = cell('name');
+      if (!identifier(name)) return;
+      const row: GraphRow = { name, qualified: prefix ? prefix + '.' + name : name };
+      if (search) {
+        const label = cell('label');
+        if (!identifier(label) || !relativeGraphPath(group.file)) return;
+        row.file = group.file;
+        row.label = label;
+      } else {
+        const hop = cell('hop');
+        if (typeof hop !== 'number' || !Number.isSafeInteger(hop) || hop < 1) return;
+        row.hop = hop;
+        if (cols.includes('test')) {
+          const test = cell('test');
+          if (typeof test !== 'boolean') return;
+          row.test = test;
+        }
+      }
+      rows.push(row);
+    }
+  }
+  if (search) {
+    if (table.total !== rows.length || table.returned !== rows.length
+      || (table.count !== undefined && table.count !== rows.length)) return;
+  } else if (value[kind + '_total'] !== rows.length) return;
+  return rows;
+}
+
 export function qualifiedGraphDefinition(data: unknown, target: string, symbol: string): string | undefined {
-  const table = data as { cols?: unknown; groups?: unknown; truncated?: unknown; has_more?: unknown } | null;
-  if (!table || !Array.isArray(table.cols) || !Array.isArray(table.groups)) return;
-  const nameColumn = table.cols.indexOf('name');
-  if (nameColumn < 0 || table.truncated === true || table.has_more === true) return;
-  const names = table.groups.flatMap((group) => group?.file === target && typeof group.qn_prefix === 'string'
-    && Array.isArray(group.rows) ? group.rows.filter((row: unknown) => Array.isArray(row) && row[nameColumn] === symbol)
-      .map(() => group.qn_prefix ? `${group.qn_prefix}.${symbol}` : symbol) : []);
-  if (names.length === 1) return names[0];
+  const rows = groupedRows(data, 'search');
+  if (!rows) return;
+  const matches = rows.filter(row => row.file === target && row.name === symbol);
+  if (matches.length !== 1) return;
+  const { qualified, label } = matches[0];
+  if (label !== 'Function' && label !== 'Method') return;
+  if (rows.filter(row => row.qualified === qualified).length === 1) return qualified;
 }
 
 export function contractReferences(root: string, literals: readonly string[], files: readonly string[]) {

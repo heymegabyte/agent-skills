@@ -4,9 +4,9 @@ import { isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bindCodebaseMemoryCli, GraphIndexUnavailableError, queryContextGraph } from './context-graph.ts';
 import { directTestCallers, testFilesFromGraph } from './context-graph-test-candidates.ts';
-import { qualifiedGraphDefinition, contractReferences, literalReferences, readScopedGraphSource, relativeGraphPath } from './context-graph-references.ts';
+import { qualifiedGraphDefinition, contractReferences, literalReferences, readScopedGraphSource, relativeGraphPath as validPath } from './context-graph-references.ts';
 import { moduleHotspots, sourceDecisionCount } from './context-graph-hotspots.ts';
-import { orderedGraphSlices, type ChangeSlice } from './context-graph-plan.ts';
+import { assertGraphDefinitions, orderedGraphSlices, type ChangeSlice } from './context-graph-plan.ts';
 import { loadRunState } from './orchestration-run-state.ts';
 import { assertContextWorktree, captureContextWorktree } from './context-worktree.ts';
 
@@ -52,10 +52,6 @@ function writeBinding(argv: string[], requireDispatch = false) {
 }
 
 const escapePattern = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-function validPath(path: unknown): path is string {
-  return relativeGraphPath(path) && !/^[A-Za-z]:/.test(path) && !path.includes('\0');
-}
 
 function parseRequest(request: string) {
   let value;
@@ -198,6 +194,7 @@ async function main() {
           qn_pattern: `^(${slices.map(({ symbol }) => escapePattern(symbol)).join('|')})$`, limit: 12,
         },
       });
+      assertGraphDefinitions(slices, definitions.structuredContent);
       const traces = await Promise.all(slices.map(async ({ symbol }) => (await queryContextGraph({
         ...common, tool: 'trace_path', args: { function_name: symbol, direction: 'outbound', mode: 'calls', depth: 1 },
       })).structuredContent));

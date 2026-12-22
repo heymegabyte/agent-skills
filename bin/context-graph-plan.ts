@@ -1,33 +1,30 @@
-import { groupedRows } from './context-graph-test-candidates.ts';
+import { groupedRows } from './context-graph-references.ts';
 
 export type ChangeSlice = { symbol: string; path: string };
 
-function qualifiedName(row: ReturnType<typeof groupedRows>[number]) {
-  return row.qnPrefix ? `${row.qnPrefix}.${row.name}` : row.name;
+export function assertGraphDefinitions(slices: readonly ChangeSlice[], search: unknown) {
+  const definitions = groupedRows(search, 'search');
+  if (!definitions || new Set(slices.map(slice => slice.symbol)).size !== slices.length
+    || slices.some(({ symbol, path }) => {
+      const rows = definitions.filter(row => row.qualified === symbol);
+      return rows.length !== 1 || rows[0].file !== path || (rows[0].label !== 'Function' && rows[0].label !== 'Method');
+    })) throw new Error('Codebase Memory could not verify the selected change definitions');
 }
 
 export function orderedGraphSlices(slices: readonly ChangeSlice[], search: unknown, traces: readonly unknown[]) {
-  const definitions = groupedRows(search);
-  const matches = search as { has_more?: unknown; truncated?: unknown } | null;
-  if (matches?.has_more !== false || matches.truncated !== false || slices.length !== traces.length
-    || slices.some(({ symbol, path }) => {
-      const rows = definitions.filter((row) => qualifiedName(row) === symbol);
-      return rows.length !== 1 || rows[0].file !== path || !['Function', 'Method'].includes(rows[0].label);
-    })) throw new Error('Codebase Memory could not verify the selected change definitions');
-
+  assertGraphDefinitions(slices, search);
+  if (slices.length !== traces.length) throw new Error('Codebase Memory change dependencies are incomplete');
   const selected = new Set(slices.map(({ symbol }) => symbol));
   const dependencies = slices.map(({ symbol, path }, index) => {
     const trace = traces[index] as {
-      function?: unknown; mode?: unknown; direction?: unknown; callees?: unknown;
-      callees_total?: unknown; callees_total_relation?: unknown; truncated?: unknown;
+      function?: unknown; mode?: unknown; direction?: unknown;
     } | null;
-    const rows = groupedRows(trace?.callees);
+    const rows = groupedRows(trace, 'callees');
     if (trace?.function !== symbol || trace.mode !== 'calls' || trace.direction !== 'outbound'
-      || trace.callees_total_relation !== 'eq' || trace.callees_total !== rows.length || trace.truncated === true
-      || rows.some(({ name, hop }) => typeof name !== 'string' || hop !== 1)) {
+      || !rows || rows.some(row => row.hop !== 1)) {
       throw new Error('Codebase Memory change dependencies are incomplete');
     }
-    const callees = rows.map(qualifiedName);
+    const callees = rows.map(row => row.qualified);
     return {
       symbol, path,
       dependsOn: [...new Set(callees.filter((callee) => callee !== symbol && selected.has(callee)))].sort(),

@@ -11,7 +11,7 @@ import { captureContextWorktree } from '../bin/context-worktree.ts';
 
 test('change planning withholds an order for cyclic or incomplete graph evidence', () => {
   const slices = ['a', 'b'].map((name) => ({ symbol: `project.module.${name}`, path: 'module.ts' }));
-  const definitions = { has_more: false, truncated: false, cols: ['name', 'label'], groups: [{
+  const definitions = { total: 2, returned: 2, has_more: false, truncated: false, cols: ['name', 'label'], groups: [{
     qn_prefix: 'project.module', file: 'module.ts', rows: [['a', 'Function'], ['b', 'Function']],
   }] };
   const cycle = slices.map(({ symbol }, index) => ({
@@ -116,7 +116,7 @@ test('only explicit CLI status errors qualify for an index fallback', async (t) 
 
 const names = Array.from({ length: 13 }, (_, index) => String(index));
 function callers(values: string[]) {
-  return directTestCallers({ callers: {
+  return directTestCallers({ callers_total: values.length, callers_total_relation: 'eq', callers: {
     cols: ['name', 'hop', 'test'],
     groups: [{ qn_prefix: 'suite', rows: values.map(name => [name, 1, true]) }],
   } });
@@ -130,10 +130,10 @@ test('the caller budget applies after deduplication without truncating coverage'
 test('every requested caller needs a test file, including when callers share a file', () => {
   const requested = callers(['1', '2']);
   const lookup = (file: string) => testFilesFromGraph({
-    cols: ['name'],
+    total: 3, returned: 3, has_more: false, truncated: false, cols: ['name', 'label'],
     groups: [
-      { qn_prefix: 'suite', file: 'a.test.ts', rows: [['1'], ['unrelated']] },
-      { qn_prefix: 'suite', file, rows: [['2']] },
+      { qn_prefix: 'suite', file: 'a.test.ts', rows: [['1', 'Function'], ['unrelated', 'Function']] },
+      { qn_prefix: 'suite', file, rows: [['2', 'Function']] },
     ],
   }, requested);
   assert.deepEqual(lookup('a.test.ts'), ['a.test.ts']);
@@ -149,4 +149,43 @@ test('truncated graph results always require broader coverage', () => {
   assert.deepEqual(directTestCallers({ callers: table, callers_total: 2 }), []);
   assert.deepEqual(testFilesFromGraph({ ...table, has_more: true }, ['suite.1']), []);
   assert.deepEqual(testFilesFromGraph({ ...table, truncated: true }, ['suite.1']), []);
+});
+
+test('zero dependency counts require a verified empty trace table', () => {
+  const slices = [{ symbol: 'app.run', path: 'src.ts' }];
+  const group = { qn_prefix: 'app', file: 'src.ts', rows: [['run', 'Method']] };
+  const search = {
+    total: 1, returned: 1, has_more: false, truncated: false, cols: ['name', 'label'], groups: [group],
+  };
+  const empty = { cols: ['name', 'hop'], groups: [] };
+  const trace = {
+    function: 'app.run', mode: 'calls', direction: 'outbound', callees_total: 0, callees_total_relation: 'eq', callees: empty,
+  };
+  assert.deepEqual(orderedGraphSlices(slices, search, [trace]).order, ['app.run']);
+  for (const callees of [null, undefined, {}, { ...empty, groups: [null] },
+    { ...empty, cols: ['name', 'name', 'hop'] }, { ...empty, groups: [{ rows: [['other', 1]] }] }]) {
+    assert.throws(() => orderedGraphSlices(slices, search, [{ ...trace, callees }]), /incomplete/);
+  }
+  assert.throws(() => orderedGraphSlices(slices, { ...search, total: 2 }, [trace]), /definitions/);
+});
+
+test('partial or ambiguous test evidence never narrows coverage', () => {
+  const group = { qn_prefix: 'suite', rows: [['check', 1, true]] };
+  const table = { cols: ['name', 'hop', 'test'], groups: [group] };
+  const trace = { callers_total: 1, callers_total_relation: 'eq', callers: table };
+  assert.deepEqual(directTestCallers(trace), ['suite.check']);
+  for (const patch of [
+    { callers_total: undefined }, { callers_total_relation: undefined }, { truncated: 'false' },
+    { callers: { ...table, cols: ['name', 'hop', 'test', 'test'] } },
+    { callers: { ...table, groups: [group, null] } },
+    { callers: { ...table, groups: [group, { ...group, rows: [['other', 1, 1]] }] }, callers_total: 2 },
+  ]) assert.deepEqual(directTestCallers({ ...trace, ...patch }), []);
+  const file = { qn_prefix: 'suite', file: 'a.test.ts', rows: [['check', 'Function']] };
+  const search = { cols: ['name', 'label'], groups: [file], total: 1, returned: 1, has_more: false, truncated: false };
+  assert.deepEqual(testFilesFromGraph(search, ['suite.check']), ['a.test.ts']);
+  for (const patch of [
+    { total: 2 }, { has_more: 0 }, { truncated: 'true' },
+    { groups: [file, { ...file, file: 'b.test.ts' }], total: 2, returned: 2 },
+    { groups: [{ ...file, file: '../a.test.ts' }] },
+  ]) assert.deepEqual(testFilesFromGraph({ ...search, ...patch }, ['suite.check']), []);
 });
