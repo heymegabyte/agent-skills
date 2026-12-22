@@ -1,7 +1,7 @@
 ---
 name: "Changelog and Releases"
 version: "2.0.0"
-updated: "2026-12-14"
+updated: "2026-12-22"
 description: "Draft one changelog from a verified Git range, review API compatibility and qualify release artifacts before publication."
 ---
 
@@ -13,10 +13,15 @@ description: "Draft one changelog from a verified Git range, review API compatib
 - Use a complete checkout. The latest GitHub release can exclude prereleases or refer to another line. A date filter can miss older commits merged after the previous release.
 - For an initial release review all reachable history. For a divergent base or a monorepo, resolve the intended ancestry and package scope before drafting.
 
-Run this read-only example with an approved previous tag in `BASE_TAG` and full candidate commit ID in `CANDIDATE`. Stop on any failure. Capture stdout as bytes and decode UTF-8 strictly in the caller. Shell variables cannot preserve NUL separators.
+Run this read-only example in a fresh Bash process from the intended checkout with an approved previous tag in `BASE_TAG` and full candidate commit ID in `CANDIDATE`. Stop on any failure. Capture stdout as bytes and decode UTF-8 strictly in the caller. Shell variables cannot preserve NUL separators.
 
 ```bash
 set -eu
+git_vars=$(git rev-parse --local-env-vars)
+while IFS= read -r variable; do
+  unset "$variable"
+done <<< "$git_vars"
+export GIT_NO_REPLACE_OBJECTS=1
 base=$(git rev-parse --verify --end-of-options "refs/tags/${BASE_TAG:?}^{commit}")
 head=$(git rev-parse --verify --end-of-options "${CANDIDATE:?}^{commit}")
 test "$head" = "$CANDIDATE"
@@ -96,7 +101,8 @@ export function draft(previous, text) {
 
 ### Verify consumer identity
 
-- With the qualified testing tools, run `theme-verify-release-head <full-git-sha>` immediately before deployment. Run `theme-verify-npm-archives` for vendored packages.
+- From the intended consumer checkout, clear inherited repository settings as above. Confirm the origin URL independently. With the qualified testing tools, run `theme-verify-release-head <full-git-sha>` immediately before deployment. The result covers Git-visible changes and remote main at check time. Check ignored artifacts separately.
+- Run `theme-verify-npm-archives` for vendored paths and integrity. Use strict mode below to verify embedded Theme Tools identities.
 - For a self-contained build, require `theme-verify-npm-archives --require-local-theme-tools`. Check regular files under `vendor/theme-tools`, physical paths, embedded identities and SHA-512 lockfile integrity. Resolve aliases to the target package name.
 - For a signed registry receipt, verify the expected producer identity and source revision. Match every active direct and transitive package, including mixed graphs. Compare each registry pin’s integrity to retained bytes and its SHA-256 to the receipt. Reconcile any mismatch before proceeding.
 
@@ -118,6 +124,7 @@ Preserve the bundle’s `package-slsa-provenance-attestation.json` and record it
 - Run `pnpm package:release:check-nexus` against the qualified artifacts. For an existing version verify hosted metadata, served bytes and any tracked consumer archive. Resolve collisions through versioning and requalify the graph.
 - Publish missing versions only when authorized. Run `pnpm package:release:verify-nexus` and verify installation from the group URL independently. Record adoption separately from availability.
 - For a Theme Tools outage rehearsal, run `pnpm package:consumer --offline --bundle <directory> --receipt-sha256 <digest>` with the bundle attestation digest. Verify manifest and archive identity before installation.
+- The bundle gate builds fresh pnpm fixtures with `--no-frozen-lockfile`. Separately test the consumer’s committed lock with `pnpm install --offline --frozen-lockfile --ignore-scripts` and a prepared store. Fail on drift or missing dependencies.
 - For npm v3 lockfiles use the installed `theme-prepare-npm-recovery --lockfile <file> --cache <npm-cache> --output <new-directory>` when available. Preserve tracked vendored files, platform-specific cache blobs, original registry routing and missing optional blob records.
 - Test `npm ci --offline` with networking disabled in a fresh install directory. Run consumer checks and record OS, architecture, package manager, lockfile and recovery artifact digests. Verify off-host retrieval independently.
 
