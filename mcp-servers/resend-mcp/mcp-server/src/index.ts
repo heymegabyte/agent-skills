@@ -1684,6 +1684,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.resend.com/emails";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -1704,6 +1706,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -1725,6 +1729,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{email_id}', encodeURIComponent(String(input.email_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -1745,6 +1751,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{email_id}', encodeURIComponent(String(input.email_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           body: JSON.stringify({ scheduled_at: input.scheduled_at }),
           method: "PATCH",
           headers: {
@@ -1766,6 +1774,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{email_id}', encodeURIComponent(String(input.email_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -1786,6 +1796,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -1812,6 +1824,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -1833,6 +1847,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{attachment_id}', encodeURIComponent(String(input.attachment_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -1857,6 +1873,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -1877,6 +1895,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{email_id}', encodeURIComponent(String(input.email_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -1902,6 +1922,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -1923,6 +1945,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{attachment_id}', encodeURIComponent(String(input.attachment_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -1942,6 +1966,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.resend.com/domains";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -1962,6 +1988,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -1983,6 +2011,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{domain_id}', encodeURIComponent(String(input.domain_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2004,6 +2034,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -2025,6 +2057,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{domain_id}', encodeURIComponent(String(input.domain_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -2045,6 +2079,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{domain_id}', encodeURIComponent(String(input.domain_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -2064,6 +2100,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.resend.com/api-keys";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2084,6 +2122,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -2105,6 +2145,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{api_key_id}', encodeURIComponent(String(input.api_key_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -2124,6 +2166,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.resend.com/templates";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2144,6 +2188,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -2165,6 +2211,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{id}', encodeURIComponent(String(input.id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2186,6 +2234,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -2207,6 +2257,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{id}', encodeURIComponent(String(input.id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -2227,6 +2279,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{id}', encodeURIComponent(String(input.id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -2247,6 +2301,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{id}', encodeURIComponent(String(input.id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -2266,6 +2322,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.resend.com/audiences";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2286,6 +2344,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -2307,6 +2367,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{id}', encodeURIComponent(String(input.id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2327,6 +2389,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{id}', encodeURIComponent(String(input.id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -2349,6 +2413,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2369,6 +2435,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -2390,6 +2458,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{id}', encodeURIComponent(String(input.id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2411,6 +2481,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -2432,6 +2504,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{id}', encodeURIComponent(String(input.id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -2451,6 +2525,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.resend.com/broadcasts";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2471,6 +2547,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -2492,6 +2570,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{id}', encodeURIComponent(String(input.id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2513,6 +2593,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -2534,6 +2616,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{id}', encodeURIComponent(String(input.id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -2555,6 +2639,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -2580,6 +2666,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2600,6 +2688,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -2621,6 +2711,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{webhook_id}', encodeURIComponent(String(input.webhook_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2642,6 +2734,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -2663,6 +2757,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{webhook_id}', encodeURIComponent(String(input.webhook_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -2682,6 +2778,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.resend.com/segments";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2702,6 +2800,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -2723,6 +2823,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{id}', encodeURIComponent(String(input.id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2743,6 +2845,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{id}', encodeURIComponent(String(input.id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -2762,6 +2866,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.resend.com/topics";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2782,6 +2888,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -2803,6 +2911,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{id}', encodeURIComponent(String(input.id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2824,6 +2934,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -2845,6 +2957,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{id}', encodeURIComponent(String(input.id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -2864,6 +2978,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.resend.com/contact-properties";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2884,6 +3000,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -2905,6 +3023,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{id}', encodeURIComponent(String(input.id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2926,6 +3046,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -2947,6 +3069,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{id}', encodeURIComponent(String(input.id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -2967,6 +3091,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{contact_id}', encodeURIComponent(String(input.contact_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2988,6 +3114,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{segment_id}', encodeURIComponent(String(input.segment_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -3009,6 +3137,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{segment_id}', encodeURIComponent(String(input.segment_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -3029,6 +3159,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{contact_id}', encodeURIComponent(String(input.contact_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -3050,6 +3182,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -3070,6 +3204,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.resend.com/logs";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -3090,6 +3226,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{log_id}', encodeURIComponent(String(input.log_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -3112,6 +3250,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -3132,6 +3272,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -3153,6 +3295,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{automation_id}', encodeURIComponent(String(input.automation_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -3174,6 +3318,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -3195,6 +3341,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{automation_id}', encodeURIComponent(String(input.automation_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -3215,6 +3363,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{automation_id}', encodeURIComponent(String(input.automation_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -3238,6 +3388,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -3259,6 +3411,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{run_id}', encodeURIComponent(String(input.run_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -3278,6 +3432,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.resend.com/events";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -3298,6 +3454,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -3319,6 +3477,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -3340,6 +3500,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{identifier}', encodeURIComponent(String(input.identifier)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -3361,6 +3523,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -3382,6 +3546,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{identifier}', encodeURIComponent(String(input.identifier)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',

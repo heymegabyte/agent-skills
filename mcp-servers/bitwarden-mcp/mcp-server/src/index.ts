@@ -490,6 +490,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.bitwarden.com/public/collections";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -510,6 +512,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -531,6 +535,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{id}', encodeURIComponent(String(input.id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -552,6 +558,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -573,6 +581,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{id}', encodeURIComponent(String(input.id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -592,6 +602,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.bitwarden.com/public/members";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -612,6 +624,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -633,6 +647,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{id}', encodeURIComponent(String(input.id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -654,6 +670,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -675,6 +693,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{id}', encodeURIComponent(String(input.id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -695,6 +715,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{id}', encodeURIComponent(String(input.id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -717,6 +739,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -737,6 +761,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.bitwarden.com/public/groups";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -757,6 +783,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -778,6 +806,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{id}', encodeURIComponent(String(input.id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -799,6 +829,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -820,6 +852,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{id}', encodeURIComponent(String(input.id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -840,6 +874,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{id}', encodeURIComponent(String(input.id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -861,6 +897,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -886,6 +924,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -905,6 +945,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.bitwarden.com/public/policies";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -925,6 +967,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{type}', encodeURIComponent(String(input.type)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -946,6 +990,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',

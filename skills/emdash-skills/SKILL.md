@@ -5,15 +5,15 @@ description: "Use when selecting installed Emdash lifecycle skills, delivery cat
 
 # Emdash Skills — Master Fleet Capability Catalog
 
-Load `~/.agentskills/CONVENTIONS.md` for stack defaults and `~/.agentskills/_router.md` for category skill routing.
+Read `CONVENTIONS.md` and `_router.md` from the active installation or source checkout. Select the smallest matching skill and confirm its instructions are available.
 
 ## Stack Defaults
 
 - **Edge & API**: Cloudflare Workers + Hono (inline handlers for RPC type inference) + Zod validation
 - **Frontend**: React 19 + Vite + `@theme.tools/ui` (sites and apps), Dark-first (`#060610` bg, `#00E5FF` accent)
-- **Data**: Cloudflare D1 / Neon / PostgreSQL 17 + Drizzle ORM
-- **Runtime & Scripting**: TypeScript strict (Node 24 native strip-types / `.mjs` / Bun — never Python by default)
-- **Fleet Routing (`cr`)**: 4 CLI Harnesses (`claude-1/2/3`, `codex`, `gemini`, `opencode`) + Local GPU Ollama via Claw Router (`cr`) and LiteLLM Gateway (`https://llm.megabyte.space`)
+- **Data**: Cloudflare D1 or PostgreSQL with Drizzle ORM. Check the target database and supported dialect before generating migrations.
+- **Runtime & Scripting**: Use strict TypeScript. Node 24 strips erasable types without type checking. Run the project type check separately.
+- **Fleet Routing (`cr`)**: Verify installed providers with `rules/agent-provider-policy.md`. Distinguish Antigravity (`agy`) from Gemini CLI (`gemini`).
 
 ## Skill routing
 
@@ -28,8 +28,8 @@ Follow the sibling links below or load the same slug from `~/.agents/skills/<slu
 7. [app-foundation](../app-foundation/SKILL.md) — Auth, tenancy, session security, layout shell
 8. [functional](../functional/SKILL.md) — End-to-end vertical feature implementation
 9. [brand-and-content-system](../brand-and-content-system/SKILL.md) — Editorial voice, typography, brand system
-10. [media-orchestration](../media-orchestration/SKILL.md) — HyperFrames 4K programmatic video, audio mastering (`-14 LUFS`)
-11. [quality-and-verification](../quality-and-verification/SKILL.md) — Zero-defect verification gates, Playwright 6 breakpoints
+10. [media-orchestration](../media-orchestration/SKILL.md) — Programmatic video, delivery-specific resolution and audio targets
+11. [quality-and-verification](../quality-and-verification/SKILL.md) — Verification gates and Playwright viewport projects
 12. [observability-and-growth](../observability-and-growth/SKILL.md) — PostHog, Sentry, Langfuse (`2500ms` fail-open), FinOps
 13. [platform-delivery](../platform-delivery/SKILL.md) — Cloudflare Workers deploy, CDN cache purge, zero-downtime rollout
 14. [cf-integrations-reference](../cf-integrations-reference/SKILL.md) — Cloudflare D1, R2, KV, Queues, Zero Trust Access
@@ -39,11 +39,11 @@ Follow the sibling links below or load the same slug from `~/.agents/skills/<slu
 18. [tdd-and-verification](../tdd-and-verification/SKILL.md) — Failing test first, deterministic unit/integration/E2E suites
 19. [deploy-and-runtime-verification](../deploy-and-runtime-verification/SKILL.md) — Live production HTTP/DOM/SQL proof of life
 20. [visual-experience](../visual-experience/SKILL.md) — Visual regression, layout geometry, responsive polish
-21. [quality-performance](../quality-performance/SKILL.md) — Sub-50ms TTFR, Core Web Vitals, bundle optimization
+21. [quality-performance](../quality-performance/SKILL.md) — Measured response budgets, Core Web Vitals, bundle optimization
 22. [trust-compliance](../trust-compliance/SKILL.md) — AppSec, STRIDE threat modeling, secret hygiene, CSP/egress guards
 23. [content-seo](../content-seo/SKILL.md) — Technical SEO, Schema.org JSON-LD, GEO, `llms.txt`
 24. [Release notes and changelogs](../deploy-and-runtime-verification/changelog-and-releases.md)
-25. [blog-publishing](../blog-publishing/SKILL.md) — 2,000–3,000+ substantive word reference articles (`@theme.tools/blog`)
+25. [blog-publishing](../blog-publishing/SKILL.md) — Evidence-led publishing and editorial checks (`@theme.tools/blog`)
 26. [openclaw-integration](../openclaw-integration/SKILL.md) — Serene 4-harness OpenClaw + Paperclip + `cr` integration
 27. [tri-harness-deepseek-ollama-routing](../tri-harness-deepseek-ollama-routing/SKILL.md) — DeepSeek & Ollama quota offload
 28. [autonomous-service-provisioning](../autonomous-service-provisioning/SKILL.md) — Idempotent vendor/service provisioning with an explicit autonomous-vs-approval boundary, secret hygiene, live verification, and cost caps

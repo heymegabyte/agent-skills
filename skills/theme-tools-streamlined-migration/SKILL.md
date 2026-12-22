@@ -4,35 +4,37 @@ description: "Use when migrating a repository to a theme.tools consumer, extract
 metadata:
   version: "2.0.0"
 ---
-# Streamlined `@theme.tools` v2 Thin-Shell Consumer Migration Skill
+# Migrate a consumer to theme.tools
 
-## 1. Thin-Shell Architecture Mandate (`heymegabyte/theme.tools`)
+## Establish ownership
 
-Every repository in the 55-repository fleet operates as a **streamlined thin-shell consumer** of **`@theme.tools/*` (`heymegabyte/theme.tools`)**:
-- **Upstream Reusable Code First**: Any reusable UI widget, calculator, workflow, validator, hook, SEO/GEO generator, audio/video builder, or telemetry adapter MUST live in one of the **28 Canonical `@theme.tools/*` Libraries**.
-- **Consumer Repositories Are Thin Shells**: Consumer repositories own only routing, domain configuration (`theme.tools.json` `schemaVersion: 2`), thin runtime bindings (`src/theme-tools-thin-shell.ts`), and project-specific OpenSpec proposals (`openspec/project.md` and `openspec/changes/streamline-theme-tools-28-library-adoption/proposal.md`).
+- Read `openspec/project.md`, the consumer manifest and lockfile. Confirm the upstream exports in `heymegabyte/theme.tools` before deleting local code.
+- Move reusable components and adapters upstream. Keep routing, domain content, bindings and integration tests in the consumer.
+- Check `theme.tools.json` for `schemaVersion: 2` and inspect `src/theme-tools-thin-shell.ts`. A generated manifest alone cannot establish runtime use.
 
-## 2. The 5 Repository Archetypes (`@theme.tools/sdk/streamlined-thin-shell-composer`)
+## Check the selected archetype
 
-1. **`saas-shortener-link-engine`** (`aidl.ink`, `deskl.ink`, `fundl.ink`, `gitl.ink`, `inboxl.ink`, `skillsl.ink`, `soupl.ink`):
-   - Core Tier 1 + Tier 3 + `@theme.tools/links`, `@theme.tools/keys`, `@theme.tools/billing`, `@theme.tools/workflows`, `@theme.tools/integrations`, `@theme.tools/notifications`, `@theme.tools/status`, `@theme.tools/kb`.
-2. **`control-plane-and-observability`** (`swarml.ink`, `coolify.megabyte.space`, `grafana.megabyte.space`, `health.megabyte.space`, `legion.megabyte.space`, `megabyte.space`, `omen.megabyte.space`, `proxmox.megabyte.space`, `pulse.megabyte.space`, `status.megabyte.space`, `ubuntu.megabyte.space`, `zen.megabyte.space`):
-   - Core Tier 1 + Tier 3 + `@theme.tools/status`, `@theme.tools/workflows`, `@theme.tools/integrations`, `@theme.tools/keys`, `@theme.tools/notifications`, `@theme.tools/kb`, `@theme.tools/dataplane`, `@theme.tools/billing`.
-3. **`media-cinema-and-directory`** (`bz.rocks`, `indie-music-toolkit`, `musicblobs.com`, `thebestsites.com`, `videoblobs.com`, `pdf.kitchen`, `open-seo`):
-   - Core Tier 1 + Tier 3 (`@theme.tools/media-video` with **VoiceKit `$17,000` Credits Grant**) + `@theme.tools/social`, `@theme.tools/signing`, `@theme.tools/forms`, `@theme.tools/links`, `@theme.tools/kb`, `@theme.tools/status`, `@theme.tools/billing`.
-4. **`commercial-field-service-and-client-sites`** (`apply.help`, `bricklabor.com`, `crawl.cheap`, `ghost.claims`, `inbox.vision`, `lonemountainglobal.com`, `michael.megabyte.space`, `mission.megabyte.space`, `njsk.org`, `oneprompt.site`, `projectsites.dev`, `template.projectsites.dev`, `tomy.house`):
-   - Binds all **28/28 Canonical `@theme.tools/*` Libraries** (including `@theme.tools/workflows` `voice-ai-intake` with VoiceKit `$17,000` credits, `@theme.tools/scheduling`, `@theme.tools/crm`, `@theme.tools/forms`, `@theme.tools/billing`, `@theme.tools/signing`, `@theme.tools/inbox`).
-5. **`workstation-and-developer-platform`** (`agent-skills`, `browse.computer`, `browse.tools`, `cloudflare-os`, `coolify-host-config`, `desktop.management`, `desktop.tools`, `homebrew-tap`, `install.doctor`, `runner-ops`, `semantic-release-python`, `theme.tools`):
-   - Core Tier 1 + Tier 3 + `@theme.tools/keys`, `@theme.tools/integrations`, `@theme.tools/workflows`, `@theme.tools/kb`, `@theme.tools/status`, `@theme.tools/dataplane`.
+Inspect `classifyRepoArchetype` and the package lists in `bin/fleet-55-repo-multi-axis-converger.ts`. The normalized directory name selects the profile.
 
-## 3. Automated Fleet-Wide Execution
+1. `saas-shortener-link-engine` covers names ending in `.ink` except `swarml.ink`.
+2. `control-plane-and-observability` covers `swarml.ink` and names ending in `.megabyte.space` except the mission and michael subdomains.
+3. `media-cinema-and-directory` uses an explicit list including `bz.rocks` and `pdf.kitchen`.
+4. `workstation-and-developer-platform` uses an explicit list including `agent-skills`, `install.doctor` and `theme.tools`.
+5. `commercial-field-service-and-client-sites` is the catch-all, including bare `megabyte.space`. Review all proposed bindings for an unfamiliar repository.
 
-Run the parallel 55-repository converger via `install.doctor` or `agent-skills`:
+## Inspect before applying
+
+- The converger writes by default to every visible immediate child directory under its root. It can change instructions, OpenSpec, HTML and application code.
+- Prepare an isolated parent containing only a disposable copy named exactly like the intended consumer. Run from the agent-skills root with Node 24.
+- Set `REVIEW_ROOT` to that isolated parent and `CONSUMER` to the exact child name. Inspect the directory list first. Preservation skips writes only for listed names.
+
 ```bash
-theme-tools-thin-shell-converge
-# or directly:
-node --experimental-strip-types ~/.agentskills/bin/fleet-55-repo-multi-axis-converger.ts
+node bin/fleet-55-repo-multi-axis-converger.ts --root "${REVIEW_ROOT:?}" --preserve-clean "${CONSUMER:?}"
 ```
+
+- Inspect `ok`, `totalRepositories` and `incompleteRepositories`. An incomplete preserved copy can exit nonzero. Confirm the working tree remains unchanged.
+- For an authorized rehearsal, remove the preservation option only in that isolated copy. Review new files and tracked diffs, then repeat to detect duplicate edits.
+- Verify published package exports, frozen-lockfile installation, type checks, production build and a representative consumer journey. Record rollback versions and restore points before promotion.
 
 ## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
 

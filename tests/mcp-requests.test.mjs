@@ -44,6 +44,11 @@ for (const { name: server, toolCount } of registry.servers) {
       assert.equal(source.match(/return await mcpFetch\(/g)?.length, report.tools.length + report.disabled.length);
       assert.equal(source.match(/signal: AbortSignal.timeout\(30_000\)/g)?.length, report.tools.length + report.disabled.length);
     }
+    const dispatches = source.match(/\bfetch\(url, \{/g)?.length ?? 0;
+    assert.ok(dispatches > 0);
+    assert.equal(source.match(/redirect: 'error'/g)?.length, dispatches);
+    assert.equal(source.match(/credentials: 'omit'/g)?.length, dispatches);
+    assert.doesNotMatch(source, /https:\/\/api\.stripe\.com\/\//);
     const built = server === 'resend-mcp' ? recordingServer(read(dir + '/mcp-server/dist/index.js')) : null;
     const docs = read(root + '../skills/' + provider + '/references/operations.md');
     const routes = [...docs.matchAll(/^- `\w+` · `([A-Z]+) ([^`]+)`/gm)];
@@ -75,6 +80,8 @@ for (const { name: server, toolCount } of registry.servers) {
             assert.equal(JSON.parse(result.content[0].text).code, code);
             assert.doesNotMatch(JSON.stringify(result), /private-marker/);
           };
+          reply = () => Response.redirect('https://example.invalid/private-marker', 307);
+          await check(args, 'HTTP_ERROR', 1);
           reply = () => Response.json({ detail: 'private-marker' }, { status: 429 });
           await check(args, 'HTTP_ERROR', 1);
           reply = () => { throw new Error('private-marker'); };
@@ -92,8 +99,10 @@ for (const { name: server, toolCount } of registry.servers) {
         if (provider === 'twilio') {
           const encoded = Buffer.from(pair.TWILIO_API_KEY_SID + ':' + pair.TWILIO_API_KEY_SECRET).toString('base64');
           assert.equal(req.headers.get('authorization'), 'Basic ' + encoded);
-          assert.equal(req.redirect, 'error');
         }
+        assert.equal(req.redirect, 'error');
+        assert.equal(req.credentials, 'omit');
+        assert.equal(new URL(req.url).protocol, 'https:');
         const url = new URL(req.url);
         const pathArgs = { project_id: 'project', environment_id: 'environment', ...args };
         const route = routes.find(([, method, path]) => method === req.method &&
@@ -101,6 +110,8 @@ for (const { name: server, toolCount } of registry.servers) {
         assert.ok(route, req.method + ' ' + url.origin + url.pathname + ' absent from local operations');
         if (built) {
           const compiled = await built.send(name, args);
+          assert.equal(compiled.redirect, 'error');
+          assert.equal(compiled.credentials, 'omit');
           assert.equal(compiled.method, req.method);
           assert.equal(compiled.url, req.url);
           assert.equal(await compiled.text(), await req.clone().text());
@@ -218,5 +229,22 @@ for (const name of ['twilio-mcp', 'twilio-hardened-mcp']) {
     }
     const req = await client({ API_KEY: 'fallback', TWILIO_API_KEY_SID: sid, TWILIO_API_KEY_SECRET: 'synthetic' }).send('ListService', {});
     assert.equal(req.headers.get('authorization'), 'Basic ' + btoa(sid + ':synthetic'));
+  });
+}
+
+for (const name of ['posthog-mcp', 'posthog-hardened-mcp']) {
+  test(name + ' rejects malformed origins before sending a request', async () => {
+    const source = read(root + name + '/mcp-server/src/index.ts');
+    const args = name === 'posthog-mcp' ? { environment_id: 'example' } : {};
+    const valid = recordingServer(source, {}, undefined, { POSTHOG_HOST: 'https://eu.posthog.com/', API_KEY: 'fixture' });
+    const request = await valid.send('environments_dashboards_list', args);
+    assert.equal(new URL(request.url).origin, 'https://eu.posthog.com');
+    for (const host of ['http://example.invalid', 'https://user@example.invalid', 'https://example.invalid?', 'https://example.invalid#marker', 'https:///example.invalid', 'https://example.invalid/path']) {
+      const runtime = recordingServer(source, {}, undefined, { POSTHOG_HOST: host, API_KEY: 'fixture' });
+      const result = await runtime.call({ params: { name: 'environments_dashboards_list', arguments: args } });
+      assert.equal(result.isError, true);
+      assert.equal(runtime.requests.length, 0);
+      assert.ok(!JSON.stringify(result).includes(host));
+    }
   });
 }

@@ -2399,6 +2399,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2427,6 +2428,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -2455,6 +2457,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2482,6 +2485,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -2508,6 +2512,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -2534,6 +2539,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2560,6 +2566,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -2589,6 +2596,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2615,6 +2623,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -2645,6 +2654,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2673,6 +2683,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -2701,6 +2712,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2732,6 +2744,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2760,6 +2773,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -2788,6 +2802,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2815,6 +2830,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -2842,6 +2858,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2874,6 +2891,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2902,6 +2920,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -2930,6 +2949,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2957,6 +2977,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -2983,6 +3004,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -3011,6 +3033,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -3038,6 +3061,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -3064,6 +3088,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -3092,6 +3117,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -3119,6 +3145,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -3145,6 +3172,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -3171,6 +3199,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -3199,6 +3228,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -3226,6 +3256,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -3252,6 +3283,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -3283,6 +3315,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -3311,6 +3344,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -3339,6 +3373,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -3366,6 +3401,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -3392,6 +3428,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -3423,6 +3460,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -3449,6 +3487,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -3476,6 +3515,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -3504,6 +3544,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -3531,6 +3572,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -3562,6 +3604,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -3590,6 +3633,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -3618,6 +3662,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -3645,6 +3690,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -3671,6 +3717,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -3699,6 +3746,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -3726,6 +3774,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -3760,6 +3809,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -3786,6 +3836,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -3818,6 +3869,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -3846,6 +3898,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -3874,6 +3927,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -3903,6 +3957,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -3931,6 +3986,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -3960,6 +4016,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -3984,6 +4041,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
           redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',

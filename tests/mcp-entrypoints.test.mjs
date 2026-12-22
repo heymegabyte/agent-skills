@@ -92,6 +92,13 @@ test('fresh stdio and HTTP dispatchers reject unknown names', async (t) => {
         ...flags,
       ]);
       const source = read(join(out, 'mcp-server/src/index.ts'));
+      const dispatcher = transport === 'stdio' ? source
+        : source.split('// ── Fetch handler')[0] + '\ncreateMcpServer({ API_KEY: "fixture" });';
+      const runtime = recordingServer(dispatcher, {}, undefined, { API_KEY: 'fixture' });
+      const request = await runtime.send('sample', {});
+      assert.equal(request.redirect, 'error');
+      assert.equal(request.credentials, 'omit');
+      assert.equal(request.headers.get('authorization'), 'Bearer fixture');
       if (transport === 'stdio') {
         await rejectUnknown(source);
         await rejectStartup(source);

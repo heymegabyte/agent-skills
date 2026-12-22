@@ -8,7 +8,13 @@ import { CallToolRequestSchema, ErrorCode, ListToolsRequestSchema, McpError } fr
 import { z } from 'zod';
 import { mcpFetch, mcpValidationError, mcpCaughtError } from './mcp-error-response.js';
 
-const BASE_URL = (process.env['POSTHOG_HOST'] ?? 'https://us.posthog.com').replace(/\/$/, '');
+function configuredOrigin() {
+  const raw = process.env.POSTHOG_HOST ?? 'https://us.posthog.com';
+  if (!/^https:\/\/[^/]+\/?$/i.test(raw) || /[\\?#@\s\x00-\x1f\x7f]/.test(raw) || !URL.canParse(raw)) return;
+  return new URL(raw).origin;
+}
+
+const BASE_URL = configuredOrigin();
 
 // ── Zod input schemas (one per operation) ────────────────────────────────────
 
@@ -2366,6 +2372,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
       try {
+        if (!BASE_URL) return mcpValidationError('Invalid PostHog origin.');
         let url = BASE_URL + "/api/environments/{environment_id}/dashboards/";
         url = url.replace('{environment_id}', encodeURIComponent(String(input.environment_id)));
         const qs = new URLSearchParams();
@@ -2376,6 +2383,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2486,6 +2495,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
       try {
+        if (!BASE_URL) return mcpValidationError('Invalid PostHog origin.');
         let url = BASE_URL + "/api/environments/{environment_id}/events/";
         url = url.replace('{environment_id}', encodeURIComponent(String(input.environment_id)));
         const qs = new URLSearchParams();
@@ -2504,6 +2514,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2634,6 +2646,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
       try {
+        if (!BASE_URL) return mcpValidationError('Invalid PostHog origin.');
         let url = BASE_URL + "/api/environments/{environment_id}/insights/";
         url = url.replace('{environment_id}', encodeURIComponent(String(input.environment_id)));
         const qs = new URLSearchParams();
@@ -2660,6 +2673,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2676,6 +2691,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
       try {
+        if (!BASE_URL) return mcpValidationError('Invalid PostHog origin.');
         let url = BASE_URL + "/api/environments/{environment_id}/insights/";
         url = url.replace('{environment_id}', encodeURIComponent(String(input.environment_id)));
         const qs = new URLSearchParams();
@@ -2685,6 +2701,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -2789,6 +2807,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
       try {
+        if (!BASE_URL) return mcpValidationError('Invalid PostHog origin.');
         let url = BASE_URL + "/api/environments/{environment_id}/persons/";
         url = url.replace('{environment_id}', encodeURIComponent(String(input.environment_id)));
         const qs = new URLSearchParams();
@@ -2802,6 +2821,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2849,12 +2870,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
       try {
+        if (!BASE_URL) return mcpValidationError('Invalid PostHog origin.');
         let url = BASE_URL + "/api/environments/{environment_id}/query/";
         url = url.replace('{environment_id}', encodeURIComponent(String(input.environment_id)));
         const bodyKeys = new Set<string>(["environment_id"]);
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -3398,12 +3422,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
       try {
+        if (!BASE_URL) return mcpValidationError('Invalid PostHog origin.');
         let url = BASE_URL + "/api/projects/{project_id}/cohorts/";
         url = url.replace('{project_id}', encodeURIComponent(String(input.project_id)));
         const bodyKeys = new Set<string>(["project_id"]);
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -3635,6 +3662,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
       try {
+        if (!BASE_URL) return mcpValidationError('Invalid PostHog origin.');
         let url = BASE_URL + "/api/projects/{project_id}/experiments/";
         url = url.replace('{project_id}', encodeURIComponent(String(input.project_id)));
         const qs = new URLSearchParams();
@@ -3650,6 +3678,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -3666,12 +3696,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
       try {
+        if (!BASE_URL) return mcpValidationError('Invalid PostHog origin.');
         let url = BASE_URL + "/api/projects/{project_id}/experiments/";
         url = url.replace('{project_id}', encodeURIComponent(String(input.project_id)));
         const bodyKeys = new Set<string>(["project_id"]);
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -3746,6 +3779,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
       try {
+        if (!BASE_URL) return mcpValidationError('Invalid PostHog origin.');
         let url = BASE_URL + "/api/projects/{project_id}/feature_flags/";
         url = url.replace('{project_id}', encodeURIComponent(String(input.project_id)));
         const qs = new URLSearchParams();
@@ -3762,6 +3796,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -3778,12 +3814,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
       try {
+        if (!BASE_URL) return mcpValidationError('Invalid PostHog origin.');
         let url = BASE_URL + "/api/projects/{project_id}/feature_flags/";
         url = url.replace('{project_id}', encodeURIComponent(String(input.project_id)));
         const bodyKeys = new Set<string>(["project_id"]);
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -3801,11 +3840,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
       try {
+        if (!BASE_URL) return mcpValidationError('Invalid PostHog origin.');
         let url = BASE_URL + "/api/projects/{project_id}/feature_flags/{id}/";
         url = url.replace('{project_id}', encodeURIComponent(String(input.project_id)));
         url = url.replace('{id}', encodeURIComponent(String(input.id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -3822,6 +3864,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!parsed.success) return mcpValidationError('Invalid tool arguments.');
       const input = parsed.data;
       try {
+        if (!BASE_URL) return mcpValidationError('Invalid PostHog origin.');
         let url = BASE_URL + "/api/projects/{project_id}/feature_flags/{id}/";
         url = url.replace('{project_id}', encodeURIComponent(String(input.project_id)));
         url = url.replace('{id}', encodeURIComponent(String(input.id)));
@@ -3829,6 +3872,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',

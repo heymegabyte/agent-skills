@@ -6649,6 +6649,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -6684,6 +6686,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -6702,6 +6706,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/advisories/{ghsa_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -6732,6 +6738,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -6754,6 +6762,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -6776,6 +6786,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{task_id}', encodeURIComponent(String(input.task_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -6803,6 +6815,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -6822,6 +6836,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{task_id}', encodeURIComponent(String(input.task_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -6840,6 +6856,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/app";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -6859,6 +6877,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{code}', encodeURIComponent(String(input.code)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -6877,6 +6897,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/app/hook/config";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -6897,6 +6919,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -6916,6 +6940,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/app/hook/deliveries";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -6934,6 +6960,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/app/hook/deliveries/{delivery_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -6952,6 +6980,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/app/hook/deliveries/{delivery_id}/attempts";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -6970,6 +7000,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/app/installation-requests";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -6991,6 +7023,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -7009,6 +7043,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/app/installations/{installation_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -7027,6 +7063,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/app/installations/{installation_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -7047,6 +7085,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -7066,6 +7106,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/app/installations/{installation_id}/suspended";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -7084,6 +7126,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/app/installations/{installation_id}/suspended";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -7104,6 +7148,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -7125,6 +7171,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -7146,6 +7194,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -7167,6 +7217,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -7188,6 +7240,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -7207,6 +7261,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/apps/{app_slug}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -7225,6 +7281,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/assignments/{assignment_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -7243,6 +7301,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/assignments/{assignment_id}/accepted_assignments";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -7261,6 +7321,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/assignments/{assignment_id}/grades";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -7279,6 +7341,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/classrooms";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -7297,6 +7361,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/classrooms/{classroom_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -7315,6 +7381,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/classrooms/{classroom_id}/assignments";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -7333,6 +7401,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/codes_of_conduct";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -7352,6 +7422,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{key}', encodeURIComponent(String(input.key)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -7372,6 +7444,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -7391,6 +7465,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/emojis";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -7409,6 +7485,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/enterprises/{enterprise}/actions/cache/retention-limit";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -7429,6 +7507,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -7448,6 +7528,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/enterprises/{enterprise}/actions/cache/storage-limit";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -7468,6 +7550,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -7487,6 +7571,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/enterprises/{enterprise}/actions/oidc/customization/properties/repo";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -7507,6 +7593,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -7527,6 +7615,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{custom_property_name}', encodeURIComponent(String(input.custom_property_name)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -7548,6 +7638,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -7568,6 +7660,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -7587,6 +7681,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/enterprises/{enterprise}/code-security/configurations/defaults";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -7605,6 +7701,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/enterprises/{enterprise}/code-security/configurations/{configuration_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -7625,6 +7723,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -7644,6 +7744,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/enterprises/{enterprise}/code-security/configurations/{configuration_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -7664,6 +7766,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -7685,6 +7789,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -7708,6 +7814,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -7726,6 +7834,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/enterprises/{enterprise}/copilot/metrics/reports/enterprise-1-day";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -7744,6 +7854,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/enterprises/{enterprise}/copilot/metrics/reports/enterprise-28-day/latest";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -7762,6 +7874,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/enterprises/{enterprise}/copilot/metrics/reports/user-teams-1-day";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -7780,6 +7894,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/enterprises/{enterprise}/copilot/metrics/reports/users-1-day";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -7798,6 +7914,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/enterprises/{enterprise}/copilot/metrics/reports/users-28-day/latest";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -7818,6 +7936,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -7839,6 +7959,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -7860,6 +7982,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -7879,6 +8003,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/enterprises/{enterprise}/dependabot/alerts";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -7901,6 +8027,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -7921,6 +8049,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -7942,6 +8072,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -7961,6 +8093,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/enterprises/{enterprise}/teams";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -7981,6 +8115,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -8000,6 +8136,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/enterprises/{enterprise}/teams/{enterprise-team}/memberships";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -8020,6 +8158,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -8041,6 +8181,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -8060,6 +8202,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/enterprises/{enterprise}/teams/{enterprise-team}/memberships/{username}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -8078,6 +8222,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/enterprises/{enterprise}/teams/{enterprise-team}/memberships/{username}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -8096,6 +8242,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/enterprises/{enterprise}/teams/{enterprise-team}/memberships/{username}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -8114,6 +8262,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/enterprises/{enterprise}/teams/{enterprise-team}/organizations";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -8134,6 +8284,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -8155,6 +8307,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -8174,6 +8328,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/enterprises/{enterprise}/teams/{enterprise-team}/organizations/{org}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -8192,6 +8348,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/enterprises/{enterprise}/teams/{enterprise-team}/organizations/{org}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -8210,6 +8368,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/enterprises/{enterprise}/teams/{enterprise-team}/organizations/{org}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -8228,6 +8388,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/enterprises/{enterprise}/teams/{team_slug}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -8248,6 +8410,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -8267,6 +8431,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/enterprises/{enterprise}/teams/{team_slug}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -8285,6 +8451,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/events";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -8303,6 +8471,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/feeds";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -8321,6 +8491,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/gists";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -8341,6 +8513,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -8360,6 +8534,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/gists/public";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -8378,6 +8554,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/gists/starred";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -8396,6 +8574,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/gists/{gist_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -8416,6 +8596,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -8435,6 +8617,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/gists/{gist_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -8453,6 +8637,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/gists/{gist_id}/comments";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -8473,6 +8659,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -8492,6 +8680,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/gists/{gist_id}/comments/{comment_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -8512,6 +8702,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -8531,6 +8723,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/gists/{gist_id}/comments/{comment_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -8549,6 +8743,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/gists/{gist_id}/commits";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -8567,6 +8763,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/gists/{gist_id}/forks";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -8585,6 +8783,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/gists/{gist_id}/forks";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -8603,6 +8803,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/gists/{gist_id}/star";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -8621,6 +8823,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/gists/{gist_id}/star";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -8639,6 +8843,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/gists/{gist_id}/star";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -8658,6 +8864,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{sha}', encodeURIComponent(String(input.sha)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -8676,6 +8884,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/gitignore/templates";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -8695,6 +8905,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{name}', encodeURIComponent(String(input.name)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -8713,6 +8925,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/installation/repositories";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -8731,6 +8945,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/installation/token";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -8760,6 +8976,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -8780,6 +8998,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -8799,6 +9019,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{license}', encodeURIComponent(String(input.license)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -8819,6 +9041,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -8840,6 +9064,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -8859,6 +9085,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/marketplace_listing/accounts/{account_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -8877,6 +9105,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/marketplace_listing/plans";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -8898,6 +9128,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -8916,6 +9148,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/marketplace_listing/stubbed/accounts/{account_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -8934,6 +9168,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/marketplace_listing/stubbed/plans";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -8955,6 +9191,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -8973,6 +9211,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/meta";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -8991,6 +9231,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/networks/{owner}/{repo}/events";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9012,6 +9254,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9032,6 +9276,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -9051,6 +9297,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/notifications/threads/{thread_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9069,6 +9317,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/notifications/threads/{thread_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -9087,6 +9337,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/notifications/threads/{thread_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -9105,6 +9357,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/notifications/threads/{thread_id}/subscription";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9125,6 +9379,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -9144,6 +9400,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/notifications/threads/{thread_id}/subscription";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -9165,6 +9423,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9183,6 +9443,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/organizations";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9201,6 +9463,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/organizations/{org}/actions/cache/retention-limit";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9221,6 +9485,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -9240,6 +9506,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/organizations/{org}/actions/cache/storage-limit";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9260,6 +9528,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -9279,6 +9549,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/organizations/{org}/settings/billing/ai_credit/usage";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9303,6 +9575,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9323,6 +9597,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -9342,6 +9618,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/organizations/{org}/settings/billing/budgets/{budget_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9362,6 +9640,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -9381,6 +9661,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/organizations/{org}/settings/billing/budgets/{budget_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -9399,6 +9681,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/organizations/{org}/settings/billing/premium_request/usage";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9417,6 +9701,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/organizations/{org}/settings/billing/usage";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9435,6 +9721,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/organizations/{org}/settings/billing/usage/summary";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9456,6 +9744,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{org}', encodeURIComponent(String(input.org)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9475,6 +9765,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -9494,6 +9786,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -9512,6 +9806,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/cache/usage";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9530,6 +9826,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/cache/usage-by-repository";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9548,6 +9846,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/hosted-runners";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9568,6 +9868,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -9587,6 +9889,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/hosted-runners/images/custom";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9605,6 +9909,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/hosted-runners/images/custom/{image_definition_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9623,6 +9929,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/hosted-runners/images/custom/{image_definition_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -9641,6 +9949,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/hosted-runners/images/custom/{image_definition_id}/versions";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9659,6 +9969,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/hosted-runners/images/custom/{image_definition_id}/versions/{version}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9677,6 +9989,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/hosted-runners/images/custom/{image_definition_id}/versions/{version}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -9695,6 +10009,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/hosted-runners/images/github-owned";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9713,6 +10029,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/hosted-runners/images/partner";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9731,6 +10049,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/hosted-runners/limits";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9749,6 +10069,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/hosted-runners/machine-sizes";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9767,6 +10089,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/hosted-runners/platforms";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9785,6 +10109,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/hosted-runners/{hosted_runner_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9805,6 +10131,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -9824,6 +10152,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/hosted-runners/{hosted_runner_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -9842,6 +10172,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/oidc/customization/properties/repo";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9862,6 +10194,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -9882,6 +10216,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{custom_property_name}', encodeURIComponent(String(input.custom_property_name)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -9900,6 +10236,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/oidc/customization/sub";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9920,6 +10258,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -9939,6 +10279,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/permissions";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9959,6 +10301,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -9978,6 +10322,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/permissions/artifact-and-log-retention";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -9998,6 +10344,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -10017,6 +10365,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/permissions/fork-pr-contributor-approval";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -10037,6 +10387,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -10056,6 +10408,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/permissions/fork-pr-workflows-private-repos";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -10076,6 +10430,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -10095,6 +10451,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/permissions/repositories";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -10115,6 +10473,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -10134,6 +10494,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/permissions/repositories/{repository_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -10152,6 +10514,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/permissions/repositories/{repository_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -10170,6 +10534,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/permissions/selected-actions";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -10190,6 +10556,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -10209,6 +10577,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/permissions/self-hosted-runners";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -10229,6 +10599,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -10248,6 +10620,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/permissions/self-hosted-runners/repositories";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -10268,6 +10642,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -10287,6 +10663,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/permissions/self-hosted-runners/repositories/{repository_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -10305,6 +10683,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/permissions/self-hosted-runners/repositories/{repository_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -10323,6 +10703,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/permissions/workflow";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -10343,6 +10725,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -10362,6 +10746,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/runner-groups";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -10382,6 +10768,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -10401,6 +10789,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/runner-groups/{runner_group_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -10421,6 +10811,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -10440,6 +10832,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/runner-groups/{runner_group_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -10458,6 +10852,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/runner-groups/{runner_group_id}/hosted-runners";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -10476,6 +10872,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/runner-groups/{runner_group_id}/repositories";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -10496,6 +10894,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -10515,6 +10915,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/runner-groups/{runner_group_id}/repositories/{repository_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -10533,6 +10935,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/runner-groups/{runner_group_id}/repositories/{repository_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -10551,6 +10955,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/runner-groups/{runner_group_id}/runners";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -10571,6 +10977,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -10590,6 +10998,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/runner-groups/{runner_group_id}/runners/{runner_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -10608,6 +11018,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/runner-groups/{runner_group_id}/runners/{runner_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -10629,6 +11041,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -10647,6 +11061,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/runners/downloads";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -10667,6 +11083,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -10686,6 +11104,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/runners/registration-token";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -10704,6 +11124,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/runners/remove-token";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -10722,6 +11144,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/runners/{runner_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -10740,6 +11164,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/runners/{runner_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -10758,6 +11184,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/runners/{runner_id}/labels";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -10778,6 +11206,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -10799,6 +11229,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -10818,6 +11250,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/runners/{runner_id}/labels";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -10836,6 +11270,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/runners/{runner_id}/labels/{name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -10854,6 +11290,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/secrets";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -10872,6 +11310,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/secrets/public-key";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -10890,6 +11330,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/secrets/{secret_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -10910,6 +11352,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -10929,6 +11373,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/secrets/{secret_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -10947,6 +11393,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/secrets/{secret_name}/repositories";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -10967,6 +11415,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -10987,6 +11437,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{repository_id}', encodeURIComponent(String(input.repository_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -11006,6 +11458,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{repository_id}', encodeURIComponent(String(input.repository_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -11024,6 +11478,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/variables";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -11044,6 +11500,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -11063,6 +11521,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/variables/{name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -11083,6 +11543,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -11102,6 +11564,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/variables/{name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -11120,6 +11584,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/actions/variables/{name}/repositories";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -11140,6 +11606,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -11160,6 +11628,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{repository_id}', encodeURIComponent(String(input.repository_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -11179,6 +11649,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{repository_id}', encodeURIComponent(String(input.repository_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -11197,6 +11669,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/agents/secrets";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -11215,6 +11689,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/agents/secrets/public-key";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -11233,6 +11709,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/agents/secrets/{secret_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -11253,6 +11731,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -11272,6 +11752,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/agents/secrets/{secret_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -11290,6 +11772,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/agents/secrets/{secret_name}/repositories";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -11310,6 +11794,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -11330,6 +11816,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{repository_id}', encodeURIComponent(String(input.repository_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -11349,6 +11837,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{repository_id}', encodeURIComponent(String(input.repository_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -11367,6 +11857,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/agents/variables";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -11387,6 +11879,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -11406,6 +11900,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/agents/variables/{name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -11426,6 +11922,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -11445,6 +11943,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/agents/variables/{name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -11463,6 +11963,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/agents/variables/{name}/repositories";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -11483,6 +11985,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -11503,6 +12007,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{repository_id}', encodeURIComponent(String(input.repository_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -11522,6 +12028,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{repository_id}', encodeURIComponent(String(input.repository_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -11542,6 +12050,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -11564,6 +12074,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -11585,6 +12097,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -11604,6 +12118,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/artifacts/{subject_digest}/metadata/deployment-records";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -11623,6 +12139,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{subject_digest}', encodeURIComponent(String(input.subject_digest)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -11643,6 +12161,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -11664,6 +12184,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -11684,6 +12206,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{subject_digest}', encodeURIComponent(String(input.subject_digest)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -11705,6 +12229,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -11724,6 +12250,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{attestation_id}', encodeURIComponent(String(input.attestation_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -11746,6 +12274,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -11764,6 +12294,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/blocks";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -11782,6 +12314,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/blocks/{username}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -11800,6 +12334,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/blocks/{username}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -11818,6 +12354,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/blocks/{username}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -11840,6 +12378,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -11860,6 +12400,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -11880,6 +12422,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{campaign_number}', encodeURIComponent(String(input.campaign_number)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -11901,6 +12445,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -11921,6 +12467,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{campaign_number}', encodeURIComponent(String(input.campaign_number)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -11945,6 +12493,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -11967,6 +12517,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -11987,6 +12539,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -12006,6 +12560,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/code-security/configurations/defaults";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -12026,6 +12582,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -12045,6 +12603,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/code-security/configurations/{configuration_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -12065,6 +12625,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -12084,6 +12646,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/code-security/configurations/{configuration_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -12104,6 +12668,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -12125,6 +12691,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -12148,6 +12716,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -12166,6 +12736,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/codespaces";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -12186,6 +12758,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -12207,6 +12781,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -12228,6 +12804,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -12247,6 +12825,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/codespaces/secrets";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -12265,6 +12845,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/codespaces/secrets/public-key";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -12283,6 +12865,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/codespaces/secrets/{secret_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -12303,6 +12887,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -12322,6 +12908,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/codespaces/secrets/{secret_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -12340,6 +12928,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/codespaces/secrets/{secret_name}/repositories";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -12360,6 +12950,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -12380,6 +12972,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{repository_id}', encodeURIComponent(String(input.repository_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -12399,6 +12993,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{repository_id}', encodeURIComponent(String(input.repository_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -12422,6 +13018,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -12442,6 +13040,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -12462,6 +13062,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{space_number}', encodeURIComponent(String(input.space_number)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -12483,6 +13085,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -12503,6 +13107,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{space_number}', encodeURIComponent(String(input.space_number)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -12522,6 +13128,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{space_number}', encodeURIComponent(String(input.space_number)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -12543,6 +13151,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -12567,6 +13177,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -12589,6 +13201,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{actor_identifier}', encodeURIComponent(String(input.actor_identifier)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -12608,6 +13222,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{space_number}', encodeURIComponent(String(input.space_number)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -12629,6 +13245,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -12650,6 +13268,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{space_resource_id}', encodeURIComponent(String(input.space_resource_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -12672,6 +13292,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -12693,6 +13315,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{space_resource_id}', encodeURIComponent(String(input.space_resource_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -12711,6 +13335,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/copilot/billing";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -12732,6 +13358,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -12752,6 +13380,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -12773,6 +13403,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -12794,6 +13426,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -12815,6 +13449,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -12834,6 +13470,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/copilot/coding-agent/permissions";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -12854,6 +13492,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -12873,6 +13513,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/copilot/coding-agent/permissions/repositories";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -12893,6 +13535,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -12912,6 +13556,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/copilot/coding-agent/permissions/repositories/{repository_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -12930,6 +13576,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/copilot/coding-agent/permissions/repositories/{repository_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -12948,6 +13596,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/copilot/content_exclusion";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -12968,6 +13618,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -12992,6 +13644,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13010,6 +13664,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/copilot/metrics/reports/organization-1-day";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13028,6 +13684,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/copilot/metrics/reports/organization-28-day/latest";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13046,6 +13704,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/copilot/metrics/reports/user-teams-1-day";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13064,6 +13724,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/copilot/metrics/reports/users-1-day";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13082,6 +13744,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/copilot/metrics/reports/users-28-day/latest";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13100,6 +13764,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/dependabot/alerts";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13122,6 +13788,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13142,6 +13810,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -13163,6 +13833,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -13182,6 +13854,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/dependabot/secrets";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13200,6 +13874,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/dependabot/secrets/public-key";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13218,6 +13894,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/dependabot/secrets/{secret_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13238,6 +13916,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -13257,6 +13937,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/dependabot/secrets/{secret_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -13275,6 +13957,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/dependabot/secrets/{secret_name}/repositories";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13295,6 +13979,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -13315,6 +14001,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{repository_id}', encodeURIComponent(String(input.repository_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -13334,6 +14022,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{repository_id}', encodeURIComponent(String(input.repository_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -13352,6 +14042,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/docker/conflicts";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13370,6 +14062,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/events";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13388,6 +14082,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/failed_invitations";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13406,6 +14102,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/hooks";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13426,6 +14124,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -13445,6 +14145,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/hooks/{hook_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13465,6 +14167,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -13484,6 +14188,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/hooks/{hook_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -13502,6 +14208,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/hooks/{hook_id}/config";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13522,6 +14230,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -13541,6 +14251,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/hooks/{hook_id}/deliveries";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13559,6 +14271,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/hooks/{hook_id}/deliveries/{delivery_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13577,6 +14291,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/hooks/{hook_id}/deliveries/{delivery_id}/attempts";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -13595,6 +14311,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/hooks/{hook_id}/pings";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -13613,6 +14331,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/insights/api/route-stats/{actor_type}/{actor_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13631,6 +14351,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/insights/api/subject-stats";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13649,6 +14371,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/insights/api/summary-stats";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13667,6 +14391,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/insights/api/summary-stats/users/{user_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13685,6 +14411,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/insights/api/summary-stats/{actor_type}/{actor_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13703,6 +14431,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/insights/api/time-stats";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13721,6 +14451,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/insights/api/time-stats/users/{user_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13739,6 +14471,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/insights/api/time-stats/{actor_type}/{actor_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13757,6 +14491,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/insights/api/user-stats/{user_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13775,6 +14511,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/installation";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13793,6 +14531,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/installations";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13811,6 +14551,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/interaction-limits";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13831,6 +14573,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -13850,6 +14594,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/interaction-limits";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -13872,6 +14618,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13892,6 +14640,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -13911,6 +14661,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/invitations/{invitation_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -13929,6 +14681,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/invitations/{invitation_id}/teams";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13947,6 +14701,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/issue-fields";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -13967,6 +14723,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -13988,6 +14746,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -14007,6 +14767,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/issue-fields/{issue_field_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -14025,6 +14787,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/issue-types";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -14045,6 +14809,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -14066,6 +14832,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -14085,6 +14853,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/issue-types/{issue_type_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -14109,6 +14879,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -14134,6 +14906,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -14151,6 +14925,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/members/{username}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -14169,6 +14945,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/members/{username}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -14187,6 +14965,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/members/{username}/codespaces";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -14205,6 +14985,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/members/{username}/codespaces/{codespace_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -14223,6 +15005,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/members/{username}/codespaces/{codespace_name}/stop";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -14241,6 +15025,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/members/{username}/copilot";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -14259,6 +15045,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/memberships/{username}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -14279,6 +15067,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -14298,6 +15088,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/memberships/{username}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -14319,6 +15111,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -14339,6 +15133,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -14361,6 +15157,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -14379,6 +15177,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/migrations/{migration_id}/archive";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -14397,6 +15197,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/migrations/{migration_id}/archive";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -14415,6 +15217,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/migrations/{migration_id}/repos/{repo_name}/lock";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -14433,6 +15237,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/migrations/{migration_id}/repositories";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -14451,6 +15257,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/organization-roles";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -14469,6 +15277,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/organization-roles/teams/{team_slug}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -14487,6 +15297,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/organization-roles/teams/{team_slug}/{role_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -14505,6 +15317,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/organization-roles/teams/{team_slug}/{role_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -14523,6 +15337,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/organization-roles/users/{username}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -14541,6 +15357,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/organization-roles/users/{username}/{role_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -14559,6 +15377,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/organization-roles/users/{username}/{role_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -14577,6 +15397,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/organization-roles/{role_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -14595,6 +15417,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/organization-roles/{role_id}/teams";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -14613,6 +15437,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/organization-roles/{role_id}/users";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -14634,6 +15460,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -14654,6 +15482,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -14673,6 +15503,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/outside_collaborators/{username}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -14696,6 +15528,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -14714,6 +15548,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/packages/{package_type}/{package_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -14732,6 +15568,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/packages/{package_type}/{package_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -14753,6 +15591,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -14774,6 +15614,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -14792,6 +15634,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/packages/{package_type}/{package_name}/versions/{package_version_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -14810,6 +15654,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/packages/{package_type}/{package_name}/versions/{package_version_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -14828,6 +15674,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/packages/{package_type}/{package_name}/versions/{package_version_id}/restore";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -14846,6 +15694,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/personal-access-token-requests";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -14866,6 +15716,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -14888,6 +15740,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -14908,6 +15762,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{pat_request_id}', encodeURIComponent(String(input.pat_request_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -14926,6 +15782,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/personal-access-tokens";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -14946,6 +15804,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -14967,6 +15827,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -14987,6 +15849,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{pat_id}', encodeURIComponent(String(input.pat_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -15005,6 +15869,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/private-registries";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -15025,6 +15891,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -15044,6 +15912,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/private-registries/public-key";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -15062,6 +15932,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/private-registries/{secret_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -15082,6 +15954,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -15101,6 +15975,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/private-registries/{secret_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -15122,6 +15998,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -15140,6 +16018,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/projectsV2/{project_number}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -15160,6 +16040,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -15179,6 +16061,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/projectsV2/{project_number}/fields";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -15199,6 +16083,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -15218,6 +16104,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/projectsV2/{project_number}/fields/{field_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -15240,6 +16128,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -15260,6 +16150,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -15282,6 +16174,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -15302,6 +16196,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -15321,6 +16217,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/projectsV2/{project_number}/items/{item_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -15341,6 +16239,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -15363,6 +16263,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -15381,6 +16283,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/properties/schema";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -15401,6 +16305,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -15420,6 +16326,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/properties/schema/{custom_property_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -15440,6 +16348,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -15459,6 +16369,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/properties/schema/{custom_property_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -15480,6 +16392,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -15500,6 +16414,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -15519,6 +16435,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/public_members";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -15537,6 +16455,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/public_members/{username}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -15555,6 +16475,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/public_members/{username}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -15573,6 +16495,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/public_members/{username}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -15599,6 +16523,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -15621,6 +16547,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -15639,6 +16567,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/rulesets";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -15659,6 +16589,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -15678,6 +16610,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/rulesets/rule-suites";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -15696,6 +16630,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/rulesets/rule-suites/{rule_suite_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -15715,6 +16651,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{ruleset_id}', encodeURIComponent(String(input.ruleset_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -15736,6 +16674,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -15756,6 +16696,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{ruleset_id}', encodeURIComponent(String(input.ruleset_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -15775,6 +16717,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{ruleset_id}', encodeURIComponent(String(input.ruleset_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -15795,6 +16739,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{version_id}', encodeURIComponent(String(input.version_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -15813,6 +16759,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/secret-scanning/alerts";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -15831,6 +16779,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/secret-scanning/pattern-configurations";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -15851,6 +16801,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -15875,6 +16827,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -15893,6 +16847,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/security-managers";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -15911,6 +16867,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/security-managers/teams/{team_slug}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -15929,6 +16887,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/security-managers/teams/{team_slug}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -15947,6 +16907,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/settings/immutable-releases";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -15967,6 +16929,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -15986,6 +16950,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/settings/immutable-releases/repositories";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -16006,6 +16972,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -16025,6 +16993,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/settings/immutable-releases/repositories/{repository_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -16043,6 +17013,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/settings/immutable-releases/repositories/{repository_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -16061,6 +17033,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/settings/network-configurations";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -16081,6 +17055,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -16100,6 +17076,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/settings/network-configurations/{network_configuration_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -16120,6 +17098,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -16139,6 +17119,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/settings/network-configurations/{network_configuration_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -16157,6 +17139,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/settings/network-settings/{network_settings_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -16180,6 +17164,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -16198,6 +17184,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/teams";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -16218,6 +17206,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -16237,6 +17227,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/teams/{team_slug}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -16257,6 +17249,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -16276,6 +17270,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/teams/{team_slug}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -16294,6 +17290,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/teams/{team_slug}/invitations";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -16315,6 +17313,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -16333,6 +17333,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/teams/{team_slug}/memberships/{username}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -16353,6 +17355,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -16372,6 +17376,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/teams/{team_slug}/memberships/{username}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -16390,6 +17396,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/teams/{team_slug}/repos";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -16408,6 +17416,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/teams/{team_slug}/repos/{owner}/{repo}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -16428,6 +17438,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -16447,6 +17459,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/teams/{team_slug}/repos/{owner}/{repo}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -16465,6 +17479,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/orgs/{org}/teams/{team_slug}/teams";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -16485,6 +17501,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -16504,6 +17522,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/rate_limit";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -16526,6 +17546,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -16549,6 +17571,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -16571,6 +17595,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -16588,6 +17614,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/artifacts";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -16606,6 +17634,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/artifacts/{artifact_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -16624,6 +17654,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/artifacts/{artifact_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -16643,6 +17675,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{archive_format}', encodeURIComponent(String(input.archive_format)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -16661,6 +17695,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/cache/retention-limit";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -16681,6 +17717,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -16700,6 +17738,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/cache/storage-limit";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -16720,6 +17760,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -16739,6 +17781,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/cache/usage";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -16757,6 +17801,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/caches";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -16775,6 +17821,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/caches";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -16793,6 +17841,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/caches/{cache_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -16811,6 +17861,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/concurrency_groups";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -16833,6 +17885,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -16851,6 +17905,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/jobs/{job_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -16869,6 +17925,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/jobs/{job_id}/logs";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -16889,6 +17947,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -16908,6 +17968,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/oidc/customization/sub";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -16928,6 +17990,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -16947,6 +18011,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/organization-secrets";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -16965,6 +18031,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/organization-variables";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -16983,6 +18051,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/permissions";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -17003,6 +18073,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -17022,6 +18094,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/permissions/access";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -17042,6 +18116,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -17061,6 +18137,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/permissions/artifact-and-log-retention";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -17081,6 +18159,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -17100,6 +18180,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/permissions/fork-pr-contributor-approval";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -17120,6 +18202,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -17139,6 +18223,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/permissions/fork-pr-workflows-private-repos";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -17159,6 +18245,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -17178,6 +18266,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/permissions/selected-actions";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -17198,6 +18288,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -17217,6 +18309,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/permissions/workflow";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -17237,6 +18331,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -17259,6 +18355,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -17277,6 +18375,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/runners/downloads";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -17297,6 +18397,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -17316,6 +18418,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/runners/registration-token";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -17334,6 +18438,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/runners/remove-token";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -17352,6 +18458,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/runners/{runner_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -17370,6 +18478,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/runners/{runner_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -17388,6 +18498,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/runners/{runner_id}/labels";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -17408,6 +18520,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -17429,6 +18543,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -17448,6 +18564,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/runners/{runner_id}/labels";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -17466,6 +18584,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/runners/{runner_id}/labels/{name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -17484,6 +18604,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/runs";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -17507,6 +18629,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{run_id}', encodeURIComponent(String(input.run_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -17524,6 +18648,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/runs/{run_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -17542,6 +18668,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/runs/{run_id}/approvals";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -17560,6 +18688,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/runs/{run_id}/approve";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -17578,6 +18708,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/runs/{run_id}/artifacts";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -17596,6 +18728,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/runs/{run_id}/attempts/{attempt_number}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -17614,6 +18748,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/runs/{run_id}/attempts/{attempt_number}/jobs";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -17632,6 +18768,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/runs/{run_id}/attempts/{attempt_number}/logs";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -17655,6 +18793,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{run_id}', encodeURIComponent(String(input.run_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -17672,6 +18812,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/runs/{run_id}/concurrency_groups";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -17692,6 +18834,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -17711,6 +18855,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/runs/{run_id}/force-cancel";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -17732,6 +18878,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -17750,6 +18898,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/runs/{run_id}/logs";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -17768,6 +18918,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/runs/{run_id}/logs";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -17786,6 +18938,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/runs/{run_id}/pending_deployments";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -17806,6 +18960,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -17832,6 +18988,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -17852,6 +19010,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -17871,6 +19031,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/runs/{run_id}/timing";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -17889,6 +19051,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/secrets";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -17907,6 +19071,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/secrets/public-key";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -17925,6 +19091,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/secrets/{secret_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -17945,6 +19113,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -17964,6 +19134,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/secrets/{secret_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -17982,6 +19154,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/variables";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -18002,6 +19176,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -18021,6 +19197,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/variables/{name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -18041,6 +19219,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -18060,6 +19240,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/variables/{name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -18082,6 +19264,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -18104,6 +19288,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{workflow_id}', encodeURIComponent(String(input.workflow_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -18121,6 +19307,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/workflows/{workflow_id}/disable";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -18146,6 +19334,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -18164,6 +19354,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/workflows/{workflow_id}/enable";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -18187,6 +19379,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{workflow_id}', encodeURIComponent(String(input.workflow_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -18204,6 +19398,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/actions/workflows/{workflow_id}/timing";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -18228,6 +19424,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -18246,6 +19444,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/agents/organization-secrets";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -18264,6 +19464,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/agents/organization-variables";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -18282,6 +19484,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/agents/secrets";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -18300,6 +19504,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/agents/secrets/public-key";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -18318,6 +19524,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/agents/secrets/{secret_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -18338,6 +19546,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -18357,6 +19567,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/agents/secrets/{secret_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -18375,6 +19587,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/agents/variables";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -18395,6 +19609,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -18414,6 +19630,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/agents/variables/{name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -18434,6 +19652,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -18453,6 +19673,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/agents/variables/{name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -18471,6 +19693,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/assignees";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -18490,6 +19714,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{assignee}', encodeURIComponent(String(input.assignee)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -18510,6 +19736,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -18533,6 +19761,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -18551,6 +19781,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/autolinks";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -18571,6 +19803,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -18590,6 +19824,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/autolinks/{autolink_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -18608,6 +19844,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/autolinks/{autolink_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -18626,6 +19864,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/automated-security-fixes";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -18644,6 +19884,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/automated-security-fixes";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -18662,6 +19904,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/automated-security-fixes";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -18687,6 +19931,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -18709,6 +19955,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{branch}', encodeURIComponent(String(input.branch)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -18731,6 +19979,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{branch}', encodeURIComponent(String(input.branch)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -18755,6 +20005,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -18773,6 +20025,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -18791,6 +20045,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection/enforce_admins";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -18809,6 +20065,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection/enforce_admins";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -18827,6 +20085,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection/enforce_admins";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -18845,6 +20105,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection/required_pull_request_reviews";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -18865,6 +20127,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -18884,6 +20148,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection/required_pull_request_reviews";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -18902,6 +20168,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection/required_signatures";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -18920,6 +20188,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection/required_signatures";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -18938,6 +20208,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection/required_signatures";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -18956,6 +20228,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection/required_status_checks";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -18976,6 +20250,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -18995,6 +20271,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection/required_status_checks";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -19013,6 +20291,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection/required_status_checks/contexts";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -19033,6 +20313,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -19054,6 +20336,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -19075,6 +20359,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -19094,6 +20380,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection/restrictions";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -19112,6 +20400,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection/restrictions";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -19130,6 +20420,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection/restrictions/apps";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -19150,6 +20442,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -19171,6 +20465,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -19192,6 +20488,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -19211,6 +20509,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection/restrictions/teams";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -19231,6 +20531,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -19252,6 +20554,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -19273,6 +20577,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -19292,6 +20598,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/branches/{branch}/protection/restrictions/users";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -19312,6 +20620,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -19333,6 +20643,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -19354,6 +20666,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -19375,6 +20689,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -19396,6 +20712,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -19415,6 +20733,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/check-runs/{check_run_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -19435,6 +20755,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -19454,6 +20776,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/check-runs/{check_run_id}/annotations";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -19472,6 +20796,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/check-runs/{check_run_id}/rerequest";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -19492,6 +20818,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -19513,6 +20841,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -19532,6 +20862,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/check-suites/{check_suite_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -19553,6 +20885,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -19571,6 +20905,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/check-suites/{check_suite_id}/rerequest";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -19589,6 +20925,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/code-quality/setup";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -19609,6 +20947,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -19634,6 +20974,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -19652,6 +20994,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/code-scanning/alerts/{alert_number}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -19672,6 +21016,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -19691,6 +21037,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/code-scanning/alerts/{alert_number}/autofix";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -19709,6 +21057,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/code-scanning/alerts/{alert_number}/autofix";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -19729,6 +21079,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -19748,6 +21100,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/code-scanning/alerts/{alert_number}/instances";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -19771,6 +21125,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -19790,6 +21146,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{analysis_id}', encodeURIComponent(String(input.analysis_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -19812,6 +21170,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -19830,6 +21190,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/code-scanning/codeql/databases";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -19849,6 +21211,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{language}', encodeURIComponent(String(input.language)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -19868,6 +21232,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{language}', encodeURIComponent(String(input.language)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -19888,6 +21254,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -19908,6 +21276,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{codeql_variant_analysis_id}', encodeURIComponent(String(input.codeql_variant_analysis_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -19930,6 +21300,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{repo_name}', encodeURIComponent(String(input.repo_name)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -19948,6 +21320,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/code-scanning/default-setup";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -19968,6 +21342,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -19989,6 +21365,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -20009,6 +21387,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{sarif_id}', encodeURIComponent(String(input.sarif_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20027,6 +21407,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/code-security-configuration";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20048,6 +21430,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20066,6 +21450,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/codespaces";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20086,6 +21472,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -20105,6 +21493,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/codespaces/devcontainers";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20128,6 +21518,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20150,6 +21542,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20172,6 +21566,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20190,6 +21586,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/codespaces/secrets";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20208,6 +21606,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/codespaces/secrets/public-key";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20226,6 +21626,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/codespaces/secrets/{secret_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20246,6 +21648,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -20265,6 +21669,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/codespaces/secrets/{secret_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -20287,6 +21693,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20305,6 +21713,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/collaborators/{username}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20325,6 +21735,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -20344,6 +21756,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/collaborators/{username}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -20362,6 +21776,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/collaborators/{username}/permission";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20380,6 +21796,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/comments";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20398,6 +21816,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/comments/{comment_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20418,6 +21838,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -20437,6 +21859,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/comments/{comment_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -20458,6 +21882,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20478,6 +21904,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -20497,6 +21925,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/comments/{comment_id}/reactions/{reaction_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -20527,6 +21957,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20544,6 +21976,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/commits/{commit_sha}/branches-where-head";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20562,6 +21996,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/commits/{commit_sha}/comments";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20582,6 +22018,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -20601,6 +22039,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/commits/{commit_sha}/pulls";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20624,6 +22064,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{ref}', encodeURIComponent(String(input.ref)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20645,6 +22087,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20666,6 +22110,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20684,6 +22130,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/commits/{ref}/status";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20702,6 +22150,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/commits/{ref}/statuses";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20720,6 +22170,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/community/profile";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20743,6 +22195,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{basehead}', encodeURIComponent(String(input.basehead)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20768,6 +22222,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20792,6 +22248,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -20813,6 +22271,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -20835,6 +22295,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20853,6 +22315,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/copilot/cloud-agent/configuration";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20871,6 +22335,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/dependabot/alerts";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20889,6 +22355,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/dependabot/alerts/{alert_number}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20909,6 +22377,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -20928,6 +22398,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/dependabot/secrets";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20946,6 +22418,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/dependabot/secrets/public-key";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20964,6 +22438,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/dependabot/secrets/{secret_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -20984,6 +22460,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -21003,6 +22481,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/dependabot/secrets/{secret_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -21022,6 +22502,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{basehead}', encodeURIComponent(String(input.basehead)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -21040,6 +22522,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/dependency-graph/sbom";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -21059,6 +22543,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{sbom_uuid}', encodeURIComponent(String(input.sbom_uuid)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -21077,6 +22563,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/dependency-graph/sbom/generate-report";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -21097,6 +22585,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -21122,6 +22612,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -21142,6 +22634,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -21161,6 +22655,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/deployments/{deployment_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -21179,6 +22675,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/deployments/{deployment_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -21197,6 +22695,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/deployments/{deployment_id}/statuses";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -21217,6 +22717,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -21237,6 +22739,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{status_id}', encodeURIComponent(String(input.status_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -21257,6 +22761,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -21276,6 +22782,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/environments";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -21294,6 +22802,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/environments/{environment_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -21314,6 +22824,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -21333,6 +22845,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/environments/{environment_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -21351,6 +22865,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/environments/{environment_name}/deployment-branch-policies";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -21371,6 +22887,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -21390,6 +22908,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/environments/{environment_name}/deployment-branch-policies/{branch_policy_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -21410,6 +22930,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -21429,6 +22951,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/environments/{environment_name}/deployment-branch-policies/{branch_policy_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -21447,6 +22971,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -21467,6 +22993,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -21486,6 +23014,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules/apps";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -21504,6 +23034,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules/{protection_rule_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -21522,6 +23054,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/environments/{environment_name}/deployment_protection_rules/{protection_rule_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -21540,6 +23074,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/environments/{environment_name}/secrets";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -21558,6 +23094,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/environments/{environment_name}/secrets/public-key";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -21576,6 +23114,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/environments/{environment_name}/secrets/{secret_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -21596,6 +23136,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -21615,6 +23157,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/environments/{environment_name}/secrets/{secret_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -21633,6 +23177,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/environments/{environment_name}/variables";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -21653,6 +23199,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -21672,6 +23220,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/environments/{environment_name}/variables/{name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -21692,6 +23242,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -21711,6 +23263,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/environments/{environment_name}/variables/{name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -21729,6 +23283,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/events";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -21750,6 +23306,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -21770,6 +23328,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -21791,6 +23351,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -21811,6 +23373,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{file_sha}', encodeURIComponent(String(input.file_sha)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -21831,6 +23395,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -21850,6 +23416,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/git/commits/{commit_sha}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -21868,6 +23436,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/git/matching-refs/{ref}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -21886,6 +23456,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/git/ref/{ref}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -21906,6 +23478,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -21927,6 +23501,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -21946,6 +23522,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/git/refs/{ref}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -21966,6 +23544,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -21986,6 +23566,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{tag_sha}', encodeURIComponent(String(input.tag_sha)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -22006,6 +23588,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -22029,6 +23613,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -22047,6 +23633,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/hash-algorithm";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -22065,6 +23653,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/hooks";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -22085,6 +23675,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -22104,6 +23696,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/hooks/{hook_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -22124,6 +23718,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -22143,6 +23739,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/hooks/{hook_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -22161,6 +23759,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/hooks/{hook_id}/config";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -22181,6 +23781,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -22200,6 +23802,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/hooks/{hook_id}/deliveries";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -22218,6 +23822,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/hooks/{hook_id}/deliveries/{delivery_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -22236,6 +23842,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/hooks/{hook_id}/deliveries/{delivery_id}/attempts";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -22254,6 +23862,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/hooks/{hook_id}/pings";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -22272,6 +23882,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/hooks/{hook_id}/tests";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -22290,6 +23902,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/immutable-releases";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -22308,6 +23922,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/immutable-releases";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -22326,6 +23942,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/immutable-releases";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -22344,6 +23962,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/import";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -22364,6 +23984,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -22385,6 +24007,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -22404,6 +24028,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/import";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -22422,6 +24048,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/import/authors";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -22443,6 +24071,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -22462,6 +24092,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/import/large_files";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -22482,6 +24114,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -22501,6 +24135,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/installation";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -22519,6 +24155,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/interaction-limits";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -22539,6 +24177,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -22558,6 +24198,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/interaction-limits";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -22576,6 +24218,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/invitations";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -22596,6 +24240,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -22615,6 +24261,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/invitations/{invitation_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -22633,6 +24281,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/issue-types";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -22665,6 +24315,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -22688,6 +24340,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -22709,6 +24363,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -22732,6 +24388,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{comment_id}', encodeURIComponent(String(input.comment_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -22756,6 +24414,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -22779,6 +24439,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{comment_id}', encodeURIComponent(String(input.comment_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -22796,6 +24458,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/issues/comments/{comment_id}/pin";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -22814,6 +24478,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/issues/comments/{comment_id}/pin";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -22835,6 +24501,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -22855,6 +24523,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -22874,6 +24544,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/issues/comments/{comment_id}/reactions/{reaction_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -22892,6 +24564,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/issues/events";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -22911,6 +24585,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{event_id}', encodeURIComponent(String(input.event_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -22934,6 +24610,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{issue_number}', encodeURIComponent(String(input.issue_number)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -22958,6 +24636,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -22978,6 +24658,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -22999,6 +24681,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -23019,6 +24703,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{assignee}', encodeURIComponent(String(input.assignee)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -23042,6 +24728,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{issue_number}', encodeURIComponent(String(input.issue_number)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -23066,6 +24754,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -23084,6 +24774,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/dependencies/blocked_by";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -23104,6 +24796,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -23124,6 +24818,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{issue_id}', encodeURIComponent(String(input.issue_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -23142,6 +24838,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/dependencies/blocking";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -23160,6 +24858,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/events";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -23178,6 +24878,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/issue-field-values";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -23198,6 +24900,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -23219,6 +24923,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -23238,6 +24944,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/issue-field-values/{issue_field_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -23256,6 +24964,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/labels";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -23276,6 +24986,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -23297,6 +25009,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -23316,6 +25030,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/labels";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -23335,6 +25051,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{name}', encodeURIComponent(String(input.name)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -23360,6 +25078,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -23383,6 +25103,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{issue_number}', encodeURIComponent(String(input.issue_number)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -23400,6 +25122,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/parent";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -23421,6 +25145,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -23441,6 +25167,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -23460,6 +25188,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/reactions/{reaction_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -23480,6 +25210,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -23499,6 +25231,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/sub_issues";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -23519,6 +25253,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -23540,6 +25276,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -23559,6 +25297,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/issues/{issue_number}/timeline";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -23577,6 +25317,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/keys";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -23597,6 +25339,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -23616,6 +25360,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/keys/{key_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -23634,6 +25380,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/keys/{key_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -23652,6 +25400,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/labels";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -23672,6 +25422,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -23692,6 +25444,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{name}', encodeURIComponent(String(input.name)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -23713,6 +25467,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -23733,6 +25489,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{name}', encodeURIComponent(String(input.name)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -23751,6 +25509,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/languages";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -23769,6 +25529,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/license";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -23789,6 +25551,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -23810,6 +25574,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -23834,6 +25600,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -23854,6 +25622,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -23873,6 +25643,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/milestones/{milestone_number}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -23893,6 +25665,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -23912,6 +25686,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/milestones/{milestone_number}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -23930,6 +25706,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/milestones/{milestone_number}/labels";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -23948,6 +25726,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/notifications";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -23968,6 +25748,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -23987,6 +25769,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/pages";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -24007,6 +25791,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -24028,6 +25814,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -24047,6 +25835,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/pages";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -24065,6 +25855,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/pages/builds";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -24083,6 +25875,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/pages/builds";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -24101,6 +25895,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/pages/builds/latest";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -24120,6 +25916,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{build_id}', encodeURIComponent(String(input.build_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -24140,6 +25938,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -24159,6 +25959,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/pages/deployments/{pages_deployment_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -24177,6 +25979,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/pages/deployments/{pages_deployment_id}/cancel";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -24195,6 +25999,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/pages/health";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -24213,6 +26019,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/private-vulnerability-reporting";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -24231,6 +26039,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/private-vulnerability-reporting";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -24249,6 +26059,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/private-vulnerability-reporting";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -24267,6 +26079,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/properties/values";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -24287,6 +26101,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -24317,6 +26133,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -24340,6 +26158,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -24362,6 +26182,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -24380,6 +26202,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/pulls/comments/{comment_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -24400,6 +26224,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -24419,6 +26245,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/pulls/comments/{comment_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -24440,6 +26268,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -24460,6 +26290,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -24479,6 +26311,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/pulls/comments/{comment_id}/reactions/{reaction_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -24502,6 +26336,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{pull_number}', encodeURIComponent(String(input.pull_number)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -24526,6 +26362,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -24546,6 +26384,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -24568,6 +26408,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -24588,6 +26430,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -24609,6 +26453,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -24628,6 +26474,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/commits";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -24646,6 +26494,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/files";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -24664,6 +26514,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/merge";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -24689,6 +26541,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -24707,6 +26561,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/requested_reviewers";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -24732,6 +26588,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -24752,6 +26610,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -24776,6 +26636,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{pull_number}', encodeURIComponent(String(input.pull_number)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -24800,6 +26662,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -24818,6 +26682,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -24838,6 +26704,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -24857,6 +26725,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -24875,6 +26745,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/pulls/{pull_number}/reviews/{review_id}/comments";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -24895,6 +26767,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -24922,6 +26796,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -24942,6 +26818,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -24964,6 +26842,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -24986,6 +26866,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -25008,6 +26890,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -25031,6 +26915,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -25049,6 +26935,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/releases/assets/{asset_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -25069,6 +26957,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -25088,6 +26978,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/releases/assets/{asset_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -25108,6 +27000,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -25131,6 +27025,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{repo}', encodeURIComponent(String(input.repo)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -25149,6 +27045,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{tag}', encodeURIComponent(String(input.tag)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -25172,6 +27070,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{release_id}', encodeURIComponent(String(input.release_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -25196,6 +27096,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -25214,6 +27116,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/releases/{release_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -25232,6 +27136,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/releases/{release_id}/assets";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -25256,6 +27162,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -25278,6 +27186,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -25298,6 +27208,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -25317,6 +27229,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/releases/{release_id}/reactions/{reaction_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -25335,6 +27249,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/rules/branches/{branch}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -25356,6 +27272,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -25376,6 +27294,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -25395,6 +27315,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/rulesets/rule-suites";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -25413,6 +27335,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/rulesets/rule-suites/{rule_suite_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -25435,6 +27359,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -25456,6 +27382,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -25476,6 +27404,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{ruleset_id}', encodeURIComponent(String(input.ruleset_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -25495,6 +27425,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{ruleset_id}', encodeURIComponent(String(input.ruleset_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -25515,6 +27447,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{version_id}', encodeURIComponent(String(input.version_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -25533,6 +27467,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/secret-scanning/alerts";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -25551,6 +27487,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/secret-scanning/alerts/{alert_number}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -25571,6 +27509,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -25590,6 +27530,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/secret-scanning/alerts/{alert_number}/locations";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -25610,6 +27552,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -25629,6 +27573,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/secret-scanning/scan-history";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -25652,6 +27598,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -25672,6 +27620,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -25693,6 +27643,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -25712,6 +27664,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/security-advisories/{ghsa_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -25732,6 +27686,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -25751,6 +27707,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/security-advisories/{ghsa_id}/cve";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -25769,6 +27727,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/security-advisories/{ghsa_id}/forks";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -25787,6 +27747,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/stargazers";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -25805,6 +27767,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/stats/code_frequency";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -25823,6 +27787,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/stats/commit_activity";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -25841,6 +27807,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/stats/contributors";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -25859,6 +27827,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/stats/participation";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -25877,6 +27847,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/stats/punch_card";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -25898,6 +27870,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -25917,6 +27891,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/subscribers";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -25935,6 +27911,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/subscription";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -25955,6 +27933,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -25974,6 +27954,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/subscription";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -25992,6 +27974,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/tags";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26011,6 +27995,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{ref}', encodeURIComponent(String(input.ref)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26029,6 +28015,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/teams";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26047,6 +28035,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/topics";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26067,6 +28057,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -26086,6 +28078,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/traffic/clones";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26104,6 +28098,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/traffic/popular/paths";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26122,6 +28118,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/traffic/popular/referrers";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26140,6 +28138,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/traffic/views";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26160,6 +28160,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -26179,6 +28181,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/vulnerability-alerts";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26197,6 +28201,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/vulnerability-alerts";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -26215,6 +28221,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repos/{owner}/{repo}/vulnerability-alerts";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -26234,6 +28242,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{ref}', encodeURIComponent(String(input.ref)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26256,6 +28266,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -26275,6 +28287,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/repositories";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26300,6 +28314,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26321,6 +28337,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26345,6 +28363,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26367,6 +28387,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26391,6 +28413,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26411,6 +28435,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26433,6 +28459,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26451,6 +28479,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/teams/{team_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26471,6 +28501,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -26490,6 +28522,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/teams/{team_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -26508,6 +28542,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/teams/{team_id}/invitations";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26529,6 +28565,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26547,6 +28585,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/teams/{team_id}/members/{username}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26565,6 +28605,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/teams/{team_id}/members/{username}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -26583,6 +28625,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/teams/{team_id}/members/{username}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -26601,6 +28645,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/teams/{team_id}/memberships/{username}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26621,6 +28667,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -26640,6 +28688,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/teams/{team_id}/memberships/{username}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -26658,6 +28708,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/teams/{team_id}/repos";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26676,6 +28728,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/teams/{team_id}/repos/{owner}/{repo}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26696,6 +28750,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -26715,6 +28771,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/teams/{team_id}/repos/{owner}/{repo}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -26733,6 +28791,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/teams/{team_id}/teams";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26753,6 +28813,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26772,6 +28834,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -26791,6 +28855,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/blocks";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26809,6 +28875,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/blocks/{username}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26827,6 +28895,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/blocks/{username}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -26845,6 +28915,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/blocks/{username}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -26863,6 +28935,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/codespaces";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26883,6 +28957,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -26902,6 +28978,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/codespaces/secrets";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26920,6 +28998,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/codespaces/secrets/public-key";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26938,6 +29018,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/codespaces/secrets/{secret_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -26958,6 +29040,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -26977,6 +29061,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/codespaces/secrets/{secret_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -26995,6 +29081,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/codespaces/secrets/{secret_name}/repositories";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -27015,6 +29103,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -27035,6 +29125,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{repository_id}', encodeURIComponent(String(input.repository_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -27054,6 +29146,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{repository_id}', encodeURIComponent(String(input.repository_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -27072,6 +29166,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/codespaces/{codespace_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -27092,6 +29188,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -27111,6 +29209,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/codespaces/{codespace_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -27129,6 +29229,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/codespaces/{codespace_name}/exports";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -27147,6 +29249,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/codespaces/{codespace_name}/exports/{export_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -27165,6 +29269,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/codespaces/{codespace_name}/machines";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -27185,6 +29291,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -27204,6 +29312,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/codespaces/{codespace_name}/start";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -27222,6 +29332,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/codespaces/{codespace_name}/stop";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -27240,6 +29352,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/docker/conflicts";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -27260,6 +29374,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -27279,6 +29395,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/emails";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -27299,6 +29417,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -27320,6 +29440,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -27339,6 +29461,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/followers";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -27357,6 +29481,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/following";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -27375,6 +29501,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/following/{username}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -27393,6 +29521,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/following/{username}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -27411,6 +29541,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/following/{username}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -27429,6 +29561,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/gpg_keys";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -27449,6 +29583,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -27468,6 +29604,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/gpg_keys/{gpg_key_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -27486,6 +29624,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/gpg_keys/{gpg_key_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -27504,6 +29644,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/installations";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -27522,6 +29664,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/installations/{installation_id}/repositories";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -27540,6 +29684,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/installations/{installation_id}/repositories/{repository_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -27558,6 +29704,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/installations/{installation_id}/repositories/{repository_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -27576,6 +29724,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/interaction-limits";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -27596,6 +29746,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -27615,6 +29767,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/interaction-limits";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -27638,6 +29792,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -27656,6 +29812,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/keys";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -27676,6 +29834,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -27695,6 +29855,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/keys/{key_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -27713,6 +29875,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/keys/{key_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -27731,6 +29895,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/marketplace_purchases";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -27749,6 +29915,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/marketplace_purchases/stubbed";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -27770,6 +29938,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -27788,6 +29958,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/memberships/orgs/{org}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -27808,6 +29980,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -27827,6 +30001,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/migrations";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -27847,6 +30023,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -27869,6 +30047,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -27887,6 +30067,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/migrations/{migration_id}/archive";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -27905,6 +30087,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/migrations/{migration_id}/archive";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -27923,6 +30107,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/migrations/{migration_id}/repos/{repo_name}/lock";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -27941,6 +30127,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/migrations/{migration_id}/repositories";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -27959,6 +30147,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/orgs";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -27980,6 +30170,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -27998,6 +30190,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/packages/{package_type}/{package_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -28016,6 +30210,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/packages/{package_type}/{package_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -28037,6 +30233,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -28058,6 +30256,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -28076,6 +30276,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/packages/{package_type}/{package_name}/versions/{package_version_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -28094,6 +30296,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/packages/{package_type}/{package_name}/versions/{package_version_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -28112,6 +30316,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/packages/{package_type}/{package_name}/versions/{package_version_id}/restore";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -28130,6 +30336,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/public_emails";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -28157,6 +30365,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -28178,6 +30388,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -28196,6 +30408,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/repository_invitations";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -28214,6 +30428,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/repository_invitations/{invitation_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -28232,6 +30448,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/repository_invitations/{invitation_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -28250,6 +30468,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/social_accounts";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -28270,6 +30490,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -28291,6 +30513,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -28310,6 +30534,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/ssh_signing_keys";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -28330,6 +30556,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -28349,6 +30577,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/ssh_signing_keys/{ssh_signing_key_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -28367,6 +30597,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/ssh_signing_keys/{ssh_signing_key_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -28385,6 +30617,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/starred";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -28403,6 +30637,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/starred/{owner}/{repo}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -28421,6 +30657,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/starred/{owner}/{repo}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -28439,6 +30677,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/starred/{owner}/{repo}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -28457,6 +30697,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/subscriptions";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -28475,6 +30717,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/teams";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -28493,6 +30737,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/user/{account_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -28513,6 +30759,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -28532,6 +30780,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -28552,6 +30802,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -28574,6 +30826,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{username}', encodeURIComponent(String(input.username)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -28593,6 +30847,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -28614,6 +30870,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -28634,6 +30892,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{subject_digest}', encodeURIComponent(String(input.subject_digest)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -28653,6 +30913,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{attestation_id}', encodeURIComponent(String(input.attestation_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -28675,6 +30937,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -28698,6 +30962,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -28718,6 +30984,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -28738,6 +31006,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{space_number}', encodeURIComponent(String(input.space_number)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -28759,6 +31029,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -28779,6 +31051,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{space_number}', encodeURIComponent(String(input.space_number)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -28798,6 +31072,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{space_number}', encodeURIComponent(String(input.space_number)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -28819,6 +31095,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -28843,6 +31121,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -28865,6 +31145,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{actor_identifier}', encodeURIComponent(String(input.actor_identifier)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -28884,6 +31166,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{space_number}', encodeURIComponent(String(input.space_number)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -28905,6 +31189,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -28926,6 +31212,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{space_resource_id}', encodeURIComponent(String(input.space_resource_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -28948,6 +31236,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -28969,6 +31259,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{space_resource_id}', encodeURIComponent(String(input.space_resource_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -28987,6 +31279,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users/{username}/docker/conflicts";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29005,6 +31299,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users/{username}/events";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29023,6 +31319,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users/{username}/events/orgs/{org}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29041,6 +31339,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users/{username}/events/public";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29059,6 +31359,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users/{username}/followers";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29077,6 +31379,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users/{username}/following";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29096,6 +31400,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{target_user}', encodeURIComponent(String(input.target_user)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29114,6 +31420,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users/{username}/gists";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29132,6 +31440,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users/{username}/gpg_keys";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29154,6 +31464,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29172,6 +31484,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users/{username}/installation";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29190,6 +31504,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users/{username}/keys";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29208,6 +31524,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users/{username}/orgs";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29229,6 +31547,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29247,6 +31567,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users/{username}/packages/{package_type}/{package_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29265,6 +31587,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users/{username}/packages/{package_type}/{package_name}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -29286,6 +31610,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -29304,6 +31630,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users/{username}/packages/{package_type}/{package_name}/versions";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29322,6 +31650,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users/{username}/packages/{package_type}/{package_name}/versions/{package_version_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29340,6 +31670,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users/{username}/packages/{package_type}/{package_name}/versions/{package_version_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -29358,6 +31690,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users/{username}/packages/{package_type}/{package_name}/versions/{package_version_id}/restore";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -29379,6 +31713,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29397,6 +31733,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users/{username}/projectsV2/{project_number}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29415,6 +31753,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users/{username}/projectsV2/{project_number}/fields";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29435,6 +31775,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -29454,6 +31796,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users/{username}/projectsV2/{project_number}/fields/{field_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29476,6 +31820,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29496,6 +31842,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -29518,6 +31866,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29538,6 +31888,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PATCH",
           headers: {
             'Content-Type': 'application/json',
@@ -29557,6 +31909,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users/{username}/projectsV2/{project_number}/items/{item_id}";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -29578,6 +31932,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29596,6 +31952,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users/{username}/received_events";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29614,6 +31972,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users/{username}/received_events/public";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29640,6 +32000,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29657,6 +32019,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users/{username}/settings/billing/ai_credit/usage";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29675,6 +32039,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users/{username}/settings/billing/premium_request/usage";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29693,6 +32059,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users/{username}/settings/billing/usage";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29711,6 +32079,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users/{username}/settings/billing/usage/summary";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29729,6 +32099,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users/{username}/social_accounts";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29747,6 +32119,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users/{username}/ssh_signing_keys";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29765,6 +32139,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users/{username}/starred";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29783,6 +32159,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/users/{username}/subscriptions";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29801,6 +32179,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/versions";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -29819,6 +32199,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://api.github.com/zen";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',

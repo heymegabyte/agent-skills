@@ -11,6 +11,13 @@ In this directory run `npm ci --ignore-scripts` and `npm run build`.
 Configure the client for stdio with `node` and the absolute path to `dist/index.js` as its argument.
 Review the provider configuration in [the entry point](src/index.ts) before connecting.
 
+## Provider access
+
+- Check local discovery with `tools/list` after initialization. Listing tools does not verify provider access.
+- Inject only this provider’s raw token as `API_KEY` in this server process. The server adds the Bearer prefix. Keep secrets out of arguments and registration files.
+- For `https://api.resend.com`, use a [sending-only key](https://resend.com/docs/dashboard/api-keys/introduction) restricted to the intended domain for email delivery. Other operations may require broader permissions.
+- Upstream requests reject redirects and omit ambient credentials. If a write returns `FETCH_ERROR`, check its outcome before retrying.
+
 ## Legacy client migration
 
 Use the hardened package for new installations. Build and ship the entire `dist/` directory, including `mcp-error-response.js`.

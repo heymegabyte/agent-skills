@@ -126,21 +126,21 @@ export const FREE_CACHE_RULES = [
     description: "[Free-Cache-1] Bypass Edge Cache for Dynamic API, Auth, MCP, Webhook & Admin Routes",
     enabled: true,
     expression:
-      '(starts_with(http.request.uri.path, "/api/") or starts_with(http.request.uri.path, "/admin") or starts_with(http.request.uri.path, "/webhook") or starts_with(http.request.uri.path, "/mcp"))',
+      '(http.request.uri.path eq "/api" or starts_with(http.request.uri.path, "/api/") or starts_with(http.request.uri.path, "/auth") or starts_with(http.request.uri.path, "/admin") or starts_with(http.request.uri.path, "/webhook") or starts_with(http.request.uri.path, "/mcp"))',
     action_parameters: {
       cache: false,
     },
   },
   {
     action: "set_cache_settings",
-    description: "[Free-Cache-2] Aggressive Edge (30d) & Browser (1y) Cache for Immutable Hashed Static Assets",
+    description: "[Free-Cache-2] Respect Origin Cache Policy for Public Assets",
     enabled: true,
-    expression:
-      '(starts_with(http.request.uri.path, "/assets/") or ends_with(http.request.uri.path, ".woff2") or ends_with(http.request.uri.path, ".avif") or ends_with(http.request.uri.path, ".webp"))',
+    // Extensions can occur on private routes. Only the origin knows which asset URLs are immutable.
+    expression: 'starts_with(http.request.uri.path, "/assets/")',
     action_parameters: {
       cache: true,
-      edge_ttl: { mode: "override_origin", default: 2592000 },
-      browser_ttl: { mode: "override_origin", default: 31536000 },
+      edge_ttl: { mode: "bypass_by_default" },
+      browser_ttl: { mode: "respect_origin" },
     },
   },
 ] as const;
@@ -348,6 +348,17 @@ interface Rule {
   readonly expression: string;
 }
 
+// Legacy managed rules can still override the new pair, even when both desired entries exist.
+function reviewCacheRules(rows: readonly ApiObject[]) {
+  for (const rule of FREE_CACHE_RULES) {
+    const marker = rule.description.split(" ")[0];
+    const managed = rows.filter(row => typeof row.description === "string" && row.description.startsWith(marker));
+    if (managed.length > 1 || (managed.length === 1 && !matches(managed[0], rule))) {
+      throw new Error("Existing cache rule requires review");
+    }
+  }
+}
+
 // Create missing phases or add individual rules. A whole-phase PUT deletes omitted rules.
 async function reconcilePhase(zone: string, phase: string, desired: readonly Rule[]) {
   const base = zone + "/rulesets";
@@ -360,6 +371,7 @@ async function reconcilePhase(zone: string, phase: string, desired: readonly Rul
         !Array.isArray(result.rules) || !result.rules.every(object)) throw new Error("Invalid phase");
     const path = base + "/" + result.id + "/rules";
     const existing = result.rules;
+    if (phase === "http_request_cache_settings") reviewCacheRules(existing);
     const missing = desired.filter(rule => !existing.some(row => matches(row, rule)));
     if (missing.some(rule => existing.some(row => row.description === rule.description || row.expression === rule.expression))) {
       throw new Error("Existing rule requires review");

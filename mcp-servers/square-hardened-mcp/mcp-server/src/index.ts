@@ -1191,6 +1191,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -1215,6 +1217,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -1240,6 +1244,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -1279,6 +1285,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{booking_id}', encodeURIComponent(String(input.booking_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -1304,6 +1312,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -1330,6 +1340,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -1367,6 +1379,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -1400,6 +1414,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -1424,6 +1440,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -1454,6 +1472,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -1478,6 +1498,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{object_id}', encodeURIComponent(String(input.object_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -1502,6 +1524,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -1527,6 +1551,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -1563,6 +1589,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -1587,6 +1615,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -1612,6 +1642,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -1639,6 +1671,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -1675,6 +1709,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -1702,6 +1738,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{customer_id}', encodeURIComponent(String(input.customer_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -1727,6 +1765,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -1755,6 +1795,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -1821,6 +1863,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -1847,6 +1891,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -1879,6 +1925,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -1940,6 +1988,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://connect.squareup.com/v2/locations";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -1972,6 +2022,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{location_id}', encodeURIComponent(String(input.location_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2006,6 +2058,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -2031,6 +2085,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -2056,6 +2112,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{account_id}', encodeURIComponent(String(input.account_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2081,6 +2139,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -2107,6 +2167,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let url = "https://connect.squareup.com/v2/loyalty/programs";
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2131,6 +2193,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{program_id}', encodeURIComponent(String(input.program_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2160,6 +2224,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -2189,6 +2255,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -2236,6 +2304,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -2261,6 +2331,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -2286,6 +2358,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -2319,6 +2393,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -2344,6 +2420,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{order_id}', encodeURIComponent(String(input.order_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2369,6 +2447,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -2415,6 +2495,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2439,6 +2521,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -2465,6 +2549,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{payment_id}', encodeURIComponent(String(input.payment_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2496,6 +2582,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -2586,6 +2674,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.toString()) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2610,6 +2700,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',
@@ -2635,6 +2727,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{subscription_id}', encodeURIComponent(String(input.subscription_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Content-Type': 'application/json',
@@ -2660,6 +2754,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "PUT",
           headers: {
             'Content-Type': 'application/json',
@@ -2685,6 +2781,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         url = url.replace('{subscription_id}', encodeURIComponent(String(input.subscription_id)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Content-Type': 'application/json',
@@ -2711,6 +2809,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = input.body;
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/json',

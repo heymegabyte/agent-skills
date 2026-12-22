@@ -291,9 +291,14 @@ test('select Twilio key pairs only on the verified Messaging origin', async t =>
   const server = recordingServer(source, {}, undefined, { TWILIO_API_KEY_SID: sid, TWILIO_API_KEY_SECRET: 'demo' });
   const request = await server.send('ListService', {});
   assert.equal(request.headers.get('authorization'), 'Basic ' + btoa(sid + ':demo'));
-  for (const host of [base + '.invalid', 'https://example.invalid/messaging.twilio.com', 'http://messaging.twilio.com']) {
+  for (const host of [base + '.invalid', 'https://example.invalid/messaging.twilio.com']) {
     const other = run(t, spec(host), ['--target=mcp-server']).text('mcp-server/src/index.ts');
     assert.doesNotMatch(other, /TWILIO_API_KEY/);
+  }
+  for (const host of ['http://messaging.twilio.com', 'https://user@host', 'https://host?secret', 'https://host#marker', 'https:///example.invalid', 'https://host:99999']) {
+    const error = run(t, spec(host), ['--target=mcp-server'], true);
+    assert.match(error, /HTTPS/);
+    assert.ok(!error.includes(host));
   }
   const files = run(t, spec(base));
   assert.match(files.text('client.ts'), /twilioAuthorization/);

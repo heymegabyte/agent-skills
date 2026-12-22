@@ -19,19 +19,16 @@ function failure(code: string, message: string) {
 }
 
 function configuredOrigin() {
-  try {
-    const host = new URL(process.env.POSTHOG_HOST ?? 'https://us.posthog.com');
-    if (host.protocol === 'https:' && host.href === host.origin + '/') return host.origin;
-  } catch {
-    // Keep configuration values out of tool errors.
-  }
+  const raw = process.env.POSTHOG_HOST ?? 'https://us.posthog.com';
+  if (!/^https:\/\/[^/]+\/?$/i.test(raw) || /[\\?#@\s\x00-\x1f\x7f]/.test(raw) || !URL.canParse(raw)) return;
+  return new URL(raw).origin;
 }
 
 async function boundedFetch(url: string, init: RequestInit, cancellation?: AbortSignal) {
   const deadline = AbortSignal.timeout(FETCH_TIMEOUT_MS);
   const signal = cancellation ? AbortSignal.any([deadline, cancellation]) : deadline;
   try {
-    const res = await fetch(url, { ...init, signal, redirect: 'error' });
+    const res = await fetch(url, { ...init, signal, redirect: 'error', credentials: 'omit' });
     if (!res.ok) {
       void res.body?.cancel().catch(() => {});
       // Preserve the two public error shapes without forwarding upstream text.

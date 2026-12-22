@@ -8,6 +8,15 @@ import { checkEvals, discoverServers } from './audit-mcp-fleet.mjs';
 import { inspectServer } from './lib/mcp-tool-surface.mjs';
 
 const marker = '<!-- generated:mcp-catalog -->';
+const bearerSetup = new Map([
+  ['github-mcp', 'For `https://api.github.com`, use a [fine-grained access token](https://docs.github.com/en/rest/authentication/authenticating-to-the-rest-api) limited to the required repositories and permissions.'],
+  ['openai-mcp', 'For `https://api.openai.com`, use an authorized [project API key](https://developers.openai.com/api/reference/overview). Model requests can incur charges. Use JSON responses and disable streaming.'],
+  ['posthog-mcp', 'Use a scoped [personal API key](https://posthog.com/docs/api) for private endpoints. For EU Cloud set `POSTHOG_HOST` to `https://eu.posthog.com`. Only configure trusted HTTPS instance origins.'],
+  ['resend-mcp', 'For `https://api.resend.com`, use a [sending-only key](https://resend.com/docs/dashboard/api-keys/introduction) restricted to the intended domain for email delivery. Other operations may require broader permissions.'],
+  ['square-mcp', 'This server targets production at `https://connect.squareup.com`. Use an authorized [production access token](https://developer.squareup.com/docs/build-basics/access-tokens). A Sandbox token cannot switch the destination.'],
+  ['stripe-mcp', 'For `https://api.stripe.com`, start with a [restricted test key](https://docs.stripe.com/keys). Verify the account and mode before any write.'],
+]);
+
 function guide(report, locked) {
   const { server, tools, disabled, policy, notices } = report;
   const lines = [
@@ -23,6 +32,13 @@ function guide(report, locked) {
     'In this directory run `npm ' + install + ' --ignore-scripts` and `npm run build`.',
     'Configure the client for stdio with `node` and the absolute path to `dist/index.js` as its argument.',
     'Review the provider configuration in [the entry point](src/index.ts) before connecting.', '');
+  if (bearerSetup.has(server)) {
+    lines.push('## Provider access', '',
+      '- Check local discovery with `tools/list` after initialization. Listing tools does not verify provider access.',
+      '- Inject only this provider’s raw token as `API_KEY` in this server process. The server adds the Bearer prefix. Keep secrets out of arguments and registration files.',
+      '- ' + bearerSetup.get(server),
+      '- Upstream requests reject redirects and omit ambient credentials. If a write returns `FETCH_ERROR`, check its outcome before retrying.', '');
+  }
   if (!server.endsWith('-hardened-mcp')) {
     lines.push('## Legacy client migration', '',
       'Use the hardened package for new installations. Build and ship the entire `dist/` directory, including `mcp-error-response.js`.',

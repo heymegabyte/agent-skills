@@ -66,7 +66,14 @@ function run(t, scenario, ...args) {
         if (scenario === 'conflict' && id === 'http_request_cache_settings') {
           existing.push({ description: '[Free-Cache-1] Bypass Edge Cache for Dynamic API, Auth, MCP, Webhook & Admin Routes' });
         }
-        if (scenario === 'repeat-rules') {
+        if (scenario.startsWith('legacy-cache') && id === 'http_request_cache_settings') {
+          existing.push({
+            description: '[Free-Cache-2] Aggressive Edge (30d) & Browser (1y) Cache for Immutable Hashed Static Assets',
+            expression: 'ends_with(http.request.uri.path, ".webp")',
+            action_parameters: { cache: true, browser_ttl: { mode: 'override_origin', default: 31536000 } },
+          });
+        }
+        if (scenario === 'repeat-rules' || scenario === 'legacy-cache-duplicate') {
           const policy = await import('./hardener.ts');
           const list = {
             http_request_firewall_custom: policy.FREE_WAF_CUSTOM_RULES,
@@ -159,6 +166,35 @@ test('a rate limit halts further requests and remains visible in the report', t 
   assert.equal(result.status, 1);
   assert.equal(result.report.limited, true);
   assert.equal(result.calls.length, 2);
+});
+
+test('managed cache paths are disjoint and respect origin freshness', t => {
+  const { status, calls } = run(t, 'absent', 'zone1.test');
+  assert.equal(status, 0);
+  const phase = calls.find(c => c.body?.phase === 'http_request_cache_settings');
+  const [bypass, assets] = phase.body.rules;
+  assert.deepEqual(bypass.action_parameters, { cache: false });
+  assert.equal(assets.expression, 'starts_with(http.request.uri.path, "/assets/")');
+  assert.deepEqual(assets.action_parameters, {
+    cache: true,
+    edge_ttl: { mode: 'bypass_by_default' },
+    browser_ttl: { mode: 'respect_origin' },
+  });
+  assert.ok(bypass.expression.includes('http.request.uri.path eq "/api"'));
+  const prefixes = [...bypass.expression.matchAll(/starts_with\(http.request.uri.path, "([^"]+)"\)/g)].map(m => m[1]);
+  for (const path of ['/api/private.webp', '/auth/photo.avif', '/admin/font.woff2', '/webhook/file.webp', '/mcp/icon.avif']) {
+    assert.ok(prefixes.some(prefix => path.startsWith(prefix)), path);
+    assert.ok(!path.startsWith('/assets/'), path);
+  }
+});
+
+test('legacy cache settings need review even when the corrected pair exists', t => {
+  for (const scenario of ['legacy-cache', 'legacy-cache-duplicate']) {
+    const conflict = run(t, scenario, 'zone1.test');
+    assert.equal(conflict.status, 1);
+    assert.deepEqual(conflict.report.zones[0].failures, ['http_request_cache_settings']);
+    assert.ok(!conflict.calls.some(c => c.path.endsWith('http_request_cache_settings/rules')));
+  }
 });
 
 test('existing rules are retained and conflicting rules require review', t => {

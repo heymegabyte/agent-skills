@@ -7367,7 +7367,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetAccount") {
     try {
       const input = GetAccountInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/account";
+      let url = "https://api.stripe.com/v1/account";
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
       if (qs.toString()) url += '?' + qs.toString();
@@ -7375,6 +7375,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -7392,11 +7394,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostAccountLinks") {
     try {
       const input = PostAccountLinksInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/account_links";
+      let url = "https://api.stripe.com/v1/account_links";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -7414,11 +7418,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostAccountSessions") {
     try {
       const input = PostAccountSessionsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/account_sessions";
+      let url = "https://api.stripe.com/v1/account_sessions";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -7436,7 +7442,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetAccounts") {
     try {
       const input = GetAccountsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/accounts";
+      let url = "https://api.stripe.com/v1/accounts";
       const qs = new URLSearchParams();
       if (input.created !== undefined) qs.set('created', String(input.created));
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -7448,6 +7454,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -7472,6 +7480,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -7496,6 +7506,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -7517,6 +7529,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -7532,12 +7546,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "DeleteAccountsAccount") {
     try {
       const input = DeleteAccountsAccountInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/accounts/{account}";
+      let url = "https://api.stripe.com/v1/accounts/{account}";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       const bodyKeys = new Set(["account"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "DELETE",
         headers: {
           'Content-Type': 'application/json',
@@ -7555,12 +7571,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostAccountsAccountBankAccounts") {
     try {
       const input = PostAccountsAccountBankAccountsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/accounts/{account}/bank_accounts";
+      let url = "https://api.stripe.com/v1/accounts/{account}/bank_accounts";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       const bodyKeys = new Set(["account"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -7578,7 +7596,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetAccountsAccountBankAccountsId") {
     try {
       const input = GetAccountsAccountBankAccountsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/accounts/{account}/bank_accounts/{id}";
+      let url = "https://api.stripe.com/v1/accounts/{account}/bank_accounts/{id}";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
@@ -7588,6 +7606,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -7605,13 +7625,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostAccountsAccountBankAccountsId") {
     try {
       const input = PostAccountsAccountBankAccountsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/accounts/{account}/bank_accounts/{id}";
+      let url = "https://api.stripe.com/v1/accounts/{account}/bank_accounts/{id}";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["account","id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -7629,13 +7651,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "DeleteAccountsAccountBankAccountsId") {
     try {
       const input = DeleteAccountsAccountBankAccountsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/accounts/{account}/bank_accounts/{id}";
+      let url = "https://api.stripe.com/v1/accounts/{account}/bank_accounts/{id}";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["account","id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "DELETE",
         headers: {
           'Content-Type': 'application/json',
@@ -7653,7 +7677,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetAccountsAccountCapabilities") {
     try {
       const input = GetAccountsAccountCapabilitiesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/accounts/{account}/capabilities";
+      let url = "https://api.stripe.com/v1/accounts/{account}/capabilities";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -7662,6 +7686,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -7679,7 +7705,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetAccountsAccountCapabilitiesCapability") {
     try {
       const input = GetAccountsAccountCapabilitiesCapabilityInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/accounts/{account}/capabilities/{capability}";
+      let url = "https://api.stripe.com/v1/accounts/{account}/capabilities/{capability}";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       url = url.replace('{capability}', encodeURIComponent(String(input.capability)));
       const qs = new URLSearchParams();
@@ -7689,6 +7715,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -7706,13 +7734,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostAccountsAccountCapabilitiesCapability") {
     try {
       const input = PostAccountsAccountCapabilitiesCapabilityInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/accounts/{account}/capabilities/{capability}";
+      let url = "https://api.stripe.com/v1/accounts/{account}/capabilities/{capability}";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       url = url.replace('{capability}', encodeURIComponent(String(input.capability)));
       const bodyKeys = new Set(["account","capability"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -7730,7 +7760,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetAccountsAccountExternalAccounts") {
     try {
       const input = GetAccountsAccountExternalAccountsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/accounts/{account}/external_accounts";
+      let url = "https://api.stripe.com/v1/accounts/{account}/external_accounts";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -7743,6 +7773,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -7760,12 +7792,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostAccountsAccountExternalAccounts") {
     try {
       const input = PostAccountsAccountExternalAccountsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/accounts/{account}/external_accounts";
+      let url = "https://api.stripe.com/v1/accounts/{account}/external_accounts";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       const bodyKeys = new Set(["account"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -7783,7 +7817,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetAccountsAccountExternalAccountsId") {
     try {
       const input = GetAccountsAccountExternalAccountsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/accounts/{account}/external_accounts/{id}";
+      let url = "https://api.stripe.com/v1/accounts/{account}/external_accounts/{id}";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
@@ -7793,6 +7827,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -7810,13 +7846,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostAccountsAccountExternalAccountsId") {
     try {
       const input = PostAccountsAccountExternalAccountsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/accounts/{account}/external_accounts/{id}";
+      let url = "https://api.stripe.com/v1/accounts/{account}/external_accounts/{id}";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["account","id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -7834,13 +7872,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "DeleteAccountsAccountExternalAccountsId") {
     try {
       const input = DeleteAccountsAccountExternalAccountsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/accounts/{account}/external_accounts/{id}";
+      let url = "https://api.stripe.com/v1/accounts/{account}/external_accounts/{id}";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["account","id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "DELETE",
         headers: {
           'Content-Type': 'application/json',
@@ -7858,12 +7898,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostAccountsAccountLoginLinks") {
     try {
       const input = PostAccountsAccountLoginLinksInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/accounts/{account}/login_links";
+      let url = "https://api.stripe.com/v1/accounts/{account}/login_links";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       const bodyKeys = new Set(["account"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -7881,7 +7923,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetAccountsAccountPeople") {
     try {
       const input = GetAccountsAccountPeopleInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/accounts/{account}/people";
+      let url = "https://api.stripe.com/v1/accounts/{account}/people";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -7894,6 +7936,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -7911,12 +7955,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostAccountsAccountPeople") {
     try {
       const input = PostAccountsAccountPeopleInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/accounts/{account}/people";
+      let url = "https://api.stripe.com/v1/accounts/{account}/people";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       const bodyKeys = new Set(["account"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -7934,7 +7980,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetAccountsAccountPeoplePerson") {
     try {
       const input = GetAccountsAccountPeoplePersonInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/accounts/{account}/people/{person}";
+      let url = "https://api.stripe.com/v1/accounts/{account}/people/{person}";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       url = url.replace('{person}', encodeURIComponent(String(input.person)));
       const qs = new URLSearchParams();
@@ -7944,6 +7990,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -7961,13 +8009,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostAccountsAccountPeoplePerson") {
     try {
       const input = PostAccountsAccountPeoplePersonInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/accounts/{account}/people/{person}";
+      let url = "https://api.stripe.com/v1/accounts/{account}/people/{person}";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       url = url.replace('{person}', encodeURIComponent(String(input.person)));
       const bodyKeys = new Set(["account","person"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -7985,13 +8035,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "DeleteAccountsAccountPeoplePerson") {
     try {
       const input = DeleteAccountsAccountPeoplePersonInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/accounts/{account}/people/{person}";
+      let url = "https://api.stripe.com/v1/accounts/{account}/people/{person}";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       url = url.replace('{person}', encodeURIComponent(String(input.person)));
       const bodyKeys = new Set(["account","person"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "DELETE",
         headers: {
           'Content-Type': 'application/json',
@@ -8009,7 +8061,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetAccountsAccountPersons") {
     try {
       const input = GetAccountsAccountPersonsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/accounts/{account}/persons";
+      let url = "https://api.stripe.com/v1/accounts/{account}/persons";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -8022,6 +8074,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -8039,12 +8093,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostAccountsAccountPersons") {
     try {
       const input = PostAccountsAccountPersonsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/accounts/{account}/persons";
+      let url = "https://api.stripe.com/v1/accounts/{account}/persons";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       const bodyKeys = new Set(["account"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -8062,7 +8118,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetAccountsAccountPersonsPerson") {
     try {
       const input = GetAccountsAccountPersonsPersonInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/accounts/{account}/persons/{person}";
+      let url = "https://api.stripe.com/v1/accounts/{account}/persons/{person}";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       url = url.replace('{person}', encodeURIComponent(String(input.person)));
       const qs = new URLSearchParams();
@@ -8072,6 +8128,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -8089,13 +8147,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostAccountsAccountPersonsPerson") {
     try {
       const input = PostAccountsAccountPersonsPersonInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/accounts/{account}/persons/{person}";
+      let url = "https://api.stripe.com/v1/accounts/{account}/persons/{person}";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       url = url.replace('{person}', encodeURIComponent(String(input.person)));
       const bodyKeys = new Set(["account","person"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -8113,13 +8173,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "DeleteAccountsAccountPersonsPerson") {
     try {
       const input = DeleteAccountsAccountPersonsPersonInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/accounts/{account}/persons/{person}";
+      let url = "https://api.stripe.com/v1/accounts/{account}/persons/{person}";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       url = url.replace('{person}', encodeURIComponent(String(input.person)));
       const bodyKeys = new Set(["account","person"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "DELETE",
         headers: {
           'Content-Type': 'application/json',
@@ -8137,12 +8199,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostAccountsAccountReject") {
     try {
       const input = PostAccountsAccountRejectInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/accounts/{account}/reject";
+      let url = "https://api.stripe.com/v1/accounts/{account}/reject";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       const bodyKeys = new Set(["account"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -8160,7 +8224,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetApplePayDomains") {
     try {
       const input = GetApplePayDomainsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/apple_pay/domains";
+      let url = "https://api.stripe.com/v1/apple_pay/domains";
       const qs = new URLSearchParams();
       if (input.domain_name !== undefined) qs.set('domain_name', String(input.domain_name));
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -8172,6 +8236,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -8189,11 +8255,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostApplePayDomains") {
     try {
       const input = PostApplePayDomainsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/apple_pay/domains";
+      let url = "https://api.stripe.com/v1/apple_pay/domains";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -8211,7 +8279,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetApplePayDomainsDomain") {
     try {
       const input = GetApplePayDomainsDomainInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/apple_pay/domains/{domain}";
+      let url = "https://api.stripe.com/v1/apple_pay/domains/{domain}";
       url = url.replace('{domain}', encodeURIComponent(String(input.domain)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -8220,6 +8288,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -8237,12 +8307,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "DeleteApplePayDomainsDomain") {
     try {
       const input = DeleteApplePayDomainsDomainInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/apple_pay/domains/{domain}";
+      let url = "https://api.stripe.com/v1/apple_pay/domains/{domain}";
       url = url.replace('{domain}', encodeURIComponent(String(input.domain)));
       const bodyKeys = new Set(["domain"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "DELETE",
         headers: {
           'Content-Type': 'application/json',
@@ -8260,7 +8332,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetApplicationFees") {
     try {
       const input = GetApplicationFeesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/application_fees";
+      let url = "https://api.stripe.com/v1/application_fees";
       const qs = new URLSearchParams();
       if (input.charge !== undefined) qs.set('charge', String(input.charge));
       if (input.created !== undefined) qs.set('created', String(input.created));
@@ -8273,6 +8345,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -8290,7 +8364,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetApplicationFeesFeeRefundsId") {
     try {
       const input = GetApplicationFeesFeeRefundsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/application_fees/{fee}/refunds/{id}";
+      let url = "https://api.stripe.com/v1/application_fees/{fee}/refunds/{id}";
       url = url.replace('{fee}', encodeURIComponent(String(input.fee)));
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
@@ -8300,6 +8374,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -8317,13 +8393,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostApplicationFeesFeeRefundsId") {
     try {
       const input = PostApplicationFeesFeeRefundsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/application_fees/{fee}/refunds/{id}";
+      let url = "https://api.stripe.com/v1/application_fees/{fee}/refunds/{id}";
       url = url.replace('{fee}', encodeURIComponent(String(input.fee)));
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["fee","id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -8341,7 +8419,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetApplicationFeesId") {
     try {
       const input = GetApplicationFeesIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/application_fees/{id}";
+      let url = "https://api.stripe.com/v1/application_fees/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -8350,6 +8428,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -8367,12 +8447,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostApplicationFeesIdRefund") {
     try {
       const input = PostApplicationFeesIdRefundInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/application_fees/{id}/refund";
+      let url = "https://api.stripe.com/v1/application_fees/{id}/refund";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -8390,7 +8472,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetApplicationFeesIdRefunds") {
     try {
       const input = GetApplicationFeesIdRefundsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/application_fees/{id}/refunds";
+      let url = "https://api.stripe.com/v1/application_fees/{id}/refunds";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -8402,6 +8484,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -8419,12 +8503,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostApplicationFeesIdRefunds") {
     try {
       const input = PostApplicationFeesIdRefundsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/application_fees/{id}/refunds";
+      let url = "https://api.stripe.com/v1/application_fees/{id}/refunds";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -8442,7 +8528,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetAppsSecrets") {
     try {
       const input = GetAppsSecretsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/apps/secrets";
+      let url = "https://api.stripe.com/v1/apps/secrets";
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -8454,6 +8540,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -8471,11 +8559,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostAppsSecrets") {
     try {
       const input = PostAppsSecretsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/apps/secrets";
+      let url = "https://api.stripe.com/v1/apps/secrets";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -8493,11 +8583,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostAppsSecretsDelete") {
     try {
       const input = PostAppsSecretsDeleteInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/apps/secrets/delete";
+      let url = "https://api.stripe.com/v1/apps/secrets/delete";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -8515,7 +8607,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetAppsSecretsFind") {
     try {
       const input = GetAppsSecretsFindInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/apps/secrets/find";
+      let url = "https://api.stripe.com/v1/apps/secrets/find";
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
       if (input.name !== undefined) qs.set('name', String(input.name));
@@ -8525,6 +8617,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -8550,6 +8644,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -8563,7 +8659,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetBalanceHistory") {
     try {
       const input = GetBalanceHistoryInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/balance/history";
+      let url = "https://api.stripe.com/v1/balance/history";
       const qs = new URLSearchParams();
       if (input.created !== undefined) qs.set('created', String(input.created));
       if (input.currency !== undefined) qs.set('currency', String(input.currency));
@@ -8579,6 +8675,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -8596,7 +8694,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetBalanceHistoryId") {
     try {
       const input = GetBalanceHistoryIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/balance/history/{id}";
+      let url = "https://api.stripe.com/v1/balance/history/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -8605,6 +8703,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -8622,7 +8722,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetBalanceSettings") {
     try {
       const input = GetBalanceSettingsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/balance_settings";
+      let url = "https://api.stripe.com/v1/balance_settings";
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
       if (qs.toString()) url += '?' + qs.toString();
@@ -8630,6 +8730,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -8647,11 +8749,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostBalanceSettings") {
     try {
       const input = PostBalanceSettingsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/balance_settings";
+      let url = "https://api.stripe.com/v1/balance_settings";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -8669,7 +8773,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetBalanceTransactions") {
     try {
       const input = GetBalanceTransactionsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/balance_transactions";
+      let url = "https://api.stripe.com/v1/balance_transactions";
       const qs = new URLSearchParams();
       if (input.created !== undefined) qs.set('created', String(input.created));
       if (input.currency !== undefined) qs.set('currency', String(input.currency));
@@ -8685,6 +8789,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -8702,7 +8808,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetBalanceTransactionsId") {
     try {
       const input = GetBalanceTransactionsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/balance_transactions/{id}";
+      let url = "https://api.stripe.com/v1/balance_transactions/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -8711,6 +8817,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -8728,7 +8836,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetBillingAlerts") {
     try {
       const input = GetBillingAlertsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/billing/alerts";
+      let url = "https://api.stripe.com/v1/billing/alerts";
       const qs = new URLSearchParams();
       if (input.alert_type !== undefined) qs.set('alert_type', String(input.alert_type));
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -8741,6 +8849,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -8758,11 +8868,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostBillingAlerts") {
     try {
       const input = PostBillingAlertsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/billing/alerts";
+      let url = "https://api.stripe.com/v1/billing/alerts";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -8780,7 +8892,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetBillingAlertsId") {
     try {
       const input = GetBillingAlertsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/billing/alerts/{id}";
+      let url = "https://api.stripe.com/v1/billing/alerts/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -8789,6 +8901,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -8806,12 +8920,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostBillingAlertsIdActivate") {
     try {
       const input = PostBillingAlertsIdActivateInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/billing/alerts/{id}/activate";
+      let url = "https://api.stripe.com/v1/billing/alerts/{id}/activate";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -8829,12 +8945,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostBillingAlertsIdArchive") {
     try {
       const input = PostBillingAlertsIdArchiveInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/billing/alerts/{id}/archive";
+      let url = "https://api.stripe.com/v1/billing/alerts/{id}/archive";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -8852,12 +8970,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostBillingAlertsIdDeactivate") {
     try {
       const input = PostBillingAlertsIdDeactivateInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/billing/alerts/{id}/deactivate";
+      let url = "https://api.stripe.com/v1/billing/alerts/{id}/deactivate";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -8875,7 +8995,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetBillingCreditBalanceSummary") {
     try {
       const input = GetBillingCreditBalanceSummaryInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/billing/credit_balance_summary";
+      let url = "https://api.stripe.com/v1/billing/credit_balance_summary";
       const qs = new URLSearchParams();
       if (input.customer !== undefined) qs.set('customer', String(input.customer));
       if (input.customer_account !== undefined) qs.set('customer_account', String(input.customer_account));
@@ -8886,6 +9006,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -8903,7 +9025,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetBillingCreditBalanceTransactions") {
     try {
       const input = GetBillingCreditBalanceTransactionsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/billing/credit_balance_transactions";
+      let url = "https://api.stripe.com/v1/billing/credit_balance_transactions";
       const qs = new URLSearchParams();
       if (input.credit_grant !== undefined) qs.set('credit_grant', String(input.credit_grant));
       if (input.customer !== undefined) qs.set('customer', String(input.customer));
@@ -8917,6 +9039,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -8934,7 +9058,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetBillingCreditBalanceTransactionsId") {
     try {
       const input = GetBillingCreditBalanceTransactionsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/billing/credit_balance_transactions/{id}";
+      let url = "https://api.stripe.com/v1/billing/credit_balance_transactions/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -8943,6 +9067,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -8960,7 +9086,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetBillingCreditGrants") {
     try {
       const input = GetBillingCreditGrantsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/billing/credit_grants";
+      let url = "https://api.stripe.com/v1/billing/credit_grants";
       const qs = new URLSearchParams();
       if (input.customer !== undefined) qs.set('customer', String(input.customer));
       if (input.customer_account !== undefined) qs.set('customer_account', String(input.customer_account));
@@ -8973,6 +9099,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -8990,11 +9118,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostBillingCreditGrants") {
     try {
       const input = PostBillingCreditGrantsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/billing/credit_grants";
+      let url = "https://api.stripe.com/v1/billing/credit_grants";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -9012,7 +9142,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetBillingCreditGrantsId") {
     try {
       const input = GetBillingCreditGrantsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/billing/credit_grants/{id}";
+      let url = "https://api.stripe.com/v1/billing/credit_grants/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -9021,6 +9151,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -9038,12 +9170,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostBillingCreditGrantsId") {
     try {
       const input = PostBillingCreditGrantsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/billing/credit_grants/{id}";
+      let url = "https://api.stripe.com/v1/billing/credit_grants/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -9061,12 +9195,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostBillingCreditGrantsIdExpire") {
     try {
       const input = PostBillingCreditGrantsIdExpireInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/billing/credit_grants/{id}/expire";
+      let url = "https://api.stripe.com/v1/billing/credit_grants/{id}/expire";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -9084,12 +9220,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostBillingCreditGrantsIdVoid") {
     try {
       const input = PostBillingCreditGrantsIdVoidInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/billing/credit_grants/{id}/void";
+      let url = "https://api.stripe.com/v1/billing/credit_grants/{id}/void";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -9107,11 +9245,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostBillingMeterEventAdjustments") {
     try {
       const input = PostBillingMeterEventAdjustmentsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/billing/meter_event_adjustments";
+      let url = "https://api.stripe.com/v1/billing/meter_event_adjustments";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -9129,11 +9269,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostBillingMeterEvents") {
     try {
       const input = PostBillingMeterEventsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/billing/meter_events";
+      let url = "https://api.stripe.com/v1/billing/meter_events";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -9151,7 +9293,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetBillingMeters") {
     try {
       const input = GetBillingMetersInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/billing/meters";
+      let url = "https://api.stripe.com/v1/billing/meters";
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -9163,6 +9305,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -9180,11 +9324,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostBillingMeters") {
     try {
       const input = PostBillingMetersInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/billing/meters";
+      let url = "https://api.stripe.com/v1/billing/meters";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -9202,7 +9348,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetBillingMetersId") {
     try {
       const input = GetBillingMetersIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/billing/meters/{id}";
+      let url = "https://api.stripe.com/v1/billing/meters/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -9211,6 +9357,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -9228,12 +9376,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostBillingMetersId") {
     try {
       const input = PostBillingMetersIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/billing/meters/{id}";
+      let url = "https://api.stripe.com/v1/billing/meters/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -9251,12 +9401,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostBillingMetersIdDeactivate") {
     try {
       const input = PostBillingMetersIdDeactivateInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/billing/meters/{id}/deactivate";
+      let url = "https://api.stripe.com/v1/billing/meters/{id}/deactivate";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -9274,7 +9426,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetBillingMetersIdEventSummaries") {
     try {
       const input = GetBillingMetersIdEventSummariesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/billing/meters/{id}/event_summaries";
+      let url = "https://api.stripe.com/v1/billing/meters/{id}/event_summaries";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
       if (input.customer !== undefined) qs.set('customer', String(input.customer));
@@ -9290,6 +9442,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -9307,12 +9461,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostBillingMetersIdReactivate") {
     try {
       const input = PostBillingMetersIdReactivateInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/billing/meters/{id}/reactivate";
+      let url = "https://api.stripe.com/v1/billing/meters/{id}/reactivate";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -9330,7 +9486,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetBillingPortalConfigurations") {
     try {
       const input = GetBillingPortalConfigurationsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/billing_portal/configurations";
+      let url = "https://api.stripe.com/v1/billing_portal/configurations";
       const qs = new URLSearchParams();
       if (input.active !== undefined) qs.set('active', String(input.active));
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -9343,6 +9499,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -9360,11 +9518,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostBillingPortalConfigurations") {
     try {
       const input = PostBillingPortalConfigurationsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/billing_portal/configurations";
+      let url = "https://api.stripe.com/v1/billing_portal/configurations";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -9382,7 +9542,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetBillingPortalConfigurationsConfiguration") {
     try {
       const input = GetBillingPortalConfigurationsConfigurationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/billing_portal/configurations/{configuration}";
+      let url = "https://api.stripe.com/v1/billing_portal/configurations/{configuration}";
       url = url.replace('{configuration}', encodeURIComponent(String(input.configuration)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -9391,6 +9551,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -9408,12 +9570,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostBillingPortalConfigurationsConfiguration") {
     try {
       const input = PostBillingPortalConfigurationsConfigurationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/billing_portal/configurations/{configuration}";
+      let url = "https://api.stripe.com/v1/billing_portal/configurations/{configuration}";
       url = url.replace('{configuration}', encodeURIComponent(String(input.configuration)));
       const bodyKeys = new Set(["configuration"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -9431,11 +9595,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostBillingPortalSessions") {
     try {
       const input = PostBillingPortalSessionsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/billing_portal/sessions";
+      let url = "https://api.stripe.com/v1/billing_portal/sessions";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -9461,6 +9627,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -9474,11 +9642,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostCharges") {
     try {
       const input = PostChargesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/charges";
+      let url = "https://api.stripe.com/v1/charges";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -9496,7 +9666,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetChargesSearch") {
     try {
       const input = GetChargesSearchInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/charges/search";
+      let url = "https://api.stripe.com/v1/charges/search";
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
       if (input.limit !== undefined) qs.set('limit', String(input.limit));
@@ -9507,6 +9677,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -9533,6 +9705,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -9546,12 +9720,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostChargesCharge") {
     try {
       const input = PostChargesChargeInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/charges/{charge}";
+      let url = "https://api.stripe.com/v1/charges/{charge}";
       url = url.replace('{charge}', encodeURIComponent(String(input.charge)));
       const bodyKeys = new Set(["charge"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -9569,12 +9745,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostChargesChargeCapture") {
     try {
       const input = PostChargesChargeCaptureInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/charges/{charge}/capture";
+      let url = "https://api.stripe.com/v1/charges/{charge}/capture";
       url = url.replace('{charge}', encodeURIComponent(String(input.charge)));
       const bodyKeys = new Set(["charge"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -9592,7 +9770,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetChargesChargeDispute") {
     try {
       const input = GetChargesChargeDisputeInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/charges/{charge}/dispute";
+      let url = "https://api.stripe.com/v1/charges/{charge}/dispute";
       url = url.replace('{charge}', encodeURIComponent(String(input.charge)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -9601,6 +9779,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -9618,12 +9798,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostChargesChargeDispute") {
     try {
       const input = PostChargesChargeDisputeInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/charges/{charge}/dispute";
+      let url = "https://api.stripe.com/v1/charges/{charge}/dispute";
       url = url.replace('{charge}', encodeURIComponent(String(input.charge)));
       const bodyKeys = new Set(["charge"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -9641,12 +9823,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostChargesChargeDisputeClose") {
     try {
       const input = PostChargesChargeDisputeCloseInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/charges/{charge}/dispute/close";
+      let url = "https://api.stripe.com/v1/charges/{charge}/dispute/close";
       url = url.replace('{charge}', encodeURIComponent(String(input.charge)));
       const bodyKeys = new Set(["charge"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -9664,12 +9848,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostChargesChargeRefund") {
     try {
       const input = PostChargesChargeRefundInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/charges/{charge}/refund";
+      let url = "https://api.stripe.com/v1/charges/{charge}/refund";
       url = url.replace('{charge}', encodeURIComponent(String(input.charge)));
       const bodyKeys = new Set(["charge"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -9687,7 +9873,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetChargesChargeRefunds") {
     try {
       const input = GetChargesChargeRefundsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/charges/{charge}/refunds";
+      let url = "https://api.stripe.com/v1/charges/{charge}/refunds";
       url = url.replace('{charge}', encodeURIComponent(String(input.charge)));
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -9699,6 +9885,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -9716,12 +9904,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostChargesChargeRefunds") {
     try {
       const input = PostChargesChargeRefundsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/charges/{charge}/refunds";
+      let url = "https://api.stripe.com/v1/charges/{charge}/refunds";
       url = url.replace('{charge}', encodeURIComponent(String(input.charge)));
       const bodyKeys = new Set(["charge"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -9739,7 +9929,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetChargesChargeRefundsRefund") {
     try {
       const input = GetChargesChargeRefundsRefundInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/charges/{charge}/refunds/{refund}";
+      let url = "https://api.stripe.com/v1/charges/{charge}/refunds/{refund}";
       url = url.replace('{charge}', encodeURIComponent(String(input.charge)));
       url = url.replace('{refund}', encodeURIComponent(String(input.refund)));
       const qs = new URLSearchParams();
@@ -9749,6 +9939,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -9766,13 +9958,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostChargesChargeRefundsRefund") {
     try {
       const input = PostChargesChargeRefundsRefundInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/charges/{charge}/refunds/{refund}";
+      let url = "https://api.stripe.com/v1/charges/{charge}/refunds/{refund}";
       url = url.replace('{charge}', encodeURIComponent(String(input.charge)));
       url = url.replace('{refund}', encodeURIComponent(String(input.refund)));
       const bodyKeys = new Set(["charge","refund"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -9790,7 +9984,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCheckoutSessions") {
     try {
       const input = GetCheckoutSessionsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/checkout/sessions";
+      let url = "https://api.stripe.com/v1/checkout/sessions";
       const qs = new URLSearchParams();
       if (input.created !== undefined) qs.set('created', String(input.created));
       if (input.customer !== undefined) qs.set('customer', String(input.customer));
@@ -9809,6 +10003,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -9826,11 +10022,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostCheckoutSessions") {
     try {
       const input = PostCheckoutSessionsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/checkout/sessions";
+      let url = "https://api.stripe.com/v1/checkout/sessions";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -9848,7 +10046,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCheckoutSessionsSession") {
     try {
       const input = GetCheckoutSessionsSessionInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/checkout/sessions/{session}";
+      let url = "https://api.stripe.com/v1/checkout/sessions/{session}";
       url = url.replace('{session}', encodeURIComponent(String(input.session)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -9857,6 +10055,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -9874,12 +10074,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostCheckoutSessionsSession") {
     try {
       const input = PostCheckoutSessionsSessionInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/checkout/sessions/{session}";
+      let url = "https://api.stripe.com/v1/checkout/sessions/{session}";
       url = url.replace('{session}', encodeURIComponent(String(input.session)));
       const bodyKeys = new Set(["session"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -9897,12 +10099,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostCheckoutSessionsSessionExpire") {
     try {
       const input = PostCheckoutSessionsSessionExpireInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/checkout/sessions/{session}/expire";
+      let url = "https://api.stripe.com/v1/checkout/sessions/{session}/expire";
       url = url.replace('{session}', encodeURIComponent(String(input.session)));
       const bodyKeys = new Set(["session"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -9920,7 +10124,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCheckoutSessionsSessionLineItems") {
     try {
       const input = GetCheckoutSessionsSessionLineItemsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/checkout/sessions/{session}/line_items";
+      let url = "https://api.stripe.com/v1/checkout/sessions/{session}/line_items";
       url = url.replace('{session}', encodeURIComponent(String(input.session)));
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -9932,6 +10136,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -9949,7 +10155,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetClimateOrders") {
     try {
       const input = GetClimateOrdersInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/climate/orders";
+      let url = "https://api.stripe.com/v1/climate/orders";
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -9960,6 +10166,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -9977,11 +10185,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostClimateOrders") {
     try {
       const input = PostClimateOrdersInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/climate/orders";
+      let url = "https://api.stripe.com/v1/climate/orders";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -9999,7 +10209,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetClimateOrdersOrder") {
     try {
       const input = GetClimateOrdersOrderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/climate/orders/{order}";
+      let url = "https://api.stripe.com/v1/climate/orders/{order}";
       url = url.replace('{order}', encodeURIComponent(String(input.order)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -10008,6 +10218,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -10025,12 +10237,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostClimateOrdersOrder") {
     try {
       const input = PostClimateOrdersOrderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/climate/orders/{order}";
+      let url = "https://api.stripe.com/v1/climate/orders/{order}";
       url = url.replace('{order}', encodeURIComponent(String(input.order)));
       const bodyKeys = new Set(["order"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -10048,12 +10262,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostClimateOrdersOrderCancel") {
     try {
       const input = PostClimateOrdersOrderCancelInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/climate/orders/{order}/cancel";
+      let url = "https://api.stripe.com/v1/climate/orders/{order}/cancel";
       url = url.replace('{order}', encodeURIComponent(String(input.order)));
       const bodyKeys = new Set(["order"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -10071,7 +10287,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetClimateProducts") {
     try {
       const input = GetClimateProductsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/climate/products";
+      let url = "https://api.stripe.com/v1/climate/products";
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -10082,6 +10298,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -10099,7 +10317,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetClimateProductsProduct") {
     try {
       const input = GetClimateProductsProductInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/climate/products/{product}";
+      let url = "https://api.stripe.com/v1/climate/products/{product}";
       url = url.replace('{product}', encodeURIComponent(String(input.product)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -10108,6 +10326,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -10125,7 +10345,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetClimateSuppliers") {
     try {
       const input = GetClimateSuppliersInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/climate/suppliers";
+      let url = "https://api.stripe.com/v1/climate/suppliers";
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -10136,6 +10356,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -10153,7 +10375,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetClimateSuppliersSupplier") {
     try {
       const input = GetClimateSuppliersSupplierInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/climate/suppliers/{supplier}";
+      let url = "https://api.stripe.com/v1/climate/suppliers/{supplier}";
       url = url.replace('{supplier}', encodeURIComponent(String(input.supplier)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -10162,6 +10384,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -10179,7 +10403,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetConfirmationTokensConfirmationToken") {
     try {
       const input = GetConfirmationTokensConfirmationTokenInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/confirmation_tokens/{confirmation_token}";
+      let url = "https://api.stripe.com/v1/confirmation_tokens/{confirmation_token}";
       url = url.replace('{confirmation_token}', encodeURIComponent(String(input.confirmation_token)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -10188,6 +10412,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -10205,7 +10431,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCountrySpecs") {
     try {
       const input = GetCountrySpecsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/country_specs";
+      let url = "https://api.stripe.com/v1/country_specs";
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -10216,6 +10442,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -10233,7 +10461,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCountrySpecsCountry") {
     try {
       const input = GetCountrySpecsCountryInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/country_specs/{country}";
+      let url = "https://api.stripe.com/v1/country_specs/{country}";
       url = url.replace('{country}', encodeURIComponent(String(input.country)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -10242,6 +10470,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -10259,7 +10489,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCoupons") {
     try {
       const input = GetCouponsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/coupons";
+      let url = "https://api.stripe.com/v1/coupons";
       const qs = new URLSearchParams();
       if (input.created !== undefined) qs.set('created', String(input.created));
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -10271,6 +10501,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -10288,11 +10520,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostCoupons") {
     try {
       const input = PostCouponsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/coupons";
+      let url = "https://api.stripe.com/v1/coupons";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -10310,7 +10544,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCouponsCoupon") {
     try {
       const input = GetCouponsCouponInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/coupons/{coupon}";
+      let url = "https://api.stripe.com/v1/coupons/{coupon}";
       url = url.replace('{coupon}', encodeURIComponent(String(input.coupon)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -10319,6 +10553,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -10336,12 +10572,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostCouponsCoupon") {
     try {
       const input = PostCouponsCouponInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/coupons/{coupon}";
+      let url = "https://api.stripe.com/v1/coupons/{coupon}";
       url = url.replace('{coupon}', encodeURIComponent(String(input.coupon)));
       const bodyKeys = new Set(["coupon"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -10359,12 +10597,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "DeleteCouponsCoupon") {
     try {
       const input = DeleteCouponsCouponInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/coupons/{coupon}";
+      let url = "https://api.stripe.com/v1/coupons/{coupon}";
       url = url.replace('{coupon}', encodeURIComponent(String(input.coupon)));
       const bodyKeys = new Set(["coupon"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "DELETE",
         headers: {
           'Content-Type': 'application/json',
@@ -10382,7 +10622,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCreditNotes") {
     try {
       const input = GetCreditNotesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/credit_notes";
+      let url = "https://api.stripe.com/v1/credit_notes";
       const qs = new URLSearchParams();
       if (input.created !== undefined) qs.set('created', String(input.created));
       if (input.customer !== undefined) qs.set('customer', String(input.customer));
@@ -10397,6 +10637,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -10414,11 +10656,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostCreditNotes") {
     try {
       const input = PostCreditNotesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/credit_notes";
+      let url = "https://api.stripe.com/v1/credit_notes";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -10436,7 +10680,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCreditNotesPreview") {
     try {
       const input = GetCreditNotesPreviewInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/credit_notes/preview";
+      let url = "https://api.stripe.com/v1/credit_notes/preview";
       const qs = new URLSearchParams();
       if (input.amount !== undefined) qs.set('amount', String(input.amount));
       if (input.credit_amount !== undefined) qs.set('credit_amount', String(input.credit_amount));
@@ -10457,6 +10701,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -10474,7 +10720,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCreditNotesPreviewLines") {
     try {
       const input = GetCreditNotesPreviewLinesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/credit_notes/preview/lines";
+      let url = "https://api.stripe.com/v1/credit_notes/preview/lines";
       const qs = new URLSearchParams();
       if (input.amount !== undefined) qs.set('amount', String(input.amount));
       if (input.credit_amount !== undefined) qs.set('credit_amount', String(input.credit_amount));
@@ -10498,6 +10744,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -10515,7 +10763,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCreditNotesCreditNoteLines") {
     try {
       const input = GetCreditNotesCreditNoteLinesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/credit_notes/{credit_note}/lines";
+      let url = "https://api.stripe.com/v1/credit_notes/{credit_note}/lines";
       url = url.replace('{credit_note}', encodeURIComponent(String(input.credit_note)));
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -10527,6 +10775,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -10544,7 +10794,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCreditNotesId") {
     try {
       const input = GetCreditNotesIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/credit_notes/{id}";
+      let url = "https://api.stripe.com/v1/credit_notes/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -10553,6 +10803,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -10570,12 +10822,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostCreditNotesId") {
     try {
       const input = PostCreditNotesIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/credit_notes/{id}";
+      let url = "https://api.stripe.com/v1/credit_notes/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -10593,12 +10847,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostCreditNotesIdVoid") {
     try {
       const input = PostCreditNotesIdVoidInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/credit_notes/{id}/void";
+      let url = "https://api.stripe.com/v1/credit_notes/{id}/void";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -10616,11 +10872,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostCustomerSessions") {
     try {
       const input = PostCustomerSessionsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customer_sessions";
+      let url = "https://api.stripe.com/v1/customer_sessions";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -10646,6 +10904,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -10666,6 +10926,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -10681,7 +10943,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCustomersSearch") {
     try {
       const input = GetCustomersSearchInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/search";
+      let url = "https://api.stripe.com/v1/customers/search";
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
       if (input.limit !== undefined) qs.set('limit', String(input.limit));
@@ -10692,6 +10954,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -10718,6 +10982,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -10739,6 +11005,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -10763,6 +11031,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -10776,7 +11046,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCustomersCustomerBalanceTransactions") {
     try {
       const input = GetCustomersCustomerBalanceTransactionsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/balance_transactions";
+      let url = "https://api.stripe.com/v1/customers/{customer}/balance_transactions";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       const qs = new URLSearchParams();
       if (input.created !== undefined) qs.set('created', String(input.created));
@@ -10790,6 +11060,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -10807,12 +11079,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostCustomersCustomerBalanceTransactions") {
     try {
       const input = PostCustomersCustomerBalanceTransactionsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/balance_transactions";
+      let url = "https://api.stripe.com/v1/customers/{customer}/balance_transactions";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       const bodyKeys = new Set(["customer"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -10830,7 +11104,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCustomersCustomerBalanceTransactionsTransaction") {
     try {
       const input = GetCustomersCustomerBalanceTransactionsTransactionInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/balance_transactions/{transaction}";
+      let url = "https://api.stripe.com/v1/customers/{customer}/balance_transactions/{transaction}";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       url = url.replace('{transaction}', encodeURIComponent(String(input.transaction)));
       const qs = new URLSearchParams();
@@ -10840,6 +11114,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -10857,13 +11133,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostCustomersCustomerBalanceTransactionsTransaction") {
     try {
       const input = PostCustomersCustomerBalanceTransactionsTransactionInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/balance_transactions/{transaction}";
+      let url = "https://api.stripe.com/v1/customers/{customer}/balance_transactions/{transaction}";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       url = url.replace('{transaction}', encodeURIComponent(String(input.transaction)));
       const bodyKeys = new Set(["customer","transaction"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -10881,7 +11159,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCustomersCustomerBankAccounts") {
     try {
       const input = GetCustomersCustomerBankAccountsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/bank_accounts";
+      let url = "https://api.stripe.com/v1/customers/{customer}/bank_accounts";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -10893,6 +11171,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -10910,12 +11190,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostCustomersCustomerBankAccounts") {
     try {
       const input = PostCustomersCustomerBankAccountsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/bank_accounts";
+      let url = "https://api.stripe.com/v1/customers/{customer}/bank_accounts";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       const bodyKeys = new Set(["customer"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -10933,7 +11215,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCustomersCustomerBankAccountsId") {
     try {
       const input = GetCustomersCustomerBankAccountsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/bank_accounts/{id}";
+      let url = "https://api.stripe.com/v1/customers/{customer}/bank_accounts/{id}";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
@@ -10943,6 +11225,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -10960,13 +11244,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostCustomersCustomerBankAccountsId") {
     try {
       const input = PostCustomersCustomerBankAccountsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/bank_accounts/{id}";
+      let url = "https://api.stripe.com/v1/customers/{customer}/bank_accounts/{id}";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["customer","id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -10984,13 +11270,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "DeleteCustomersCustomerBankAccountsId") {
     try {
       const input = DeleteCustomersCustomerBankAccountsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/bank_accounts/{id}";
+      let url = "https://api.stripe.com/v1/customers/{customer}/bank_accounts/{id}";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["customer","id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "DELETE",
         headers: {
           'Content-Type': 'application/json',
@@ -11008,13 +11296,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostCustomersCustomerBankAccountsIdVerify") {
     try {
       const input = PostCustomersCustomerBankAccountsIdVerifyInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/bank_accounts/{id}/verify";
+      let url = "https://api.stripe.com/v1/customers/{customer}/bank_accounts/{id}/verify";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["customer","id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -11032,7 +11322,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCustomersCustomerCards") {
     try {
       const input = GetCustomersCustomerCardsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/cards";
+      let url = "https://api.stripe.com/v1/customers/{customer}/cards";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -11044,6 +11334,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -11061,12 +11353,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostCustomersCustomerCards") {
     try {
       const input = PostCustomersCustomerCardsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/cards";
+      let url = "https://api.stripe.com/v1/customers/{customer}/cards";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       const bodyKeys = new Set(["customer"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -11084,7 +11378,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCustomersCustomerCardsId") {
     try {
       const input = GetCustomersCustomerCardsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/cards/{id}";
+      let url = "https://api.stripe.com/v1/customers/{customer}/cards/{id}";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
@@ -11094,6 +11388,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -11111,13 +11407,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostCustomersCustomerCardsId") {
     try {
       const input = PostCustomersCustomerCardsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/cards/{id}";
+      let url = "https://api.stripe.com/v1/customers/{customer}/cards/{id}";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["customer","id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -11135,13 +11433,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "DeleteCustomersCustomerCardsId") {
     try {
       const input = DeleteCustomersCustomerCardsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/cards/{id}";
+      let url = "https://api.stripe.com/v1/customers/{customer}/cards/{id}";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["customer","id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "DELETE",
         headers: {
           'Content-Type': 'application/json',
@@ -11159,7 +11459,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCustomersCustomerCashBalance") {
     try {
       const input = GetCustomersCustomerCashBalanceInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/cash_balance";
+      let url = "https://api.stripe.com/v1/customers/{customer}/cash_balance";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -11168,6 +11468,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -11185,12 +11487,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostCustomersCustomerCashBalance") {
     try {
       const input = PostCustomersCustomerCashBalanceInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/cash_balance";
+      let url = "https://api.stripe.com/v1/customers/{customer}/cash_balance";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       const bodyKeys = new Set(["customer"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -11208,7 +11512,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCustomersCustomerCashBalanceTransactions") {
     try {
       const input = GetCustomersCustomerCashBalanceTransactionsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/cash_balance_transactions";
+      let url = "https://api.stripe.com/v1/customers/{customer}/cash_balance_transactions";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -11220,6 +11524,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -11237,7 +11543,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCustomersCustomerCashBalanceTransactionsTransaction") {
     try {
       const input = GetCustomersCustomerCashBalanceTransactionsTransactionInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/cash_balance_transactions/{transaction}";
+      let url = "https://api.stripe.com/v1/customers/{customer}/cash_balance_transactions/{transaction}";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       url = url.replace('{transaction}', encodeURIComponent(String(input.transaction)));
       const qs = new URLSearchParams();
@@ -11247,6 +11553,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -11264,7 +11572,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCustomersCustomerDiscount") {
     try {
       const input = GetCustomersCustomerDiscountInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/discount";
+      let url = "https://api.stripe.com/v1/customers/{customer}/discount";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -11273,6 +11581,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -11290,12 +11600,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "DeleteCustomersCustomerDiscount") {
     try {
       const input = DeleteCustomersCustomerDiscountInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/discount";
+      let url = "https://api.stripe.com/v1/customers/{customer}/discount";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       const bodyKeys = new Set(["customer"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "DELETE",
         headers: {
           'Content-Type': 'application/json',
@@ -11313,12 +11625,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostCustomersCustomerFundingInstructions") {
     try {
       const input = PostCustomersCustomerFundingInstructionsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/funding_instructions";
+      let url = "https://api.stripe.com/v1/customers/{customer}/funding_instructions";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       const bodyKeys = new Set(["customer"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -11336,7 +11650,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCustomersCustomerPaymentMethods") {
     try {
       const input = GetCustomersCustomerPaymentMethodsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/payment_methods";
+      let url = "https://api.stripe.com/v1/customers/{customer}/payment_methods";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       const qs = new URLSearchParams();
       if (input.allow_redisplay !== undefined) qs.set('allow_redisplay', String(input.allow_redisplay));
@@ -11350,6 +11664,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -11367,7 +11683,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCustomersCustomerPaymentMethodsPaymentMethod") {
     try {
       const input = GetCustomersCustomerPaymentMethodsPaymentMethodInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/payment_methods/{payment_method}";
+      let url = "https://api.stripe.com/v1/customers/{customer}/payment_methods/{payment_method}";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       url = url.replace('{payment_method}', encodeURIComponent(String(input.payment_method)));
       const qs = new URLSearchParams();
@@ -11377,6 +11693,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -11394,7 +11712,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCustomersCustomerSources") {
     try {
       const input = GetCustomersCustomerSourcesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/sources";
+      let url = "https://api.stripe.com/v1/customers/{customer}/sources";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -11407,6 +11725,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -11424,12 +11744,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostCustomersCustomerSources") {
     try {
       const input = PostCustomersCustomerSourcesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/sources";
+      let url = "https://api.stripe.com/v1/customers/{customer}/sources";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       const bodyKeys = new Set(["customer"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -11447,7 +11769,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCustomersCustomerSourcesId") {
     try {
       const input = GetCustomersCustomerSourcesIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/sources/{id}";
+      let url = "https://api.stripe.com/v1/customers/{customer}/sources/{id}";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
@@ -11457,6 +11779,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -11474,13 +11798,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostCustomersCustomerSourcesId") {
     try {
       const input = PostCustomersCustomerSourcesIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/sources/{id}";
+      let url = "https://api.stripe.com/v1/customers/{customer}/sources/{id}";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["customer","id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -11498,13 +11824,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "DeleteCustomersCustomerSourcesId") {
     try {
       const input = DeleteCustomersCustomerSourcesIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/sources/{id}";
+      let url = "https://api.stripe.com/v1/customers/{customer}/sources/{id}";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["customer","id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "DELETE",
         headers: {
           'Content-Type': 'application/json',
@@ -11522,13 +11850,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostCustomersCustomerSourcesIdVerify") {
     try {
       const input = PostCustomersCustomerSourcesIdVerifyInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/sources/{id}/verify";
+      let url = "https://api.stripe.com/v1/customers/{customer}/sources/{id}/verify";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["customer","id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -11546,7 +11876,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCustomersCustomerSubscriptions") {
     try {
       const input = GetCustomersCustomerSubscriptionsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/subscriptions";
+      let url = "https://api.stripe.com/v1/customers/{customer}/subscriptions";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -11558,6 +11888,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -11575,12 +11907,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostCustomersCustomerSubscriptions") {
     try {
       const input = PostCustomersCustomerSubscriptionsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/subscriptions";
+      let url = "https://api.stripe.com/v1/customers/{customer}/subscriptions";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       const bodyKeys = new Set(["customer"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -11598,7 +11932,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCustomersCustomerSubscriptionsSubscriptionExposedId") {
     try {
       const input = GetCustomersCustomerSubscriptionsSubscriptionExposedIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/subscriptions/{subscription_exposed_id}";
+      let url = "https://api.stripe.com/v1/customers/{customer}/subscriptions/{subscription_exposed_id}";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       url = url.replace('{subscription_exposed_id}', encodeURIComponent(String(input.subscription_exposed_id)));
       const qs = new URLSearchParams();
@@ -11608,6 +11942,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -11625,13 +11961,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostCustomersCustomerSubscriptionsSubscriptionExposedId") {
     try {
       const input = PostCustomersCustomerSubscriptionsSubscriptionExposedIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/subscriptions/{subscription_exposed_id}";
+      let url = "https://api.stripe.com/v1/customers/{customer}/subscriptions/{subscription_exposed_id}";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       url = url.replace('{subscription_exposed_id}', encodeURIComponent(String(input.subscription_exposed_id)));
       const bodyKeys = new Set(["customer","subscription_exposed_id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -11649,13 +11987,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "DeleteCustomersCustomerSubscriptionsSubscriptionExposedId") {
     try {
       const input = DeleteCustomersCustomerSubscriptionsSubscriptionExposedIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/subscriptions/{subscription_exposed_id}";
+      let url = "https://api.stripe.com/v1/customers/{customer}/subscriptions/{subscription_exposed_id}";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       url = url.replace('{subscription_exposed_id}', encodeURIComponent(String(input.subscription_exposed_id)));
       const bodyKeys = new Set(["customer","subscription_exposed_id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "DELETE",
         headers: {
           'Content-Type': 'application/json',
@@ -11673,7 +12013,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCustomersCustomerSubscriptionsSubscriptionExposedIdDiscount") {
     try {
       const input = GetCustomersCustomerSubscriptionsSubscriptionExposedIdDiscountInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/subscriptions/{subscription_exposed_id}/discount";
+      let url = "https://api.stripe.com/v1/customers/{customer}/subscriptions/{subscription_exposed_id}/discount";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       url = url.replace('{subscription_exposed_id}', encodeURIComponent(String(input.subscription_exposed_id)));
       const qs = new URLSearchParams();
@@ -11683,6 +12023,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -11700,13 +12042,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "DeleteCustomersCustomerSubscriptionsSubscriptionExposedIdDiscount") {
     try {
       const input = DeleteCustomersCustomerSubscriptionsSubscriptionExposedIdDiscountInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/subscriptions/{subscription_exposed_id}/discount";
+      let url = "https://api.stripe.com/v1/customers/{customer}/subscriptions/{subscription_exposed_id}/discount";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       url = url.replace('{subscription_exposed_id}', encodeURIComponent(String(input.subscription_exposed_id)));
       const bodyKeys = new Set(["customer","subscription_exposed_id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "DELETE",
         headers: {
           'Content-Type': 'application/json',
@@ -11724,7 +12068,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCustomersCustomerTaxIds") {
     try {
       const input = GetCustomersCustomerTaxIdsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/tax_ids";
+      let url = "https://api.stripe.com/v1/customers/{customer}/tax_ids";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -11736,6 +12080,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -11753,12 +12099,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostCustomersCustomerTaxIds") {
     try {
       const input = PostCustomersCustomerTaxIdsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/tax_ids";
+      let url = "https://api.stripe.com/v1/customers/{customer}/tax_ids";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       const bodyKeys = new Set(["customer"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -11776,7 +12124,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetCustomersCustomerTaxIdsId") {
     try {
       const input = GetCustomersCustomerTaxIdsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/tax_ids/{id}";
+      let url = "https://api.stripe.com/v1/customers/{customer}/tax_ids/{id}";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
@@ -11786,6 +12134,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -11803,13 +12153,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "DeleteCustomersCustomerTaxIdsId") {
     try {
       const input = DeleteCustomersCustomerTaxIdsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/customers/{customer}/tax_ids/{id}";
+      let url = "https://api.stripe.com/v1/customers/{customer}/tax_ids/{id}";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["customer","id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "DELETE",
         headers: {
           'Content-Type': 'application/json',
@@ -11835,6 +12187,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -11857,6 +12211,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -11878,6 +12234,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -11893,12 +12251,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostDisputesDisputeClose") {
     try {
       const input = PostDisputesDisputeCloseInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/disputes/{dispute}/close";
+      let url = "https://api.stripe.com/v1/disputes/{dispute}/close";
       url = url.replace('{dispute}', encodeURIComponent(String(input.dispute)));
       const bodyKeys = new Set(["dispute"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -11916,7 +12276,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetEntitlementsActiveEntitlements") {
     try {
       const input = GetEntitlementsActiveEntitlementsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/entitlements/active_entitlements";
+      let url = "https://api.stripe.com/v1/entitlements/active_entitlements";
       const qs = new URLSearchParams();
       if (input.customer !== undefined) qs.set('customer', String(input.customer));
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -11928,6 +12288,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -11945,7 +12307,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetEntitlementsActiveEntitlementsId") {
     try {
       const input = GetEntitlementsActiveEntitlementsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/entitlements/active_entitlements/{id}";
+      let url = "https://api.stripe.com/v1/entitlements/active_entitlements/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -11954,6 +12316,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -11971,7 +12335,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetEntitlementsFeatures") {
     try {
       const input = GetEntitlementsFeaturesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/entitlements/features";
+      let url = "https://api.stripe.com/v1/entitlements/features";
       const qs = new URLSearchParams();
       if (input.archived !== undefined) qs.set('archived', String(input.archived));
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -11984,6 +12348,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -12001,11 +12367,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostEntitlementsFeatures") {
     try {
       const input = PostEntitlementsFeaturesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/entitlements/features";
+      let url = "https://api.stripe.com/v1/entitlements/features";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -12023,7 +12391,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetEntitlementsFeaturesId") {
     try {
       const input = GetEntitlementsFeaturesIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/entitlements/features/{id}";
+      let url = "https://api.stripe.com/v1/entitlements/features/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -12032,6 +12400,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -12049,12 +12419,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostEntitlementsFeaturesId") {
     try {
       const input = PostEntitlementsFeaturesIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/entitlements/features/{id}";
+      let url = "https://api.stripe.com/v1/entitlements/features/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -12072,11 +12444,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostEphemeralKeys") {
     try {
       const input = PostEphemeralKeysInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/ephemeral_keys";
+      let url = "https://api.stripe.com/v1/ephemeral_keys";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -12094,12 +12468,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "DeleteEphemeralKeysKey") {
     try {
       const input = DeleteEphemeralKeysKeyInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/ephemeral_keys/{key}";
+      let url = "https://api.stripe.com/v1/ephemeral_keys/{key}";
       url = url.replace('{key}', encodeURIComponent(String(input.key)));
       const bodyKeys = new Set(["key"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "DELETE",
         headers: {
           'Content-Type': 'application/json',
@@ -12117,7 +12493,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetEvents") {
     try {
       const input = GetEventsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/events";
+      let url = "https://api.stripe.com/v1/events";
       const qs = new URLSearchParams();
       if (input.created !== undefined) qs.set('created', String(input.created));
       if (input.delivery_success !== undefined) qs.set('delivery_success', String(input.delivery_success));
@@ -12132,6 +12508,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -12149,7 +12527,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetEventsId") {
     try {
       const input = GetEventsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/events/{id}";
+      let url = "https://api.stripe.com/v1/events/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -12158,6 +12536,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -12175,7 +12555,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetExchangeRates") {
     try {
       const input = GetExchangeRatesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/exchange_rates";
+      let url = "https://api.stripe.com/v1/exchange_rates";
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -12186,6 +12566,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -12203,7 +12585,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetExchangeRatesRateId") {
     try {
       const input = GetExchangeRatesRateIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/exchange_rates/{rate_id}";
+      let url = "https://api.stripe.com/v1/exchange_rates/{rate_id}";
       url = url.replace('{rate_id}', encodeURIComponent(String(input.rate_id)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -12212,6 +12594,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -12229,12 +12613,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostExternalAccountsId") {
     try {
       const input = PostExternalAccountsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/external_accounts/{id}";
+      let url = "https://api.stripe.com/v1/external_accounts/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -12252,7 +12638,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetFileLinks") {
     try {
       const input = GetFileLinksInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/file_links";
+      let url = "https://api.stripe.com/v1/file_links";
       const qs = new URLSearchParams();
       if (input.created !== undefined) qs.set('created', String(input.created));
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -12266,6 +12652,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -12283,11 +12671,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostFileLinks") {
     try {
       const input = PostFileLinksInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/file_links";
+      let url = "https://api.stripe.com/v1/file_links";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -12305,7 +12695,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetFileLinksLink") {
     try {
       const input = GetFileLinksLinkInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/file_links/{link}";
+      let url = "https://api.stripe.com/v1/file_links/{link}";
       url = url.replace('{link}', encodeURIComponent(String(input.link)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -12314,6 +12704,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -12331,12 +12723,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostFileLinksLink") {
     try {
       const input = PostFileLinksLinkInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/file_links/{link}";
+      let url = "https://api.stripe.com/v1/file_links/{link}";
       url = url.replace('{link}', encodeURIComponent(String(input.link)));
       const bodyKeys = new Set(["link"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -12354,7 +12748,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetFiles") {
     try {
       const input = GetFilesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/files";
+      let url = "https://api.stripe.com/v1/files";
       const qs = new URLSearchParams();
       if (input.created !== undefined) qs.set('created', String(input.created));
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -12367,6 +12761,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -12384,11 +12780,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostFiles") {
     try {
       const input = PostFilesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/files";
+      let url = "https://api.stripe.com/v1/files";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -12406,7 +12804,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetFilesFile") {
     try {
       const input = GetFilesFileInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/files/{file}";
+      let url = "https://api.stripe.com/v1/files/{file}";
       url = url.replace('{file}', encodeURIComponent(String(input.file)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -12415,6 +12813,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -12432,7 +12832,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetFinancialConnectionsAccounts") {
     try {
       const input = GetFinancialConnectionsAccountsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/financial_connections/accounts";
+      let url = "https://api.stripe.com/v1/financial_connections/accounts";
       const qs = new URLSearchParams();
       if (input.account_holder !== undefined) qs.set('account_holder', String(input.account_holder));
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -12445,6 +12845,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -12462,7 +12864,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetFinancialConnectionsAccountsAccount") {
     try {
       const input = GetFinancialConnectionsAccountsAccountInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/financial_connections/accounts/{account}";
+      let url = "https://api.stripe.com/v1/financial_connections/accounts/{account}";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -12471,6 +12873,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -12488,12 +12892,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostFinancialConnectionsAccountsAccountDisconnect") {
     try {
       const input = PostFinancialConnectionsAccountsAccountDisconnectInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/financial_connections/accounts/{account}/disconnect";
+      let url = "https://api.stripe.com/v1/financial_connections/accounts/{account}/disconnect";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       const bodyKeys = new Set(["account"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -12511,7 +12917,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetFinancialConnectionsAccountsAccountOwners") {
     try {
       const input = GetFinancialConnectionsAccountsAccountOwnersInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/financial_connections/accounts/{account}/owners";
+      let url = "https://api.stripe.com/v1/financial_connections/accounts/{account}/owners";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -12524,6 +12930,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -12541,12 +12949,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostFinancialConnectionsAccountsAccountRefresh") {
     try {
       const input = PostFinancialConnectionsAccountsAccountRefreshInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/financial_connections/accounts/{account}/refresh";
+      let url = "https://api.stripe.com/v1/financial_connections/accounts/{account}/refresh";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       const bodyKeys = new Set(["account"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -12564,12 +12974,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostFinancialConnectionsAccountsAccountSubscribe") {
     try {
       const input = PostFinancialConnectionsAccountsAccountSubscribeInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/financial_connections/accounts/{account}/subscribe";
+      let url = "https://api.stripe.com/v1/financial_connections/accounts/{account}/subscribe";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       const bodyKeys = new Set(["account"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -12587,12 +12999,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostFinancialConnectionsAccountsAccountUnsubscribe") {
     try {
       const input = PostFinancialConnectionsAccountsAccountUnsubscribeInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/financial_connections/accounts/{account}/unsubscribe";
+      let url = "https://api.stripe.com/v1/financial_connections/accounts/{account}/unsubscribe";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       const bodyKeys = new Set(["account"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -12610,11 +13024,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostFinancialConnectionsSessions") {
     try {
       const input = PostFinancialConnectionsSessionsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/financial_connections/sessions";
+      let url = "https://api.stripe.com/v1/financial_connections/sessions";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -12632,7 +13048,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetFinancialConnectionsSessionsSession") {
     try {
       const input = GetFinancialConnectionsSessionsSessionInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/financial_connections/sessions/{session}";
+      let url = "https://api.stripe.com/v1/financial_connections/sessions/{session}";
       url = url.replace('{session}', encodeURIComponent(String(input.session)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -12641,6 +13057,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -12658,7 +13076,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetFinancialConnectionsTransactions") {
     try {
       const input = GetFinancialConnectionsTransactionsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/financial_connections/transactions";
+      let url = "https://api.stripe.com/v1/financial_connections/transactions";
       const qs = new URLSearchParams();
       if (input.account !== undefined) qs.set('account', String(input.account));
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -12672,6 +13090,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -12689,7 +13109,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetFinancialConnectionsTransactionsTransaction") {
     try {
       const input = GetFinancialConnectionsTransactionsTransactionInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/financial_connections/transactions/{transaction}";
+      let url = "https://api.stripe.com/v1/financial_connections/transactions/{transaction}";
       url = url.replace('{transaction}', encodeURIComponent(String(input.transaction)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -12698,6 +13118,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -12715,7 +13137,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetForwardingRequests") {
     try {
       const input = GetForwardingRequestsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/forwarding/requests";
+      let url = "https://api.stripe.com/v1/forwarding/requests";
       const qs = new URLSearchParams();
       if (input.created !== undefined) qs.set('created', String(input.created));
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -12727,6 +13149,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -12744,11 +13168,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostForwardingRequests") {
     try {
       const input = PostForwardingRequestsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/forwarding/requests";
+      let url = "https://api.stripe.com/v1/forwarding/requests";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -12766,7 +13192,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetForwardingRequestsId") {
     try {
       const input = GetForwardingRequestsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/forwarding/requests/{id}";
+      let url = "https://api.stripe.com/v1/forwarding/requests/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -12775,6 +13201,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -12792,7 +13220,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetIdentityVerificationReports") {
     try {
       const input = GetIdentityVerificationReportsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/identity/verification_reports";
+      let url = "https://api.stripe.com/v1/identity/verification_reports";
       const qs = new URLSearchParams();
       if (input.client_reference_id !== undefined) qs.set('client_reference_id', String(input.client_reference_id));
       if (input.created !== undefined) qs.set('created', String(input.created));
@@ -12807,6 +13235,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -12824,7 +13254,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetIdentityVerificationReportsReport") {
     try {
       const input = GetIdentityVerificationReportsReportInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/identity/verification_reports/{report}";
+      let url = "https://api.stripe.com/v1/identity/verification_reports/{report}";
       url = url.replace('{report}', encodeURIComponent(String(input.report)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -12833,6 +13263,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -12850,7 +13282,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetIdentityVerificationSessions") {
     try {
       const input = GetIdentityVerificationSessionsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/identity/verification_sessions";
+      let url = "https://api.stripe.com/v1/identity/verification_sessions";
       const qs = new URLSearchParams();
       if (input.client_reference_id !== undefined) qs.set('client_reference_id', String(input.client_reference_id));
       if (input.created !== undefined) qs.set('created', String(input.created));
@@ -12866,6 +13298,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -12883,11 +13317,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostIdentityVerificationSessions") {
     try {
       const input = PostIdentityVerificationSessionsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/identity/verification_sessions";
+      let url = "https://api.stripe.com/v1/identity/verification_sessions";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -12905,7 +13341,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetIdentityVerificationSessionsSession") {
     try {
       const input = GetIdentityVerificationSessionsSessionInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/identity/verification_sessions/{session}";
+      let url = "https://api.stripe.com/v1/identity/verification_sessions/{session}";
       url = url.replace('{session}', encodeURIComponent(String(input.session)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -12914,6 +13350,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -12931,12 +13369,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostIdentityVerificationSessionsSession") {
     try {
       const input = PostIdentityVerificationSessionsSessionInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/identity/verification_sessions/{session}";
+      let url = "https://api.stripe.com/v1/identity/verification_sessions/{session}";
       url = url.replace('{session}', encodeURIComponent(String(input.session)));
       const bodyKeys = new Set(["session"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -12954,12 +13394,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostIdentityVerificationSessionsSessionCancel") {
     try {
       const input = PostIdentityVerificationSessionsSessionCancelInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/identity/verification_sessions/{session}/cancel";
+      let url = "https://api.stripe.com/v1/identity/verification_sessions/{session}/cancel";
       url = url.replace('{session}', encodeURIComponent(String(input.session)));
       const bodyKeys = new Set(["session"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -12977,12 +13419,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostIdentityVerificationSessionsSessionRedact") {
     try {
       const input = PostIdentityVerificationSessionsSessionRedactInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/identity/verification_sessions/{session}/redact";
+      let url = "https://api.stripe.com/v1/identity/verification_sessions/{session}/redact";
       url = url.replace('{session}', encodeURIComponent(String(input.session)));
       const bodyKeys = new Set(["session"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -13000,7 +13444,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetInvoicePayments") {
     try {
       const input = GetInvoicePaymentsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/invoice_payments";
+      let url = "https://api.stripe.com/v1/invoice_payments";
       const qs = new URLSearchParams();
       if (input.created !== undefined) qs.set('created', String(input.created));
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -13015,6 +13459,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -13032,7 +13478,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetInvoicePaymentsInvoicePayment") {
     try {
       const input = GetInvoicePaymentsInvoicePaymentInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/invoice_payments/{invoice_payment}";
+      let url = "https://api.stripe.com/v1/invoice_payments/{invoice_payment}";
       url = url.replace('{invoice_payment}', encodeURIComponent(String(input.invoice_payment)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -13041,6 +13487,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -13058,7 +13506,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetInvoiceRenderingTemplates") {
     try {
       const input = GetInvoiceRenderingTemplatesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/invoice_rendering_templates";
+      let url = "https://api.stripe.com/v1/invoice_rendering_templates";
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -13070,6 +13518,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -13087,7 +13537,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetInvoiceRenderingTemplatesTemplate") {
     try {
       const input = GetInvoiceRenderingTemplatesTemplateInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/invoice_rendering_templates/{template}";
+      let url = "https://api.stripe.com/v1/invoice_rendering_templates/{template}";
       url = url.replace('{template}', encodeURIComponent(String(input.template)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -13097,6 +13547,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -13114,12 +13566,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostInvoiceRenderingTemplatesTemplateArchive") {
     try {
       const input = PostInvoiceRenderingTemplatesTemplateArchiveInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/invoice_rendering_templates/{template}/archive";
+      let url = "https://api.stripe.com/v1/invoice_rendering_templates/{template}/archive";
       url = url.replace('{template}', encodeURIComponent(String(input.template)));
       const bodyKeys = new Set(["template"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -13137,12 +13591,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostInvoiceRenderingTemplatesTemplateUnarchive") {
     try {
       const input = PostInvoiceRenderingTemplatesTemplateUnarchiveInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/invoice_rendering_templates/{template}/unarchive";
+      let url = "https://api.stripe.com/v1/invoice_rendering_templates/{template}/unarchive";
       url = url.replace('{template}', encodeURIComponent(String(input.template)));
       const bodyKeys = new Set(["template"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -13160,7 +13616,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetInvoiceitems") {
     try {
       const input = GetInvoiceitemsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/invoiceitems";
+      let url = "https://api.stripe.com/v1/invoiceitems";
       const qs = new URLSearchParams();
       if (input.created !== undefined) qs.set('created', String(input.created));
       if (input.customer !== undefined) qs.set('customer', String(input.customer));
@@ -13176,6 +13632,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -13193,11 +13651,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostInvoiceitems") {
     try {
       const input = PostInvoiceitemsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/invoiceitems";
+      let url = "https://api.stripe.com/v1/invoiceitems";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -13215,7 +13675,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetInvoiceitemsInvoiceitem") {
     try {
       const input = GetInvoiceitemsInvoiceitemInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/invoiceitems/{invoiceitem}";
+      let url = "https://api.stripe.com/v1/invoiceitems/{invoiceitem}";
       url = url.replace('{invoiceitem}', encodeURIComponent(String(input.invoiceitem)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -13224,6 +13684,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -13241,12 +13703,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostInvoiceitemsInvoiceitem") {
     try {
       const input = PostInvoiceitemsInvoiceitemInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/invoiceitems/{invoiceitem}";
+      let url = "https://api.stripe.com/v1/invoiceitems/{invoiceitem}";
       url = url.replace('{invoiceitem}', encodeURIComponent(String(input.invoiceitem)));
       const bodyKeys = new Set(["invoiceitem"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -13264,12 +13728,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "DeleteInvoiceitemsInvoiceitem") {
     try {
       const input = DeleteInvoiceitemsInvoiceitemInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/invoiceitems/{invoiceitem}";
+      let url = "https://api.stripe.com/v1/invoiceitems/{invoiceitem}";
       url = url.replace('{invoiceitem}', encodeURIComponent(String(input.invoiceitem)));
       const bodyKeys = new Set(["invoiceitem"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "DELETE",
         headers: {
           'Content-Type': 'application/json',
@@ -13295,6 +13761,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -13315,6 +13783,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -13330,11 +13800,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostInvoicesCreatePreview") {
     try {
       const input = PostInvoicesCreatePreviewInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/invoices/create_preview";
+      let url = "https://api.stripe.com/v1/invoices/create_preview";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -13352,7 +13824,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetInvoicesSearch") {
     try {
       const input = GetInvoicesSearchInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/invoices/search";
+      let url = "https://api.stripe.com/v1/invoices/search";
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
       if (input.limit !== undefined) qs.set('limit', String(input.limit));
@@ -13363,6 +13835,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -13389,6 +13863,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -13402,12 +13878,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostInvoicesInvoice") {
     try {
       const input = PostInvoicesInvoiceInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/invoices/{invoice}";
+      let url = "https://api.stripe.com/v1/invoices/{invoice}";
       url = url.replace('{invoice}', encodeURIComponent(String(input.invoice)));
       const bodyKeys = new Set(["invoice"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -13425,12 +13903,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "DeleteInvoicesInvoice") {
     try {
       const input = DeleteInvoicesInvoiceInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/invoices/{invoice}";
+      let url = "https://api.stripe.com/v1/invoices/{invoice}";
       url = url.replace('{invoice}', encodeURIComponent(String(input.invoice)));
       const bodyKeys = new Set(["invoice"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "DELETE",
         headers: {
           'Content-Type': 'application/json',
@@ -13448,12 +13928,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostInvoicesInvoiceAddLines") {
     try {
       const input = PostInvoicesInvoiceAddLinesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/invoices/{invoice}/add_lines";
+      let url = "https://api.stripe.com/v1/invoices/{invoice}/add_lines";
       url = url.replace('{invoice}', encodeURIComponent(String(input.invoice)));
       const bodyKeys = new Set(["invoice"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -13471,12 +13953,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostInvoicesInvoiceAttachPayment") {
     try {
       const input = PostInvoicesInvoiceAttachPaymentInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/invoices/{invoice}/attach_payment";
+      let url = "https://api.stripe.com/v1/invoices/{invoice}/attach_payment";
       url = url.replace('{invoice}', encodeURIComponent(String(input.invoice)));
       const bodyKeys = new Set(["invoice"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -13494,12 +13978,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostInvoicesInvoiceFinalize") {
     try {
       const input = PostInvoicesInvoiceFinalizeInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/invoices/{invoice}/finalize";
+      let url = "https://api.stripe.com/v1/invoices/{invoice}/finalize";
       url = url.replace('{invoice}', encodeURIComponent(String(input.invoice)));
       const bodyKeys = new Set(["invoice"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -13517,7 +14003,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetInvoicesInvoiceLines") {
     try {
       const input = GetInvoicesInvoiceLinesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/invoices/{invoice}/lines";
+      let url = "https://api.stripe.com/v1/invoices/{invoice}/lines";
       url = url.replace('{invoice}', encodeURIComponent(String(input.invoice)));
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -13529,6 +14015,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -13546,13 +14034,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostInvoicesInvoiceLinesLineItemId") {
     try {
       const input = PostInvoicesInvoiceLinesLineItemIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/invoices/{invoice}/lines/{line_item_id}";
+      let url = "https://api.stripe.com/v1/invoices/{invoice}/lines/{line_item_id}";
       url = url.replace('{invoice}', encodeURIComponent(String(input.invoice)));
       url = url.replace('{line_item_id}', encodeURIComponent(String(input.line_item_id)));
       const bodyKeys = new Set(["invoice","line_item_id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -13570,12 +14060,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostInvoicesInvoiceMarkUncollectible") {
     try {
       const input = PostInvoicesInvoiceMarkUncollectibleInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/invoices/{invoice}/mark_uncollectible";
+      let url = "https://api.stripe.com/v1/invoices/{invoice}/mark_uncollectible";
       url = url.replace('{invoice}', encodeURIComponent(String(input.invoice)));
       const bodyKeys = new Set(["invoice"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -13601,6 +14093,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -13616,12 +14110,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostInvoicesInvoiceRemoveLines") {
     try {
       const input = PostInvoicesInvoiceRemoveLinesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/invoices/{invoice}/remove_lines";
+      let url = "https://api.stripe.com/v1/invoices/{invoice}/remove_lines";
       url = url.replace('{invoice}', encodeURIComponent(String(input.invoice)));
       const bodyKeys = new Set(["invoice"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -13647,6 +14143,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -13662,12 +14160,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostInvoicesInvoiceUpdateLines") {
     try {
       const input = PostInvoicesInvoiceUpdateLinesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/invoices/{invoice}/update_lines";
+      let url = "https://api.stripe.com/v1/invoices/{invoice}/update_lines";
       url = url.replace('{invoice}', encodeURIComponent(String(input.invoice)));
       const bodyKeys = new Set(["invoice"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -13693,6 +14193,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -13708,7 +14210,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetIssuingAuthorizations") {
     try {
       const input = GetIssuingAuthorizationsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/authorizations";
+      let url = "https://api.stripe.com/v1/issuing/authorizations";
       const qs = new URLSearchParams();
       if (input.card !== undefined) qs.set('card', String(input.card));
       if (input.cardholder !== undefined) qs.set('cardholder', String(input.cardholder));
@@ -13723,6 +14225,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -13740,7 +14244,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetIssuingAuthorizationsAuthorization") {
     try {
       const input = GetIssuingAuthorizationsAuthorizationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/authorizations/{authorization}";
+      let url = "https://api.stripe.com/v1/issuing/authorizations/{authorization}";
       url = url.replace('{authorization}', encodeURIComponent(String(input.authorization)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -13749,6 +14253,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -13766,12 +14272,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostIssuingAuthorizationsAuthorization") {
     try {
       const input = PostIssuingAuthorizationsAuthorizationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/authorizations/{authorization}";
+      let url = "https://api.stripe.com/v1/issuing/authorizations/{authorization}";
       url = url.replace('{authorization}', encodeURIComponent(String(input.authorization)));
       const bodyKeys = new Set(["authorization"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -13789,12 +14297,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostIssuingAuthorizationsAuthorizationApprove") {
     try {
       const input = PostIssuingAuthorizationsAuthorizationApproveInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/authorizations/{authorization}/approve";
+      let url = "https://api.stripe.com/v1/issuing/authorizations/{authorization}/approve";
       url = url.replace('{authorization}', encodeURIComponent(String(input.authorization)));
       const bodyKeys = new Set(["authorization"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -13812,12 +14322,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostIssuingAuthorizationsAuthorizationDecline") {
     try {
       const input = PostIssuingAuthorizationsAuthorizationDeclineInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/authorizations/{authorization}/decline";
+      let url = "https://api.stripe.com/v1/issuing/authorizations/{authorization}/decline";
       url = url.replace('{authorization}', encodeURIComponent(String(input.authorization)));
       const bodyKeys = new Set(["authorization"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -13835,7 +14347,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetIssuingCardholders") {
     try {
       const input = GetIssuingCardholdersInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/cardholders";
+      let url = "https://api.stripe.com/v1/issuing/cardholders";
       const qs = new URLSearchParams();
       if (input.created !== undefined) qs.set('created', String(input.created));
       if (input.email !== undefined) qs.set('email', String(input.email));
@@ -13851,6 +14363,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -13868,11 +14382,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostIssuingCardholders") {
     try {
       const input = PostIssuingCardholdersInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/cardholders";
+      let url = "https://api.stripe.com/v1/issuing/cardholders";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -13890,7 +14406,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetIssuingCardholdersCardholder") {
     try {
       const input = GetIssuingCardholdersCardholderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/cardholders/{cardholder}";
+      let url = "https://api.stripe.com/v1/issuing/cardholders/{cardholder}";
       url = url.replace('{cardholder}', encodeURIComponent(String(input.cardholder)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -13899,6 +14415,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -13916,12 +14434,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostIssuingCardholdersCardholder") {
     try {
       const input = PostIssuingCardholdersCardholderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/cardholders/{cardholder}";
+      let url = "https://api.stripe.com/v1/issuing/cardholders/{cardholder}";
       url = url.replace('{cardholder}', encodeURIComponent(String(input.cardholder)));
       const bodyKeys = new Set(["cardholder"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -13939,7 +14459,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetIssuingCards") {
     try {
       const input = GetIssuingCardsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/cards";
+      let url = "https://api.stripe.com/v1/issuing/cards";
       const qs = new URLSearchParams();
       if (input.cardholder !== undefined) qs.set('cardholder', String(input.cardholder));
       if (input.created !== undefined) qs.set('created', String(input.created));
@@ -13958,6 +14478,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -13975,11 +14497,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostIssuingCards") {
     try {
       const input = PostIssuingCardsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/cards";
+      let url = "https://api.stripe.com/v1/issuing/cards";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -13997,7 +14521,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetIssuingCardsCard") {
     try {
       const input = GetIssuingCardsCardInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/cards/{card}";
+      let url = "https://api.stripe.com/v1/issuing/cards/{card}";
       url = url.replace('{card}', encodeURIComponent(String(input.card)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -14006,6 +14530,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -14023,12 +14549,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostIssuingCardsCard") {
     try {
       const input = PostIssuingCardsCardInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/cards/{card}";
+      let url = "https://api.stripe.com/v1/issuing/cards/{card}";
       url = url.replace('{card}', encodeURIComponent(String(input.card)));
       const bodyKeys = new Set(["card"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -14046,7 +14574,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetIssuingDisputes") {
     try {
       const input = GetIssuingDisputesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/disputes";
+      let url = "https://api.stripe.com/v1/issuing/disputes";
       const qs = new URLSearchParams();
       if (input.created !== undefined) qs.set('created', String(input.created));
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -14060,6 +14588,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -14077,11 +14607,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostIssuingDisputes") {
     try {
       const input = PostIssuingDisputesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/disputes";
+      let url = "https://api.stripe.com/v1/issuing/disputes";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -14099,7 +14631,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetIssuingDisputesDispute") {
     try {
       const input = GetIssuingDisputesDisputeInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/disputes/{dispute}";
+      let url = "https://api.stripe.com/v1/issuing/disputes/{dispute}";
       url = url.replace('{dispute}', encodeURIComponent(String(input.dispute)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -14108,6 +14640,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -14125,12 +14659,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostIssuingDisputesDispute") {
     try {
       const input = PostIssuingDisputesDisputeInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/disputes/{dispute}";
+      let url = "https://api.stripe.com/v1/issuing/disputes/{dispute}";
       url = url.replace('{dispute}', encodeURIComponent(String(input.dispute)));
       const bodyKeys = new Set(["dispute"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -14148,12 +14684,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostIssuingDisputesDisputeSubmit") {
     try {
       const input = PostIssuingDisputesDisputeSubmitInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/disputes/{dispute}/submit";
+      let url = "https://api.stripe.com/v1/issuing/disputes/{dispute}/submit";
       url = url.replace('{dispute}', encodeURIComponent(String(input.dispute)));
       const bodyKeys = new Set(["dispute"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -14171,7 +14709,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetIssuingPersonalizationDesigns") {
     try {
       const input = GetIssuingPersonalizationDesignsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/personalization_designs";
+      let url = "https://api.stripe.com/v1/issuing/personalization_designs";
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -14185,6 +14723,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -14202,11 +14742,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostIssuingPersonalizationDesigns") {
     try {
       const input = PostIssuingPersonalizationDesignsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/personalization_designs";
+      let url = "https://api.stripe.com/v1/issuing/personalization_designs";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -14224,7 +14766,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetIssuingPersonalizationDesignsPersonalizationDesign") {
     try {
       const input = GetIssuingPersonalizationDesignsPersonalizationDesignInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/personalization_designs/{personalization_design}";
+      let url = "https://api.stripe.com/v1/issuing/personalization_designs/{personalization_design}";
       url = url.replace('{personalization_design}', encodeURIComponent(String(input.personalization_design)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -14233,6 +14775,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -14250,12 +14794,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostIssuingPersonalizationDesignsPersonalizationDesign") {
     try {
       const input = PostIssuingPersonalizationDesignsPersonalizationDesignInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/personalization_designs/{personalization_design}";
+      let url = "https://api.stripe.com/v1/issuing/personalization_designs/{personalization_design}";
       url = url.replace('{personalization_design}', encodeURIComponent(String(input.personalization_design)));
       const bodyKeys = new Set(["personalization_design"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -14273,7 +14819,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetIssuingPhysicalBundles") {
     try {
       const input = GetIssuingPhysicalBundlesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/physical_bundles";
+      let url = "https://api.stripe.com/v1/issuing/physical_bundles";
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -14286,6 +14832,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -14303,7 +14851,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetIssuingPhysicalBundlesPhysicalBundle") {
     try {
       const input = GetIssuingPhysicalBundlesPhysicalBundleInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/physical_bundles/{physical_bundle}";
+      let url = "https://api.stripe.com/v1/issuing/physical_bundles/{physical_bundle}";
       url = url.replace('{physical_bundle}', encodeURIComponent(String(input.physical_bundle)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -14312,6 +14860,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -14329,7 +14879,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetIssuingSettlementsSettlement") {
     try {
       const input = GetIssuingSettlementsSettlementInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/settlements/{settlement}";
+      let url = "https://api.stripe.com/v1/issuing/settlements/{settlement}";
       url = url.replace('{settlement}', encodeURIComponent(String(input.settlement)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -14338,6 +14888,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -14355,12 +14907,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostIssuingSettlementsSettlement") {
     try {
       const input = PostIssuingSettlementsSettlementInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/settlements/{settlement}";
+      let url = "https://api.stripe.com/v1/issuing/settlements/{settlement}";
       url = url.replace('{settlement}', encodeURIComponent(String(input.settlement)));
       const bodyKeys = new Set(["settlement"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -14378,7 +14932,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetIssuingTokens") {
     try {
       const input = GetIssuingTokensInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/tokens";
+      let url = "https://api.stripe.com/v1/issuing/tokens";
       const qs = new URLSearchParams();
       if (input.card !== undefined) qs.set('card', String(input.card));
       if (input.created !== undefined) qs.set('created', String(input.created));
@@ -14392,6 +14946,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -14409,7 +14965,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetIssuingTokensToken") {
     try {
       const input = GetIssuingTokensTokenInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/tokens/{token}";
+      let url = "https://api.stripe.com/v1/issuing/tokens/{token}";
       url = url.replace('{token}', encodeURIComponent(String(input.token)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -14418,6 +14974,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -14435,12 +14993,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostIssuingTokensToken") {
     try {
       const input = PostIssuingTokensTokenInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/tokens/{token}";
+      let url = "https://api.stripe.com/v1/issuing/tokens/{token}";
       url = url.replace('{token}', encodeURIComponent(String(input.token)));
       const bodyKeys = new Set(["token"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -14458,7 +15018,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetIssuingTransactions") {
     try {
       const input = GetIssuingTransactionsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/transactions";
+      let url = "https://api.stripe.com/v1/issuing/transactions";
       const qs = new URLSearchParams();
       if (input.card !== undefined) qs.set('card', String(input.card));
       if (input.cardholder !== undefined) qs.set('cardholder', String(input.cardholder));
@@ -14473,6 +15033,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -14490,7 +15052,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetIssuingTransactionsTransaction") {
     try {
       const input = GetIssuingTransactionsTransactionInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/transactions/{transaction}";
+      let url = "https://api.stripe.com/v1/issuing/transactions/{transaction}";
       url = url.replace('{transaction}', encodeURIComponent(String(input.transaction)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -14499,6 +15061,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -14516,12 +15080,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostIssuingTransactionsTransaction") {
     try {
       const input = PostIssuingTransactionsTransactionInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/issuing/transactions/{transaction}";
+      let url = "https://api.stripe.com/v1/issuing/transactions/{transaction}";
       url = url.replace('{transaction}', encodeURIComponent(String(input.transaction)));
       const bodyKeys = new Set(["transaction"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -14539,11 +15105,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostLinkAccountSessions") {
     try {
       const input = PostLinkAccountSessionsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/link_account_sessions";
+      let url = "https://api.stripe.com/v1/link_account_sessions";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -14561,7 +15129,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetLinkAccountSessionsSession") {
     try {
       const input = GetLinkAccountSessionsSessionInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/link_account_sessions/{session}";
+      let url = "https://api.stripe.com/v1/link_account_sessions/{session}";
       url = url.replace('{session}', encodeURIComponent(String(input.session)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -14570,6 +15138,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -14587,7 +15157,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetLinkedAccounts") {
     try {
       const input = GetLinkedAccountsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/linked_accounts";
+      let url = "https://api.stripe.com/v1/linked_accounts";
       const qs = new URLSearchParams();
       if (input.account_holder !== undefined) qs.set('account_holder', String(input.account_holder));
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -14600,6 +15170,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -14617,7 +15189,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetLinkedAccountsAccount") {
     try {
       const input = GetLinkedAccountsAccountInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/linked_accounts/{account}";
+      let url = "https://api.stripe.com/v1/linked_accounts/{account}";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -14626,6 +15198,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -14643,12 +15217,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostLinkedAccountsAccountDisconnect") {
     try {
       const input = PostLinkedAccountsAccountDisconnectInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/linked_accounts/{account}/disconnect";
+      let url = "https://api.stripe.com/v1/linked_accounts/{account}/disconnect";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       const bodyKeys = new Set(["account"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -14666,7 +15242,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetLinkedAccountsAccountOwners") {
     try {
       const input = GetLinkedAccountsAccountOwnersInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/linked_accounts/{account}/owners";
+      let url = "https://api.stripe.com/v1/linked_accounts/{account}/owners";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -14679,6 +15255,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -14696,12 +15274,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostLinkedAccountsAccountRefresh") {
     try {
       const input = PostLinkedAccountsAccountRefreshInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/linked_accounts/{account}/refresh";
+      let url = "https://api.stripe.com/v1/linked_accounts/{account}/refresh";
       url = url.replace('{account}', encodeURIComponent(String(input.account)));
       const bodyKeys = new Set(["account"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -14719,7 +15299,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetMandatesMandate") {
     try {
       const input = GetMandatesMandateInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/mandates/{mandate}";
+      let url = "https://api.stripe.com/v1/mandates/{mandate}";
       url = url.replace('{mandate}', encodeURIComponent(String(input.mandate)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -14728,6 +15308,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -14745,7 +15327,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetPaymentAttemptRecords") {
     try {
       const input = GetPaymentAttemptRecordsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_attempt_records";
+      let url = "https://api.stripe.com/v1/payment_attempt_records";
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
       if (input.limit !== undefined) qs.set('limit', String(input.limit));
@@ -14756,6 +15338,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -14773,7 +15357,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetPaymentAttemptRecordsId") {
     try {
       const input = GetPaymentAttemptRecordsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_attempt_records/{id}";
+      let url = "https://api.stripe.com/v1/payment_attempt_records/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -14782,6 +15366,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -14807,6 +15393,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -14827,6 +15415,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -14842,7 +15432,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetPaymentIntentsSearch") {
     try {
       const input = GetPaymentIntentsSearchInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_intents/search";
+      let url = "https://api.stripe.com/v1/payment_intents/search";
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
       if (input.limit !== undefined) qs.set('limit', String(input.limit));
@@ -14853,6 +15443,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -14879,6 +15471,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -14892,12 +15486,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPaymentIntentsIntent") {
     try {
       const input = PostPaymentIntentsIntentInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_intents/{intent}";
+      let url = "https://api.stripe.com/v1/payment_intents/{intent}";
       url = url.replace('{intent}', encodeURIComponent(String(input.intent)));
       const bodyKeys = new Set(["intent"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -14915,7 +15511,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetPaymentIntentsIntentAmountDetailsLineItems") {
     try {
       const input = GetPaymentIntentsIntentAmountDetailsLineItemsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_intents/{intent}/amount_details_line_items";
+      let url = "https://api.stripe.com/v1/payment_intents/{intent}/amount_details_line_items";
       url = url.replace('{intent}', encodeURIComponent(String(input.intent)));
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -14927,6 +15523,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -14944,12 +15542,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPaymentIntentsIntentApplyCustomerBalance") {
     try {
       const input = PostPaymentIntentsIntentApplyCustomerBalanceInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_intents/{intent}/apply_customer_balance";
+      let url = "https://api.stripe.com/v1/payment_intents/{intent}/apply_customer_balance";
       url = url.replace('{intent}', encodeURIComponent(String(input.intent)));
       const bodyKeys = new Set(["intent"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -14975,6 +15575,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -14990,12 +15592,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPaymentIntentsIntentCapture") {
     try {
       const input = PostPaymentIntentsIntentCaptureInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_intents/{intent}/capture";
+      let url = "https://api.stripe.com/v1/payment_intents/{intent}/capture";
       url = url.replace('{intent}', encodeURIComponent(String(input.intent)));
       const bodyKeys = new Set(["intent"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -15021,6 +15625,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -15036,12 +15642,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPaymentIntentsIntentIncrementAuthorization") {
     try {
       const input = PostPaymentIntentsIntentIncrementAuthorizationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_intents/{intent}/increment_authorization";
+      let url = "https://api.stripe.com/v1/payment_intents/{intent}/increment_authorization";
       url = url.replace('{intent}', encodeURIComponent(String(input.intent)));
       const bodyKeys = new Set(["intent"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -15059,12 +15667,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPaymentIntentsIntentVerifyMicrodeposits") {
     try {
       const input = PostPaymentIntentsIntentVerifyMicrodepositsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_intents/{intent}/verify_microdeposits";
+      let url = "https://api.stripe.com/v1/payment_intents/{intent}/verify_microdeposits";
       url = url.replace('{intent}', encodeURIComponent(String(input.intent)));
       const bodyKeys = new Set(["intent"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -15082,7 +15692,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetPaymentLinks") {
     try {
       const input = GetPaymentLinksInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_links";
+      let url = "https://api.stripe.com/v1/payment_links";
       const qs = new URLSearchParams();
       if (input.active !== undefined) qs.set('active', String(input.active));
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -15094,6 +15704,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -15111,11 +15723,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPaymentLinks") {
     try {
       const input = PostPaymentLinksInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_links";
+      let url = "https://api.stripe.com/v1/payment_links";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -15133,7 +15747,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetPaymentLinksPaymentLink") {
     try {
       const input = GetPaymentLinksPaymentLinkInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_links/{payment_link}";
+      let url = "https://api.stripe.com/v1/payment_links/{payment_link}";
       url = url.replace('{payment_link}', encodeURIComponent(String(input.payment_link)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -15142,6 +15756,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -15159,12 +15775,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPaymentLinksPaymentLink") {
     try {
       const input = PostPaymentLinksPaymentLinkInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_links/{payment_link}";
+      let url = "https://api.stripe.com/v1/payment_links/{payment_link}";
       url = url.replace('{payment_link}', encodeURIComponent(String(input.payment_link)));
       const bodyKeys = new Set(["payment_link"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -15182,7 +15800,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetPaymentLinksPaymentLinkLineItems") {
     try {
       const input = GetPaymentLinksPaymentLinkLineItemsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_links/{payment_link}/line_items";
+      let url = "https://api.stripe.com/v1/payment_links/{payment_link}/line_items";
       url = url.replace('{payment_link}', encodeURIComponent(String(input.payment_link)));
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -15194,6 +15812,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -15211,7 +15831,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetPaymentMethodConfigurations") {
     try {
       const input = GetPaymentMethodConfigurationsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_method_configurations";
+      let url = "https://api.stripe.com/v1/payment_method_configurations";
       const qs = new URLSearchParams();
       if (input.active !== undefined) qs.set('active', String(input.active));
       if (input.application !== undefined) qs.set('application', String(input.application));
@@ -15224,6 +15844,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -15241,11 +15863,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPaymentMethodConfigurations") {
     try {
       const input = PostPaymentMethodConfigurationsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_method_configurations";
+      let url = "https://api.stripe.com/v1/payment_method_configurations";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -15263,7 +15887,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetPaymentMethodConfigurationsConfiguration") {
     try {
       const input = GetPaymentMethodConfigurationsConfigurationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_method_configurations/{configuration}";
+      let url = "https://api.stripe.com/v1/payment_method_configurations/{configuration}";
       url = url.replace('{configuration}', encodeURIComponent(String(input.configuration)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -15272,6 +15896,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -15289,12 +15915,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPaymentMethodConfigurationsConfiguration") {
     try {
       const input = PostPaymentMethodConfigurationsConfigurationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_method_configurations/{configuration}";
+      let url = "https://api.stripe.com/v1/payment_method_configurations/{configuration}";
       url = url.replace('{configuration}', encodeURIComponent(String(input.configuration)));
       const bodyKeys = new Set(["configuration"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -15312,7 +15940,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetPaymentMethodDomains") {
     try {
       const input = GetPaymentMethodDomainsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_method_domains";
+      let url = "https://api.stripe.com/v1/payment_method_domains";
       const qs = new URLSearchParams();
       if (input.domain_name !== undefined) qs.set('domain_name', String(input.domain_name));
       if (input.enabled !== undefined) qs.set('enabled', String(input.enabled));
@@ -15325,6 +15953,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -15342,11 +15972,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPaymentMethodDomains") {
     try {
       const input = PostPaymentMethodDomainsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_method_domains";
+      let url = "https://api.stripe.com/v1/payment_method_domains";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -15364,7 +15996,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetPaymentMethodDomainsPaymentMethodDomain") {
     try {
       const input = GetPaymentMethodDomainsPaymentMethodDomainInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_method_domains/{payment_method_domain}";
+      let url = "https://api.stripe.com/v1/payment_method_domains/{payment_method_domain}";
       url = url.replace('{payment_method_domain}', encodeURIComponent(String(input.payment_method_domain)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -15373,6 +16005,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -15390,12 +16024,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPaymentMethodDomainsPaymentMethodDomain") {
     try {
       const input = PostPaymentMethodDomainsPaymentMethodDomainInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_method_domains/{payment_method_domain}";
+      let url = "https://api.stripe.com/v1/payment_method_domains/{payment_method_domain}";
       url = url.replace('{payment_method_domain}', encodeURIComponent(String(input.payment_method_domain)));
       const bodyKeys = new Set(["payment_method_domain"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -15413,12 +16049,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPaymentMethodDomainsPaymentMethodDomainValidate") {
     try {
       const input = PostPaymentMethodDomainsPaymentMethodDomainValidateInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_method_domains/{payment_method_domain}/validate";
+      let url = "https://api.stripe.com/v1/payment_method_domains/{payment_method_domain}/validate";
       url = url.replace('{payment_method_domain}', encodeURIComponent(String(input.payment_method_domain)));
       const bodyKeys = new Set(["payment_method_domain"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -15436,7 +16074,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetPaymentMethods") {
     try {
       const input = GetPaymentMethodsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_methods";
+      let url = "https://api.stripe.com/v1/payment_methods";
       const qs = new URLSearchParams();
       if (input.allow_redisplay !== undefined) qs.set('allow_redisplay', String(input.allow_redisplay));
       if (input.customer !== undefined) qs.set('customer', String(input.customer));
@@ -15451,6 +16089,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -15468,11 +16108,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPaymentMethods") {
     try {
       const input = PostPaymentMethodsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_methods";
+      let url = "https://api.stripe.com/v1/payment_methods";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -15490,7 +16132,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetPaymentMethodsPaymentMethod") {
     try {
       const input = GetPaymentMethodsPaymentMethodInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_methods/{payment_method}";
+      let url = "https://api.stripe.com/v1/payment_methods/{payment_method}";
       url = url.replace('{payment_method}', encodeURIComponent(String(input.payment_method)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -15499,6 +16141,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -15516,12 +16160,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPaymentMethodsPaymentMethod") {
     try {
       const input = PostPaymentMethodsPaymentMethodInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_methods/{payment_method}";
+      let url = "https://api.stripe.com/v1/payment_methods/{payment_method}";
       url = url.replace('{payment_method}', encodeURIComponent(String(input.payment_method)));
       const bodyKeys = new Set(["payment_method"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -15539,12 +16185,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPaymentMethodsPaymentMethodAttach") {
     try {
       const input = PostPaymentMethodsPaymentMethodAttachInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_methods/{payment_method}/attach";
+      let url = "https://api.stripe.com/v1/payment_methods/{payment_method}/attach";
       url = url.replace('{payment_method}', encodeURIComponent(String(input.payment_method)));
       const bodyKeys = new Set(["payment_method"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -15562,12 +16210,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPaymentMethodsPaymentMethodDetach") {
     try {
       const input = PostPaymentMethodsPaymentMethodDetachInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_methods/{payment_method}/detach";
+      let url = "https://api.stripe.com/v1/payment_methods/{payment_method}/detach";
       url = url.replace('{payment_method}', encodeURIComponent(String(input.payment_method)));
       const bodyKeys = new Set(["payment_method"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -15585,11 +16235,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPaymentRecordsReportPayment") {
     try {
       const input = PostPaymentRecordsReportPaymentInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_records/report_payment";
+      let url = "https://api.stripe.com/v1/payment_records/report_payment";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -15607,7 +16259,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetPaymentRecordsId") {
     try {
       const input = GetPaymentRecordsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_records/{id}";
+      let url = "https://api.stripe.com/v1/payment_records/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -15616,6 +16268,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -15633,12 +16287,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPaymentRecordsIdReportPaymentAttempt") {
     try {
       const input = PostPaymentRecordsIdReportPaymentAttemptInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_records/{id}/report_payment_attempt";
+      let url = "https://api.stripe.com/v1/payment_records/{id}/report_payment_attempt";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -15656,12 +16312,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPaymentRecordsIdReportPaymentAttemptCanceled") {
     try {
       const input = PostPaymentRecordsIdReportPaymentAttemptCanceledInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_records/{id}/report_payment_attempt_canceled";
+      let url = "https://api.stripe.com/v1/payment_records/{id}/report_payment_attempt_canceled";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -15679,12 +16337,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPaymentRecordsIdReportPaymentAttemptFailed") {
     try {
       const input = PostPaymentRecordsIdReportPaymentAttemptFailedInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_records/{id}/report_payment_attempt_failed";
+      let url = "https://api.stripe.com/v1/payment_records/{id}/report_payment_attempt_failed";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -15702,12 +16362,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPaymentRecordsIdReportPaymentAttemptGuaranteed") {
     try {
       const input = PostPaymentRecordsIdReportPaymentAttemptGuaranteedInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_records/{id}/report_payment_attempt_guaranteed";
+      let url = "https://api.stripe.com/v1/payment_records/{id}/report_payment_attempt_guaranteed";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -15725,12 +16387,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPaymentRecordsIdReportPaymentAttemptInformational") {
     try {
       const input = PostPaymentRecordsIdReportPaymentAttemptInformationalInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_records/{id}/report_payment_attempt_informational";
+      let url = "https://api.stripe.com/v1/payment_records/{id}/report_payment_attempt_informational";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -15748,12 +16412,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPaymentRecordsIdReportRefund") {
     try {
       const input = PostPaymentRecordsIdReportRefundInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payment_records/{id}/report_refund";
+      let url = "https://api.stripe.com/v1/payment_records/{id}/report_refund";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -15779,6 +16445,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -15799,6 +16467,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -15814,7 +16484,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetPayoutsPayout") {
     try {
       const input = GetPayoutsPayoutInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payouts/{payout}";
+      let url = "https://api.stripe.com/v1/payouts/{payout}";
       url = url.replace('{payout}', encodeURIComponent(String(input.payout)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -15823,6 +16493,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -15840,12 +16512,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPayoutsPayout") {
     try {
       const input = PostPayoutsPayoutInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payouts/{payout}";
+      let url = "https://api.stripe.com/v1/payouts/{payout}";
       url = url.replace('{payout}', encodeURIComponent(String(input.payout)));
       const bodyKeys = new Set(["payout"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -15863,12 +16537,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPayoutsPayoutCancel") {
     try {
       const input = PostPayoutsPayoutCancelInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payouts/{payout}/cancel";
+      let url = "https://api.stripe.com/v1/payouts/{payout}/cancel";
       url = url.replace('{payout}', encodeURIComponent(String(input.payout)));
       const bodyKeys = new Set(["payout"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -15886,12 +16562,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPayoutsPayoutReverse") {
     try {
       const input = PostPayoutsPayoutReverseInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/payouts/{payout}/reverse";
+      let url = "https://api.stripe.com/v1/payouts/{payout}/reverse";
       url = url.replace('{payout}', encodeURIComponent(String(input.payout)));
       const bodyKeys = new Set(["payout"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -15909,7 +16587,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetPlans") {
     try {
       const input = GetPlansInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/plans";
+      let url = "https://api.stripe.com/v1/plans";
       const qs = new URLSearchParams();
       if (input.active !== undefined) qs.set('active', String(input.active));
       if (input.created !== undefined) qs.set('created', String(input.created));
@@ -15923,6 +16601,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -15940,11 +16620,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPlans") {
     try {
       const input = PostPlansInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/plans";
+      let url = "https://api.stripe.com/v1/plans";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -15962,7 +16644,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetPlansPlan") {
     try {
       const input = GetPlansPlanInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/plans/{plan}";
+      let url = "https://api.stripe.com/v1/plans/{plan}";
       url = url.replace('{plan}', encodeURIComponent(String(input.plan)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -15971,6 +16653,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -15988,12 +16672,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPlansPlan") {
     try {
       const input = PostPlansPlanInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/plans/{plan}";
+      let url = "https://api.stripe.com/v1/plans/{plan}";
       url = url.replace('{plan}', encodeURIComponent(String(input.plan)));
       const bodyKeys = new Set(["plan"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -16011,12 +16697,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "DeletePlansPlan") {
     try {
       const input = DeletePlansPlanInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/plans/{plan}";
+      let url = "https://api.stripe.com/v1/plans/{plan}";
       url = url.replace('{plan}', encodeURIComponent(String(input.plan)));
       const bodyKeys = new Set(["plan"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "DELETE",
         headers: {
           'Content-Type': 'application/json',
@@ -16034,7 +16722,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetPrices") {
     try {
       const input = GetPricesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/prices";
+      let url = "https://api.stripe.com/v1/prices";
       const qs = new URLSearchParams();
       if (input.active !== undefined) qs.set('active', String(input.active));
       if (input.created !== undefined) qs.set('created', String(input.created));
@@ -16052,6 +16740,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -16069,11 +16759,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPrices") {
     try {
       const input = PostPricesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/prices";
+      let url = "https://api.stripe.com/v1/prices";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -16091,7 +16783,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetPricesSearch") {
     try {
       const input = GetPricesSearchInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/prices/search";
+      let url = "https://api.stripe.com/v1/prices/search";
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
       if (input.limit !== undefined) qs.set('limit', String(input.limit));
@@ -16102,6 +16794,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -16119,7 +16813,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetPricesPrice") {
     try {
       const input = GetPricesPriceInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/prices/{price}";
+      let url = "https://api.stripe.com/v1/prices/{price}";
       url = url.replace('{price}', encodeURIComponent(String(input.price)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -16128,6 +16822,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -16145,12 +16841,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPricesPrice") {
     try {
       const input = PostPricesPriceInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/prices/{price}";
+      let url = "https://api.stripe.com/v1/prices/{price}";
       url = url.replace('{price}', encodeURIComponent(String(input.price)));
       const bodyKeys = new Set(["price"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -16168,7 +16866,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetProducts") {
     try {
       const input = GetProductsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/products";
+      let url = "https://api.stripe.com/v1/products";
       const qs = new URLSearchParams();
       if (input.active !== undefined) qs.set('active', String(input.active));
       if (input.created !== undefined) qs.set('created', String(input.created));
@@ -16184,6 +16882,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -16201,11 +16901,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostProducts") {
     try {
       const input = PostProductsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/products";
+      let url = "https://api.stripe.com/v1/products";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -16223,7 +16925,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetProductsSearch") {
     try {
       const input = GetProductsSearchInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/products/search";
+      let url = "https://api.stripe.com/v1/products/search";
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
       if (input.limit !== undefined) qs.set('limit', String(input.limit));
@@ -16234,6 +16936,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -16251,7 +16955,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetProductsId") {
     try {
       const input = GetProductsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/products/{id}";
+      let url = "https://api.stripe.com/v1/products/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -16260,6 +16964,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -16277,12 +16983,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostProductsId") {
     try {
       const input = PostProductsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/products/{id}";
+      let url = "https://api.stripe.com/v1/products/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -16300,12 +17008,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "DeleteProductsId") {
     try {
       const input = DeleteProductsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/products/{id}";
+      let url = "https://api.stripe.com/v1/products/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "DELETE",
         headers: {
           'Content-Type': 'application/json',
@@ -16323,7 +17033,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetProductsProductFeatures") {
     try {
       const input = GetProductsProductFeaturesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/products/{product}/features";
+      let url = "https://api.stripe.com/v1/products/{product}/features";
       url = url.replace('{product}', encodeURIComponent(String(input.product)));
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -16335,6 +17045,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -16352,12 +17064,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostProductsProductFeatures") {
     try {
       const input = PostProductsProductFeaturesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/products/{product}/features";
+      let url = "https://api.stripe.com/v1/products/{product}/features";
       url = url.replace('{product}', encodeURIComponent(String(input.product)));
       const bodyKeys = new Set(["product"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -16375,7 +17089,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetProductsProductFeaturesId") {
     try {
       const input = GetProductsProductFeaturesIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/products/{product}/features/{id}";
+      let url = "https://api.stripe.com/v1/products/{product}/features/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       url = url.replace('{product}', encodeURIComponent(String(input.product)));
       const qs = new URLSearchParams();
@@ -16385,6 +17099,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -16402,13 +17118,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "DeleteProductsProductFeaturesId") {
     try {
       const input = DeleteProductsProductFeaturesIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/products/{product}/features/{id}";
+      let url = "https://api.stripe.com/v1/products/{product}/features/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       url = url.replace('{product}', encodeURIComponent(String(input.product)));
       const bodyKeys = new Set(["id","product"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "DELETE",
         headers: {
           'Content-Type': 'application/json',
@@ -16426,7 +17144,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetPromotionCodes") {
     try {
       const input = GetPromotionCodesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/promotion_codes";
+      let url = "https://api.stripe.com/v1/promotion_codes";
       const qs = new URLSearchParams();
       if (input.active !== undefined) qs.set('active', String(input.active));
       if (input.code !== undefined) qs.set('code', String(input.code));
@@ -16443,6 +17161,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -16460,11 +17180,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPromotionCodes") {
     try {
       const input = PostPromotionCodesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/promotion_codes";
+      let url = "https://api.stripe.com/v1/promotion_codes";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -16482,7 +17204,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetPromotionCodesPromotionCode") {
     try {
       const input = GetPromotionCodesPromotionCodeInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/promotion_codes/{promotion_code}";
+      let url = "https://api.stripe.com/v1/promotion_codes/{promotion_code}";
       url = url.replace('{promotion_code}', encodeURIComponent(String(input.promotion_code)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -16491,6 +17213,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -16508,12 +17232,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostPromotionCodesPromotionCode") {
     try {
       const input = PostPromotionCodesPromotionCodeInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/promotion_codes/{promotion_code}";
+      let url = "https://api.stripe.com/v1/promotion_codes/{promotion_code}";
       url = url.replace('{promotion_code}', encodeURIComponent(String(input.promotion_code)));
       const bodyKeys = new Set(["promotion_code"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -16531,7 +17257,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetQuotes") {
     try {
       const input = GetQuotesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/quotes";
+      let url = "https://api.stripe.com/v1/quotes";
       const qs = new URLSearchParams();
       if (input.customer !== undefined) qs.set('customer', String(input.customer));
       if (input.customer_account !== undefined) qs.set('customer_account', String(input.customer_account));
@@ -16546,6 +17272,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -16563,11 +17291,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostQuotes") {
     try {
       const input = PostQuotesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/quotes";
+      let url = "https://api.stripe.com/v1/quotes";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -16585,7 +17315,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetQuotesQuote") {
     try {
       const input = GetQuotesQuoteInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/quotes/{quote}";
+      let url = "https://api.stripe.com/v1/quotes/{quote}";
       url = url.replace('{quote}', encodeURIComponent(String(input.quote)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -16594,6 +17324,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -16611,12 +17343,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostQuotesQuote") {
     try {
       const input = PostQuotesQuoteInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/quotes/{quote}";
+      let url = "https://api.stripe.com/v1/quotes/{quote}";
       url = url.replace('{quote}', encodeURIComponent(String(input.quote)));
       const bodyKeys = new Set(["quote"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -16634,12 +17368,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostQuotesQuoteAccept") {
     try {
       const input = PostQuotesQuoteAcceptInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/quotes/{quote}/accept";
+      let url = "https://api.stripe.com/v1/quotes/{quote}/accept";
       url = url.replace('{quote}', encodeURIComponent(String(input.quote)));
       const bodyKeys = new Set(["quote"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -16657,12 +17393,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostQuotesQuoteCancel") {
     try {
       const input = PostQuotesQuoteCancelInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/quotes/{quote}/cancel";
+      let url = "https://api.stripe.com/v1/quotes/{quote}/cancel";
       url = url.replace('{quote}', encodeURIComponent(String(input.quote)));
       const bodyKeys = new Set(["quote"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -16680,7 +17418,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetQuotesQuoteComputedUpfrontLineItems") {
     try {
       const input = GetQuotesQuoteComputedUpfrontLineItemsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/quotes/{quote}/computed_upfront_line_items";
+      let url = "https://api.stripe.com/v1/quotes/{quote}/computed_upfront_line_items";
       url = url.replace('{quote}', encodeURIComponent(String(input.quote)));
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -16692,6 +17430,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -16709,12 +17449,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostQuotesQuoteFinalize") {
     try {
       const input = PostQuotesQuoteFinalizeInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/quotes/{quote}/finalize";
+      let url = "https://api.stripe.com/v1/quotes/{quote}/finalize";
       url = url.replace('{quote}', encodeURIComponent(String(input.quote)));
       const bodyKeys = new Set(["quote"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -16732,7 +17474,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetQuotesQuoteLineItems") {
     try {
       const input = GetQuotesQuoteLineItemsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/quotes/{quote}/line_items";
+      let url = "https://api.stripe.com/v1/quotes/{quote}/line_items";
       url = url.replace('{quote}', encodeURIComponent(String(input.quote)));
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -16744,6 +17486,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -16761,7 +17505,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetQuotesQuotePdf") {
     try {
       const input = GetQuotesQuotePdfInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/quotes/{quote}/pdf";
+      let url = "https://api.stripe.com/v1/quotes/{quote}/pdf";
       url = url.replace('{quote}', encodeURIComponent(String(input.quote)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -16770,6 +17514,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -16787,7 +17533,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetRadarEarlyFraudWarnings") {
     try {
       const input = GetRadarEarlyFraudWarningsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/radar/early_fraud_warnings";
+      let url = "https://api.stripe.com/v1/radar/early_fraud_warnings";
       const qs = new URLSearchParams();
       if (input.charge !== undefined) qs.set('charge', String(input.charge));
       if (input.created !== undefined) qs.set('created', String(input.created));
@@ -16801,6 +17547,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -16818,7 +17566,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetRadarEarlyFraudWarningsEarlyFraudWarning") {
     try {
       const input = GetRadarEarlyFraudWarningsEarlyFraudWarningInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/radar/early_fraud_warnings/{early_fraud_warning}";
+      let url = "https://api.stripe.com/v1/radar/early_fraud_warnings/{early_fraud_warning}";
       url = url.replace('{early_fraud_warning}', encodeURIComponent(String(input.early_fraud_warning)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -16827,6 +17575,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -16844,11 +17594,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostRadarPaymentEvaluations") {
     try {
       const input = PostRadarPaymentEvaluationsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/radar/payment_evaluations";
+      let url = "https://api.stripe.com/v1/radar/payment_evaluations";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -16866,7 +17618,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetRadarValueListItems") {
     try {
       const input = GetRadarValueListItemsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/radar/value_list_items";
+      let url = "https://api.stripe.com/v1/radar/value_list_items";
       const qs = new URLSearchParams();
       if (input.created !== undefined) qs.set('created', String(input.created));
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -16880,6 +17632,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -16897,11 +17651,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostRadarValueListItems") {
     try {
       const input = PostRadarValueListItemsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/radar/value_list_items";
+      let url = "https://api.stripe.com/v1/radar/value_list_items";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -16919,7 +17675,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetRadarValueListItemsItem") {
     try {
       const input = GetRadarValueListItemsItemInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/radar/value_list_items/{item}";
+      let url = "https://api.stripe.com/v1/radar/value_list_items/{item}";
       url = url.replace('{item}', encodeURIComponent(String(input.item)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -16928,6 +17684,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -16945,12 +17703,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "DeleteRadarValueListItemsItem") {
     try {
       const input = DeleteRadarValueListItemsItemInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/radar/value_list_items/{item}";
+      let url = "https://api.stripe.com/v1/radar/value_list_items/{item}";
       url = url.replace('{item}', encodeURIComponent(String(input.item)));
       const bodyKeys = new Set(["item"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "DELETE",
         headers: {
           'Content-Type': 'application/json',
@@ -16968,7 +17728,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetRadarValueLists") {
     try {
       const input = GetRadarValueListsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/radar/value_lists";
+      let url = "https://api.stripe.com/v1/radar/value_lists";
       const qs = new URLSearchParams();
       if (input.alias !== undefined) qs.set('alias', String(input.alias));
       if (input.contains !== undefined) qs.set('contains', String(input.contains));
@@ -16982,6 +17742,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -16999,11 +17761,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostRadarValueLists") {
     try {
       const input = PostRadarValueListsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/radar/value_lists";
+      let url = "https://api.stripe.com/v1/radar/value_lists";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -17021,7 +17785,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetRadarValueListsValueList") {
     try {
       const input = GetRadarValueListsValueListInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/radar/value_lists/{value_list}";
+      let url = "https://api.stripe.com/v1/radar/value_lists/{value_list}";
       url = url.replace('{value_list}', encodeURIComponent(String(input.value_list)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -17030,6 +17794,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -17047,12 +17813,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostRadarValueListsValueList") {
     try {
       const input = PostRadarValueListsValueListInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/radar/value_lists/{value_list}";
+      let url = "https://api.stripe.com/v1/radar/value_lists/{value_list}";
       url = url.replace('{value_list}', encodeURIComponent(String(input.value_list)));
       const bodyKeys = new Set(["value_list"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -17070,12 +17838,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "DeleteRadarValueListsValueList") {
     try {
       const input = DeleteRadarValueListsValueListInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/radar/value_lists/{value_list}";
+      let url = "https://api.stripe.com/v1/radar/value_lists/{value_list}";
       url = url.replace('{value_list}', encodeURIComponent(String(input.value_list)));
       const bodyKeys = new Set(["value_list"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "DELETE",
         headers: {
           'Content-Type': 'application/json',
@@ -17101,6 +17871,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -17121,6 +17893,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -17145,6 +17919,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -17158,12 +17934,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostRefundsRefund") {
     try {
       const input = PostRefundsRefundInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/refunds/{refund}";
+      let url = "https://api.stripe.com/v1/refunds/{refund}";
       url = url.replace('{refund}', encodeURIComponent(String(input.refund)));
       const bodyKeys = new Set(["refund"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -17181,12 +17959,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostRefundsRefundCancel") {
     try {
       const input = PostRefundsRefundCancelInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/refunds/{refund}/cancel";
+      let url = "https://api.stripe.com/v1/refunds/{refund}/cancel";
       url = url.replace('{refund}', encodeURIComponent(String(input.refund)));
       const bodyKeys = new Set(["refund"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -17204,7 +17984,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetReportingReportRuns") {
     try {
       const input = GetReportingReportRunsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/reporting/report_runs";
+      let url = "https://api.stripe.com/v1/reporting/report_runs";
       const qs = new URLSearchParams();
       if (input.created !== undefined) qs.set('created', String(input.created));
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -17216,6 +17996,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -17233,11 +18015,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostReportingReportRuns") {
     try {
       const input = PostReportingReportRunsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/reporting/report_runs";
+      let url = "https://api.stripe.com/v1/reporting/report_runs";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -17255,7 +18039,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetReportingReportRunsReportRun") {
     try {
       const input = GetReportingReportRunsReportRunInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/reporting/report_runs/{report_run}";
+      let url = "https://api.stripe.com/v1/reporting/report_runs/{report_run}";
       url = url.replace('{report_run}', encodeURIComponent(String(input.report_run)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -17264,6 +18048,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -17281,7 +18067,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetReportingReportTypes") {
     try {
       const input = GetReportingReportTypesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/reporting/report_types";
+      let url = "https://api.stripe.com/v1/reporting/report_types";
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
       if (qs.toString()) url += '?' + qs.toString();
@@ -17289,6 +18075,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -17306,7 +18094,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetReportingReportTypesReportType") {
     try {
       const input = GetReportingReportTypesReportTypeInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/reporting/report_types/{report_type}";
+      let url = "https://api.stripe.com/v1/reporting/report_types/{report_type}";
       url = url.replace('{report_type}', encodeURIComponent(String(input.report_type)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -17315,6 +18103,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -17332,7 +18122,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetReviews") {
     try {
       const input = GetReviewsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/reviews";
+      let url = "https://api.stripe.com/v1/reviews";
       const qs = new URLSearchParams();
       if (input.created !== undefined) qs.set('created', String(input.created));
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -17344,6 +18134,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -17361,7 +18153,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetReviewsReview") {
     try {
       const input = GetReviewsReviewInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/reviews/{review}";
+      let url = "https://api.stripe.com/v1/reviews/{review}";
       url = url.replace('{review}', encodeURIComponent(String(input.review)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -17370,6 +18162,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -17387,12 +18181,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostReviewsReviewApprove") {
     try {
       const input = PostReviewsReviewApproveInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/reviews/{review}/approve";
+      let url = "https://api.stripe.com/v1/reviews/{review}/approve";
       url = url.replace('{review}', encodeURIComponent(String(input.review)));
       const bodyKeys = new Set(["review"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -17410,7 +18206,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetSetupAttempts") {
     try {
       const input = GetSetupAttemptsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/setup_attempts";
+      let url = "https://api.stripe.com/v1/setup_attempts";
       const qs = new URLSearchParams();
       if (input.created !== undefined) qs.set('created', String(input.created));
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -17423,6 +18219,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -17440,7 +18238,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetSetupIntents") {
     try {
       const input = GetSetupIntentsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/setup_intents";
+      let url = "https://api.stripe.com/v1/setup_intents";
       const qs = new URLSearchParams();
       if (input.attach_to_self !== undefined) qs.set('attach_to_self', String(input.attach_to_self));
       if (input.created !== undefined) qs.set('created', String(input.created));
@@ -17456,6 +18254,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -17473,11 +18273,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostSetupIntents") {
     try {
       const input = PostSetupIntentsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/setup_intents";
+      let url = "https://api.stripe.com/v1/setup_intents";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -17495,7 +18297,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetSetupIntentsIntent") {
     try {
       const input = GetSetupIntentsIntentInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/setup_intents/{intent}";
+      let url = "https://api.stripe.com/v1/setup_intents/{intent}";
       url = url.replace('{intent}', encodeURIComponent(String(input.intent)));
       const qs = new URLSearchParams();
       if (input.client_secret !== undefined) qs.set('client_secret', String(input.client_secret));
@@ -17505,6 +18307,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -17522,12 +18326,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostSetupIntentsIntent") {
     try {
       const input = PostSetupIntentsIntentInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/setup_intents/{intent}";
+      let url = "https://api.stripe.com/v1/setup_intents/{intent}";
       url = url.replace('{intent}', encodeURIComponent(String(input.intent)));
       const bodyKeys = new Set(["intent"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -17545,12 +18351,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostSetupIntentsIntentCancel") {
     try {
       const input = PostSetupIntentsIntentCancelInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/setup_intents/{intent}/cancel";
+      let url = "https://api.stripe.com/v1/setup_intents/{intent}/cancel";
       url = url.replace('{intent}', encodeURIComponent(String(input.intent)));
       const bodyKeys = new Set(["intent"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -17568,12 +18376,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostSetupIntentsIntentConfirm") {
     try {
       const input = PostSetupIntentsIntentConfirmInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/setup_intents/{intent}/confirm";
+      let url = "https://api.stripe.com/v1/setup_intents/{intent}/confirm";
       url = url.replace('{intent}', encodeURIComponent(String(input.intent)));
       const bodyKeys = new Set(["intent"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -17591,12 +18401,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostSetupIntentsIntentVerifyMicrodeposits") {
     try {
       const input = PostSetupIntentsIntentVerifyMicrodepositsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/setup_intents/{intent}/verify_microdeposits";
+      let url = "https://api.stripe.com/v1/setup_intents/{intent}/verify_microdeposits";
       url = url.replace('{intent}', encodeURIComponent(String(input.intent)));
       const bodyKeys = new Set(["intent"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -17614,7 +18426,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetShippingRates") {
     try {
       const input = GetShippingRatesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/shipping_rates";
+      let url = "https://api.stripe.com/v1/shipping_rates";
       const qs = new URLSearchParams();
       if (input.active !== undefined) qs.set('active', String(input.active));
       if (input.created !== undefined) qs.set('created', String(input.created));
@@ -17628,6 +18440,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -17645,11 +18459,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostShippingRates") {
     try {
       const input = PostShippingRatesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/shipping_rates";
+      let url = "https://api.stripe.com/v1/shipping_rates";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -17667,7 +18483,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetShippingRatesShippingRateToken") {
     try {
       const input = GetShippingRatesShippingRateTokenInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/shipping_rates/{shipping_rate_token}";
+      let url = "https://api.stripe.com/v1/shipping_rates/{shipping_rate_token}";
       url = url.replace('{shipping_rate_token}', encodeURIComponent(String(input.shipping_rate_token)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -17676,6 +18492,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -17693,12 +18511,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostShippingRatesShippingRateToken") {
     try {
       const input = PostShippingRatesShippingRateTokenInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/shipping_rates/{shipping_rate_token}";
+      let url = "https://api.stripe.com/v1/shipping_rates/{shipping_rate_token}";
       url = url.replace('{shipping_rate_token}', encodeURIComponent(String(input.shipping_rate_token)));
       const bodyKeys = new Set(["shipping_rate_token"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -17716,12 +18536,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostSigmaSavedQueriesId") {
     try {
       const input = PostSigmaSavedQueriesIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/sigma/saved_queries/{id}";
+      let url = "https://api.stripe.com/v1/sigma/saved_queries/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -17739,7 +18561,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetSigmaScheduledQueryRuns") {
     try {
       const input = GetSigmaScheduledQueryRunsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/sigma/scheduled_query_runs";
+      let url = "https://api.stripe.com/v1/sigma/scheduled_query_runs";
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -17750,6 +18572,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -17767,7 +18591,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetSigmaScheduledQueryRunsScheduledQueryRun") {
     try {
       const input = GetSigmaScheduledQueryRunsScheduledQueryRunInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/sigma/scheduled_query_runs/{scheduled_query_run}";
+      let url = "https://api.stripe.com/v1/sigma/scheduled_query_runs/{scheduled_query_run}";
       url = url.replace('{scheduled_query_run}', encodeURIComponent(String(input.scheduled_query_run)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -17776,6 +18600,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -17793,11 +18619,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostSources") {
     try {
       const input = PostSourcesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/sources";
+      let url = "https://api.stripe.com/v1/sources";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -17815,7 +18643,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetSourcesSource") {
     try {
       const input = GetSourcesSourceInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/sources/{source}";
+      let url = "https://api.stripe.com/v1/sources/{source}";
       url = url.replace('{source}', encodeURIComponent(String(input.source)));
       const qs = new URLSearchParams();
       if (input.client_secret !== undefined) qs.set('client_secret', String(input.client_secret));
@@ -17825,6 +18653,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -17842,12 +18672,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostSourcesSource") {
     try {
       const input = PostSourcesSourceInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/sources/{source}";
+      let url = "https://api.stripe.com/v1/sources/{source}";
       url = url.replace('{source}', encodeURIComponent(String(input.source)));
       const bodyKeys = new Set(["source"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -17865,7 +18697,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetSourcesSourceMandateNotificationsMandateNotification") {
     try {
       const input = GetSourcesSourceMandateNotificationsMandateNotificationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/sources/{source}/mandate_notifications/{mandate_notification}";
+      let url = "https://api.stripe.com/v1/sources/{source}/mandate_notifications/{mandate_notification}";
       url = url.replace('{mandate_notification}', encodeURIComponent(String(input.mandate_notification)));
       url = url.replace('{source}', encodeURIComponent(String(input.source)));
       const qs = new URLSearchParams();
@@ -17875,6 +18707,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -17892,7 +18726,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetSourcesSourceSourceTransactions") {
     try {
       const input = GetSourcesSourceSourceTransactionsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/sources/{source}/source_transactions";
+      let url = "https://api.stripe.com/v1/sources/{source}/source_transactions";
       url = url.replace('{source}', encodeURIComponent(String(input.source)));
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -17904,6 +18738,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -17921,7 +18757,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetSourcesSourceSourceTransactionsSourceTransaction") {
     try {
       const input = GetSourcesSourceSourceTransactionsSourceTransactionInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/sources/{source}/source_transactions/{source_transaction}";
+      let url = "https://api.stripe.com/v1/sources/{source}/source_transactions/{source_transaction}";
       url = url.replace('{source}', encodeURIComponent(String(input.source)));
       url = url.replace('{source_transaction}', encodeURIComponent(String(input.source_transaction)));
       const qs = new URLSearchParams();
@@ -17931,6 +18767,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -17948,12 +18786,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostSourcesSourceVerify") {
     try {
       const input = PostSourcesSourceVerifyInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/sources/{source}/verify";
+      let url = "https://api.stripe.com/v1/sources/{source}/verify";
       url = url.replace('{source}', encodeURIComponent(String(input.source)));
       const bodyKeys = new Set(["source"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -17971,7 +18811,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetSubscriptionItems") {
     try {
       const input = GetSubscriptionItemsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/subscription_items";
+      let url = "https://api.stripe.com/v1/subscription_items";
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -17983,6 +18823,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -18000,11 +18842,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostSubscriptionItems") {
     try {
       const input = PostSubscriptionItemsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/subscription_items";
+      let url = "https://api.stripe.com/v1/subscription_items";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -18022,7 +18866,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetSubscriptionItemsItem") {
     try {
       const input = GetSubscriptionItemsItemInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/subscription_items/{item}";
+      let url = "https://api.stripe.com/v1/subscription_items/{item}";
       url = url.replace('{item}', encodeURIComponent(String(input.item)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -18031,6 +18875,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -18048,12 +18894,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostSubscriptionItemsItem") {
     try {
       const input = PostSubscriptionItemsItemInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/subscription_items/{item}";
+      let url = "https://api.stripe.com/v1/subscription_items/{item}";
       url = url.replace('{item}', encodeURIComponent(String(input.item)));
       const bodyKeys = new Set(["item"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -18071,12 +18919,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "DeleteSubscriptionItemsItem") {
     try {
       const input = DeleteSubscriptionItemsItemInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/subscription_items/{item}";
+      let url = "https://api.stripe.com/v1/subscription_items/{item}";
       url = url.replace('{item}', encodeURIComponent(String(input.item)));
       const bodyKeys = new Set(["item"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "DELETE",
         headers: {
           'Content-Type': 'application/json',
@@ -18094,7 +18944,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetSubscriptionSchedules") {
     try {
       const input = GetSubscriptionSchedulesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/subscription_schedules";
+      let url = "https://api.stripe.com/v1/subscription_schedules";
       const qs = new URLSearchParams();
       if (input.canceled_at !== undefined) qs.set('canceled_at', String(input.canceled_at));
       if (input.completed_at !== undefined) qs.set('completed_at', String(input.completed_at));
@@ -18112,6 +18962,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -18129,11 +18981,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostSubscriptionSchedules") {
     try {
       const input = PostSubscriptionSchedulesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/subscription_schedules";
+      let url = "https://api.stripe.com/v1/subscription_schedules";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -18151,7 +19005,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetSubscriptionSchedulesSchedule") {
     try {
       const input = GetSubscriptionSchedulesScheduleInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/subscription_schedules/{schedule}";
+      let url = "https://api.stripe.com/v1/subscription_schedules/{schedule}";
       url = url.replace('{schedule}', encodeURIComponent(String(input.schedule)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -18160,6 +19014,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -18177,12 +19033,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostSubscriptionSchedulesSchedule") {
     try {
       const input = PostSubscriptionSchedulesScheduleInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/subscription_schedules/{schedule}";
+      let url = "https://api.stripe.com/v1/subscription_schedules/{schedule}";
       url = url.replace('{schedule}', encodeURIComponent(String(input.schedule)));
       const bodyKeys = new Set(["schedule"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -18200,12 +19058,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostSubscriptionSchedulesScheduleCancel") {
     try {
       const input = PostSubscriptionSchedulesScheduleCancelInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/subscription_schedules/{schedule}/cancel";
+      let url = "https://api.stripe.com/v1/subscription_schedules/{schedule}/cancel";
       url = url.replace('{schedule}', encodeURIComponent(String(input.schedule)));
       const bodyKeys = new Set(["schedule"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -18223,12 +19083,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostSubscriptionSchedulesScheduleRelease") {
     try {
       const input = PostSubscriptionSchedulesScheduleReleaseInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/subscription_schedules/{schedule}/release";
+      let url = "https://api.stripe.com/v1/subscription_schedules/{schedule}/release";
       url = url.replace('{schedule}', encodeURIComponent(String(input.schedule)));
       const bodyKeys = new Set(["schedule"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -18254,6 +19116,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -18274,6 +19138,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -18289,7 +19155,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetSubscriptionsSearch") {
     try {
       const input = GetSubscriptionsSearchInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/subscriptions/search";
+      let url = "https://api.stripe.com/v1/subscriptions/search";
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
       if (input.limit !== undefined) qs.set('limit', String(input.limit));
@@ -18300,6 +19166,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -18317,7 +19185,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetSubscriptionsSubscriptionExposedId") {
     try {
       const input = GetSubscriptionsSubscriptionExposedIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/subscriptions/{subscription_exposed_id}";
+      let url = "https://api.stripe.com/v1/subscriptions/{subscription_exposed_id}";
       url = url.replace('{subscription_exposed_id}', encodeURIComponent(String(input.subscription_exposed_id)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -18326,6 +19194,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -18351,6 +19221,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -18375,6 +19247,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -18388,12 +19262,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "DeleteSubscriptionsSubscriptionExposedIdDiscount") {
     try {
       const input = DeleteSubscriptionsSubscriptionExposedIdDiscountInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/subscriptions/{subscription_exposed_id}/discount";
+      let url = "https://api.stripe.com/v1/subscriptions/{subscription_exposed_id}/discount";
       url = url.replace('{subscription_exposed_id}', encodeURIComponent(String(input.subscription_exposed_id)));
       const bodyKeys = new Set(["subscription_exposed_id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "DELETE",
         headers: {
           'Content-Type': 'application/json',
@@ -18411,12 +19287,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostSubscriptionsSubscriptionMigrate") {
     try {
       const input = PostSubscriptionsSubscriptionMigrateInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/subscriptions/{subscription}/migrate";
+      let url = "https://api.stripe.com/v1/subscriptions/{subscription}/migrate";
       url = url.replace('{subscription}', encodeURIComponent(String(input.subscription)));
       const bodyKeys = new Set(["subscription"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -18434,12 +19312,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostSubscriptionsSubscriptionResume") {
     try {
       const input = PostSubscriptionsSubscriptionResumeInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/subscriptions/{subscription}/resume";
+      let url = "https://api.stripe.com/v1/subscriptions/{subscription}/resume";
       url = url.replace('{subscription}', encodeURIComponent(String(input.subscription)));
       const bodyKeys = new Set(["subscription"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -18457,7 +19337,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTaxAssociationsFind") {
     try {
       const input = GetTaxAssociationsFindInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/tax/associations/find";
+      let url = "https://api.stripe.com/v1/tax/associations/find";
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
       if (input.payment_intent !== undefined) qs.set('payment_intent', String(input.payment_intent));
@@ -18466,6 +19346,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -18483,11 +19365,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTaxCalculations") {
     try {
       const input = PostTaxCalculationsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/tax/calculations";
+      let url = "https://api.stripe.com/v1/tax/calculations";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -18505,7 +19389,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTaxCalculationsCalculation") {
     try {
       const input = GetTaxCalculationsCalculationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/tax/calculations/{calculation}";
+      let url = "https://api.stripe.com/v1/tax/calculations/{calculation}";
       url = url.replace('{calculation}', encodeURIComponent(String(input.calculation)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -18514,6 +19398,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -18531,7 +19417,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTaxCalculationsCalculationLineItems") {
     try {
       const input = GetTaxCalculationsCalculationLineItemsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/tax/calculations/{calculation}/line_items";
+      let url = "https://api.stripe.com/v1/tax/calculations/{calculation}/line_items";
       url = url.replace('{calculation}', encodeURIComponent(String(input.calculation)));
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -18543,6 +19429,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -18560,7 +19448,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTaxRegistrations") {
     try {
       const input = GetTaxRegistrationsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/tax/registrations";
+      let url = "https://api.stripe.com/v1/tax/registrations";
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -18572,6 +19460,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -18589,11 +19479,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTaxRegistrations") {
     try {
       const input = PostTaxRegistrationsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/tax/registrations";
+      let url = "https://api.stripe.com/v1/tax/registrations";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -18611,7 +19503,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTaxRegistrationsId") {
     try {
       const input = GetTaxRegistrationsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/tax/registrations/{id}";
+      let url = "https://api.stripe.com/v1/tax/registrations/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -18620,6 +19512,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -18637,12 +19531,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTaxRegistrationsId") {
     try {
       const input = PostTaxRegistrationsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/tax/registrations/{id}";
+      let url = "https://api.stripe.com/v1/tax/registrations/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -18660,7 +19556,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTaxSettings") {
     try {
       const input = GetTaxSettingsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/tax/settings";
+      let url = "https://api.stripe.com/v1/tax/settings";
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
       if (qs.toString()) url += '?' + qs.toString();
@@ -18668,6 +19564,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -18685,11 +19583,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTaxSettings") {
     try {
       const input = PostTaxSettingsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/tax/settings";
+      let url = "https://api.stripe.com/v1/tax/settings";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -18707,11 +19607,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTaxTransactionsCreateFromCalculation") {
     try {
       const input = PostTaxTransactionsCreateFromCalculationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/tax/transactions/create_from_calculation";
+      let url = "https://api.stripe.com/v1/tax/transactions/create_from_calculation";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -18729,11 +19631,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTaxTransactionsCreateReversal") {
     try {
       const input = PostTaxTransactionsCreateReversalInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/tax/transactions/create_reversal";
+      let url = "https://api.stripe.com/v1/tax/transactions/create_reversal";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -18751,7 +19655,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTaxTransactionsTransaction") {
     try {
       const input = GetTaxTransactionsTransactionInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/tax/transactions/{transaction}";
+      let url = "https://api.stripe.com/v1/tax/transactions/{transaction}";
       url = url.replace('{transaction}', encodeURIComponent(String(input.transaction)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -18760,6 +19664,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -18777,7 +19683,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTaxTransactionsTransactionLineItems") {
     try {
       const input = GetTaxTransactionsTransactionLineItemsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/tax/transactions/{transaction}/line_items";
+      let url = "https://api.stripe.com/v1/tax/transactions/{transaction}/line_items";
       url = url.replace('{transaction}', encodeURIComponent(String(input.transaction)));
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -18789,6 +19695,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -18806,7 +19714,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTaxCodes") {
     try {
       const input = GetTaxCodesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/tax_codes";
+      let url = "https://api.stripe.com/v1/tax_codes";
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -18817,6 +19725,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -18834,7 +19744,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTaxCodesId") {
     try {
       const input = GetTaxCodesIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/tax_codes/{id}";
+      let url = "https://api.stripe.com/v1/tax_codes/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -18843,6 +19753,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -18860,7 +19772,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTaxIds") {
     try {
       const input = GetTaxIdsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/tax_ids";
+      let url = "https://api.stripe.com/v1/tax_ids";
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -18872,6 +19784,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -18889,11 +19803,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTaxIds") {
     try {
       const input = PostTaxIdsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/tax_ids";
+      let url = "https://api.stripe.com/v1/tax_ids";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -18911,7 +19827,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTaxIdsId") {
     try {
       const input = GetTaxIdsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/tax_ids/{id}";
+      let url = "https://api.stripe.com/v1/tax_ids/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -18920,6 +19836,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -18937,12 +19855,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "DeleteTaxIdsId") {
     try {
       const input = DeleteTaxIdsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/tax_ids/{id}";
+      let url = "https://api.stripe.com/v1/tax_ids/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "DELETE",
         headers: {
           'Content-Type': 'application/json',
@@ -18960,7 +19880,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTaxRates") {
     try {
       const input = GetTaxRatesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/tax_rates";
+      let url = "https://api.stripe.com/v1/tax_rates";
       const qs = new URLSearchParams();
       if (input.active !== undefined) qs.set('active', String(input.active));
       if (input.created !== undefined) qs.set('created', String(input.created));
@@ -18974,6 +19894,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -18991,11 +19913,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTaxRates") {
     try {
       const input = PostTaxRatesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/tax_rates";
+      let url = "https://api.stripe.com/v1/tax_rates";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19013,7 +19937,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTaxRatesTaxRate") {
     try {
       const input = GetTaxRatesTaxRateInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/tax_rates/{tax_rate}";
+      let url = "https://api.stripe.com/v1/tax_rates/{tax_rate}";
       url = url.replace('{tax_rate}', encodeURIComponent(String(input.tax_rate)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -19022,6 +19946,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -19039,12 +19965,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTaxRatesTaxRate") {
     try {
       const input = PostTaxRatesTaxRateInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/tax_rates/{tax_rate}";
+      let url = "https://api.stripe.com/v1/tax_rates/{tax_rate}";
       url = url.replace('{tax_rate}', encodeURIComponent(String(input.tax_rate)));
       const bodyKeys = new Set(["tax_rate"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19062,7 +19990,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTerminalConfigurations") {
     try {
       const input = GetTerminalConfigurationsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/terminal/configurations";
+      let url = "https://api.stripe.com/v1/terminal/configurations";
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -19074,6 +20002,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -19091,11 +20021,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTerminalConfigurations") {
     try {
       const input = PostTerminalConfigurationsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/terminal/configurations";
+      let url = "https://api.stripe.com/v1/terminal/configurations";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19113,7 +20045,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTerminalConfigurationsConfiguration") {
     try {
       const input = GetTerminalConfigurationsConfigurationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/terminal/configurations/{configuration}";
+      let url = "https://api.stripe.com/v1/terminal/configurations/{configuration}";
       url = url.replace('{configuration}', encodeURIComponent(String(input.configuration)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -19122,6 +20054,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -19139,12 +20073,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTerminalConfigurationsConfiguration") {
     try {
       const input = PostTerminalConfigurationsConfigurationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/terminal/configurations/{configuration}";
+      let url = "https://api.stripe.com/v1/terminal/configurations/{configuration}";
       url = url.replace('{configuration}', encodeURIComponent(String(input.configuration)));
       const bodyKeys = new Set(["configuration"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19162,12 +20098,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "DeleteTerminalConfigurationsConfiguration") {
     try {
       const input = DeleteTerminalConfigurationsConfigurationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/terminal/configurations/{configuration}";
+      let url = "https://api.stripe.com/v1/terminal/configurations/{configuration}";
       url = url.replace('{configuration}', encodeURIComponent(String(input.configuration)));
       const bodyKeys = new Set(["configuration"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "DELETE",
         headers: {
           'Content-Type': 'application/json',
@@ -19185,11 +20123,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTerminalConnectionTokens") {
     try {
       const input = PostTerminalConnectionTokensInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/terminal/connection_tokens";
+      let url = "https://api.stripe.com/v1/terminal/connection_tokens";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19207,7 +20147,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTerminalLocations") {
     try {
       const input = GetTerminalLocationsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/terminal/locations";
+      let url = "https://api.stripe.com/v1/terminal/locations";
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -19218,6 +20158,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -19235,11 +20177,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTerminalLocations") {
     try {
       const input = PostTerminalLocationsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/terminal/locations";
+      let url = "https://api.stripe.com/v1/terminal/locations";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19257,7 +20201,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTerminalLocationsLocation") {
     try {
       const input = GetTerminalLocationsLocationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/terminal/locations/{location}";
+      let url = "https://api.stripe.com/v1/terminal/locations/{location}";
       url = url.replace('{location}', encodeURIComponent(String(input.location)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -19266,6 +20210,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -19283,12 +20229,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTerminalLocationsLocation") {
     try {
       const input = PostTerminalLocationsLocationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/terminal/locations/{location}";
+      let url = "https://api.stripe.com/v1/terminal/locations/{location}";
       url = url.replace('{location}', encodeURIComponent(String(input.location)));
       const bodyKeys = new Set(["location"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19306,12 +20254,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "DeleteTerminalLocationsLocation") {
     try {
       const input = DeleteTerminalLocationsLocationInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/terminal/locations/{location}";
+      let url = "https://api.stripe.com/v1/terminal/locations/{location}";
       url = url.replace('{location}', encodeURIComponent(String(input.location)));
       const bodyKeys = new Set(["location"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "DELETE",
         headers: {
           'Content-Type': 'application/json',
@@ -19329,11 +20279,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTerminalOnboardingLinks") {
     try {
       const input = PostTerminalOnboardingLinksInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/terminal/onboarding_links";
+      let url = "https://api.stripe.com/v1/terminal/onboarding_links";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19351,7 +20303,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTerminalReaders") {
     try {
       const input = GetTerminalReadersInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/terminal/readers";
+      let url = "https://api.stripe.com/v1/terminal/readers";
       const qs = new URLSearchParams();
       if (input.device_type !== undefined) qs.set('device_type', String(input.device_type));
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -19366,6 +20318,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -19383,11 +20337,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTerminalReaders") {
     try {
       const input = PostTerminalReadersInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/terminal/readers";
+      let url = "https://api.stripe.com/v1/terminal/readers";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19405,7 +20361,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTerminalReadersReader") {
     try {
       const input = GetTerminalReadersReaderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/terminal/readers/{reader}";
+      let url = "https://api.stripe.com/v1/terminal/readers/{reader}";
       url = url.replace('{reader}', encodeURIComponent(String(input.reader)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -19414,6 +20370,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -19431,12 +20389,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTerminalReadersReader") {
     try {
       const input = PostTerminalReadersReaderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/terminal/readers/{reader}";
+      let url = "https://api.stripe.com/v1/terminal/readers/{reader}";
       url = url.replace('{reader}', encodeURIComponent(String(input.reader)));
       const bodyKeys = new Set(["reader"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19454,12 +20414,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "DeleteTerminalReadersReader") {
     try {
       const input = DeleteTerminalReadersReaderInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/terminal/readers/{reader}";
+      let url = "https://api.stripe.com/v1/terminal/readers/{reader}";
       url = url.replace('{reader}', encodeURIComponent(String(input.reader)));
       const bodyKeys = new Set(["reader"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "DELETE",
         headers: {
           'Content-Type': 'application/json',
@@ -19477,12 +20439,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTerminalReadersReaderCancelAction") {
     try {
       const input = PostTerminalReadersReaderCancelActionInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/terminal/readers/{reader}/cancel_action";
+      let url = "https://api.stripe.com/v1/terminal/readers/{reader}/cancel_action";
       url = url.replace('{reader}', encodeURIComponent(String(input.reader)));
       const bodyKeys = new Set(["reader"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19500,12 +20464,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTerminalReadersReaderCollectInputs") {
     try {
       const input = PostTerminalReadersReaderCollectInputsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/terminal/readers/{reader}/collect_inputs";
+      let url = "https://api.stripe.com/v1/terminal/readers/{reader}/collect_inputs";
       url = url.replace('{reader}', encodeURIComponent(String(input.reader)));
       const bodyKeys = new Set(["reader"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19523,12 +20489,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTerminalReadersReaderCollectPaymentMethod") {
     try {
       const input = PostTerminalReadersReaderCollectPaymentMethodInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/terminal/readers/{reader}/collect_payment_method";
+      let url = "https://api.stripe.com/v1/terminal/readers/{reader}/collect_payment_method";
       url = url.replace('{reader}', encodeURIComponent(String(input.reader)));
       const bodyKeys = new Set(["reader"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19546,12 +20514,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTerminalReadersReaderConfirmPaymentIntent") {
     try {
       const input = PostTerminalReadersReaderConfirmPaymentIntentInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/terminal/readers/{reader}/confirm_payment_intent";
+      let url = "https://api.stripe.com/v1/terminal/readers/{reader}/confirm_payment_intent";
       url = url.replace('{reader}', encodeURIComponent(String(input.reader)));
       const bodyKeys = new Set(["reader"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19569,12 +20539,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTerminalReadersReaderProcessPaymentIntent") {
     try {
       const input = PostTerminalReadersReaderProcessPaymentIntentInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/terminal/readers/{reader}/process_payment_intent";
+      let url = "https://api.stripe.com/v1/terminal/readers/{reader}/process_payment_intent";
       url = url.replace('{reader}', encodeURIComponent(String(input.reader)));
       const bodyKeys = new Set(["reader"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19592,12 +20564,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTerminalReadersReaderProcessSetupIntent") {
     try {
       const input = PostTerminalReadersReaderProcessSetupIntentInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/terminal/readers/{reader}/process_setup_intent";
+      let url = "https://api.stripe.com/v1/terminal/readers/{reader}/process_setup_intent";
       url = url.replace('{reader}', encodeURIComponent(String(input.reader)));
       const bodyKeys = new Set(["reader"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19615,12 +20589,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTerminalReadersReaderRefundPayment") {
     try {
       const input = PostTerminalReadersReaderRefundPaymentInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/terminal/readers/{reader}/refund_payment";
+      let url = "https://api.stripe.com/v1/terminal/readers/{reader}/refund_payment";
       url = url.replace('{reader}', encodeURIComponent(String(input.reader)));
       const bodyKeys = new Set(["reader"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19638,12 +20614,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTerminalReadersReaderSetReaderDisplay") {
     try {
       const input = PostTerminalReadersReaderSetReaderDisplayInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/terminal/readers/{reader}/set_reader_display";
+      let url = "https://api.stripe.com/v1/terminal/readers/{reader}/set_reader_display";
       url = url.replace('{reader}', encodeURIComponent(String(input.reader)));
       const bodyKeys = new Set(["reader"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19661,11 +20639,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTerminalRefunds") {
     try {
       const input = PostTerminalRefundsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/terminal/refunds";
+      let url = "https://api.stripe.com/v1/terminal/refunds";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19683,11 +20663,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersConfirmationTokens") {
     try {
       const input = PostTestHelpersConfirmationTokensInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/confirmation_tokens";
+      let url = "https://api.stripe.com/v1/test_helpers/confirmation_tokens";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19705,12 +20687,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersCustomersCustomerFundCashBalance") {
     try {
       const input = PostTestHelpersCustomersCustomerFundCashBalanceInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/customers/{customer}/fund_cash_balance";
+      let url = "https://api.stripe.com/v1/test_helpers/customers/{customer}/fund_cash_balance";
       url = url.replace('{customer}', encodeURIComponent(String(input.customer)));
       const bodyKeys = new Set(["customer"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19728,11 +20712,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersIssuingAuthorizations") {
     try {
       const input = PostTestHelpersIssuingAuthorizationsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/issuing/authorizations";
+      let url = "https://api.stripe.com/v1/test_helpers/issuing/authorizations";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19750,12 +20736,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersIssuingAuthorizationsAuthorizationCapture") {
     try {
       const input = PostTestHelpersIssuingAuthorizationsAuthorizationCaptureInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/issuing/authorizations/{authorization}/capture";
+      let url = "https://api.stripe.com/v1/test_helpers/issuing/authorizations/{authorization}/capture";
       url = url.replace('{authorization}', encodeURIComponent(String(input.authorization)));
       const bodyKeys = new Set(["authorization"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19773,12 +20761,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersIssuingAuthorizationsAuthorizationExpire") {
     try {
       const input = PostTestHelpersIssuingAuthorizationsAuthorizationExpireInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/issuing/authorizations/{authorization}/expire";
+      let url = "https://api.stripe.com/v1/test_helpers/issuing/authorizations/{authorization}/expire";
       url = url.replace('{authorization}', encodeURIComponent(String(input.authorization)));
       const bodyKeys = new Set(["authorization"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19796,12 +20786,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersIssuingAuthorizationsAuthorizationFinalizeAmount") {
     try {
       const input = PostTestHelpersIssuingAuthorizationsAuthorizationFinalizeAmountInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/issuing/authorizations/{authorization}/finalize_amount";
+      let url = "https://api.stripe.com/v1/test_helpers/issuing/authorizations/{authorization}/finalize_amount";
       url = url.replace('{authorization}', encodeURIComponent(String(input.authorization)));
       const bodyKeys = new Set(["authorization"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19819,12 +20811,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersIssuingAuthorizationsAuthorizationFraudChallengesRespond") {
     try {
       const input = PostTestHelpersIssuingAuthorizationsAuthorizationFraudChallengesRespondInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/issuing/authorizations/{authorization}/fraud_challenges/respond";
+      let url = "https://api.stripe.com/v1/test_helpers/issuing/authorizations/{authorization}/fraud_challenges/respond";
       url = url.replace('{authorization}', encodeURIComponent(String(input.authorization)));
       const bodyKeys = new Set(["authorization"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19842,12 +20836,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersIssuingAuthorizationsAuthorizationIncrement") {
     try {
       const input = PostTestHelpersIssuingAuthorizationsAuthorizationIncrementInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/issuing/authorizations/{authorization}/increment";
+      let url = "https://api.stripe.com/v1/test_helpers/issuing/authorizations/{authorization}/increment";
       url = url.replace('{authorization}', encodeURIComponent(String(input.authorization)));
       const bodyKeys = new Set(["authorization"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19865,12 +20861,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersIssuingAuthorizationsAuthorizationReverse") {
     try {
       const input = PostTestHelpersIssuingAuthorizationsAuthorizationReverseInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/issuing/authorizations/{authorization}/reverse";
+      let url = "https://api.stripe.com/v1/test_helpers/issuing/authorizations/{authorization}/reverse";
       url = url.replace('{authorization}', encodeURIComponent(String(input.authorization)));
       const bodyKeys = new Set(["authorization"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19888,12 +20886,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersIssuingCardsCardShippingDeliver") {
     try {
       const input = PostTestHelpersIssuingCardsCardShippingDeliverInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/issuing/cards/{card}/shipping/deliver";
+      let url = "https://api.stripe.com/v1/test_helpers/issuing/cards/{card}/shipping/deliver";
       url = url.replace('{card}', encodeURIComponent(String(input.card)));
       const bodyKeys = new Set(["card"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19911,12 +20911,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersIssuingCardsCardShippingFail") {
     try {
       const input = PostTestHelpersIssuingCardsCardShippingFailInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/issuing/cards/{card}/shipping/fail";
+      let url = "https://api.stripe.com/v1/test_helpers/issuing/cards/{card}/shipping/fail";
       url = url.replace('{card}', encodeURIComponent(String(input.card)));
       const bodyKeys = new Set(["card"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19934,12 +20936,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersIssuingCardsCardShippingReturn") {
     try {
       const input = PostTestHelpersIssuingCardsCardShippingReturnInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/issuing/cards/{card}/shipping/return";
+      let url = "https://api.stripe.com/v1/test_helpers/issuing/cards/{card}/shipping/return";
       url = url.replace('{card}', encodeURIComponent(String(input.card)));
       const bodyKeys = new Set(["card"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19957,12 +20961,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersIssuingCardsCardShippingShip") {
     try {
       const input = PostTestHelpersIssuingCardsCardShippingShipInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/issuing/cards/{card}/shipping/ship";
+      let url = "https://api.stripe.com/v1/test_helpers/issuing/cards/{card}/shipping/ship";
       url = url.replace('{card}', encodeURIComponent(String(input.card)));
       const bodyKeys = new Set(["card"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -19980,12 +20986,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersIssuingCardsCardShippingSubmit") {
     try {
       const input = PostTestHelpersIssuingCardsCardShippingSubmitInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/issuing/cards/{card}/shipping/submit";
+      let url = "https://api.stripe.com/v1/test_helpers/issuing/cards/{card}/shipping/submit";
       url = url.replace('{card}', encodeURIComponent(String(input.card)));
       const bodyKeys = new Set(["card"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20003,12 +21011,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignActivate") {
     try {
       const input = PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignActivateInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/issuing/personalization_designs/{personalization_design}/activate";
+      let url = "https://api.stripe.com/v1/test_helpers/issuing/personalization_designs/{personalization_design}/activate";
       url = url.replace('{personalization_design}', encodeURIComponent(String(input.personalization_design)));
       const bodyKeys = new Set(["personalization_design"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20026,12 +21036,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignDeactivate") {
     try {
       const input = PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignDeactivateInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/issuing/personalization_designs/{personalization_design}/deactivate";
+      let url = "https://api.stripe.com/v1/test_helpers/issuing/personalization_designs/{personalization_design}/deactivate";
       url = url.replace('{personalization_design}', encodeURIComponent(String(input.personalization_design)));
       const bodyKeys = new Set(["personalization_design"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20049,12 +21061,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignReject") {
     try {
       const input = PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignRejectInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/issuing/personalization_designs/{personalization_design}/reject";
+      let url = "https://api.stripe.com/v1/test_helpers/issuing/personalization_designs/{personalization_design}/reject";
       url = url.replace('{personalization_design}', encodeURIComponent(String(input.personalization_design)));
       const bodyKeys = new Set(["personalization_design"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20072,11 +21086,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersIssuingSettlements") {
     try {
       const input = PostTestHelpersIssuingSettlementsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/issuing/settlements";
+      let url = "https://api.stripe.com/v1/test_helpers/issuing/settlements";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20094,12 +21110,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersIssuingSettlementsSettlementComplete") {
     try {
       const input = PostTestHelpersIssuingSettlementsSettlementCompleteInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/issuing/settlements/{settlement}/complete";
+      let url = "https://api.stripe.com/v1/test_helpers/issuing/settlements/{settlement}/complete";
       url = url.replace('{settlement}', encodeURIComponent(String(input.settlement)));
       const bodyKeys = new Set(["settlement"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20117,11 +21135,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersIssuingTransactionsCreateForceCapture") {
     try {
       const input = PostTestHelpersIssuingTransactionsCreateForceCaptureInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/issuing/transactions/create_force_capture";
+      let url = "https://api.stripe.com/v1/test_helpers/issuing/transactions/create_force_capture";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20139,11 +21159,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersIssuingTransactionsCreateUnlinkedRefund") {
     try {
       const input = PostTestHelpersIssuingTransactionsCreateUnlinkedRefundInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/issuing/transactions/create_unlinked_refund";
+      let url = "https://api.stripe.com/v1/test_helpers/issuing/transactions/create_unlinked_refund";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20161,12 +21183,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersIssuingTransactionsTransactionRefund") {
     try {
       const input = PostTestHelpersIssuingTransactionsTransactionRefundInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/issuing/transactions/{transaction}/refund";
+      let url = "https://api.stripe.com/v1/test_helpers/issuing/transactions/{transaction}/refund";
       url = url.replace('{transaction}', encodeURIComponent(String(input.transaction)));
       const bodyKeys = new Set(["transaction"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20184,12 +21208,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersRefundsRefundExpire") {
     try {
       const input = PostTestHelpersRefundsRefundExpireInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/refunds/{refund}/expire";
+      let url = "https://api.stripe.com/v1/test_helpers/refunds/{refund}/expire";
       url = url.replace('{refund}', encodeURIComponent(String(input.refund)));
       const bodyKeys = new Set(["refund"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20207,12 +21233,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersTerminalReadersReaderPresentPaymentMethod") {
     try {
       const input = PostTestHelpersTerminalReadersReaderPresentPaymentMethodInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/terminal/readers/{reader}/present_payment_method";
+      let url = "https://api.stripe.com/v1/test_helpers/terminal/readers/{reader}/present_payment_method";
       url = url.replace('{reader}', encodeURIComponent(String(input.reader)));
       const bodyKeys = new Set(["reader"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20230,12 +21258,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersTerminalReadersReaderSucceedInputCollection") {
     try {
       const input = PostTestHelpersTerminalReadersReaderSucceedInputCollectionInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/terminal/readers/{reader}/succeed_input_collection";
+      let url = "https://api.stripe.com/v1/test_helpers/terminal/readers/{reader}/succeed_input_collection";
       url = url.replace('{reader}', encodeURIComponent(String(input.reader)));
       const bodyKeys = new Set(["reader"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20253,12 +21283,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersTerminalReadersReaderTimeoutInputCollection") {
     try {
       const input = PostTestHelpersTerminalReadersReaderTimeoutInputCollectionInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/terminal/readers/{reader}/timeout_input_collection";
+      let url = "https://api.stripe.com/v1/test_helpers/terminal/readers/{reader}/timeout_input_collection";
       url = url.replace('{reader}', encodeURIComponent(String(input.reader)));
       const bodyKeys = new Set(["reader"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20276,7 +21308,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTestHelpersTestClocks") {
     try {
       const input = GetTestHelpersTestClocksInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/test_clocks";
+      let url = "https://api.stripe.com/v1/test_helpers/test_clocks";
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -20287,6 +21319,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -20304,11 +21338,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersTestClocks") {
     try {
       const input = PostTestHelpersTestClocksInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/test_clocks";
+      let url = "https://api.stripe.com/v1/test_helpers/test_clocks";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20326,7 +21362,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTestHelpersTestClocksTestClock") {
     try {
       const input = GetTestHelpersTestClocksTestClockInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/test_clocks/{test_clock}";
+      let url = "https://api.stripe.com/v1/test_helpers/test_clocks/{test_clock}";
       url = url.replace('{test_clock}', encodeURIComponent(String(input.test_clock)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -20335,6 +21371,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -20352,12 +21390,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "DeleteTestHelpersTestClocksTestClock") {
     try {
       const input = DeleteTestHelpersTestClocksTestClockInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/test_clocks/{test_clock}";
+      let url = "https://api.stripe.com/v1/test_helpers/test_clocks/{test_clock}";
       url = url.replace('{test_clock}', encodeURIComponent(String(input.test_clock)));
       const bodyKeys = new Set(["test_clock"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "DELETE",
         headers: {
           'Content-Type': 'application/json',
@@ -20375,12 +21415,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersTestClocksTestClockAdvance") {
     try {
       const input = PostTestHelpersTestClocksTestClockAdvanceInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/test_clocks/{test_clock}/advance";
+      let url = "https://api.stripe.com/v1/test_helpers/test_clocks/{test_clock}/advance";
       url = url.replace('{test_clock}', encodeURIComponent(String(input.test_clock)));
       const bodyKeys = new Set(["test_clock"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20398,12 +21440,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersTreasuryInboundTransfersIdFail") {
     try {
       const input = PostTestHelpersTreasuryInboundTransfersIdFailInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/treasury/inbound_transfers/{id}/fail";
+      let url = "https://api.stripe.com/v1/test_helpers/treasury/inbound_transfers/{id}/fail";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20421,12 +21465,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersTreasuryInboundTransfersIdReturn") {
     try {
       const input = PostTestHelpersTreasuryInboundTransfersIdReturnInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/treasury/inbound_transfers/{id}/return";
+      let url = "https://api.stripe.com/v1/test_helpers/treasury/inbound_transfers/{id}/return";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20444,12 +21490,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersTreasuryInboundTransfersIdSucceed") {
     try {
       const input = PostTestHelpersTreasuryInboundTransfersIdSucceedInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/treasury/inbound_transfers/{id}/succeed";
+      let url = "https://api.stripe.com/v1/test_helpers/treasury/inbound_transfers/{id}/succeed";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20467,12 +21515,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersTreasuryOutboundPaymentsId") {
     try {
       const input = PostTestHelpersTreasuryOutboundPaymentsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/treasury/outbound_payments/{id}";
+      let url = "https://api.stripe.com/v1/test_helpers/treasury/outbound_payments/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20490,12 +21540,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersTreasuryOutboundPaymentsIdFail") {
     try {
       const input = PostTestHelpersTreasuryOutboundPaymentsIdFailInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/treasury/outbound_payments/{id}/fail";
+      let url = "https://api.stripe.com/v1/test_helpers/treasury/outbound_payments/{id}/fail";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20513,12 +21565,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersTreasuryOutboundPaymentsIdPost") {
     try {
       const input = PostTestHelpersTreasuryOutboundPaymentsIdPostInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/treasury/outbound_payments/{id}/post";
+      let url = "https://api.stripe.com/v1/test_helpers/treasury/outbound_payments/{id}/post";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20536,12 +21590,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersTreasuryOutboundPaymentsIdReturn") {
     try {
       const input = PostTestHelpersTreasuryOutboundPaymentsIdReturnInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/treasury/outbound_payments/{id}/return";
+      let url = "https://api.stripe.com/v1/test_helpers/treasury/outbound_payments/{id}/return";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20559,12 +21615,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersTreasuryOutboundTransfersOutboundTransfer") {
     try {
       const input = PostTestHelpersTreasuryOutboundTransfersOutboundTransferInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/treasury/outbound_transfers/{outbound_transfer}";
+      let url = "https://api.stripe.com/v1/test_helpers/treasury/outbound_transfers/{outbound_transfer}";
       url = url.replace('{outbound_transfer}', encodeURIComponent(String(input.outbound_transfer)));
       const bodyKeys = new Set(["outbound_transfer"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20582,12 +21640,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersTreasuryOutboundTransfersOutboundTransferFail") {
     try {
       const input = PostTestHelpersTreasuryOutboundTransfersOutboundTransferFailInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/treasury/outbound_transfers/{outbound_transfer}/fail";
+      let url = "https://api.stripe.com/v1/test_helpers/treasury/outbound_transfers/{outbound_transfer}/fail";
       url = url.replace('{outbound_transfer}', encodeURIComponent(String(input.outbound_transfer)));
       const bodyKeys = new Set(["outbound_transfer"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20605,12 +21665,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersTreasuryOutboundTransfersOutboundTransferPost") {
     try {
       const input = PostTestHelpersTreasuryOutboundTransfersOutboundTransferPostInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/treasury/outbound_transfers/{outbound_transfer}/post";
+      let url = "https://api.stripe.com/v1/test_helpers/treasury/outbound_transfers/{outbound_transfer}/post";
       url = url.replace('{outbound_transfer}', encodeURIComponent(String(input.outbound_transfer)));
       const bodyKeys = new Set(["outbound_transfer"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20628,12 +21690,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersTreasuryOutboundTransfersOutboundTransferReturn") {
     try {
       const input = PostTestHelpersTreasuryOutboundTransfersOutboundTransferReturnInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/treasury/outbound_transfers/{outbound_transfer}/return";
+      let url = "https://api.stripe.com/v1/test_helpers/treasury/outbound_transfers/{outbound_transfer}/return";
       url = url.replace('{outbound_transfer}', encodeURIComponent(String(input.outbound_transfer)));
       const bodyKeys = new Set(["outbound_transfer"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20651,11 +21715,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersTreasuryReceivedCredits") {
     try {
       const input = PostTestHelpersTreasuryReceivedCreditsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/treasury/received_credits";
+      let url = "https://api.stripe.com/v1/test_helpers/treasury/received_credits";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20673,11 +21739,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTestHelpersTreasuryReceivedDebits") {
     try {
       const input = PostTestHelpersTreasuryReceivedDebitsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/test_helpers/treasury/received_debits";
+      let url = "https://api.stripe.com/v1/test_helpers/treasury/received_debits";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20695,11 +21763,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTokens") {
     try {
       const input = PostTokensInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/tokens";
+      let url = "https://api.stripe.com/v1/tokens";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20717,7 +21787,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTokensToken") {
     try {
       const input = GetTokensTokenInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/tokens/{token}";
+      let url = "https://api.stripe.com/v1/tokens/{token}";
       url = url.replace('{token}', encodeURIComponent(String(input.token)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -20726,6 +21796,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -20743,7 +21815,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTopups") {
     try {
       const input = GetTopupsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/topups";
+      let url = "https://api.stripe.com/v1/topups";
       const qs = new URLSearchParams();
       if (input.amount !== undefined) qs.set('amount', String(input.amount));
       if (input.created !== undefined) qs.set('created', String(input.created));
@@ -20757,6 +21829,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -20774,11 +21848,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTopups") {
     try {
       const input = PostTopupsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/topups";
+      let url = "https://api.stripe.com/v1/topups";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20796,7 +21872,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTopupsTopup") {
     try {
       const input = GetTopupsTopupInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/topups/{topup}";
+      let url = "https://api.stripe.com/v1/topups/{topup}";
       url = url.replace('{topup}', encodeURIComponent(String(input.topup)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -20805,6 +21881,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -20822,12 +21900,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTopupsTopup") {
     try {
       const input = PostTopupsTopupInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/topups/{topup}";
+      let url = "https://api.stripe.com/v1/topups/{topup}";
       url = url.replace('{topup}', encodeURIComponent(String(input.topup)));
       const bodyKeys = new Set(["topup"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20845,12 +21925,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTopupsTopupCancel") {
     try {
       const input = PostTopupsTopupCancelInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/topups/{topup}/cancel";
+      let url = "https://api.stripe.com/v1/topups/{topup}/cancel";
       url = url.replace('{topup}', encodeURIComponent(String(input.topup)));
       const bodyKeys = new Set(["topup"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20868,7 +21950,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTransfers") {
     try {
       const input = GetTransfersInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/transfers";
+      let url = "https://api.stripe.com/v1/transfers";
       const qs = new URLSearchParams();
       if (input.created !== undefined) qs.set('created', String(input.created));
       if (input.destination !== undefined) qs.set('destination', String(input.destination));
@@ -20882,6 +21964,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -20899,11 +21983,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTransfers") {
     try {
       const input = PostTransfersInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/transfers";
+      let url = "https://api.stripe.com/v1/transfers";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20921,7 +22007,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTransfersIdReversals") {
     try {
       const input = GetTransfersIdReversalsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/transfers/{id}/reversals";
+      let url = "https://api.stripe.com/v1/transfers/{id}/reversals";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -20933,6 +22019,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -20950,12 +22038,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTransfersIdReversals") {
     try {
       const input = PostTransfersIdReversalsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/transfers/{id}/reversals";
+      let url = "https://api.stripe.com/v1/transfers/{id}/reversals";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -20973,7 +22063,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTransfersTransfer") {
     try {
       const input = GetTransfersTransferInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/transfers/{transfer}";
+      let url = "https://api.stripe.com/v1/transfers/{transfer}";
       url = url.replace('{transfer}', encodeURIComponent(String(input.transfer)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -20982,6 +22072,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -20999,12 +22091,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTransfersTransfer") {
     try {
       const input = PostTransfersTransferInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/transfers/{transfer}";
+      let url = "https://api.stripe.com/v1/transfers/{transfer}";
       url = url.replace('{transfer}', encodeURIComponent(String(input.transfer)));
       const bodyKeys = new Set(["transfer"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -21022,7 +22116,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTransfersTransferReversalsId") {
     try {
       const input = GetTransfersTransferReversalsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/transfers/{transfer}/reversals/{id}";
+      let url = "https://api.stripe.com/v1/transfers/{transfer}/reversals/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       url = url.replace('{transfer}', encodeURIComponent(String(input.transfer)));
       const qs = new URLSearchParams();
@@ -21032,6 +22126,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -21049,13 +22145,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTransfersTransferReversalsId") {
     try {
       const input = PostTransfersTransferReversalsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/transfers/{transfer}/reversals/{id}";
+      let url = "https://api.stripe.com/v1/transfers/{transfer}/reversals/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       url = url.replace('{transfer}', encodeURIComponent(String(input.transfer)));
       const bodyKeys = new Set(["id","transfer"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -21073,7 +22171,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTreasuryCreditReversals") {
     try {
       const input = GetTreasuryCreditReversalsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/credit_reversals";
+      let url = "https://api.stripe.com/v1/treasury/credit_reversals";
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -21087,6 +22185,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -21104,11 +22204,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTreasuryCreditReversals") {
     try {
       const input = PostTreasuryCreditReversalsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/credit_reversals";
+      let url = "https://api.stripe.com/v1/treasury/credit_reversals";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -21126,7 +22228,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTreasuryCreditReversalsCreditReversal") {
     try {
       const input = GetTreasuryCreditReversalsCreditReversalInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/credit_reversals/{credit_reversal}";
+      let url = "https://api.stripe.com/v1/treasury/credit_reversals/{credit_reversal}";
       url = url.replace('{credit_reversal}', encodeURIComponent(String(input.credit_reversal)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -21135,6 +22237,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -21152,7 +22256,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTreasuryDebitReversals") {
     try {
       const input = GetTreasuryDebitReversalsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/debit_reversals";
+      let url = "https://api.stripe.com/v1/treasury/debit_reversals";
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -21167,6 +22271,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -21184,11 +22290,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTreasuryDebitReversals") {
     try {
       const input = PostTreasuryDebitReversalsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/debit_reversals";
+      let url = "https://api.stripe.com/v1/treasury/debit_reversals";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -21206,7 +22314,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTreasuryDebitReversalsDebitReversal") {
     try {
       const input = GetTreasuryDebitReversalsDebitReversalInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/debit_reversals/{debit_reversal}";
+      let url = "https://api.stripe.com/v1/treasury/debit_reversals/{debit_reversal}";
       url = url.replace('{debit_reversal}', encodeURIComponent(String(input.debit_reversal)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -21215,6 +22323,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -21232,7 +22342,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTreasuryFinancialAccounts") {
     try {
       const input = GetTreasuryFinancialAccountsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/financial_accounts";
+      let url = "https://api.stripe.com/v1/treasury/financial_accounts";
       const qs = new URLSearchParams();
       if (input.created !== undefined) qs.set('created', String(input.created));
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -21245,6 +22355,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -21262,11 +22374,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTreasuryFinancialAccounts") {
     try {
       const input = PostTreasuryFinancialAccountsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/financial_accounts";
+      let url = "https://api.stripe.com/v1/treasury/financial_accounts";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -21284,7 +22398,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTreasuryFinancialAccountsFinancialAccount") {
     try {
       const input = GetTreasuryFinancialAccountsFinancialAccountInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/financial_accounts/{financial_account}";
+      let url = "https://api.stripe.com/v1/treasury/financial_accounts/{financial_account}";
       url = url.replace('{financial_account}', encodeURIComponent(String(input.financial_account)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -21293,6 +22407,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -21310,12 +22426,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTreasuryFinancialAccountsFinancialAccount") {
     try {
       const input = PostTreasuryFinancialAccountsFinancialAccountInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/financial_accounts/{financial_account}";
+      let url = "https://api.stripe.com/v1/treasury/financial_accounts/{financial_account}";
       url = url.replace('{financial_account}', encodeURIComponent(String(input.financial_account)));
       const bodyKeys = new Set(["financial_account"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -21333,12 +22451,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTreasuryFinancialAccountsFinancialAccountClose") {
     try {
       const input = PostTreasuryFinancialAccountsFinancialAccountCloseInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/financial_accounts/{financial_account}/close";
+      let url = "https://api.stripe.com/v1/treasury/financial_accounts/{financial_account}/close";
       url = url.replace('{financial_account}', encodeURIComponent(String(input.financial_account)));
       const bodyKeys = new Set(["financial_account"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -21356,7 +22476,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTreasuryFinancialAccountsFinancialAccountFeatures") {
     try {
       const input = GetTreasuryFinancialAccountsFinancialAccountFeaturesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/financial_accounts/{financial_account}/features";
+      let url = "https://api.stripe.com/v1/treasury/financial_accounts/{financial_account}/features";
       url = url.replace('{financial_account}', encodeURIComponent(String(input.financial_account)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -21365,6 +22485,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -21382,12 +22504,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTreasuryFinancialAccountsFinancialAccountFeatures") {
     try {
       const input = PostTreasuryFinancialAccountsFinancialAccountFeaturesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/financial_accounts/{financial_account}/features";
+      let url = "https://api.stripe.com/v1/treasury/financial_accounts/{financial_account}/features";
       url = url.replace('{financial_account}', encodeURIComponent(String(input.financial_account)));
       const bodyKeys = new Set(["financial_account"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -21405,7 +22529,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTreasuryInboundTransfers") {
     try {
       const input = GetTreasuryInboundTransfersInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/inbound_transfers";
+      let url = "https://api.stripe.com/v1/treasury/inbound_transfers";
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -21418,6 +22542,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -21435,11 +22561,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTreasuryInboundTransfers") {
     try {
       const input = PostTreasuryInboundTransfersInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/inbound_transfers";
+      let url = "https://api.stripe.com/v1/treasury/inbound_transfers";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -21457,7 +22585,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTreasuryInboundTransfersId") {
     try {
       const input = GetTreasuryInboundTransfersIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/inbound_transfers/{id}";
+      let url = "https://api.stripe.com/v1/treasury/inbound_transfers/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -21466,6 +22594,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -21483,12 +22613,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTreasuryInboundTransfersInboundTransferCancel") {
     try {
       const input = PostTreasuryInboundTransfersInboundTransferCancelInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/inbound_transfers/{inbound_transfer}/cancel";
+      let url = "https://api.stripe.com/v1/treasury/inbound_transfers/{inbound_transfer}/cancel";
       url = url.replace('{inbound_transfer}', encodeURIComponent(String(input.inbound_transfer)));
       const bodyKeys = new Set(["inbound_transfer"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -21506,7 +22638,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTreasuryOutboundPayments") {
     try {
       const input = GetTreasuryOutboundPaymentsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/outbound_payments";
+      let url = "https://api.stripe.com/v1/treasury/outbound_payments";
       const qs = new URLSearchParams();
       if (input.created !== undefined) qs.set('created', String(input.created));
       if (input.customer !== undefined) qs.set('customer', String(input.customer));
@@ -21521,6 +22653,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -21538,11 +22672,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTreasuryOutboundPayments") {
     try {
       const input = PostTreasuryOutboundPaymentsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/outbound_payments";
+      let url = "https://api.stripe.com/v1/treasury/outbound_payments";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -21560,7 +22696,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTreasuryOutboundPaymentsId") {
     try {
       const input = GetTreasuryOutboundPaymentsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/outbound_payments/{id}";
+      let url = "https://api.stripe.com/v1/treasury/outbound_payments/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -21569,6 +22705,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -21586,12 +22724,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTreasuryOutboundPaymentsIdCancel") {
     try {
       const input = PostTreasuryOutboundPaymentsIdCancelInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/outbound_payments/{id}/cancel";
+      let url = "https://api.stripe.com/v1/treasury/outbound_payments/{id}/cancel";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const bodyKeys = new Set(["id"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -21609,7 +22749,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTreasuryOutboundTransfers") {
     try {
       const input = GetTreasuryOutboundTransfersInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/outbound_transfers";
+      let url = "https://api.stripe.com/v1/treasury/outbound_transfers";
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -21622,6 +22762,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -21639,11 +22781,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTreasuryOutboundTransfers") {
     try {
       const input = PostTreasuryOutboundTransfersInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/outbound_transfers";
+      let url = "https://api.stripe.com/v1/treasury/outbound_transfers";
       const bodyKeys = new Set<string>([]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -21661,7 +22805,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTreasuryOutboundTransfersOutboundTransfer") {
     try {
       const input = GetTreasuryOutboundTransfersOutboundTransferInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/outbound_transfers/{outbound_transfer}";
+      let url = "https://api.stripe.com/v1/treasury/outbound_transfers/{outbound_transfer}";
       url = url.replace('{outbound_transfer}', encodeURIComponent(String(input.outbound_transfer)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -21670,6 +22814,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -21687,12 +22833,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostTreasuryOutboundTransfersOutboundTransferCancel") {
     try {
       const input = PostTreasuryOutboundTransfersOutboundTransferCancelInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/outbound_transfers/{outbound_transfer}/cancel";
+      let url = "https://api.stripe.com/v1/treasury/outbound_transfers/{outbound_transfer}/cancel";
       url = url.replace('{outbound_transfer}', encodeURIComponent(String(input.outbound_transfer)));
       const bodyKeys = new Set(["outbound_transfer"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -21710,7 +22858,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTreasuryReceivedCredits") {
     try {
       const input = GetTreasuryReceivedCreditsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/received_credits";
+      let url = "https://api.stripe.com/v1/treasury/received_credits";
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -21724,6 +22872,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -21741,7 +22891,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTreasuryReceivedCreditsId") {
     try {
       const input = GetTreasuryReceivedCreditsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/received_credits/{id}";
+      let url = "https://api.stripe.com/v1/treasury/received_credits/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -21750,6 +22900,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -21767,7 +22919,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTreasuryReceivedDebits") {
     try {
       const input = GetTreasuryReceivedDebitsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/received_debits";
+      let url = "https://api.stripe.com/v1/treasury/received_debits";
       const qs = new URLSearchParams();
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -21780,6 +22932,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -21797,7 +22951,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTreasuryReceivedDebitsId") {
     try {
       const input = GetTreasuryReceivedDebitsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/received_debits/{id}";
+      let url = "https://api.stripe.com/v1/treasury/received_debits/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -21806,6 +22960,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -21823,7 +22979,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTreasuryTransactionEntries") {
     try {
       const input = GetTreasuryTransactionEntriesInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/transaction_entries";
+      let url = "https://api.stripe.com/v1/treasury/transaction_entries";
       const qs = new URLSearchParams();
       if (input.created !== undefined) qs.set('created', String(input.created));
       if (input.effective_at !== undefined) qs.set('effective_at', String(input.effective_at));
@@ -21839,6 +22995,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -21856,7 +23014,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTreasuryTransactionEntriesId") {
     try {
       const input = GetTreasuryTransactionEntriesIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/transaction_entries/{id}";
+      let url = "https://api.stripe.com/v1/treasury/transaction_entries/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -21865,6 +23023,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -21882,7 +23042,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTreasuryTransactions") {
     try {
       const input = GetTreasuryTransactionsInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/transactions";
+      let url = "https://api.stripe.com/v1/treasury/transactions";
       const qs = new URLSearchParams();
       if (input.created !== undefined) qs.set('created', String(input.created));
       if (input.ending_before !== undefined) qs.set('ending_before', String(input.ending_before));
@@ -21898,6 +23058,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -21915,7 +23077,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "GetTreasuryTransactionsId") {
     try {
       const input = GetTreasuryTransactionsIdInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/treasury/transactions/{id}";
+      let url = "https://api.stripe.com/v1/treasury/transactions/{id}";
       url = url.replace('{id}', encodeURIComponent(String(input.id)));
       const qs = new URLSearchParams();
       if (input.expand !== undefined) qs.set('expand', String(input.expand));
@@ -21924,6 +23086,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "GET",
         headers: {
           'Content-Type': 'application/json',
@@ -21949,6 +23113,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -21969,6 +23135,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -21993,6 +23161,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -22006,12 +23176,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "PostWebhookEndpointsWebhookEndpoint") {
     try {
       const input = PostWebhookEndpointsWebhookEndpointInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/webhook_endpoints/{webhook_endpoint}";
+      let url = "https://api.stripe.com/v1/webhook_endpoints/{webhook_endpoint}";
       url = url.replace('{webhook_endpoint}', encodeURIComponent(String(input.webhook_endpoint)));
       const bodyKeys = new Set(["webhook_endpoint"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "POST",
         headers: {
           'Content-Type': 'application/json',
@@ -22029,12 +23201,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (false /* pruned */ && request.params.name === "DeleteWebhookEndpointsWebhookEndpoint") {
     try {
       const input = DeleteWebhookEndpointsWebhookEndpointInputSchema.parse(request.params.arguments ?? {});
-      let url = "https://api.stripe.com//v1/webhook_endpoints/{webhook_endpoint}";
+      let url = "https://api.stripe.com/v1/webhook_endpoints/{webhook_endpoint}";
       url = url.replace('{webhook_endpoint}', encodeURIComponent(String(input.webhook_endpoint)));
       const bodyKeys = new Set(["webhook_endpoint"]);
       const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
       return await mcpFetch(() => fetch(url, {
         signal: AbortSignal.timeout(30_000),
+        redirect: 'error',
+        credentials: 'omit',
         method: "DELETE",
         headers: {
           'Content-Type': 'application/json',

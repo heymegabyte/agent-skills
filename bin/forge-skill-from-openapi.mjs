@@ -919,7 +919,8 @@ function buildHandlerStr(op, baseUrl, harden = false, bindings = 'process.env') 
     `        return await mcpFetch(() => fetch(url, {\n` +
     `          method: ${JSON.stringify(method.toUpperCase())},\n` +
     `          signal: AbortSignal.timeout(30_000),\n` +
-    (twilio ? "          redirect: 'error',\n" : '') +
+    "          redirect: 'error',\n" +
+    "          credentials: 'omit',\n" +
     `          headers: {\n` +
     header +
     `            'Authorization': ${authorization},\n` +
@@ -1468,7 +1469,11 @@ async function main() {
 
   if (target === 'mcp-server') {
     console.log(`   target  : mcp-server (${transport} transport)`);
-    if (!/^https?:\/\//i.test(baseUrl)) throw new Error('MCP generation requires an absolute --base-url or OpenAPI server URL');
+    if (typeof baseUrl !== 'string' || !/^https:\/\/[^/]/i.test(baseUrl) ||
+        /[\\?#\s\x00-\x1f\x7f]/.test(baseUrl) || baseUrl.split('/')[2].includes('@') ||
+        !URL.canParse(baseUrl)) {
+      throw new Error('MCP generation requires an absolute HTTPS base URL without credentials, query or fragment');
+    }
     const indexed = new URL(baseUrl).hostname === 'api.stripe.com';
     const allOps = [];
     const allocateSchema = allocator();

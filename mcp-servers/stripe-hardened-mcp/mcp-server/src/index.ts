@@ -2530,6 +2530,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -2558,6 +2560,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -2583,6 +2587,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -2610,6 +2616,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -2635,6 +2643,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -2661,6 +2671,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -2686,6 +2698,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -2710,6 +2724,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -2738,6 +2754,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -2763,6 +2781,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -2791,6 +2811,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -2816,6 +2838,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -2842,6 +2866,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -2867,6 +2893,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -2894,6 +2922,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -2918,6 +2948,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -2946,6 +2978,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -2971,6 +3005,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -2998,6 +3034,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -3025,6 +3063,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -3052,6 +3092,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -3076,6 +3118,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -3104,6 +3148,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -3129,6 +3175,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -3156,6 +3204,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -3183,6 +3233,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -3207,6 +3259,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -3234,6 +3288,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -3258,6 +3314,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -3286,6 +3344,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -3311,6 +3371,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -3335,6 +3397,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -3362,6 +3426,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -3390,6 +3456,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "DELETE",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -3415,6 +3483,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),
@@ -3439,6 +3509,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const bodyPayload = Object.fromEntries(Object.entries(input).filter(([k]) => !bodyKeys.has(k)));
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "POST",
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -3467,6 +3539,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (qs.size) url += '?' + qs.toString();
         return await mcpFetch(() => fetch(url, {
           signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+          credentials: 'omit',
           method: "GET",
           headers: {
             'Authorization': 'Bearer ' + (process.env['API_KEY'] ?? ''),

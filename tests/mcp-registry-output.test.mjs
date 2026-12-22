@@ -157,3 +157,26 @@ test('a staging error preserves both previous outputs and removes temporary file
   assert.equal(run('--guides').status, 0);
   assert.equal(run('--check').status, 0);
 });
+
+test('base bearer guides match the process binding and API destination', () => {
+  const hosts = {
+    github: 'api.github.com',
+    openai: 'api.openai.com',
+    posthog: 'us.posthog.com',
+    resend: 'api.resend.com',
+    square: 'connect.squareup.com',
+    stripe: 'api.stripe.com',
+  };
+  for (const [provider, host] of Object.entries(hosts)) {
+    const pkg = join(import.meta.dirname, '../mcp-servers', provider + '-mcp', 'mcp-server');
+    const guide = readFileSync(join(pkg, 'README.md'), 'utf8');
+    const source = readFileSync(join(pkg, 'src/index.ts'), 'utf8');
+    assert.ok(source.includes("process.env['API_KEY']"), provider);
+    assert.ok(source.includes('https://' + host), provider);
+    assert.ok(guide.includes('`API_KEY`'), provider);
+    assert.ok(guide.includes('https://' + host), provider);
+    assert.match(guide, /reject redirects/);
+    assert.match(guide, /tools\/list/);
+    assert.match(guide, /before retrying/);
+  }
+});
