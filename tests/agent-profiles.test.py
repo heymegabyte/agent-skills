@@ -1,18 +1,17 @@
 """Run with python3 tests/agent-profiles.test.py (requires PyYAML)."""
 
-from functools import lru_cache
 import re
 import unittest
+from functools import cache
 from pathlib import Path
 
 import yaml
-
 
 ROOT = Path(__file__).resolve().parents[1]
 PROFILES = sorted((ROOT / "agents").glob("*.md"))
 
 
-@lru_cache(maxsize=None)
+@cache
 def parse(path):
     start, header, body = path.read_text().split("---\n", 2)
     if start:
@@ -62,6 +61,26 @@ class AgentProfiles(unittest.TestCase):
                     self.assertTrue({"Write", "Edit"}.issubset(denied))
                 if profile["name"] == "ceo":
                     self.assertIn("mcp__stripe__*", denied)
+
+    def test_budget_role_tools(self):
+        for name in ("ceo", "finops", "cost-estimator"):
+            with self.subTest(agent=name):
+                profile, _ = parse(ROOT / "agents" / (name + ".md"))
+                expected = {"Read", "Glob", "Grep", "Agent" if name == "ceo" else "WebFetch"}
+                self.assertEqual({s.strip() for s in profile["tools"].split(",")}, expected)
+                self.assertEqual(set(profile["allowed-tools"].split()), expected)
+                self.assertNotIn("memory", profile)
+                if name != "ceo":
+                    self.assertEqual(profile["permissionMode"], "plan")
+                    denied = {s.strip() for s in profile["disallowedTools"].split(",")}
+                    self.assertTrue({"Write", "Edit", "Bash"}.issubset(denied))
+
+    def test_estimator_links_each_meter_to_provider_pricing(self):
+        _, body = parse(ROOT / "agents/cost-estimator.md")
+        for product in ("workers", "kv", "d1", "r2", "queues", "durable-objects", "workers-ai", "vectorize"):
+            with self.subTest(product=product):
+                path = product if product == "r2" else product + "/platform"
+                self.assertIn(f"(https://developers.cloudflare.com/{path}/pricing/)", body)
 
     def test_local_guide_paths(self):
         for path in PROFILES:
