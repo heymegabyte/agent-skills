@@ -6,6 +6,7 @@
  * bounded provider work in the artifact; agents execute those prompts through capabilities their
  * host actually provides. No unavailable provider is silently treated as evidence.
  */
+import { validateSchemaInstance } from './validate-schema-instance.ts';
 import { isCliEntrypoint } from './cli-entrypoint.ts';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -1000,7 +1001,15 @@ export function auditProductGaps(checkout: string, prompt: string): ProductAudit
   };
 }
 
-const LOCAL_COMPOSITION = /\b(product-specific|business-specific|customer-specific|route binding|product copy|editorial content)\b/i;
+const LOCAL_COMPOSITION = /\b(?:(?:product|business|customer)[ -]specific|route bindings?|product copy|editorial content)\b/i;
+
+// A route binding can be local while a separately requested hook is shared.
+// Keep noun lists together unless the next item starts a new scope.
+function sharedCapabilityText(prompt: string): string {
+  return prompt.split(/[;!?\n]|\.(?=\s|$)|(?:,|\b(?:and|but|then|while)\b)\s+(?=(?:(?:a|an|the|then)\s+)?(?:add|build|change|create|design|extract|fix|implement|make|move|refactor|reuse|update|shared|reusable|product[ -]specific|editorial|route bindings?)\b)/i)
+    .filter(part => !LOCAL_COMPOSITION.test(part))
+    .join('\n');
+}
 
 function buildCoverageMatrix(
   prompt: string, isMaterial: boolean, evidenceIds: string[], ownership: SharedOwnershipDecision, route: HydrationRoute,
@@ -1010,7 +1019,7 @@ function buildCoverageMatrix(
   const hasDependencyChange = /\b(dependency|package|library|sdk|api|integration|provider|oauth|mcp)\b/i.test(prompt);
   const hasMigration = /\b(migrat(?:e|ion)|backfill|schema change|data conversion|breaking change)\b/i.test(prompt);
   const hasSharedCandidate = ownership.disposition === 'theme-tools-first'
-    || (!LOCAL_COMPOSITION.test(prompt) && /\b(shared|reusable|design system|catalog)\b/i.test(prompt));
+    || /\b(shared|reusable|design system|catalog)\b/i.test(sharedCapabilityText(prompt));
 
   const row = (
     dimension: CoverageDimension,
@@ -1113,24 +1122,29 @@ function buildAssumptionLedger(prompt: string, route: HydrationRoute, isMaterial
 function resolveSharedOwnership(prompt: string, hydrationId: string, evidenceIds: string[]): SharedOwnershipDecision {
   const mappingPath = 'config/theme-tools-skill-map.json' as const;
   const raw = safeRead(join(SOURCE_ROOT, mappingPath));
+  const schema = JSON.parse(safeRead(join(SOURCE_ROOT, 'schemas', 'theme-tools-skill-map.schema.json')));
   const mapping = JSON.parse(raw) as {
     version: number;
     skills: Record<string, { packages: string[]; consumerOwns: string[]; contributeWhen: string[] }>;
   };
+  if (validateSchemaInstance(schema, mapping).length) {
+    throw new Error('Invalid theme.tools skill map. Verify the installed map and schema before routing.');
+  }
   const signals: Array<{ kind: SharedOwnershipDecision['capabilityKinds'][number]; pattern: RegExp; routes: string[] }> = [
     { kind: 'component', pattern: /\bcomponents?\b/i, routes: ['10-experience-and-design-system'] },
-    { kind: 'token', pattern: /\b(?:design\s+)?tokens?\b/i, routes: ['10-experience-and-design-system'] },
+    // Require positive design context. Credentials and usage budgets also use the word token.
+    { kind: 'token', pattern: /\b(?:(?:design|colou?r|spacing|typography|motion|theme|radius|shadow|style|css|ui|dtcg)[ -]+tokens?|tokens?\s+(?:for\s+)?(?:colou?rs?|spacing|typography|themes?))\b/i, routes: ['10-experience-and-design-system'] },
     { kind: 'theme', pattern: /\b(?:themes?|theming)\b/i, routes: ['10-experience-and-design-system'] },
     { kind: 'template', pattern: /\b(?:templates?|presets?)\b/i, routes: ['15-site-generation'] },
     { kind: 'hook', pattern: /\bhooks?\b/i, routes: ['06-build-and-slice-loop'] },
     { kind: 'utility', pattern: /\b(?:utilit(?:y|ies)|helpers?)\b/i, routes: ['06-build-and-slice-loop'] },
     { kind: 'library', pattern: /\b(?:librar(?:y|ies)|shared packages?|theme\.tools)\b/i, routes: ['05-architecture-and-stack', '06-build-and-slice-loop'] },
   ];
-  const localOnly = LOCAL_COMPOSITION.test(prompt);
-  const matched = localOnly ? [] : signals.filter((signal) => signal.pattern.test(prompt));
+  const sharedText = sharedCapabilityText(prompt);
+  const matched = signals.filter(signal => signal.pattern.test(sharedText));
   const capabilityKinds = [...new Set(matched.map((signal) => signal.kind))];
   const routeSkillIds = [...new Set(matched.flatMap((signal) => signal.routes))];
-  const routes = routeSkillIds.map((skillId) => mapping.skills[skillId]).filter(Boolean);
+  const routes = routeSkillIds.map(skillId => mapping.skills[skillId]);
   const reusable = capabilityKinds.length > 0;
   return {
     disposition: reusable ? 'theme-tools-first' : 'consumer-local',
@@ -1145,7 +1159,7 @@ function resolveSharedOwnership(prompt: string, hydrationId: string, evidenceIds
       : ['product-specific composition, routes, data bindings, business policy, and content'],
     basis: reusable
       ? 'The request names a potentially reusable capability. Resolve the mapped theme.tools packages and catalog before local implementation; consumer-specific composition remains local.'
-      : localOnly
+      : LOCAL_COMPOSITION.test(prompt)
         ? 'The request explicitly identifies product-specific composition or content, so ownership remains in the consumer repository.'
         : 'No reusable component, token, theme, template, hook, utility, or library seam is evidenced by the request.',
     traceEdge: {

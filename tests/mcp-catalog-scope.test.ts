@@ -147,3 +147,59 @@ test('basic scope cannot silently substitute account work or an unrelated qualit
     assert.ok(validateSchemaInstance(scopeSchema, copy).length, quality);
   }
 });
+
+test('unrelated mentions and explicit exclusions do not create a catalog project', async t => {
+  const path = checkout(t);
+  for (const prompt of [
+    'Build a product catalog. Check the MCP transport.',
+    'Fix MCP authentication and update the clothing catalog',
+    'Use MCP to query the book catalog',
+    'Do not build an MCP catalog. Fix the header.',
+    'Keep the inventory page without an MCP catalog',
+    'Do not create a catalog of MCP servers',
+    'Skip the MCP catalog and fix the header',
+  ]) {
+    const scope = (await hydratePrompt({ prompt, checkout: path })).domainInventory.mcpCatalog;
+    assert.equal(scope.applicability, 'not-applicable', prompt);
+    assert.deepEqual(compileMcpCatalogRequirements(scope), []);
+    assert.deepEqual(scope.records, []);
+    assert.deepEqual(validateSchemaInstance(scopeSchema, scope), []);
+  }
+});
+
+test('catalog subject and account scope are evaluated independently', () => {
+  for (const [prompt, accounts] of [
+    ['Build a catalog of MCP servers with submissions', true],
+    ['Create a searchable catalog of MCPs', false],
+    ['Build an MCP server catalogue for contributors', true],
+    ['Build a Model Context Protocol catalog with sign-in', true],
+    ['Build an MCP catalog without accounts or integrations', false],
+    ['Create an MCP catalog with no sign-in', false],
+    ['Fix billing accounts. Build an MCP catalog', false],
+    ['Build an MCP catalog. Add moderator accounts.', true],
+    ['Build an MCP catalog. Fix the unrelated billing accounts.', false],
+    ['Create an MCP catalog with contributor sign-in but without external integrations', true],
+    ['Build an MCP catalog without submissions or moderation', false],
+    ['Build an MCP catalog with login', true],
+    ['Build a catalog of verified MCP servers with no user accounts', false],
+  ] as const) {
+    const scope = compileMcpCatalogScope(prompt, ['ev-explicit']);
+    assert.equal(scope.applicability, 'applicable', prompt);
+    assert.equal(scope.capabilities.includes('accounts-integrations'), accounts, prompt);
+    assert.equal(scope.accountsAndIntegrations.applicability, accounts ? 'applicable' : 'inapplicable', prompt);
+    assert.deepEqual(validateSchemaInstance(scopeSchema, scope), []);
+    assert.equal(scope.records[0].status, 'selection-pending');
+  }
+});
+
+test('proposed tasks carry observable acceptance criteria for each capability', () => {
+  const scope = compileMcpCatalogScope(fixture.prompt, ['ev-explicit']);
+  const tasks = compileMcpCatalogRequirements(scope).flatMap(requirement => requirement.tasks);
+  assert.deepEqual(tasks.map(task => task.acceptanceCriteria), scope.requirements.map(item => item.acceptanceCriteria));
+  const criteria = tasks.flatMap(task => task.acceptanceCriteria);
+  assert.equal(new Set(criteria).size, criteria.length);
+  for (const text of criteria) assert.doesNotMatch(text, /controlled product scenario|states applicable to/);
+  for (const [name, pattern] of [['search-filter', /URL/], ['deduplication', /duplicate/], ['moderation', /decision/]] as const) {
+    assert.match(scope.requirements.find(row => row.capability === name)!.acceptanceCriteria.join(' '), pattern);
+  }
+});

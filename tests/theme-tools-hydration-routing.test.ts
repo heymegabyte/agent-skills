@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { rmSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, rmSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { hydrationModules } from '../bin/lib/hydration-modules.mjs';
 import test, { type TestContext } from 'node:test';
 
 import { hydratePrompt } from '../bin/prompt-hydrator.ts';
@@ -102,4 +104,57 @@ test('the routing map schema rejects ambiguous packages and empty or duplicate g
       assert.ok(validateSchemaInstance(mapSchema, copy).some(issue => issue.includes(field)), field + ': ' + value);
     }
   }
+});
+
+test('mixed requests preserve shared work and keep product details local', async t => {
+  const path = checkout(t);
+  const mapping = JSON.parse(mapBytes.toString('utf8'));
+  assert.ok(fixture.mixed.length >= 5);
+  for (const { prompt, expectedKinds, expectedRoutes } of fixture.mixed) {
+    const result = await hydratePrompt({ prompt, checkout: path });
+    const decision = result.sharedOwnership;
+    assert.deepEqual(decision.capabilityKinds, expectedKinds, prompt);
+    assert.deepEqual(decision.routeSkillIds, expectedRoutes, prompt);
+    assert.equal(decision.traceEdge.to, 'repository:theme.tools', prompt);
+    assert.equal(decision.traceEdge.status, 'pending-catalog-resolution');
+    const local = expectedRoutes.flatMap((id: string) => mapping.skills[id].consumerOwns);
+    assert.deepEqual(decision.consumerOwns, [...new Set(local)].sort());
+    assert.equal(result.coverageMatrix.find(row => row.dimension === 'shared-ownership')?.applicability, 'applicable');
+  }
+});
+
+test('credential, usage and product-only requests do not suggest design packages', async t => {
+  const path = checkout(t);
+  assert.ok(fixture.nonDesign.length >= 10);
+  for (const prompt of fixture.nonDesign) {
+    const result = await hydratePrompt({ prompt, checkout: path });
+    assert.deepEqual(result.sharedOwnership.capabilityKinds, [], prompt);
+    assert.deepEqual(result.sharedOwnership.candidatePackages, [], prompt);
+    assert.equal(result.sharedOwnership.traceEdge.to, fixture.local.expectedOwner, prompt);
+    assert.equal(result.coverageMatrix.find(row => row.dimension === 'shared-ownership')?.applicability, 'inapplicable', prompt);
+  }
+});
+
+test('the running hydrator rejects missing routes and invalid package ownership', async t => {
+  const dir = checkout(t);
+  for (const file of [...hydrationModules.map((name: string) => 'bin/' + name), 'schemas/theme-tools-skill-map.schema.json']) {
+    mkdirSync(dirname(join(dir, file)), { recursive: true });
+    copyFileSync(join(root, file), join(dir, file));
+  }
+  mkdirSync(join(dir, 'config'));
+  const path = join(dir, 'config/theme-tools-skill-map.json');
+  const { hydratePrompt: run } = await import(pathToFileURL(join(dir, 'bin/prompt-hydrator.ts')).href);
+  const input = { prompt: fixture.reusable.prompt, checkout: dir };
+  writeFileSync(path, mapBytes);
+  assert.equal((await run(input)).sharedOwnership.disposition, 'theme-tools-first');
+  for (const id of fixture.reusable.expectedRoutes) {
+    const missing = JSON.parse(mapBytes.toString('utf8'));
+    delete missing.skills[id];
+    writeFileSync(path, JSON.stringify(missing));
+    await assert.rejects(run(input), /Invalid theme.tools skill map/);
+  }
+  const invalid = JSON.parse(mapBytes.toString('utf8'));
+  invalid.skills['10-experience-and-design-system'].packages = ['@theme.tools/ui'];
+  writeFileSync(path, JSON.stringify(invalid));
+  await assert.rejects(run(input), /Invalid theme.tools skill map/);
 });

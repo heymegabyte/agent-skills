@@ -18,5 +18,44 @@
   "local": {
     "prompt": "Change the product-specific checkout component route binding and editorial content for Acme's campaign",
     "expectedOwner": "repository:consumer"
-  }
+  },
+  "mixed": [
+    {
+      "prompt": "Add color tokens and rotate the API token",
+      "expectedKinds": ["token"],
+      "expectedRoutes": ["10-experience-and-design-system"]
+    },
+    {
+      "prompt": "Update product-specific checkout components and build a reusable hook",
+      "expectedKinds": ["hook"],
+      "expectedRoutes": ["06-build-and-slice-loop"]
+    },
+    {
+      "prompt": "Create shared design tokens, then change the product copy",
+      "expectedKinds": ["token"],
+      "expectedRoutes": ["10-experience-and-design-system"]
+    },
+    {
+      "prompt": "Update editorial content. Extract a shared library for all applications",
+      "expectedKinds": ["library"],
+      "expectedRoutes": ["05-architecture-and-stack", "06-build-and-slice-loop"]
+    },
+    {
+      "prompt": "Rotate the OAuth refresh token and fix the reusable component",
+      "expectedKinds": ["component"],
+      "expectedRoutes": ["10-experience-and-design-system"]
+    }
+  ],
+  "nonDesign": [
+    "Rotate the API access token",
+    "Refresh expired OAuth tokens",
+    "Replace the bearer token",
+    "Reduce LLM input and output tokens",
+    "Rotate a token for the staging API",
+    "Measure the price per million tokens",
+    "Review token handling for OAuth",
+    "Report token usage and token costs",
+    "Correct the token budget for the model",
+    "Change product-specific route bindings and editorial content"
+  ]
 }
