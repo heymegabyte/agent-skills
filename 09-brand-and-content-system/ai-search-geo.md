@@ -23,6 +23,8 @@ Follow [Anthropic’s crawler documentation](https://support.claude.com/en/artic
 - Review unfamiliar agents such as Bytespider against current publisher policy and reliable identification. A user-agent string alone cannot establish identity. Keep private data behind access controls.
 - Check the deployed robots.txt response and representative allowed and excluded paths with the applicable [matching rules](https://developers.google.com/crawling/docs/robots-txt/robots-txt-spec). Repeat after CDN, routing or provider-policy changes.
 
+- Verify public pages marked `noindex` can be crawled so the directive can be read. Require authentication for restricted pages regardless of crawling policy.
+
 ## What crawlers can retrieve
 
 - Inspect the initial HTTP response, rendered page and canonical target. Ensure the title, primary answer, supporting evidence and links are available without hovering, scrolling through an infinite feed or signing in to a public article.
@@ -76,5 +78,5 @@ Apply [the citation policy](../rules/citations.md). Check quantities, prices, co
 ## Common mistakes and checks
 
 - Compare rendered claims with structured data. Remove unsupported ratings, invisible offers and copied statistics without sources.
-- Test canonical links, precise page language, attribution and access conditions. Use inLanguage or isAccessibleForFree only where supported and accurate.
+- Test canonical links, precise page language, attribution and access conditions on both the original URL and the final destination. Use inLanguage or isAccessibleForFree only where supported and accurate.
 - Separate crawler requests from human referrals. Label samples and repeat checks across dates. Record inaccessible or absent reports as unknown.

@@ -26,6 +26,8 @@ Draft up to three useful [posts](https://support.google.com/business/answer/7342
 
 Store a proposed field-level diff in `_gbp_sync.json` with location ID, source, verification time, before/after values, status and owner decision. Keep private records out of public assets. Use an authorized integration only where [API access](https://developers.google.com/my-business/content/basic-setup) and [policy](https://developers.google.com/my-business/content/policies) allow it. Otherwise generate manual instructions. Read back the published record before marking it verified.
 
+Recheck the current profile immediately before writing. If another editor changed a proposed field, reconcile the difference first. A pending or rejected platform edit remains unverified.
+
 ### Name, address and phone consistency
 
 Compare normalized business identity, address visibility and phone across header, footer, contact page, public markup, map link and profile. Flag a wrong location, private address disclosure or misdirected phone as a release blocker. Document legitimate localized formatting and approved tracking substitutions.

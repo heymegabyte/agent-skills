@@ -81,44 +81,43 @@ Canonical block taxonomy for `template.projectsites.dev` homepage composition. E
 
 ## Composition Rules (apply per site)
 
-- **Maximum 14 blocks per homepage** — Longer homepages decay; ruthlessly cut to top performers.
+- Use 14 blocks as the design ceiling. Test shorter variants for real task completion.
 - **Always include** — 1 hero, 1 trust, 1 mission, 1 services, 1 impact, 1 action, 1 closer. 7-block minimum.
 - **Block order = narrative arc** — hero → trust → problem framing → solution → proof → conversion → closer. Never lead with conversion.
 - **Block uniqueness** — Never repeat block-type slugs on a single homepage. Variation across the page beats repetition.
 - **Mobile collapse rules** — Every block must define `mobile`, `tablet`, `desktop` variants. Mobile rarely needs more than 6 blocks visible above the fold-equivalent.
-- **Accessibility floor** — Every block ships WCAG 2.2 AA, 4.5:1 contrast, full keyboard nav, 24px touch targets, `prefers-reduced-motion` honored.
-- **Performance budget per block** — ≤30KB JS gz, ≤15KB CSS gz, ≤200KB media. Hero gets a larger budget (400KB media); blocks below the fold use IntersectionObserver lazy-mount.
+- Support keyboard controls, visible focus and reduced motion. Let users pause rotating content and counters. Provide captions, transcripts and equivalent text for charts.
+- Budget 30 KB compressed JS, 15 KB compressed CSS and 200 KB media per block, 400 KB hero media. Render primary content immediately and defer optional enhancements.
 - **Citation rule** — Any block surfacing a statistic (`stat-block-grid`, `live-impact-ticker`, `year-over-year-chart`, `comparison-table-need-vs-supply`) MUST carry inline `<Citation refId="...">` markers, with the page-level `<PageReferences>` rendering at page bottom. See `09-brand-and-content-system/build-breaking-rules.md` for the references rule.
 
 ## Implementation Pattern (per block)
 
-```tsx
-// src/components/blocks/<slug>.tsx
-export interface <Slug>Props { /* fully typed data prop */ }
-export function <Slug>({ data }: { data: <Slug>Props }) { /* … */ }
-export const <slug>BlockMeta = {
-  slug: '<slug>',
-  category: 'hero' | 'trust' | 'problem' | 'services' | 'impact' | 'action' | 'proof' | 'closer' | 'specialty',
-  tier: 1-9,
-  cssBudgetKbGz: number,
-  jsBudgetKbGz: number,
-  mediaBudgetKb: number,
-  requiresCitations: boolean,
-} as const;
-```
-
-Per-site homepage definition (`src/data/homepage-blocks.ts`):
+Use the shared React block registry. Pass typed data from the site and validate it at ingestion. Example for a cited hero metric:
 
 ```ts
-export const homepageBlocks: HomepageBlock[] = [
-  { slug: 'hero-impact-counter', props: { /* per-site data */ } },
-  { slug: 'accreditation-strip', props: { /* … */ } },
-  { slug: 'stat-block-grid', props: { /* … */ } },
-  // …
-];
+export interface Metric {
+  label: string
+  value: number
+  sourceId: string
+  asOf: string
+}
+
+export const heroMeta = {
+  slug: 'hero-impact-counter',
+  category: 'hero',
+  tier: 1,
+  cssBudgetKbGz: 15,
+  jsBudgetKbGz: 30,
+  mediaBudgetKb: 400,
+  requiresCitations: true,
+} as const
+
+export function homepageBlocks(metrics: readonly Metric[]) {
+  return [{ slug: heroMeta.slug, props: { metrics } }]
+}
 ```
 
-`<HomepageRenderer blocks={homepageBlocks} />` iterates and dynamic-imports each block lazily.
+Resolve each source before rendering. Omit unsupported figures and use a plain hero when no approved metrics remain. Keep the headline, primary action and references available without animation. Load optional interactive blocks on demand.
 
 ## Reference
 

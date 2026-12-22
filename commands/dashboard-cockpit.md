@@ -1,150 +1,41 @@
 ---
-description: Repeatable pass upgrading an Angular admin dashboard into a compact black-and-cyan developer-cockpit PWA
-argument-hint: [dashboard path or feature]
+description: "Upgrade an authenticated React dashboard with accessible navigation and verified offline behavior."
+argument-hint: "[dashboard path or feature]"
+disable-model-invocation: true
 ---
 
-<!-- <SUBAGENT-STOP>: skip this skill when running inside a subagent. Meta-skills must not leak into spawned subagent contexts. Source: obra/superpowers `using-superpowers` skill. -->
 <SUBAGENT-STOP/>
 
-Upgrade an Angular admin dashboard into a polished compact **black-and-cyan dev-cockpit PWA**. Repeatable — rerun to push density + polish one step further. Doctrine via cross-link, never duplicated: [[angular]] · [[frontend-stack]] · [[cinematic-ui-patterns]] · [[text-contrast]] · [[agent-selection]] · [[e2e-testing]] · [[verification-loop]].
+# Dashboard upgrade
 
-**Purpose** — turn a working Angular admin into a dense, gorgeous, fully-i18n, PWA-packaged developer cockpit with zero full page reloads.
-**When to use** — any Angular dashboard that needs polish, feature-module structure, i18n, PWA, or SPA-navigation hardening; rerun each pass.
-**Inputs** — `$ARGUMENTS` (dashboard path or feature); the live project; installed Angular version + package manager + build target.
-**Outputs** — feature-module routes + Spartan UI cockpit + cyan theme tokens + @angular/localize i18n + PWA kit + docs + destructive Playwright E2E.
-**Verification** — project's real gates (`lint`/`typecheck`/`test`/`build`/`e2e`) green; full-reload detection passes; deploy + prod-E2E per [[verification-loop]].
-**Can update ~/.agentskills or ~/.claude?** NO — project work only; global config only via `/self-improve`.
+Use `$ARGUMENTS` to identify the dashboard, authorized users and the most important tasks. Inventory current routes, permissions, data owners and release checks. Capture a baseline before changing behavior.
 
-## Mission
+## Layout and navigation
 
-- Angular 22 feature-module architecture · lazy-loaded features · **Spartan UI (shadcn-for-Angular) primary UI** · **`@angular/localize`** full i18n · **PWA** packaging.
-- Ionic/Capacitor ONLY where they genuinely help (mobile drawer ergonomics / native shells already in repo).
-- Compact black/cyan dev-cockpit styling · strong a11y + perf · destructive Playwright E2E.
+- Compose React 19, Vite and `@theme.tools/ui` components. Reuse the project's authenticated shell, theme tokens, breadcrumb model and route guards. Keep authorization checks on the server.
+- Use TanStack Router links and nested routes for internal navigation. Preserve query filters, history, deep links and keyboard behavior. Use normal links for downloads and external destinations.
+- Keep the active tenant visible. Clear scoped state on account changes. Confirm destructive actions against the current resource and prevent duplicate submissions.
+- Give each view a useful loading, empty, populated, denied, offline and retry state. Keep errors near the failing action and restore focus after dialogs.
 
-## NON-NEGOTIABLE — no full page reloads inside the dashboard
+## Visual and language checks
 
-- Audit + remove: `window.location.href`, raw internal `<a href>`, `location.assign`, reload-triggering forms, hard redirects, router-bypassing menu links.
-- Replace with `routerLink` / `Router.navigate` / guards / resolvers / child routes / lazy feature routes.
-- Shell (sidebar · topbar · command palette · theme · language · session) **persists** across every navigation — never re-mounts.
+- Use the black and cyan theme with readable text and distinct focus indicators. Test dense tables at zoom, compact drawers with touch, reduced motion and high contrast. Never use color alone for status.
+- Move labels, error messages and accessible names into the app's message catalog. Test pluralization, long translations and locale-aware dates and amounts with `Intl`. Avoid an untranslated second-locale claim.
+- Add shortcuts, a command palette or density controls only when they improve a measured task. Keep shortcuts out of editing fields.
 
-## Architecture — inspect first
+## Installation and private data
 
-- Detect installed Angular version + package manager (`pnpm`/`npm`) + build (esbuild/Vite) before writing.
-- Standalone components · feature-module boundary per domain · one lazy route file per feature · strict TS · signals + RxJS per [[angular]] · typed reactive forms · functional interceptors/guards · `@defer` · modern control flow (`@if`/`@for`/`@switch`) · SSR/hydration-safe.
+- Check the manifest, icons, install path, scope and upgrade behavior. Cache versioned public assets only. Keep authenticated HTML, tenant data, session APIs and private downloads out of shared caches.
+- Test logout, account switching and recovery from a stale service worker. Limit native bridge work to an authorized native shell with a demonstrated need.
 
-```
-src/app/
-├── core/            # singletons: auth, session, theme, lang, http interceptors, guards
-├── shared/          # design-system primitives, Spartan UI wrappers, pipes, a11y
-└── dashboard/
-    ├── dashboard-shell.component.ts   # persistent sidebar+topbar+palette
-    ├── dashboard.routes.ts
-    └── features/<feature>/<feature>.routes.ts + *.component.ts + *.spec.ts
-```
+## Navigation regression test
 
-```ts
-export const dashboardRoutes: Routes = [
-  {
-    path: '',
-    component: DashboardShellComponent, // mounts ONCE, never destroyed on child nav
-    children: [
-      { path: '', pathMatch: 'full', redirectTo: 'overview' },
-      { path: 'overview', loadComponent: () => import('./features/overview/overview.component').then(m => m.OverviewComponent), data: { titleKey: 'nav.overview', icon: 'gauge' } },
-      { path: 'users', loadChildren: () => import('./features/users/users.routes').then(m => m.USERS_ROUTES), data: { titleKey: 'nav.users', icon: 'users' } },
-      { path: 'audit', loadChildren: () => import('./features/audit/audit.routes').then(m => m.AUDIT_ROUTES), data: { titleKey: 'nav.audit', icon: 'list' } },
-      { path: '**', loadComponent: () => import('./features/not-found/not-found.component').then(m => m.NotFoundComponent) }, // deep-link + refresh safe
-    ],
-  },
-];
-```
+Use an isolated Playwright context. Set a random marker in the current document after login. Cross several internal routes, including back and forward, and assert the destination content, URL and retained marker after each transition. Count main-frame document requests too.
 
-## Spartan UI — primary UI, never default-demo look
+A full document load must replace the marker. Test that control separately with an explicit reload. A navigation timing entry alone cannot show whether the document survived an internal transition.
 
-Menubar · Sheet (sidebar) · Toolbar · Breadcrumb · Tabs · Card · Table · Accordion · Resizable · Dialog · Sonner (toast) · AlertDialog · Tooltip · Badge · Select · Combobox · Command · Calendar · Switch · Progress · Skeleton · ContextMenu · Popover — Spartan (brain + helm) primitives, all heavily themed to the cockpit tokens below. NO PrimeNG (per `rules/angular.md`).
+## Verification and handoff
 
-## Black/cyan dev-cockpit theme
-
-Compact dense panels · terminal/devtools inspiration · sharp borders · subtle glow · no bloated whitespace. Cyan-on-black legibility per [[text-contrast]].
-
-```css
-:root {
-  --app-bg: #03070a;
-  --app-surface: #071014;
-  --app-surface-2: #0b171d;
-  --app-border: rgba(0, 229, 255, .22);
-  --app-border-strong: rgba(0, 229, 255, .44);
-  --app-cyan: #00e5ff;
-  --app-cyan-soft: rgba(0, 229, 255, .16);
-  --app-text: #e8fbff;
-  --app-muted: #7aa7b3;
-  --app-danger: #ff4d6d;
-  --app-warning: #ffd166;
-  --app-success: #4dffb5;
-  --app-radius: 12px;
-  --app-radius-sm: 8px;
-  --app-shadow-glow: 0 0 24px rgba(0, 229, 255, .14);
-}
-```
-
-## @angular/localize — zero hardcoded user-facing strings (per `rules/angular.md`)
-
-- Mark every user-facing string with `i18n` (templates) / `$localize` (TS): route labels · sidebar · buttons · table headings · forms · validation · empty/error/toast.
-- Extract to `messages.<locale>.xlf`; build ONE bundle per locale. Language switch = navigate to the locale build (`/en/`, `/es/`) — compile-time i18n has no in-app no-reload toggle (accepted tradeoff: build-time key safety + per-locale SEO URLs). Within a locale the cockpit stays no-reload SPA.
-- English fully populated + 2nd-locale scaffold. (In-app toggle without reload needs a runtime lib — out of current policy; raise with Brian if required.)
-
-## PWA
-
-- `manifest.webmanifest` — name · short_name · theme_color (`#03070a`) · background_color · icons + maskable.
-- SW registration · offline shell fallback · **conservative** API caching (never recklessly cache private admin data) · update-available banner · install prompt · `display: standalone`.
-- Refresh on nested route works · `ngsw-config.json` tuned (assets eager, admin API network-first/no-store).
-
-## Ionic / Capacitor — decision documented
-
-- Ionic ONLY for mobile drawer / app-shell ergonomics; Capacitor ONLY if already present OR native packaging is a real goal.
-- Document the decision in `docs/dashboard-architecture.md`; no web regressions either way.
-
-## Upgrade-at-every-step (implement highest-value, no gimmicks)
-
-Command palette · keyboard shortcuts · breadcrumbs · density toggle · theme/lang switch · quick search · global loading bar · notification center · audit-log viewer · system-health cards · API/integration status · saved table filters · column visibility · export · confirm dialogs for risky actions · unsaved-changes guard · skeletons · empty/error states · offline + PWA-update banners.
-
-## Full-reload detection (REQUIRED — Playwright-verified)
-
-- Shell-level random id/counter generated once, asserted **stable** across route changes.
-- `performance.getEntriesByType('navigation')` — count must not increase on internal nav.
-- `beforeunload` listener installed during internal nav must NOT fire.
-- Sidebar/topbar DOM-identity assertion (same element handle survives navigation).
-- Playwright FAILS the run if any internal nav triggers a full reload.
-
-## Destructive Playwright E2E (homepage-first per [[e2e-testing]])
-
-- **Resilience** — rapid-click sidebar links · spam language switcher · navigate while form dirty · submit invalid forms · browser-back during loading · repeated viewport resize · reload on deep routes · simulated API failure / slow network.
-- Assert **zero console errors** + **zero uncaught page errors** + **NO full reload** throughout.
-- Plus groups: **routing** (deep-link, refresh, wildcard 404) · **i18n** (per-locale build served, locale-nav switch, fallback) · **PWA** (manifest, SW, offline shell, update banner) · **UI resilience** (skeletons, empty/error states).
-
-## Docs
-
-Create: `docs/dashboard-architecture.md` · `docs/dashboard-routing.md` · `docs/i18n.md` · `docs/pwa.md` · `docs/testing-playwright.md`.
-
-## Final review table
-
-| Area | Result | Notes |
-|---|---|---|
-| Router prevents full reloads | | |
-| Shell persists across child routes | | |
-| Feature routes lazy-loaded | | |
-| @angular/localize integrated | | |
-| Spartan UI consistent | | |
-| Black/cyan UI implemented | | |
-| PWA implemented | | |
-| Ionic/Capacitor decision documented | | |
-| Accessibility checked | | |
-| Performance checked | | |
-| Playwright break-tests added | | |
-| Full-reload detection tested | | |
-
-Each row PASS/FAIL.
-
-## Verification
-
-- Run the project's actual commands (`pnpm lint|typecheck|test|build|e2e` or `npm run …` / `playwright test`).
-- Repair every failure + rerun until green. Never leave a broken cockpit.
+- Exercise rapid navigation, invalid links, unsaved forms, expired sessions and interrupted saves against synthetic data. Test direct requests and refreshes at every required breakpoint.
+- Run the project build, lint, types, unit, browser, accessibility and performance suites. Include screenshots and trace locations without session data.
+- Record routing, localization, cache policy and rollback in project docs. Report a verdict, evidence and remaining gaps for each affected journey. Apply [delivery checks](../rules/production-delivery-closure.md) before claiming a live result.

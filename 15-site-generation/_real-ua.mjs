@@ -1,31 +1,41 @@
-/**
- * Shared real-browser User-Agent constant for every site-generation crawler.
- * Per rules/fetch-defaults.md — must mirror current Chrome stable to avoid
- * CF Bot Management / Akamai / Imperva fingerprinting outdated UAs as bots.
- *
- * Verify ~monthly (Chrome ships every 2 weeks since Sep 2026) via:
- *   curl -s 'https://chromiumdash.appspot.com/fetch_releases?channel=Stable&platform=Mac&num=1' | jq -r '.[0].version'
- *
- * Last updated: 2026-10-05 → Chrome 154.0.8037.x. iOS UA: Apple froze the OS token at
- * 18_6 since iOS 26 (fingerprint defense) — only Version/ tracks the real iOS (=27).
- */
+// Historical compatibility fixtures for the manual drift report. Never send on script requests.
 export const REAL_UA_DESKTOP =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36';
 
 export const REAL_UA_IOS =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1';
 
-/** Companion headers — pair with UA per fetch-defaults.md */
-export const REAL_HEADERS = {
-  'User-Agent': REAL_UA_DESKTOP,
-  Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
-  'Accept-Language': 'en-US,en;q=0.9',
-  'Accept-Encoding': 'gzip, deflate, br',
-  'Sec-Fetch-Site': 'none',
-  'Sec-Fetch-Mode': 'navigate',
-  'Sec-Fetch-User': '?1',
-  'Sec-Fetch-Dest': 'document',
-  'Upgrade-Insecure-Requests': '1',
-};
+const identity = 'AgentSkillsSiteReader/1.0';
+export default identity;
 
-export default REAL_UA_DESKTOP;
+export const REAL_HEADERS = Object.freeze({
+  'User-Agent': identity,
+  Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+  'Accept-Language': 'en-US,en;q=0.9',
+});
+
+// Keep the caller's original deadline across all hops. Only public GETs are supported.
+export async function fetchSiteAsset(url, { signal, headers }) {
+  let current = new URL(url);
+  const origin = current.origin;
+  const visited = new Set();
+  for (;;) {
+    current.hash = '';
+    if (!['http:', 'https:'].includes(current.protocol) || current.origin !== origin ||
+        current.username || current.password) {
+      throw new Error('Site download requires the approved HTTP(S) origin without credentials');
+    }
+    if (visited.has(current.href) || visited.size >= 6) throw new Error('Site redirect limit reached');
+    visited.add(current.href);
+    const response = await fetch(current.href, {
+      headers: { 'User-Agent': identity, Accept: headers.Accept },
+      redirect: 'manual',
+      signal,
+    });
+    if (![301, 302, 303, 307, 308].includes(response.status)) return response;
+    const location = response.headers.get('location');
+    await response.body?.cancel();
+    if (!location) throw new Error('Site redirect missing destination');
+    current = new URL(location, current);
+  }
+}

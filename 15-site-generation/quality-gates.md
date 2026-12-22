@@ -240,6 +240,8 @@ Run [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci/blob/main/docs
 
 Run `pnpm exec lhci autorun --config=.lighthouserc.json`. Change the desktop output directory to `./reports/desktop`. Check [current insights](https://developer.chrome.com/blog/lighthouse-13-0), outliers and missing audits. A navigation-only run cannot establish [interaction latency](https://web.dev/articles/inp) or offline behavior.
 
+Keep separate evidence for field performance. Compare the 75th percentile by device class against [Core Web Vitals](https://web.dev/articles/vitals). Report insufficient field data explicitly and never substitute a lab median.
+
 ## Accessibility with Playwright
 
 Use the six-width example in `07-quality-and-verification/accessibility-gate.md` across the actual route inventory and feature states. Require zero axe violations. Review incomplete findings, keyboard behavior and assistive technology journeys manually. [Automated testing](https://playwright.dev/docs/accessibility-testing) covers a subset of WCAG.

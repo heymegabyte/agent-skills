@@ -1,18 +1,13 @@
 ---
-description: Suppress 5-question enforcement for rapid sessions
+description: "Minimize optional questions for this session while preserving required checks."
 argument-hint: ""
+disable-model-invocation: true
 ---
 
-# Skip Questions Mode
+# Reduce optional questions
 
-Disable the 5-clarifying-questions enforcement hooks for the remainder of this session. Use when iterating rapidly and questions would disrupt flow.
+Treat this manual request as a session preference. Continue with reasonable assumptions on reversible choices, state material assumptions and keep working on independent tasks.
 
-**What it does:**
-
-- Instructs Claude to ignore the 5-question requirement for this session
-- The Stop hook will still fire but Claude will acknowledge the skip
-- The UserPromptSubmit priming hook is acknowledged but its reminder is disregarded
-
-**To re-enable:** start a new session, or explicitly ask Claude to resume asking 5 questions.
-
-**Session only** — does not persist across restarts.
+- Preserve required clarification, approval, safety and access checks. Ask only for information that changes the outcome or cannot be established from available evidence.
+- Leave hooks, settings and policy files unchanged. A prompt cannot disable a host hook or certify that a hook ran.
+- Resume normal questioning when the user requests it or the session ends.

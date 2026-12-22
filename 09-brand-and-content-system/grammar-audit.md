@@ -1,7 +1,7 @@
 ---
 name: "grammar-audit"
 description: "Final LLM-powered grammar/clarity pass after copy generation. Fixes typos, agreement, tense, capitalization, Oxford comma WITHOUT rewriting or removing information. Outputs a diff, not a rewrite."
-updated: "2026-05-01"
+updated: "2026-12-21"
 ---
 
 # Grammar Audit (***FINAL COPY PASS — EVERY SITE, EVERY BUILD***)
@@ -9,6 +9,8 @@ updated: "2026-05-01"
 Review text directly after copy generation. Return minimal edits with reasons. Preserve meaning, tone and structure. Use the project grammar script only if present and tested.
 
 ## Mandate (NON-NEGOTIABLE)
+
+Review only editable prose in the intended language. Preserve translation keys, placeholders, markup, citations and reviewed legal language. Flag a suspected substantive error for the content owner.
 
 ### Fix
 
@@ -55,7 +57,7 @@ Review text directly after copy generation. Return minimal edits with reasons. P
 }
 ```
 
-Confirm each before string occurs exactly once in the target copy and the edit preserves protected facts. Skip ambiguous matches. Apply reviewed edits, then rerun the audit and inspect any remaining changes.
+Treat model output as untrusted. Validate the edit shape and compare each target to the preselected file allowlist. Reject stale content, overlapping edits and paths outside the approved scope. Confirm each before string occurs exactly once in the target copy and the edit preserves protected facts. Skip ambiguous matches. Apply reviewed edits, then rerun the audit and inspect any remaining changes.
 
 ## Run Conditions
 

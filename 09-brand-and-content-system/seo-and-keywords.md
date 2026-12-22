@@ -1,7 +1,7 @@
 ---
 name: "SEO and Keywords"
 version: "1.2.0"
-updated: "2026-04-23"
+updated: "2026-12-21"
 description: "Full SEO engine: keyword research, competitor analysis, per-page primary+longtail targeting, Yoast-level checks, schema markup, internal linking, pSEO at scale. Runs every build."
 ---
 
@@ -52,7 +52,7 @@ Treat the green score and numerical thresholds as local editorial checks. Confir
 - Apply the [content skill](../23-content-seo/SKILL.md) for length by page type. New blog and reference articles require 2,000 substantive words. Landing and programmatic templates target 1,500–2,000+ where warranted.
 - Supply image dimensions, meaningful filenames and [purpose-appropriate alternatives](https://www.w3.org/WAI/tutorials/images/). Use empty alt text for decorative images. Target optimized WebP or AVIF under 200 KB where quality allows. Lazy-load below the fold and prioritize the actual LCP asset.
 - Aim for three useful internal links and one or two authoritative citations where claims need evidence. Use descriptive anchors. Make external destinations and any new windows clear.
-- Check HTTPS, mobile layout, indexability, [canonical signals](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls), social previews and structured data against visible facts.
+- Use the [route metadata contract](per-route-metadata.md) to check HTTPS, mobile layout, indexability, [canonical signals](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls), social previews and structured data against visible facts.
 
 ## Readability review
 
@@ -101,7 +101,7 @@ Follow the [SEO Starter Guide](https://developers.google.com/search/docs/fundame
 
 ## Long-tail research
 
-Test task, audience and constraint variants against actual data. Compare short and long queries with matching locale and time range. A local triage filter of more than ten impressions and average position beyond ten can flag pages for review. Check intent, sample size, seasonality and conversion quality before prioritizing.
+Test task, audience and constraint variants against actual data. Compare short and long queries with matching locale and time range. Record whether data is final and compare equivalent weekdays. Exclude sensitive queries from shared reports. Never treat the sum of visible query rows as the complete property total. A local triage filter of more than ten impressions and average position beyond ten can flag pages for review. Check intent, sample size, seasonality and conversion quality before prioritizing.
 
 ## Research before writing
 

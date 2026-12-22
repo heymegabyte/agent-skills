@@ -116,4 +116,5 @@ Include canonical, indexable pages in the [sitemap](https://developers.google.co
 1. Compare published contact information with owner-approved records and run all applicable static checks.
 2. Exercise a homepage-to-contact journey with approved test data. Confirm delivery to the intended test destination.
 3. Check the mobile layout, keyboard access, service-area privacy and unavailable map or booking integrations.
-4. Verify the live revision, redirects and source fidelity. Record unresolved issues with their affected routes.
+4. Exercise stale availability, expired form tokens and duplicate submissions. Keep user input available on retry and count a booking only after provider confirmation.
+5. Verify the live revision, redirects and source fidelity. Record unresolved issues with their affected routes.

@@ -1,7 +1,7 @@
 ---
 name: "MCP Server Registry"
 description: "Authority, health, drift, and credential-rotation boundaries for the Megabyte MCP estate."
-updated: "2026-11-26"
+updated: "2026-12-21"
 always-load: false
 ---
 
@@ -20,6 +20,10 @@ The canonical runtime-routing registry is the private `heymegabyte/mcp.megabyte.
 ## Monitoring contract
 
 Monitor each remote portal and upstream from a Cloudflare-native worker with sanitized results in approved telemetry storage. Record initialize, `tools/list`, one allowed read-only call, expected denial, latency, sync state, credential-expiry window, and last successful check. Never store raw tokens, request payloads, tool results containing customer data, or authentication headers.
+
+Complete initialization and send `notifications/initialized` before ordinary requests. Check negotiated capabilities and follow `nextCursor` until the list is complete. Stop on repeated cursors or an exceeded budget and mark coverage incomplete.
+
+Use a dedicated synthetic identity and harmless fixture. Check protocol errors and tool-level `isError` independently. A timeout, empty result or malformed response cannot prove expected denial. Verify the denial reason and the successful positive control under the same deployment.
 
 Alert when:
 

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { link, lstat, mkdir, mkdtemp, readFile, rm, unlink, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { PNG } from 'pngjs';
-import { REAL_UA_DESKTOP } from './_real-ua.mjs';
+import { fetchSiteAsset } from './_real-ua.mjs';
 
 const MAX_BYTES = 16 * 1024 * 1024;
 const MAX_TOTAL = 128 * 1024 * 1024;
@@ -69,10 +69,9 @@ function raster(bytes) {
 }
 
 async function download(url, budget) {
-  const res = await fetch(url, {
+  const res = await fetchSiteAsset(url, {
     signal: AbortSignal.timeout(15000),
     headers: {
-      'User-Agent': process.env.REAL_UA || REAL_UA_DESKTOP,
       Accept: 'image/avif,image/webp,image/png,image/jpeg,image/gif',
     },
   });

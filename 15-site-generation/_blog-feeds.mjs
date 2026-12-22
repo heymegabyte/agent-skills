@@ -1,7 +1,7 @@
 // Read one feed window. The caller decides whether it covers the intended corpus.
 import { parseFragment } from 'parse5';
 import { SaxesParser } from 'saxes';
-import { REAL_UA_DESKTOP } from './_real-ua.mjs';
+import { fetchSiteAsset } from './_real-ua.mjs';
 
 const MAX_BYTES = 8 * 1024 * 1024;
 const BLOCKS = new Set(
@@ -197,9 +197,8 @@ function jsonPosts(raw, base) {
 }
 
 async function download(url, deadline) {
-  const response = await fetch(url, {
+  const response = await fetchSiteAsset(url, {
     headers: {
-      'User-Agent': process.env.REAL_UA || REAL_UA_DESKTOP,
       Accept:
         'application/rss+xml, application/atom+xml, application/xml, application/json, */*;q=0.1',
     },

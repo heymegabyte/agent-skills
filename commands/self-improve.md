@@ -1,6 +1,7 @@
 ---
-description: Run a learning pass after a major run; fold reusable lessons into global config
-argument-hint: [what the run revealed, optional]
+description: "Turn verified recurring defects into tested, reusable improvements."
+argument-hint: "[what the run revealed, optional]"
+disable-model-invocation: true
 ---
 
 <!-- <SUBAGENT-STOP>: skip this skill when running inside a subagent. Meta-skills must not leak into spawned subagent contexts. Source: obra/superpowers `using-superpowers` skill. -->
@@ -18,15 +19,13 @@ Ask + answer each:
 
 - Missing agents? (a role got done by a generic worker that deserves a specialist per [[agent-selection]])
 - Weak routing? (wrong model/effort, wrong agent picked)
-- Repeated mistakes? (same fix twice → rule)
+- Repeated mistakes? (confirm repeated failures against the same underlying cause)
 - Unclear prompts? (ambiguity that cost a round-trip)
 - Fragile config? (hooks/settings that broke)
 - Missing tests/docs/evals/approval-gates?
 - Poor parallelization? (serialized independent work per [[monitor-orchestration]])
 - Weak review? (final review missed something)
 
-**Outputs** — for each REUSABLE lesson: append to the owning global file (`~/.claude/CLAUDE.md`, `~/.agentskills/rules/*`, skill, or agent def). Cross-link siblings with `[[name]]`. Skip one-off project details.
+For each candidate, record the observed failure, reusable remedy, destination, owner and regression check. Exclude private transcripts and one-off project details. Distinguish a recurring defect from repeated submissions of one request.
 
-**Verification** — every shipped lesson names its destination file + the `[[backlink]]` added; run `git -C ~/.agentskills status` to confirm the edits landed; commit+push the side repo.
-
-**Can update ~/.agentskills or ~/.claude?** YES — that is the entire point of this command.
+Use [the lesson command](update-agentskills.md) for authorized shared improvements. Verify the behavior after the edit and record residual gaps. Stop when the next pass produces no justified change. Never recursively invoke this command from a review.

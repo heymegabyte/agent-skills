@@ -22,6 +22,7 @@ Adapted from the May 2026 rebuild rules. Apply each check to its trigger and app
 - Record the tested revision, route, expected result, observation and evidence. Mark unavailable checks unverified and document exclusions.
 - Preserve the full authorized source inventory. Respect [crawler directives](https://www.rfc-editor.org/rfc/rfc9309.html), rate limits and rights to republish. Record unavailable items for follow-up.
 - For motion and media, check [WCAG 2.2](https://www.w3.org/TR/WCAG22/) with keyboard input and reduced motion. Include pause controls, captions, transcripts and static alternatives as applicable.
+- Keep captured media, research records and review reports outside the public bundle. Inspect the emitted file list for private assets and verify that restricted URLs are inaccessible without authorization.
 
 ## Every site rebuild (source site exists)
 
@@ -532,7 +533,7 @@ When source site links a PDF (CV, resume, brochure, menu, whitepaper, annual rep
 - Use questions from the source or verified customer inquiries. Publish complete answers and omit unsupported items. No minimum question count applies.
 - Use native details and summary elements or accessible disclosure controls. Test keyboard access and visible focus.
 - For genuine [FAQPage](https://schema.org/FAQPage) content, match each marked-up Question and acceptedAnswer to a visible item. Do not infer an FAQ from generic disclosure widgets.
-- Run validate-jsonld-schema.mjs for basic structure and inspect the rendered answers separately. Record discrepancies and remove unmatched entries.
+- Run validate-jsonld-schema.mjs for basic structure and inspect the rendered answers separately. Remove unmatched entries. Check [current search eligibility](https://developers.google.com/search/docs/appearance/structured-data/faqpage) before discussing enhanced presentation.
 
 ## Every site with extractable source logo (brand colors from logo)
 

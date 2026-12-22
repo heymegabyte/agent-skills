@@ -15,8 +15,8 @@ Drive recurring donations, volunteer sign-ups, and program awareness. Trust + tr
 - Mission statement in ONE sentence ("We serve hot meals to anyone hungry in Newark.")
 - Primary CTA: `Donate` (largest, accent color)
 - Secondary CTAs: `Volunteer` + `Get Help`
-- Live impact counter: `<X> meals served this month` via `<app-rolling-counter>` per cinematic-ui-patterns rule
-- Photo: real people the org serves, sourced from the org's own archives — never AI-generated, never stock
+- Show dated, cited impact figures. Update live counters only from verified records.
+- Use permission-cleared photos. Protect vulnerable people and confidential locations.
 
 ## Required pages (24-route nonprofit floor)
 
@@ -34,44 +34,45 @@ Drive recurring donations, volunteer sign-ups, and program awareness. Trust + tr
 
 ## Donation rules
 
-- Stripe Payment Element + Link (Instant Bank Payments on large gifts) per `rules/payments.md`; Square only when the prompt names Square
+- Use Stripe Payment Element and eligible Link methods per [payment policy](../../rules/payments.md). Use Square only on explicit request.
 - Preset tiers: $10/$25/$50/$100/$250/$1000 + custom
-- Toggle: `Make this monthly`
+- Offer monthly giving as an explicit choice with amount, renewal schedule and cancellation instructions.
 - Toggle: `In honor of` / `In memory of`
-- Toggle: `Anonymous`
-- Show `Your $25 covers <concrete-outcome>` next to each tier
-- After donation: auto-email tax receipt + Resend drip (week 1: thank-you story; week 4: impact update; month 6: invite to next campaign)
+- Explain which public acknowledgments anonymity suppresses and what payment records remain private.
+- Show estimated outcomes only with dated cost evidence and clear assumptions.
+- Verify signed Stripe events against the gift and successful payment before sending a receipt through SES. Deduplicate by payment and record refunds. Test delayed payment, retry and renewal.
+- Separate acknowledgments from opt-in campaigns. Follow [IRS acknowledgment guidance](https://www.irs.gov/charities-non-profits/charitable-organizations/charitable-contributions-written-acknowledgments) where applicable.
 
 ## Trust scaffolding (mandatory)
 
-- IRS Form 990 link (`/financials`) — real PDF, not "coming soon"
-- Charity Navigator / GuideStar / Candid badges with link-back
+- Link the current public filing where applicable. Verify US eligibility through [IRS records](https://www.irs.gov/charities-non-profits/tax-exempt-organization-search) or appropriate documentation.
+- Display only current badges authorized by their issuers.
 - Board roster with photos + bios (real people only)
-- Annual report PDF with audited financials
+- Label financials audited only when supported by the corresponding audit report.
 - Funding-source breakdown pie chart on `/financials`
 - Year-over-year program impact numbers, each cited per APA per citations rule
 
 ## Schema (JSON-LD per route)
 
-- `NGO` on home with `taxID` (EIN), `nonprofitStatus: Nonprofit501c3`
-- `LocalBusiness` (parent) with full NAP
+- Use `NGO` for a qualifying organization. Publish verified, visible identifiers only.
+- Do not create a local business or disclose private service locations solely to populate markup.
 - `Organization` with `founder`, `foundingDate`, `numberOfEmployees`
 - `Person` per board member with `jobTitle`, `sameAs` (LinkedIn)
 - `DonateAction` on every donate route
 - `Event` for every fundraiser
-- `Article` + `NewsArticle` for blog posts
+- Use the appropriate article subtype for the actual post.
 
 ## Demographic i18n (auto-fire per i18n-by-demographics rule)
 
 - Pull ACS B16001 against the service area
 - Every language ≥10% community share gets a full `/{locale}/*` mirror
-- Newark NJ → en+es+pt (36% Hispanic + 4th-largest Brazilian-American pop)
-- Translation: Workers AI Llama 4 Scout first pass + Claude Opus 4.8 polish on top-10 routes
+- Calculate shares using the same ACS geography, year and age-five-and-over denominator. Check language groups against community evidence. Never infer language from ethnicity.
+- Follow provider policy for translations. Obtain qualified review for intake, eligibility and gift terms.
 
 ## Anti-patterns
 
-- Never fabricate impact numbers (e.g., "served 1M meals" without a 990 backup)
+- Cite impact figures to current program records or reports.
 - Never AI-generate historical timeline photos (timeline-authenticity rule)
 - Never use stock photo of "generic volunteer hands" — use the org's real volunteers
 - Never gate the donate page behind a wall of text — donation MUST be 1 click from home
-- Never list "tax-deductible" without showing the EIN
+- An EIN alone cannot establish deductibility. Verify eligibility and any goods or services received before making claims.

@@ -381,42 +381,42 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 
 37 command definitions. Client namespaces may change the invocation.
 
-- [`/agent-diversity-review`](../commands/agent-diversity-review.md) — Run the Agent Diversity Review gate and emit the result table
+- [`/agent-diversity-review`](../commands/agent-diversity-review.md) — Review specialist assignments and independence using actual run evidence.
 - [`/bootstrap-status`](../commands/bootstrap-status.md) — Use /bootstrap-status to inspect local tooling, target resolution and available evidence of release access without changing the project.
 - [`/claude-bootstrap`](../commands/claude-bootstrap.md) — Use /claude-bootstrap to prepare a repository for portable release planning without changing permissions or deploying.
-- [`/cloudflare-bootstrap`](../commands/cloudflare-bootstrap.md) — Reconcile the Cloudflare agent fabric: official skills, API MCP, MCP Portal candidates, AI Search, Secrets Store, Dynamic Routes, Browser Run and telemetry.
-- [`/create-specialist-agent`](../commands/create-specialist-agent.md) — Scaffold a new spawnable specialist agent def and register it in the agent taxonomy
-- [`/customer-changelog-check`](../commands/customer-changelog-check.md) — Audit whether user-visible changes in the current session have matching CHANGELOG.md entries; report MISSING with suggested lines; --fix auto-appends
-- [`/dashboard-cockpit`](../commands/dashboard-cockpit.md) — Repeatable pass upgrading an Angular admin dashboard into a compact black-and-cyan developer-cockpit PWA
+- [`/cloudflare-bootstrap`](../commands/cloudflare-bootstrap.md) — Reconcile scoped Cloudflare resources and verify approved changes.
+- [`/create-specialist-agent`](../commands/create-specialist-agent.md) — Create and verify a recurring specialist in the selected agent library.
+- [`/customer-changelog-check`](../commands/customer-changelog-check.md) — Check customer-visible changes against the changelog and optionally repair missing entries.
+- [`/dashboard-cockpit`](../commands/dashboard-cockpit.md) — Upgrade an authenticated React dashboard with accessible navigation and verified offline behavior.
 - [`/deploy`](../commands/deploy.md) — Use /deploy to publish and verify an existing revision without editing application code.
-- [`/drift-check`](../commands/drift-check.md) — Run the drift-detection checklist (incl. agent-drift signals); report + fix in-turn
+- [`/drift-check`](../commands/drift-check.md) — Check project and agent drift against current contracts and repair authorized defects.
 - [`/fast-fix`](../commands/fast-fix.md) — Use /fast-fix for a small presentational change through /ship when the inspected files and risk classification support targeted checks.
-- [`/final-review`](../commands/final-review.md) — Orchestrate the final review fan-out (integration + diversity + risk + release readiness)
+- [`/final-review`](../commands/final-review.md) — Review integration, assignment, risk and release evidence for a specific change.
 - [`/improve-lint`](../commands/improve-lint.md) — Review recurring lint rule IDs from the last 30 days. Reports are local by default. Use --auto-draft only when explicitly requested.
 - [`/install-lint-stack`](../commands/install-lint-stack.md) — Preview or install lint configs, missing Node tools and project-local Git hooks while preserving existing project settings.
 - [`/list-arcs`](../commands/list-arcs.md) — List, inspect or compare recorded retrospectives with their evidence and limitations.
-- [`/multimedia-enrich`](../commands/multimedia-enrich.md) — Progressive multimedia enrichment pass — add high-value audio/video/image/interactive to a site, run again and again
-- [`/plan-execute-verify-repair`](../commands/plan-execute-verify-repair.md) — Run the autonomous-engineering operating loop on a task (plan→implement→verify→repair→report)
+- [`/multimedia-enrich`](../commands/multimedia-enrich.md) — Prioritize accessible media improvements by user need and measured cost.
+- [`/plan-execute-verify-repair`](../commands/plan-execute-verify-repair.md) — Execute an authorized task with repair and verification checkpoints.
 - [`/post-arc-retrospective`](../commands/post-arc-retrospective.md) — Write a retrospective for a verified Git range with measured changes, outcomes and unresolved work.
-- [`/prepare-multi-file-brief`](../commands/prepare-multi-file-brief.md) — Turn a comma-separated list of file paths into a fully structured Pattern A agent brief — ordered writes, per-file schemas, and a verification step baked in.
-- [`/prepare-skeleton-brief`](../commands/prepare-skeleton-brief.md) — Turn Pattern B from agent-resilience-discipline into a one-keystroke agent brief for a single-file deliverable \< 300 lines.
-- [`/process`](../commands/process.md) — Plan, implement, review and verify an authorized change with one owner per OpenSpec change.
-- [`/retro`](../commands/retro.md) — Generate a retrospective from recent agent-skills Git history with optional date and output overrides.
-- [`/review-global-prompts`](../commands/review-global-prompts.md) — Review \~/.claude/CLAUDE.md + rules for contradictions, stale guidance, duplication; consolidate
+- [`/prepare-multi-file-brief`](../commands/prepare-multi-file-brief.md) — Prepare a dependency-ordered multi-file brief without changing the repository.
+- [`/prepare-skeleton-brief`](../commands/prepare-skeleton-brief.md) — Prepare a scoped single-file implementation brief without writing the target.
+- [`/process`](../commands/process.md) — Plan, implement and verify a change with one owner per OpenSpec change.
+- [`/retro`](../commands/retro.md) — Generate a dated local report from first-parent Git history.
+- [`/review-global-prompts`](../commands/review-global-prompts.md) — Review effective client instructions for conflicts and duplicated or stale guidance.
 - [`/rollback`](../commands/rollback.md) — Use /rollback to restore a verified compatible Worker version and confirm recovery on the canonical production domain.
 - [`/run-evals`](../commands/run-evals.md) — Verify catalog routing offline or evaluate product outputs against an approved baseline using the consuming project’s runner.
 - [`/run-the-loop`](../commands/run-the-loop.md) — Run the loop using the nearest project command or a bounded generic cycle with verified checkpoints.
-- [`/saas`](../commands/saas.md) — One-line SaaS — from a description, scaffold a complete CF-native multi-tenant SaaS (Hono + D1 + Drizzle + Better Auth + Stripe + shadcn) deployed to a real URL
+- [`/saas`](../commands/saas.md) — Build and verify a multi-tenant SaaS from an authorized product brief.
 - [`/security-supply-chain`](../commands/security-supply-chain.md) — Audit workflow pins, npm Git sources, local secret scanner outcomes and skills pack integrity. Use strict mode when both scanners are required.
-- [`/self-improve`](../commands/self-improve.md) — Run a learning pass after a major run; fold reusable lessons into global config
+- [`/self-improve`](../commands/self-improve.md) — Turn verified recurring defects into tested, reusable improvements.
 - [`/session-recap`](../commands/session-recap.md) — Summarize recent CHANGELOG.md entries for context restoration. Parses the canonical heading shape \`## YYYY-MM-DD — pass-N — summary\`. Filters: last N (default 10), YYYY-MM date prefix, or "today". Supports --json for machine-readable output.
 - [`/ship`](../commands/ship.md) — Use /ship to implement one authorized change, test it, publish the approved revision and verify the user outcome.
 - [`/skill-health`](../commands/skill-health.md) — Run quality-scores + token-budget + dep-graph, interpret results, flag missing budgets, orphans, and oversize skills
-- [`/skip-questions`](../commands/skip-questions.md) — Suppress 5-question enforcement for rapid sessions
+- [`/skip-questions`](../commands/skip-questions.md) — Minimize optional questions for this session while preserving required checks.
 - [`/sync-claude`](../commands/sync-claude.md) — Use /sync-claude to reconcile the portable release bundle against a reviewed agent-skills revision while preserving local edits.
-- [`/ultimate-paperclip-goal`](../commands/ultimate-paperclip-goal.md) — Review the Paperclip and OpenClaw context map and prepare a goal charter for an authorized run.
-- [`/update-agentskills`](../commands/update-agentskills.md) — Apply a reusable lesson to \~/.agentskills (rules/skills/templates/commands), backup + commit + push
-- [`/vendor-rotation-calendar`](../commands/vendor-rotation-calendar.md) — Generate a quarterly vendor secret-rotation calendar for all load-bearing vendors; emit .ics + ROTATIONS-DUE-NEXT-30-DAYS table; optionally create Google Calendar events
+- [`/ultimate-paperclip-goal`](../commands/ultimate-paperclip-goal.md) — Prepare an evidence-based Paperclip and OpenClaw goal charter for review.
+- [`/update-agentskills`](../commands/update-agentskills.md) — Apply a reusable lesson to the shared source and verify authorized publication.
+- [`/vendor-rotation-calendar`](../commands/vendor-rotation-calendar.md) — Prepare verified vendor rotation reminders and optionally synchronize an approved calendar.
 - [`/verify-production`](../commands/verify-production.md) — Use /verify-production to check the running revision, browser journey and displayed data on the authorized production domain.
 
 ## Agents
@@ -495,7 +495,7 @@ The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files 
 
 ## Validators and tools
 
-226 top-level JavaScript, TypeScript, shell, Python and extensionless Emdash scripts in `bin/`. This includes tests and helpers.
+227 top-level JavaScript, TypeScript, shell, Python and extensionless Emdash scripts in `bin/`. This includes tests and helpers.
 
 - [`__init__.py`](../bin/__init__.py)
 - [`agent-mcp-map.mjs`](../bin/agent-mcp-map.mjs)
@@ -504,6 +504,7 @@ The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files 
 - [`agent-resume.sh`](../bin/agent-resume.sh)
 - [`antigravity-hook.mjs`](../bin/antigravity-hook.mjs)
 - [`arc-evidence.mjs`](../bin/arc-evidence.mjs)
+- [`arc-retro.py`](../bin/arc-retro.py)
 - [`audit-all.mjs`](../bin/audit-all.mjs)
 - [`audit-always-load-budget.mjs`](../bin/audit-always-load-budget.mjs)
 - [`audit-cloudflare-mcp-fleet.mjs`](../bin/audit-cloudflare-mcp-fleet.mjs)

@@ -1,27 +1,18 @@
 ---
-description: Apply a reusable lesson to ~/.agentskills (rules/skills/templates/commands), backup + commit + push
-argument-hint: <lesson to encode>
+description: "Apply a reusable lesson to the shared source and verify authorized publication."
+argument-hint: "<lesson to encode>"
+disable-model-invocation: true
 ---
 
-Encode a reusable lesson into the `~/.agentskills` side repo per [[prompt-as-training-signal]].
+# Update shared skills
 
-**Purpose** — durably persist a generalizable lesson into the global skills repo so it surfaces in future sessions.
+Use `$ARGUMENTS` as a proposed lesson. Inspect the source checkout, its current branch, remote, worktrees and pending changes. Check [the learning policy](../rules/prompt-as-training-signal.md). Keep project-only details in their project.
 
-**When to use** — whenever a run produces a reusable rule, skill update, template, or command worth keeping.
+## Edit and verify
 
-**Inputs** — `$ARGUMENTS` = the lesson (the generalizable pattern, not project specifics).
-
-Steps:
-
-- Generalize first — write the CLASS of gap, not the one-off instance (instance becomes a `## Reference incident`).
-- Locate the owning file (rule / skill / template / command). UPDATE existing, never duplicate.
-- Backup the target file before edit (`cp <file> <file>.bak` or rely on git).
-- Apply the edit; match sibling density + bullet format per [[brian-preferences]].
-- Cross-link `[[siblings]]` both directions.
-- `git -C ~/.agentskills add -A && git -C ~/.agentskills commit && git -C ~/.agentskills push` (side repo → always push per [[brian-preferences]] Git policy).
-
-**Outputs** — the edited file path, the `[[backlinks]]` added, the commit hash.
-
-**Verification** — `git -C ~/.agentskills log -1 --stat` shows the change pushed; desktop skill-sync hook picks it up next prompt.
-
-**Can update ~/.agentskills or ~/.claude?** YES — this command's sole job.
+1. Describe the recurring mistake, affected behavior and a concrete acceptance check. Remove private inputs and account details.
+2. Locate the canonical rule, skill, template or command. Update that source once, link related guidance and regenerate affected projections. Do not edit the installed cache directly.
+3. Preserve unrelated changes. If a target has mixed edits, isolate the change or review individual hunks. Run focused checks, verify links and inspect the release diff.
+4. When publication is authorized, stage only the reviewed paths or hunks. Inspect `git diff --cached --name-status` and `git diff --cached --check`. Do not include unrelated staged content.
+5. Verify the resulting commit tree, then push only the intended branch under repository policy. Check the remote ref with `git ls-remote origin refs/heads/main` for main. On concurrent movement, verify ancestry and reconcile before retrying.
+6. Report source path, checked revision, publication state and installed discovery separately. A local log or successful push alone cannot prove a client loaded the update.

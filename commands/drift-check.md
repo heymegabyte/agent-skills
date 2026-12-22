@@ -1,6 +1,7 @@
 ---
-description: Run the drift-detection checklist (incl. agent-drift signals); report + fix in-turn
-argument-hint: [scope, optional]
+description: "Check project and agent drift against current contracts and repair authorized defects."
+argument-hint: "[scope, optional]"
+disable-model-invocation: true
 ---
 
 <!-- <SUBAGENT-STOP>: skip this skill when running inside a subagent. Meta-skills must not leak into spawned subagent contexts. Source: obra/superpowers `using-superpowers` skill. -->
@@ -23,8 +24,6 @@ Checklist:
 - Doc drift — CLAUDE.md / FEATURES.md out of sync with code.
 - Run `npm run validate:features` when the project exposes it.
 
-**Outputs** — drift report (item · severity · fix). Fix every in-scope item in-turn; do not defer.
+Report the expected contract, observed behavior, severity and evidence for each discrepancy. Verify a schema or telemetry requirement actually applies before reporting drift. Treat grep results as leads.
 
-**Verification** — re-run the failing validator/grep to confirm green; deploy-gate per [[verification-loop]] if code changed.
-
-**Can update ~/.agentskills or ~/.claude?** Only if a drift RULE itself proved weak (e.g. a drift class it failed to catch) — then update [[drift-detection]] and commit+push. Otherwise NO.
+Fix authorized defects at their source and rerun both the failing check and a nearby negative control. Report missing tools explicitly. Route changes to shared guidance through its owner. Apply [delivery checks](../rules/production-delivery-closure.md) for approved releases.

@@ -1,7 +1,7 @@
 ---
 name: "source-fidelity-loop"
 description: "Source-vs-rebuild visual fidelity loop. Capture source homepage, capture rebuild homepage, Codex review scores logo+colors+typography+hero against source, fixer regenerates on fail. Prevents brand drift on rebuilds."
-updated: "2026-12-14"
+updated: "2026-12-21"
 ---
 
 # Source-Fidelity Loop
@@ -16,8 +16,8 @@ The lonemountainglobal Poppins+Hind regression and njsk.org burgundy-loss both s
 
 Before generation starts, Worker captures source-domain homepage. Three capture paths in priority order:
 
-1. **Live source URL** — `@cloudflare/puppeteer` headless Chrome at viewport 1280×800, `full-page=false`, REAL_UA mandatory (see rules/fetch-defaults.md). Preferred when source resolves 200.
-2. **Wayback Machine snapshot** — `https://web.archive.org/web/2YYY/https://source.tld` resolves to nearest crawl, screenshot via puppeteer. Needed when source is gone, paywalled, behind Bot Fight, or rebuild is replacing defunct property.
+1. **Live source URL** — use the approved browser with a 1280×800 viewport, reduced motion and `fullPage: false`. Validate the final origin and visible page. Exclude consent screens and private content.
+2. **Authorized archive** — verify the exact capture URL, date and domain. Confirm the owner accepts the archived state.
 3. **Operator-supplied screenshot upload** to R2 at `sites/{slug}/_source_screenshot.png`. Last resort for owner-provided brand decks where no public source exists.
 
 **Output**:
@@ -71,20 +71,20 @@ Read the reported evidence and scores. If there is no valid report, restore the 
 ### `logo_match=false`
 
 - Re-run skill 12 logo extraction from source (favicon → about page → header SVG → Wayback header)
-- NEVER auto-generate via Ideogram unless source logo genuinely unrecoverable
+- For an unrecoverable asset, request an approved replacement. A synthetic logo needs explicit redesign approval.
 - If Ideogram fallback fires, log `_brand.json.warnings[].logo_synthesized=true` so operator knows
 
 ### `color_match<7`
 
 - Recompute palette values from the source pixels. Cross-check against the logo and computed styles.
 - Overwrite `_brand.json.primary`/`secondary`/`accent`
-- Regenerate `tokens.css` + Tailwind config, redeploy
+- Regenerate the candidate tokens and rebuild locally before any authorized release.
 - **Common cause**: build prompt guessed "burgundy" when source was actually crimson `#A81F32` — exact hex matters, not category
 
 ### `typography_match<7`
 
-- Cross-check `_brand.json.fonts.heading`/`body` against fonts actually loaded in `_rebuild_screenshot.png` (Computed Style via puppeteer `getComputedStyle(document.querySelector('h1')).fontFamily`)
-- If fonts on disk match `_brand.json` but rebuild loading different stack, issue is missing `<link>` preload or Tailwind theme override — fix font preload + theme
+- Wait for `document.fonts.ready` and inspect rendered glyphs in browser developer tools. A computed font family lists preferences and cannot prove the active face.
+- Check network errors, font coverage, weights and theme overrides before changing preload hints.
 - If the font inventory is wrong, verify the loaded typefaces in browser developer tools. Screenshots alone cannot prove font identity.
 
 ### `hero_structure<7`
@@ -96,7 +96,7 @@ Read the reported evidence and scores. If there is no valid report, restore the 
 ### `overall_fidelity<8` with sub-scores all ≥7
 
 - Typically means cumulative drift (each axis "close enough" but gestalt is off)
-- Trigger one full hero re-render with `_source_screenshot.png` passed as few-shot reference image to GPT Image 2 (skill 12 image-generation supports image-conditioning)
+- Reconstruct the source layout with approved assets. Do not submit source screenshots to external image services without authorization.
 
 After each fix, recapture the candidate and rerun `validate-source-fidelity.mjs`. After three unsuccessful iterations, escalate with a side-by-side comparison in `_source_fidelity_report.html`.
 
@@ -107,16 +107,16 @@ Generate `_source_fidelity_report.html` with:
 - Source screenshot + latest rebuild screenshot side-by-side at 100%, 50%, 25% scales
 - Per-axis scores from each iteration (showing trajectory)
 - Codex review `notes` field per iteration
-- Raw `_brand.json` + extracted-from-source palette + extracted-from-rebuild palette
+- Approved palette values from the source and candidate. Escape all reviewer text and exclude personal or sensitive metadata.
 - Suggested manual interventions (top 3)
 
-Email to operator via Resend (skill 13 notifications) with subject `Source-fidelity gate failed after 3 attempts: {slug}`. Build state moves from `building` → `error` with `audit_logs.reason='source_fidelity_3x_fail'`. Site stays unpublished — better unshipped than shipped wrong.
+Keep the candidate unpublished. Record `audit_logs.reason='source_fidelity_3x_fail'` where supported. Store the report privately. Send a restricted link through SES only when operator notification is authorized.
 
 ## Anti-patterns (***NEVER***)
 
 - **Skipping the loop because "the rebuild looks better than the source"** — Improvement is bonus; fidelity is the contract. Owner agreed to a rebuild of THEIR brand, not your taste. Operator can manually approve a deviation post-fact, but AI never decides unilaterally.
 - **Auto-generating a logo when source logo extraction fails on first try** — Try favicon → about page → header SVG → Wayback header → R2 archive of prior crawls before Ideogram fallback. Synthetic logos drift from original signature shape and ship as "passing" because Codex review is more forgiving than a human owner.
-- **Caching `_rebuild_screenshot.png` across deploys** — Screenshot MUST be re-captured after every deploy or cache lies. Cache `_source_screenshot.png` aggressively (source rarely changes); re-capture rebuild every iteration.
+- **Reusing stale captures** — recapture the candidate each time. Verify source date, hash, viewport and approval before reuse. Refresh the baseline on change.
 - **Treating sub-scores ≥7 as "good enough" when overall<8** — If gestalt is off, fix the gestalt — usually hero re-render with image-conditioning, not piecemeal tweaks.
 
 ## Canonical Incidents This Gate Prevents

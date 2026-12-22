@@ -1,7 +1,7 @@
 ---
 name: "Documentation and Codebase Hygiene"
 version: "1.1.0"
-updated: "2026-04-23"
+updated: "2026-12-21"
 description: "Keep codebase in sync: README (install.doctor template, shields.io badges), CLAUDE.md, MEMORY.md, JSDoc/TypeDoc, stale code removal. Stale docs = bugs. Runs continuously."
 ---
 
@@ -13,27 +13,27 @@ Stale docs are bugs. Code, comments, markdown, and configs stay in sync at all t
 
 ```markdown
 <div align="center">
-  <img src=".config/assets/logo.png" width="148" height="148" />
+  <img alt="" src=".config/assets/logo.png" width="148" height="148" />
   <h1>Project Name</h1>
   <p><em>One-line description</em></p>
 </div>
 
-<!-- Badges (for-the-badge style) -->
-[![Build](https://img.shields.io/github/actions/workflow/status/ORG/REPO/deploy.yml?style=for-the-badge)]()
-[![Website](https://img.shields.io/website?url=https%3A%2F%2FDOMAIN&style=for-the-badge)]()
-[![Cloudflare](https://img.shields.io/badge/Cloudflare-Workers-F38020?style=for-the-badge&logo=cloudflare)]()
-
-<!-- Dividers between sections -->
-<img src="https://gitlab.com/megabyte-labs/assets/-/raw/master/png/aqua-divider.png" width="100%" />
-
-## Overview | ## Features | ## Quick Start | ## Tech Stack | ## Documentation | ## License
+## Overview
+## Features
+## Quick Start
+## Tech Stack
+## Documentation
+## License
 ```
+
+Include only relevant sections and real assets. Check rendered headings, paths and commands from a fresh checkout. Link badges only to verifiable reports. Keep GitHub Actions disabled by default.
 
 ## CLAUDE.md Standards
 
 - **Required sections:** What This Is, Tech Stack, Project Structure, Key Patterns, Commands, Current State
 - Keep <200 lines
-- Update after every session
+- Check after each session. Update when durable facts change. Keep private session details out of shared files.
+- Keep shared project instructions aligned with AGENTS.md and GEMINI.md. Verify each client loads its own entry point and referenced instructions.
 
 ## Code Comments
 
@@ -52,10 +52,7 @@ Stale docs are bugs. Code, comments, markdown, and configs stay in sync at all t
 - Commented-out code (git has history)
 
 ```typescript
-// GOOD: Clerk webhook sends display_name, but our DB schema uses name
-user.name = clerkUser.display_name;
-
-// GOOD: Rate limit: 10 req/60s per IP (CF KV-based). See: https://...
+// Preserve the event ID across retries so the consumer can deduplicate delivery.
 ```
 
 ## JSDoc
@@ -71,15 +68,16 @@ Every exported function — `@param`, `@returns`, `@example`, `@see` (with URL).
 - Dead functions
 - TODO >30 days without issue
 - `console.log` debug
-- Old applied migrations
+- Temporary debugging fixtures after confirming no tests or consumers need them
 
 ### Keep
 
+- Applied migrations and their ordering. Correct deployed schemas through reviewed forward migrations.
 - User-written code
 - Documented workarounds with links
 - Active feature flags
 
-**Rule:** Never remove user code without asking. Use `npx knip` for unused exports.
+**Rule:** Never remove user code without asking. Review findings from the installed Knip version against entry points, dynamic loading and public consumers before deleting anything.
 
 ## Sync Protocol
 
@@ -98,9 +96,8 @@ Every exported function — `@param`, `@returns`, `@example`, `@see` (with URL).
 ## Quality Checks
 
 ```bash
-grep -rn "TODO\|FIXME" src/ --include="*.ts" | head -20
-grep -rn "console\.log" src/ --include="*.ts" | grep -v "// keep"
-npx knip --reporter compact
+rg -n -g '*.ts' 'TODO|FIXME|console\.log' src
+pnpm exec knip --reporter compact
 ```
 
 ## Ownership

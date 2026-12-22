@@ -2,22 +2,22 @@
 
 Canonical roadmap for `heymegabyte/template.projectsites.dev` (and the `apps/builder` pipeline).
 
-**Goal**: cut wall-clock build from ~12-25min to ≤90s for a full 14-page emit. 10 categories × 10 ideas = 100.
+**Goal** — evaluate a ≤90s target on a fixed 14-page fixture. These 100 proposals are experiments. Record tool versions, cold and warm baselines, p50 and p95 durations, failures and cost before adoption.
 
 Brian (2026-05-11): *"Come up with 100 ideas + recommendations + upgrades on how to improve heymegabyte/template.projectsites.dev and then integrate them so that we can achieve lightning quick website builds."*
 
 ## 1 · Build & Bundle Speed (1-10)
 
-1. **Bun-everywhere** — replace Node+npm with Bun (10× install, 2× build vs npm); stable on Vite 5 + React 19.
-2. **Pre-compiled template shell to R2** — emit `template-shell-<sha>.tar.zst` per release; builder extracts (~200ms) vs `git clone` (~8s).
-3. **esbuild dev server** — replace Vite dev for builder previews (sub-100ms cold-start); production still via Vite/Rollup.
-4. **Lightning CSS** — drop PostCSS; Tailwind v4 ships with it natively (10× faster, Rust-native).
-5. **SWC JSX transform** — `@vitejs/plugin-react-swc`; 20× faster cold-start vs Babel.
-6. **Vendor-chunk per block** — `manualChunks` per block-slug; only changed blocks invalidate cache; CDN hit-rate 95%+.
-7. **Skip typecheck during build** — `tsc --noEmit` runs in parallel; build never blocks on types; CI gate still enforces.
-8. **Persistent build cache in R2** — keyed by `pnpm-lock.yaml` hash; cold builds restore `node_modules/.cache` + `dist/.vite` (~3s vs 45s fresh).
-9. **Tree-shake unused CSS** — `unused-css-purge` post-build; cuts CSS 60-80% (beyond Tailwind utility-level).
-10. **HTTP/3 + Brotli 11** — Cloudflare auto-enables; confirm `Content-Encoding: br`; cuts download 18-25% vs gzip.
+1. **Runtime comparison** — benchmark the approved Node and Bun versions against the same dependency graph.
+2. **Prebuilt template shell** — verify source revision and archive digest before extracting into an isolated workspace.
+3. **Preview server** — measure Vite startup separately from production builds.
+4. **CSS processing** — compare supported Lightning CSS and Tailwind configurations with visual tests.
+5. **JSX transform** — check plugin compatibility before measuring startup.
+6. **Vendor chunks** — compare repeat navigation and invalidation across releases.
+7. **Parallel type checks** — require successful builds and type checks before release.
+8. **Persistent cache** — scope by tenant, platform, toolchain, configuration and input digests. Validate restored artifacts.
+9. **CSS removal** — exercise dynamically generated classes and interactive states.
+10. **Transport** — inspect negotiated protocol, content encoding and transfer size on real clients.
 
 ## 2 · Block Library Composability (11-20)
 
@@ -37,7 +37,7 @@ Brian (2026-05-11): *"Come up with 100 ideas + recommendations + upgrades on how
 21. **Research JSON v2 schema** — single source of truth per page (copy + citations + media + meta + JSON-LD); no cross-file imports.
 22. **Citations injected in research phase** — research agent writes `_citations.json` per page; assembly just consumes.
 23. **`Conf<T>` confidence wrapper required** — every numeric field is `{value: T, conf: 0-1, sources: string[]}`; <0.7 confidence blocks deploy.
-24. **Source-fidelity diff report** — builder emits `_fidelity.json`; gate fails if >5% of source pages missing.
+24. **Source fidelity** — require every approved route to resolve or have a documented disposition.
 25. **DTCG-compliant brand tokens** — brand extraction writes W3C Design Token Format JSON via Style Dictionary; fuels CSS vars + Tailwind theme.
 26. **Auto 9-stop OKLCH palette** — single brand hex → `--c-50…--c-950` with perceptually uniform spacing; ships as `colors.css`.
 27. **Per-page references file auto-generated** — `_citations.json[<slug>]` → `src/data/citations/<slug>.ts`; codegen, no manual write.
@@ -50,8 +50,8 @@ Brian (2026-05-11): *"Come up with 100 ideas + recommendations + upgrades on how
 31. **Parallel generation** — queue approved slots within provider quotas and budget. Measure elapsed time and retry costs.
 32. **Pre-warm OG image cache** — Worker cron daily refreshes OG cards; CDN serves from cache.
 33. **Logo→favicon pipeline** — Ideogram v3 for logo → `sharp` emits 16+ favicon variants (all sizes, maskable, monochrome, splash).
-34. **R2 image transforms** — `?w=800&fmt=webp&q=85` via Cloudflare Image Resizing; drops Cloudinary; cuts $/mo 90%.
-35. **`<picture>` with AVIF+WebP+JPEG** — triple `<source>` per `<img>`; AVIF is 25% smaller than WebP.
+34. **Image transforms** — use configured Cloudflare Images variants or bindings. Verify output dimensions, content type and cost.
+35. **Responsive images** — compare AVIF and WebP with fallback at equivalent visual quality.
 36. **Topic-matched Pexels** — per-page topic → Pexels search → top result; fallback when AI image fails relevance gate.
 37. **Veo 3.1 b-roll for hero-video-loop** — 12s loop from `videoBrief`; AV1 + H.264 dual encode.
 38. **NotebookLM podcast parallel** — per-site podcast runs alongside image gen, not after; cuts critical path 8min.
@@ -62,98 +62,83 @@ Brian (2026-05-11): *"Come up with 100 ideas + recommendations + upgrades on how
 
 41. **Per-route metadata validator** — `validate-route-metadata.mjs` checks all 28 required fields; fails build on missing.
 42. **JSON-LD validator per page type** — schema.org-aware; catches malformed Organization/LocalBusiness/Article/FAQPage.
-43. **Sitemap with `<lastmod>` from git mtime** — auto-generated at build; every URL has accurate last-modified.
+43. **Sitemap dates** — derive `lastmod` from significant content changes. Omit uncertain dates.
 44. **Robots.txt per-site tuned** — block AI crawlers on opt-out; allow GoogleBot + Bingbot + DuckDuckBot always.
 45. **Canonical URLs from custom hostname** — swap `*.projectsites.dev` for actual domain at build; never ship `workers.dev` canonicals.
 46. **Hreflang alternates** — multi-locale sites get `<link rel="alternate" hreflang>` pairs auto-emitted.
 47. **Organization JSON-LD from NAP** — name/address/phone → full schema.org Organization with sameAs social handles.
-48. **Featured snippet QA** — every page intro forced to 40-60 words, lead-with-answer format; 16%→54% AI citation lift.
+48. **Answer quality** — lead with the useful answer. Measure user outcomes without promising citations.
 49. **Internal-linking auto-inject** — ≥2 internal links per page at assembly time via entity recognition.
 50. **`/humans.txt` + `/.well-known/security.txt`** — auto-emitted, links to GitHub repo + contact email.
 
 ## 6 · PWA Auto-Scaffold (51-60)
 
 51. **`site.webmanifest` auto-built** — name/short_name/description/icons/screenshots/shortcuts from brand JSON; no hand-edits.
-52. **Workbox-generated `sw.js`** — strategies per file type (NetworkFirst HTML, CacheFirst fonts, StaleWhileRevalidate images, NetworkOnly API).
-53. **Maskable + monochrome icons** — sharp pipeline pads logo 10% for safe-zone; emits monochrome glyph for iOS pinned-tab.
+52. **Service worker** — cache only approved public resources. Exclude personal responses and test upgrade, logout and offline recovery.
+53. **Maskable icons** — verify the circular safe area in previews. Test monochrome assets separately.
 54. **Screenshot capture in build** — Playwright headless 1280×720 + 412×915 for top 4 routes → `/screenshots/{wide,narrow}-<route>.png`.
 55. **Branded `offline.html`** — inline CSS + base64 logo; ≤30KB; matches site theme.
 56. **Update-toast component** — `workbox-window` waiting event → "New version — Refresh / Dismiss" toast.
 57. **Custom A2HS install banner** — Chrome `beforeinstallprompt` captured + delayed 30s; brand-styled.
 58. **Push notification opt-in scaffold** — gated, user-initiated only; never auto-prompt.
-59. **Periodic background sync** — content freshness check every 24h when network available.
+59. **Background sync** — feature-detect periodic sync and refresh on foreground navigation when stale.
 60. **iOS splash screens** — sharp emits Apple-specific splash images (10 sizes for every iPhone+iPad).
 
 ## 7 · Deploy & Runtime (61-70)
 
-61. **Atomic deploy + auto-rollback** — upload to R2 staging → smoke-test → swap pointer; on failure, never touch live.
-62. **Parallel `wrangler deploy`** — for multi-site batches, deploy up to 5 concurrent.
+61. **Release recovery** — verify deployment authority and test rollback against current data and bindings.
+62. **Independent deployments** — require one release owner per site and cap concurrency by measured limits.
 63. **Per-site Worker subdomain** — `<slug>.projectsites.dev` auto-routed via wildcard cert; custom hostnames overlay later.
-64. **D1 migrations versioned + auto-applied** — `migrations/0001_*.sql`; `wrangler d1 migrations apply` at deploy.
-65. **R2 lifecycle rules** — image variants older than 90d auto-deleted; keeps storage costs flat.
+64. **D1 migrations** — test versioned changes on fixtures and verify the target before authorized application.
+65. **Object retention** — exclude current, rollback and protected assets from automated deletion.
 66. **`/health` endpoint mandatory** — returns `{status, version, timestamp, bindings}`; uptime checks hit this.
 67. **Sentry release tagging** — `SENTRY_RELEASE=$(git rev-parse HEAD)` on every deploy; source-map upload via `sentry-cli`.
-68. **Bot Fight Mode auto-on** — Cloudflare API call during provisioning; blocks 99% of scraper traffic.
+68. **Bot protection** — test legitimate clients and monitor false positives before rollout.
 69. **Hyperdrive for Postgres-backed** — when site uses Postgres, Hyperdrive cuts query latency 8×.
-70. **AI Gateway for LLM-backed** — every LLM call through AI Gateway for caching + rate limiting + analytics; cuts cost 30-50%.
+70. **AI Gateway** — use approved product traffic only. Exclude local subscription CLIs and private responses from shared caching.
 
 ## 8 · Quality Gates Parallelism (71-80)
 
-71. **All 18 validators in parallel** — `Promise.all` cuts gate time from ~3min to ~25s.
-72. **Validator cache busts only on source change** — checksum source files; skip validators whose inputs haven't changed.
-73. **Single JSON report from validators** — `_validation.json` aggregates all 18 outputs; CI displays as expandable tree.
-74. **Lighthouse CI post-deploy** — 6-bp; fails build if Perf<75, A11y<95, SEO<90, BP<90.
-75. **Playwright AI Healer** — selectors break → AI Healer rewrites on the fly; manual rewrites for true regressions only.
-76. **Percy visual diff on PR** — AI-driven visual regression with 40% false-positive reduction.
-77. **Axe-core 0-violation gate** — runs at all 6 breakpoints; ADA Title II ready before 2027/2028 deadlines.
+71. **Parallel checks** — isolate independent validators and wait for every outcome.
+72. **Cache validity** — bind evidence to exact tools, inputs, policy and environment. Repeat live checks.
+73. **Consolidated report** — fail incomplete mandatory checks. Track failures, skips and missing artifacts.
+74. **Lighthouse CI** — require performance ≥90 and accessibility, SEO and best practices ≥95. Exercise all six browser widths separately.
+75. **Locator repair** — reproduce failures before accepting selector updates. Retain the original assertion.
+76. **Visual differences** — compare reviewed baselines and equivalent rendering environments.
+77. **Accessibility** — require zero axe violations and manual keyboard, screen reader and zoom checks.
 78. **Yoast SEO score gate** — GREEN required for title, meta, keyphrase density, internal links, transition words.
 79. **Brand-consistency validator** — logos match SVG/PNG variants, colors hit brand hex, fonts load woff2 first.
 80. **Citation validator on every claim** — grep `\d+%|\$\d+[MBK]|\d+x` against `_citations.json`; fail on unsourced.
 
 ## 9 · AI Generation Speed (81-90)
 
-81. **Prompt caching aggressive** — stable prefix (skill rules + template + research JSON) cached at 90% discount; only delta sent per page.
-82. **Streaming `<boltArtifact>` parsing** — apply files as they arrive; first paint ≤30s into generation, not after full response.
-83. **Parallel page generation** — 1 LLM call per route, fan-out 14 calls; total time = slowest page.
+81. **Prompt caching** — use eligible stable prefixes and measure actual usage and charges.
+82. **Streaming artifacts** — show progress only. Validate the entire envelope before writes or builds.
+83. **Parallel pages** — bound concurrency and measure end-to-end time including retries.
 84. **Differential regeneration** — only rebuild changed pages on iteration N+1; track `_iteration_log.json` diffs.
-85. **Background research while user is on intro** — start research before user finishes brief; 30-90s saved.
+85. **Background research** — start only from an authorized brief and preserve its privacy boundaries.
 86. **Pre-warm common research in KV** — BLS volunteer data, USDA food insecurity, Charity Navigator EIN lookups cached 7d.
 87. **Scope review caches** — key by tenant, image hash, page context, placement, reviewer, rubric and prompt version. Invalidate on changes and reassess alternative text per use.
-88. **Template token substitution before LLM** — replace `{{BRAND_HEX}}`, `{{NAP}}`, `{{EIN}}` server-side; cuts prompt 30-40%.
-89. **Multi-model routing** — Haiku for SEO copy + slugs, Sonnet for body copy + JSON-LD, Opus for architecture + research synthesis.
+88. **Token substitution** — encode verified public data for each output context.
+89. **Model selection** — follow current routing policy and compare equivalent quality.
 90. **Cost-budget guard rails** — estimate before run, abort if >$X; default $2-5 per full 14-page emit.
 
 ## 10 · Distribution & Observability (91-100)
 
 91. **Auto-provision GA4+GTM+PostHog+Sentry** — `provision-analytics.sh` at end-of-scaffold; zero manual dashboard work.
 92. **Auto Sentry release** — `sentry-cli releases new` + sourcemaps upload + finalize on deploy.
-93. **Listmonk auto-provisioned** — Coolify VM, Resend SMTP relay, list created with brand-styled welcome email.
+93. **Mail** — separate SES transactional delivery and opt-in Listmonk campaigns.
 94. **CSP report-uri** — per site, `/csp-report` endpoint logs to D1; alerts on spike.
 95. **Stripe webhook scaffold** — idempotent receiver, signature verification, Inngest fan-out; ships in template.
 96. **Status page auto-register** — site added to `statushub.megabyte.space` on first deploy.
-97. **Auto-submit to Google Search Console** — API call after first deploy; sitemap immediately indexed.
+97. **Search Console** — submit an authorized sitemap and verify indexing separately.
 98. **Auto-submit to Bing Webmaster Tools** — same as #97 for Bing.
 99. **Schema.org Markup Validator** — runs `validator.schema.org` against live URL post-deploy; warnings logged, errors fail build.
-100. **Auto land-grab on first deploy** — Namecheap (domain reserved), npm (package name held), X+IG+TikTok (@handles claimed), GitHub org; defensive only, ~$50/site amortized.
+100. **Name checks** — report public availability. Purchases, registrations and reservations require separate authority.
 
-## Top-10 quick wins (highest ROI, ship FIRST)
+## First experiments
 
-**Effort scale**: S=≤4h, M=≤1d, L=≤3d, XL=≤1w. **Impact**: speed = wall-clock saved per build; quality = downstream defect reduction.
-
-| # | Idea | Effort | Build-time saved | Notes |
-|---|------|--------|------------------|-------|
-| 81 | Prompt caching aggressive | S | 8-12min/site | one-time skill+template prefix |
-| 83 | Parallel page generation | M | 9-15min/site | fan-out 14 LLM calls instead of serial |
-| 31 | Parallel image generation | S | 5-7min/site | formalize existing partial implementation |
-| 82 | Streaming `<boltArtifact>` parsing | M | 1-3min/site (perceived: first paint ≤30s) | massive UX win |
-| 84 | Differential regeneration | M | 10-20min on iteration | only rebuild changed pages |
-| 71 | All 18 validators in parallel | S | 2-3min/site | `Promise.all` |
-| 2 | Pre-compiled template shell to R2 | M | 8-12s/site | one-time R2 emit per template release |
-| 88 | Template token substitution before LLM | S | 30-90s/site + lower API cost | replace `{{BRAND_HEX}}` etc. server-side |
-| 89 | Multi-model routing | S | $1-3/site saved | Haiku for slugs, Sonnet for body, Opus for arch |
-| 33 | Logo→favicon pipeline | M | 5-10min/site (manual work eliminated) | `sharp` pipeline |
-
-Sum of top-10 wins: **~35-65 minutes saved per site**, plus $2-4/site cost reduction. Wall-clock target: 12-25min → ≤90s achievable when combined.
+Compare 81, 83, 31, 82, 84, 71, 2, 88, 89 and 33 independently. Rerun the combined configuration against the same fixture and quality gates. Overlapping steps cannot be added together as time savings. Keep a fallback for regressions.
 
 ## Integration roadmap (phased)
 
@@ -161,7 +146,7 @@ Sum of top-10 wins: **~35-65 minutes saved per site**, plus $2-4/site cost reduc
 - **Phase 2 (template polish)** — 2, 11, 13, 17, 18. Touches `template.projectsites.dev/{vite.config.ts,src/components/blocks}`. New `blocksManifest.schema.json`.
 - **Phase 3 (quality + observability)** — 41, 71-80, 91-94. New `_validation.json` aggregator, parallel validator runner.
 - **Phase 4 (PWA + SEO auto-scaffold)** — 33, 41-50, 51-60.
-- **Phase 5 (ongoing — distribution)** — 91-100. Run on every new site provision.
+- **Phase 5 (ongoing — distribution)** — 91-100. Apply only approved integrations with verified account ownership.
 
 Block library (50 blocks) is Phase 2 prerequisite — see `15-site-generation/homepage-block-library.md`.
 

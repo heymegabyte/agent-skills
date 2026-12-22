@@ -1,6 +1,7 @@
 ---
-description: Review ~/.claude/CLAUDE.md + rules for contradictions, stale guidance, duplication; consolidate
-argument-hint: [focus area, optional]
+description: "Review effective client instructions for conflicts and duplicated or stale guidance."
+argument-hint: "[focus area, optional]"
+disable-model-invocation: true
 ---
 
 Audit global prompt config for contradictions, staleness, and duplication.
@@ -15,12 +16,10 @@ Check for:
 
 - Contradictions — two rules giving conflicting guidance (resolve via [[brian-preferences]] conflict order).
 - Stale guidance — dated tech, retired models, deprecated patterns.
-- Duplication — same guidance in 2+ places (consolidate to the canonical owner, leave `[[backlinks]]`).
-- Orphan cross-links — `[[name]]` pointing to a missing file.
+- Duplication — same guidance in 2+ places (consolidate to the canonical owner, leave a link to the owner).
+- Orphan cross-links — a named link pointing to a missing file.
 - Density drift — paragraphs where bullets belong per [[brian-preferences]] file format.
 
-**Outputs** — a consolidation report (issue · resolution). Apply fixes in-turn: merge duplicates, fix contradictions, prune stale lines, repair links.
+Use `node bin/audit-contradictions.mjs --json` and `node bin/audit-crosslinks.mjs --json` in the selected source checkout. Compare the full text, conditions, client, ownership and effective scope before deciding whether two instructions conflict. Distinguish project overrides from shared defaults and provider-controlled behavior.
 
-**Verification** — re-grep for the resolved contradiction/duplicate to confirm single source; `git -C ~/.agentskills status` shows edits + commit+push.
-
-**Can update ~/.agentskills or ~/.claude?** YES — consolidation edits land in the global files in-turn.
+Report each issue with source, evidence, decision and owner. For approved edits change the canonical source, regenerate projections and repeat the checks on the same scope. Preserve unrelated user settings and verify actual client discovery before claiming propagation.

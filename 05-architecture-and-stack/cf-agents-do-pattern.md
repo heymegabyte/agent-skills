@@ -17,112 +17,59 @@ paths:
 
 # Cloudflare Agents on Durable Objects
 
-The canonical pattern for stateful AI agents on Cloudflare: each agent is a Durable Object with built-in SQLite, lazy state hydration, WebSocket broadcasts, and typed RPC via decorators.
+Use one agent instance per authorized collaboration boundary. Separate customers and private conversations. A Durable Object provides instance-local storage and coordination. The application still owns authorization.
 
-Source: `cloudflare/agents` (★5.1k), `cloudflare/agents-starter` (★1.3k). See `[[cloudflare-lock-in-is-leverage]]` — reach for CF primitives directly.
+## Routing and state
 
-## Why DO-per-agent
+- Authenticate both HTTP and WebSocket requests, validate browser origins and authorize membership before routing to the instance. Derive the name from verified tenant and room identifiers.
+- Bind an authenticated principal to each connection and recheck authorization on calls and after hibernation. Handle revocation for existing subscribers.
+- Assume synchronized state is visible to connected clients. Publish only fields shared by the entire room. Store sensitive data separately and return authorized projections.
+- Hibernation discards volatile memory. Restore required state from storage and measure requests, duration and storage separately.
 
-- **Isolation**: each agent has its own SQLite, its own state, its own WebSocket connections
-- **Hibernation**: when idle, DO sleeps with zero cost; SQLite persists between invocations
-- **Multi-tenant trivial**: one agent class = N agent instances, one per tenant/user
-- **No external state store**: no Redis, no Pinecone for agent memory — SQLite covers it
+## Typed RPC and SQLite
 
-## Pattern A: Agent class + lazy state
-
-```ts
-import { Agent, type Connection } from 'agents';
-
-export class OrderAgent extends Agent<Env, { orders: Order[] }> {
-  initialState = { orders: [] };
-
-  // Lazy hydration — only loads from SQLite on first access
-  // State broadcasts to all WebSocket connections on setState()
-  async addOrder(order: Order) {
-    const orders = [...this.state.orders, order];
-    this.setState({ orders }); // broadcasts to all connected clients
-  }
-}
-```
-
-## Pattern B: `@callable()` decorator — typed RPC over WebSocket, no REST
+This read-only example assumes a dedicated room where every authorized participant may read the public status of every order. Initialize the local schema before reading. Perform the routing checks above before exposing this class.
 
 ```ts
-import { callable } from 'agents';
+import { Agent, callable } from 'agents'
+import { z } from 'zod'
 
-export class OrderAgent extends Agent<Env, State> {
+export class OrderAgent extends Agent<Env> {
   @callable()
-  async processOrder(orderId: string): Promise<OrderResult> {
-    const row = this.sql<Order>`SELECT * FROM orders WHERE id = ${orderId}`;
-    return { status: 'shipped', tracking: 'X123' };
+  async getStatus(input: unknown) {
+    const id = z.string().min(1).max(128).parse(input)
+    const rows = this.sql<{ status: string }>`
+      SELECT status FROM orders WHERE id = ${id} LIMIT 1
+    `
+    return rows[0]?.status ?? null
   }
 }
-
-// Frontend (any client):
-const result = await agent.processOrder('123'); // fully typed
 ```
 
-No REST layer needed. No Hono routes. Type inference flows from agent class straight to client.
+- On the client, use `agent.stub.getStatus(orderId)` with a typed [useAgent](https://developers.cloudflare.com/agents/api-reference/client-sdk/) connection. Establish connections only in the browser and close them on scope changes.
+- Use bound values in agent SQL and a scoped shared store for cross-room relationships. Keep server-only methods outside the callable surface.
+- A missing row must never become a fabricated order confirmation. Verify processor state before reporting fulfillment.
 
-## Pattern C: `sql`` tagged template — direct SQLite
+## Tools and approval
 
-```ts
-const rows = this.sql<{ id: string; amount: number }>`
-  SELECT id, amount FROM orders
-  WHERE tenant_id = ${tenantId} AND status = 'pending'
-`;
-```
+1. Authorize each server tool against the verified caller. Validate arguments with Zod and constrain outbound destinations.
+2. Treat client results such as timezone preferences as untrusted. Verify tool call identity and reject duplicate or expired responses.
+3. Bind consequential approvals to actor, tenant, action and exact arguments. Recheck at execution and deduplicate external effects. A model-generated approval field grants no authority.
 
-Use `sql\`\`` for **per-agent** state. Use Drizzle + D1 for **shared** relational data. Don't conflate.
+## Scheduling
 
-## Pattern D: Three-tier tool execution
+Use `await this.schedule(30, 'sendReminder', { reminderId })` for a validated 30-second delay with an implemented callback. For a specific time pass a validated future Date. Confirm time zones and permitted recurrence before accepting a cron expression. Never pass an arbitrary tool object as the schedule.
 
-```ts
-const tools = {
-  // 1. Server-side auto-execute (server has data + permission)
-  getWeather: tool({
-    description: 'Get current weather',
-    inputSchema: z.object({ city: z.string() }),
-    execute: async ({ city }) => ({ temp: 22 }),
-  }),
+On execution reload the record, check current authorization and mark completion durably. Handle cancellation and retry safely. Use [Workflows](cf-workflows-pattern.md) for multi-step recovery.
 
-  // 2. Client-side (browser computes — no `execute` fn)
-  getUserTimezone: tool({
-    description: 'Get user timezone',
-    inputSchema: z.object({}),
-    // browser intercepts, returns Intl.DateTimeFormat().resolvedOptions().timeZone
-  }),
+## Wrangler configuration
 
-  // 3. Human-in-the-loop (approval gate)
-  calculate: tool({
-    description: 'Math operation',
-    inputSchema: z.object({ a: z.number(), b: z.number(), operator: z.enum(['add', 'multiply']) }),
-    needsApproval: async ({ a, b }) => Math.abs(a) > 1000 || Math.abs(b) > 1000,
-    execute: async ({ a, b, operator }) => ({ result: ops[operator](a, b) }),
-  }),
-};
-```
-
-## Pattern E: `schedule()` — natural language → cron
-
-```ts
-const scheduleSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('scheduled'), date: z.string() }),
-  z.object({ type: z.literal('delayed'), delayInSeconds: z.number() }),
-  z.object({ type: z.literal('cron'), cron: z.string() }),
-  z.object({ type: z.literal('no-schedule') }),
-]);
-
-// In a tool:
-await this.schedule(input, 'executeTask', description, { idempotent: true });
-```
-
-## wrangler.jsonc — critical gotcha
+For a new deployment export the class and configure a matching binding. Inspect existing migrations before appending a new unique tag.
 
 ```jsonc
 {
   "durable_objects": {
-    "bindings": [{ "name": "ORDER_AGENT", "class_name": "OrderAgent" }]
+    "bindings": [{ "name": "OrderAgent", "class_name": "OrderAgent" }]
   },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["OrderAgent"] }
@@ -130,20 +77,4 @@ await this.schedule(input, 'executeTask', description, { idempotent: true });
 }
 ```
 
-Use `new_sqlite_classes` (NOT `new_classes`) to enable DO built-in SQLite. `new_classes` gives KV-style storage only, no `sql\`\`` template.
-
-## Anti-patterns (***avoid***)
-
-- ❌ `AIChatAgent` / `@cloudflare/ai-chat` — deprecated in the monorepo, use `Agent<Env, State>` directly
-- ❌ React hooks `useAgent`, `useAgentChat` — your stack is TanStack Router/Start; use `AgentClient` (non-React) for SSR-safe wiring
-- ❌ MCP server mode for internal agent→agent RPC — `@callable()` + typed WS is simpler
-- ❌ Storing agent state in D1 — use `sql\`\`` inside the DO instead; D1 is for shared/relational
-
-## Cross-link
-
-- `[[cloudflare-lock-in-is-leverage]]` — reach for DO instead of Redis/Pinecone
-- `[[zod-everywhere]]` — every tool inputSchema is Zod
-- `[[ai-agent-supervisor]]` — multi-agent coordination patterns
-- `[[contract-first-ai]]` — typed tool contracts, schema-bound
-- `cf-rag-vectorize-pattern` (this dir) — pair agents with Vectorize for RAG
-- `cf-workflows-pattern` (this dir) — agent calls `workflow.create()` for durable jobs
+Test denied connections, tenant isolation, stale membership, malformed arguments, SQL persistence after wake, lost acknowledgments and duplicate callbacks. Verify supported agent and chat APIs against the installed SDK.

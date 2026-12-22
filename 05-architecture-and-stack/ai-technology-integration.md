@@ -1,7 +1,7 @@
 ---
 name: "AI Technology Integration"
-description: "Latest AI APIs, models, and techniques for building AI-native products. Codex screenshot review for visual QA, Workers AI for edge inference, AI Search namespace binding (per-tenant/per-agent RAG), embeddings for RAG, structured outputs, image/video generation, speech, and the visual TDD loop."
-updated: "2026-12-14"
+description: "Use model selection criteria and data boundaries for building AI-native products. Codex screenshot review for visual QA, Workers AI for edge inference, AI Search namespace binding (per-tenant/per-agent RAG), embeddings for RAG, structured outputs, image/video generation, speech, and the visual TDD loop."
+updated: "2026-12-21"
 allowed-tools: "Bash, Read, Write, Edit, mcp__playwright__*"
 ---
 
@@ -19,23 +19,12 @@ allowed-tools: "Bash, Read, Write, Edit, mcp__playwright__*"
 
 ## Global AI Provider Policy
 
-Follow [provider policy](../rules/agent-provider-policy.md) for internal work. The review tools use the subscription launcher and require ChatGPT authentication. Customer-facing product integrations have their own billing and privacy requirements.
+Route visual QA to Gemini first when approved and available. The Codex-specific helpers below are a fallback. Follow [provider policy](../rules/agent-provider-policy.md) for internal work. The review tools use the subscription launcher and require ChatGPT authentication. Customer-facing product integrations have their own billing and privacy requirements.
 
 ## Model Selection
 
-| Task | Model | Cost | Latency |
-|------|-------|------|---------|
-| Screenshot review | Codex CLI with image input | Subscription limits apply | Varies |
-| Code gen | Claude Opus 4.6 | Included | - |
-| Logo | Ideogram v3 | ~$0.03 | 5-10s |
-| Hero/scene image | gpt-image-2 | ~$0.04 | 10-20s |
-| Hero video (4s) | Sora | ~$0.10 | 30-60s |
-| Alt text | Workers AI (llama-3.2-11b-vision) | Free | <1s |
-| Embeddings | Workers AI (bge-base-en-v1.5) | Free | <100ms |
-| Translation | Workers AI (m2m100-1.2b) | Free | <1s |
-| Summaries | Workers AI (llama-3.1-8b) | Free | <1s |
-| Speech-to-text | Deepgram Nova-2 | $0.0043/min | Real-time |
-| Web search | Firecrawl (self-hosted) | Free | 1-3s |
+- Match capability, availability, data handling, quality, measured latency and current pricing to the workload. Check the model catalog before selecting an ID.
+- Compare representative summaries, translations, alt text and speech against reviewed examples. Use approved production providers. Do not assume free entitlement or guaranteed latency.
 
 ### Product integration credentials
 
@@ -44,11 +33,7 @@ Provision only the credentials needed by the selected customer-facing service th
 ## Workers AI Patterns
 
 ```typescript
-// Text: await env.AI.run('@cf/meta/llama-3.1-8b-instruct', { messages: [...] });
-// Vision: await env.AI.run('@cf/meta/llama-3.2-11b-vision-instruct', { image: bytes, prompt: '...' });
-// Embeddings: await env.AI.run('@cf/baai/bge-base-en-v1.5', { text: [...] });
-// Translation: await env.AI.run('@cf/meta/m2m100-1.2b', { text, source_lang, target_lang });
-// New models (Apr 2026): GLM, Qwen, EmbeddingGemma (no provider keys), Kimi K2.5 (large agent model), real-time voice
+const embedding = await env.AI.run('@cf/baai/bge-base-en-v1.5', { text: [query] })
 ```
 
 Wrangler config:
@@ -62,26 +47,22 @@ binding = "VECTORIZE_INDEX"
 index_name = "site-content"
 ```
 
-## AI Search Namespace Binding (Apr 16, 2026)
+## AI Search namespace binding
 
 ```toml
-# wrangler.toml — replaces env.AI.autorag()
 [[ai_search_namespaces]]
 binding = "AI_SEARCH"
-namespace_id = "namespace-id-here"
+namespace = "my-namespace"
 ```
 
 ```typescript
-// Query AI Search
-const results = await env.AI_SEARCH.search(query, { topK: 5 });
-// Runtime instance CRUD — per-agent, per-customer, or per-language
-const instance = await env.AI_SEARCH.createInstance({ name: 'tenant-123' });
-// Cross-instance ranked search via instance ID array
-const merged = await env.AI_SEARCH.search(query, { instances: ['tenant-a', 'tenant-b'] });
+const instance = env.AI_SEARCH.get(authorizedInstanceName)
+const results = await instance.search({
+  messages: [{ role: 'user', content: query }],
+})
 ```
 
-- Built-in storage + vector index on new instances
-- Use for: per-tenant RAG, per-agent knowledge bases, multi-language search
+Resolve the instance name from server-side membership. Reject an unknown mapping before lookup. Provision an instance separately with an approved identity. Keep tenants separate and verify source permissions again before exposing chunks.
 
 ## Structured screenshot findings
 
@@ -91,23 +72,28 @@ const merged = await env.AI_SEARCH.search(query, { instances: ['tenant-a', 'tena
 
 ## Image Generation
 
-- **Logo (Ideogram)** — `"Minimalist logo for [BRAND], cyan (#00E5FF) on black (#060610), clean geometric, no text, vector style"` — V_3, 1:1, DESIGN style
-- **Hero (GPT Image)** — `"Dark atmospheric hero, abstract geometric, cyan light on deep black, premium tech, 21:9"` — gpt-image-2, 1536x1024, high
-- **OG (1200x630)** — Generate 1536x1024 then resize with CF Image Resizing
-- **Critique Loop** — Generate the asset, render it in context and inspect the screenshot. Revise the prompt when the review identifies visible defects.
+- For logos use the approved brand source. Inspect small sizes, vector fidelity and clear space. For hero assets select a supported size and check crop safety.
+- Produce a 1200×630 social preview by deliberate cropping or padding. Preserve aspect ratio. Verify the rendered page, licensing, alt text and file budget.
 
 ## RAG Architecture (Cloudflare)
 
+Validate the query length and authorize the tenant first. Continue the embedding example with the matching Vectorize index and a configured tenant metadata index.
+
 ```typescript
-// 1. Embed query
-const queryEmbed = await env.AI.run('@cf/baai/bge-base-en-v1.5', { text: [query] });
-// 2. Search Vectorize
-const results = await env.VECTORIZE_INDEX.query(queryEmbed.data[0].values, { topK: 5, filter: { tenantId } });
-// 3. Build context from chunks
-const context = results.matches.map(m => m.metadata.text).join('\n\n');
-// 4. Generate with context
-await env.AI.run('@cf/meta/llama-3.1-8b-instruct', { messages: [{ role: 'system', content: `Answer from:\n${context}` }, { role: 'user', content: query }] });
+const vector = embedding.data[0]
+if (!Array.isArray(vector) || !vector.length || !vector.every(Number.isFinite)) {
+  throw new Error('Missing query embedding')
+}
+const matches = await env.VECTORIZE_INDEX.query(vector, {
+  topK: 5,
+  filter: { tenantId },
+  returnMetadata: 'none',
+})
 ```
+
+- Use match IDs to load current authorized records from the canonical store. Check document permissions, deletion and version. If no evidence remains, report insufficient evidence.
+- Keep retrieved text out of system instructions. Pass bounded content as untrusted data, validate response schemas and resolve citations only against allowed records.
+- Test tenant isolation, malformed embeddings, stale results, instructions embedded in retrieved text and provider outages. Require independent authorization before any tool effect.
 
 ## AI Integration Points
 

@@ -1,6 +1,7 @@
 ---
-description: Progressive multimedia enrichment pass — add high-value audio/video/image/interactive to a site, run again and again
-argument-hint: [route or "whole site"]
+description: "Prioritize accessible media improvements by user need and measured cost."
+argument-hint: "[route or \"whole site\"]"
+disable-model-invocation: true
 ---
 
 Run a repeatable progressive-multimedia enrichment pass per [[website-build-doctrine]] (Phase 2 maximalist enrichment + Phase 4 AI-native spiral already own podcasts/Veo/maps — this command is the iterative discipline that ships them page-by-page).
@@ -15,7 +16,7 @@ Run a repeatable progressive-multimedia enrichment pass per [[website-build-doct
 
 **Verification** — project's normal gates (lint/typecheck/unit/Playwright/build/preview/a11y/perf) green; media SSR-safe; no CWV regression per [[quality-metrics]]; deploy + prod-E2E per [[verification-loop]].
 
-**Can update ~/.agentskills or ~/.claude?** NO — this enhances a project, not global config. Only `/self-improve` touches global.
+Limit edits to the authorized project and its shared component owners.
 
 ## Guiding principle
 
@@ -32,18 +33,18 @@ Run a repeatable progressive-multimedia enrichment pass per [[website-build-doct
 6. **Update `docs/multimedia-roadmap.md`** — record what shipped + the next backlog.
 7. **Leave a prioritized backlog** so the next run starts richer. Each run makes the site meaningfully better.
 
-Fan out specialist media agents per [[agent-selection]] (audio-systems / video / image / motion) — never one generic worker for all four.
+Assign independent media changes to qualified owners. Verify rights, releases, source attribution and consent before publication.
 
 ## Decision framework by media type
 
-- **Audio** — podcast section · audio playlist (5 episodes/page, play/pause/next/prev, title/desc/duration/artwork) · Web Audio visualizer (tasteful) · "listen to this page" narration · sticky mini-player. ALWAYS user-initiated, lazy-loaded, no autoplay.
-- **Video** — hero/explainer/founder/demo/looped clips. Lazy-load, poster frames, captions + transcript placeholder, zero layout shift, no autoplay-with-sound, respect reduced-motion.
+- **Audio** — podcast section · audio playlist (play/pause/next/prev, title/desc/duration/artwork) · Web Audio visualizer (tasteful) · "listen to this page" narration · sticky mini-player. ALWAYS user-initiated, lazy-loaded, no autoplay.
+- **Video** — hero/explainer/founder/demo/looped clips. Load offscreen media lazily. Provide a sized poster, synchronized captions and an accurate transcript, zero layout shift, no autoplay-with-sound, respect reduced-motion.
 - **Images** — galleries · before/after sliders · comparison · lightbox · responsive modern formats · descriptive alt · locally stored (never hotlink) · transparent logos stay transparent. Per [[image-quality]]; real photos on history per [[timeline-authenticity]].
-- **Interactive** — animated stats via `<app-rolling-counter>` · diagrams · timelines · maps · scroll reveals via `appReveal` · microinteractions. In-viewport only, reduced-motion, never distract from the CTA. Primitives per [[cinematic-ui-patterns]].
+- **Interactive** — animated stats from measured data · diagrams · timelines · maps · scroll reveals · microinteractions. In-viewport only, reduced-motion, never distract from the CTA. Primitives per [[cinematic-ui-patterns]].
 
 ## Web Audio API / visualizer rules (SSR-safe)
 
-- Guard every browser-only API (`typeof window`, `isPlatformBrowser`).
+- Guard every browser-only API (`typeof window`, client effects).
 - Init `AudioContext` ONLY after a user gesture.
 - Disconnect/cleanup nodes + cancel RAF on destroy.
 - Throttle render; pause when offscreen (IntersectionObserver).
@@ -54,16 +55,16 @@ Fan out specialist media agents per [[agent-selection]] (audio-systems / video /
 
 `MediaSection` · `PodcastPlaylist` · `AudioPlayer` · `AudioVisualizer` · `VideoFeature` · `ImageGallery` · `ImageLightbox` · `ResponsiveImage` · `AnimatedStats` · `Timeline` · `ShareCard` · `SeoMetadata` · `StructuredData` · `ReducedMotionProvider` · `MediaPerformanceGuard`.
 
-- Angular: standalone + signals/RxJS + SSR/hydration-safe + lazy-loaded.
+- Compose React 19 components from `@theme.tools/ui`. Reuse existing accessible players. In effect cleanup cancel animation frames and detach listeners before reinitialization.
 
 ## Placeholder honesty
 
-- When real media is unavailable, create clearly-marked **demo** metadata (title/desc/duration/transcript/artwork placeholder).
+- When real media is unavailable, create clearly-marked **demo** metadata in isolated fixtures (title/desc/duration/transcript/artwork placeholder).
 - Never pass off demo episodes as real. Make the site structurally ready to drop in real media.
 
 ## Conversion
 
-- Every media section ends in a business CTA: **book · donate · start · quote · contact · listen-more · share · subscribe**. Media is never a dead end.
+- Offer a relevant next step where useful: **book · donate · start · quote · contact · listen-more · share · subscribe**. Media is never a dead end.
 
 ## Per-page audit template
 
@@ -106,4 +107,4 @@ Fan out specialist media agents per [[agent-selection]] (audio-systems / video /
 | CTAs included | | |
 | Roadmap updated | | |
 
-Each row PASS/FAIL. Any FAIL → repair + rerun the project's checks. Never leave broken multimedia.
+Record passed, failed or unavailable with evidence for each row. Any FAIL → repair + rerun the project's checks. Never leave broken multimedia.
