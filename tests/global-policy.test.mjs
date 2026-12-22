@@ -145,3 +145,34 @@ test('repair preserves BOM, Unicode and CRLF around a standalone managed block',
   for (const file of f.paths) assert.deepEqual(readFileSync(file), Buffer.from('\uFEFF' + block + '\r\n尾\r\n'));
   assert.equal(JSON.parse(f.run('--require-all').stdout).summary.ok, 4);
 });
+
+test('linked policy inputs distinguish readable files from broken and nonregular targets', t => {
+  const f = fixture(t);
+  f.install(current);
+  for (const file of f.paths) rmSync(file);
+  const valid = join(f.repo, 'linked.md');
+  writeFileSync(valid, current);
+  symlinkSync(join(f.repo, 'absent.md'), f.paths[0]);
+  symlinkSync(f.paths[1], f.paths[1]);
+  symlinkSync(f.repo, f.paths[2]);
+  symlinkSync(valid, f.paths[3]);
+  const result = f.run('--fix', '--require-all');
+  assert.equal(result.status, 1, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout).homes.map(item => item.status), ['drift', 'drift', 'drift', 'ok']);
+  assert.equal(read(valid), current);
+  assert.equal(statSync(f.paths[3]).ino, statSync(valid).ino);
+});
+
+test('a linked named pipe cannot stall the other homes', { skip: process.platform === 'win32' }, t => {
+  const f = fixture(t);
+  f.install(current);
+  const pipe = join(f.repo, 'pending');
+  assert.equal(spawnSync('mkfifo', [pipe]).status, 0);
+  rmSync(f.paths[0]);
+  symlinkSync(pipe, f.paths[0]);
+  const result = f.run('--ci');
+  assert.equal(result.status, 1, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout).summary, { present: 4, ok: 3, drift: 1, fixed: 0, absent: 0 });
+  assert.equal(f.run('--fix', '--previous-canonical', pipe).status, 2);
+  assert.ok(statSync(pipe).isFIFO());
+});

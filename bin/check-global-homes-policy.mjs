@@ -4,7 +4,10 @@
 // --fix repairs a single recognized block in a regular file. --json emits a report.
 // --installed-root <path> selects the home directory for offline verification.
 import { createHash, randomUUID } from 'node:crypto';
-import { chmodSync, lstatSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync, closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, realpathSync,
+  renameSync, rmSync, statSync, writeFileSync,
+} from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -18,7 +21,19 @@ const { canonicalMetadata, canonicalSourceRevision, managedPolicyRegion, Managed
 const root = join(import.meta.dirname, '..');
 const homes = ['.claude/CLAUDE.md', '.codex/AGENTS.md', '.gemini/GEMINI.md', '.config/opencode/AGENTS.md'];
 const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
-const read = path => utf8.decode(readFileSync(path));
+class InvalidPolicyFile extends Error {}
+
+function read(path) {
+  if (!statSync(path).isFile()) throw new InvalidPolicyFile('Expected a regular input file: ' + path);
+  // A link may change between stat and open. Never wait for a FIFO writer.
+  const fd = openSync(path, constants.O_RDONLY | (constants.O_NONBLOCK ?? 0));
+  try {
+    if (!fstatSync(fd).isFile()) throw new InvalidPolicyFile('Expected a regular input file: ' + path);
+    return utf8.decode(readFileSync(fd));
+  } finally {
+    closeSync(fd);
+  }
+}
 
 function inspect(text, id) {
   try {
@@ -69,7 +84,15 @@ function checkHome(base, file, projection, fix, previous) {
   const canonical = projection.digest;
   const drift = (reason, installed = null) => ({ path, status: 'drift', installed, canonical, reason });
   if (!stat.isFile() && !stat.isSymbolicLink()) return drift('expected an instruction file');
-  const content = read(path);
+  let content;
+  try {
+    content = read(path);
+  } catch (error) {
+    if (error instanceof InvalidPolicyFile || ['ENOENT', 'ENOTDIR', 'ELOOP'].includes(error.code)) {
+      return drift('instruction path does not resolve to a regular file');
+    }
+    throw error;
+  }
   const found = inspect(content, projection.id);
   if (!found) return drift('missing, duplicate, foreign or malformed policy block');
   if (found.block === projection.block) return { path, status: 'ok', digest: found.digest };
