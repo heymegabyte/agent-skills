@@ -194,6 +194,7 @@
       "replit.md",
       "README.md",
       "LICENSE",
+      "SECURITY.md",
       "reference/e2e-visual-inspection.md",
       "reference/feature-flags.md",
       "reference/fleet-sync.md",

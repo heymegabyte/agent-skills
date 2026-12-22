@@ -1,7 +1,7 @@
 {
   "name": "@heymegabyte/agent-skills",
   "version": "7.2.1",
-  "description": "Agent Skills — the autonomous product-building OS for 32+ AI coding tools. One-line prompts → deployed products on Cloudflare Workers.",
+  "description": "Agent skills, reference documents and project instructions for AI coding tools.",
   "author": {
     "name": "Brian Zalewski",
     "url": "https://megabyte.space"
@@ -95,7 +95,8 @@
     "autonomous",
     "product-building",
     "cloudflare-workers",
-    "angular",
+    "react",
+    "vite",
     "hono",
     "saas",
     "ai-native",
@@ -289,6 +290,7 @@
     "replit.md",
     "README.md",
     "LICENSE",
+    "SECURITY.md",
     "reference/e2e-visual-inspection.md",
     "reference/feature-flags.md",
     "reference/fleet-sync.md",
