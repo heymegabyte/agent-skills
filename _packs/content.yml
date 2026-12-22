@@ -1,5 +1,6 @@
 name: content
 description: Copy + brand voice + citations + anti-slop
+# Naming content expands brand, evidence and publishing guidance. Verify sources and publication authority separately.
 members:
   - 09-brand-and-content-system
   - 23-content-seo

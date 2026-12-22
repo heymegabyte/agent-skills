@@ -1,5 +1,6 @@
 name: core
 description: Common policies, foundational skills and release checks
+# Naming core expands guidance candidates. Run the bin/ checks separately during validation.
 members:
   - 01-operating-system
   - 04-preference-and-memory

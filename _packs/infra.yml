@@ -1,5 +1,6 @@
 name: infra
 description: Secrets + auth + deploy infrastructure
+# Naming infra expands deployment and recovery guidance. Confirm the target and authorization before any write.
 members:
   - rules/secret-provisioning
   - rules/infisical-profile-topology

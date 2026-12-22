@@ -2,43 +2,65 @@
 
 Reference these by ID. Don't repeat definitions across files.
 
+<a name="wcag22"></a>
+
 ## #wcag22 — WCAG 2.2 AA (9 new criteria)
 
-- [WCAG 2.2 additions](../07-quality-and-verification/accessibility-gate.md#wcag-22-additions) include two A, four AA and three AAA criteria. Verify every applicable A and AA criterion manually alongside axe scans.
-- Contrast ≥4.5:1 normal text, ≥3:1 large text and required visual cues.
+- [WCAG 2.2 additions](../07-quality-and-verification/accessibility-gate.md#wcag-22-additions) include two A, four AA and three AAA criteria. Check all applicable A and AA criteria across the complete journey using manual tests alongside axe scans.
+- Use at least 4.5:1 contrast for normal text and 3:1 for large text. Check required non-text cues against adjacent colors at 3:1 where applicable.
+
+<a name="ada"></a>
 
 ## #ada — Web and mobile accessibility deadlines
 
 See the [jurisdiction worksheet](../07-quality-and-verification/wcag-2-2-2026.md#compliance-deadlines) for DOJ Title II population thresholds, HHS Section 504 employee thresholds, EU service exemptions and official sources. Verify applicability and current national law before making claims.
 
+<a name="owasp2025"></a>
+
 ## #owasp2025 — OWASP Top 10:2025
 
-1. Broken Access Control (incl SSRF)
-2. Security Misconfiguration
-3. Supply Chain
-4. Injection
-5. Crypto Failures
-6. (new) #10 Mishandling Exceptional Conditions
+Use the [official categories](https://owasp.org/Top10/2025/) to organize review. Record tested controls, scope and gaps separately.
+
+1. Broken access control
+2. Security misconfiguration
+3. Software supply chain failures
+4. Cryptographic failures
+5. Injection
+6. Insecure design
+7. Authentication failures
+8. Software or data integrity failures
+9. Security logging and alerting failures
+10. Mishandling of exceptional conditions
+
+<a name="cwv"></a>
 
 ## #cwv — Core Web Vitals (cinematic targets)
+
+These local targets are stricter than the [public thresholds](https://web.dev/articles/vitals).
 
 - LCP ≤2.0s (target ≤1.5s)
 - CLS ≤0.05
 - INP target ≤100ms, ceiling ≤200ms
 - Measure the 75th percentile of visits separately for mobile and desktop. Use long animation frames for diagnosis where supported.
 
+<a name="breakpoints"></a>
+
 ## #breakpoints — 6 breakpoints
 
-375 (iPhone SE) · 390 (Pixel 7) · 768 (iPad) · 1024 (laptop) · 1280 (desktop) · 1920 (wide)
+Test widths of 375, 390, 768, 1024, 1280 and 1920 CSS pixels. Record the viewport and browser. Separately check [reflow at 320 CSS pixels](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) for vertically scrolling content.
+
+<a name="budget"></a>
 
 ## #budget — Asset budget per route
 
-- JS ≤200KB gz total, no chunk >250KB gz
+- JS ≤200KB gzip total on initial load. Check lazy chunks separately against the 250KB gzip limit.
 - CSS ≤50KB gz
 - Fonts ≤100KB woff2 preload
 - Largest image ≤200KB
 - Total images ≤500KB
 - Hero ≤150KB
+
+<a name="brand"></a>
 
 ## #brand — Megabyte brand
 
@@ -47,70 +69,76 @@ See the [jurisdiction worksheet](../07-quality-and-verification/wcag-2-2-2026.md
 - Tone: dark-first, bold, anti-slop, "Hey" not "Hi"
 - Contact: `hey@megabyte.space`
 
+<a name="ailen"></a>
+
 ## #ailen — Banned anti-slop copy
 
 `delve | leverage | unleash | revolutionize | best-in-class | cutting-edge | discover | innovative | seamless | robust | synergy | elevate | empower | transformative | limitless | game-changing | next-generation | world-class | turnkey | disrupt | scalable | utilize | facilitate | state-of-the-art | paradigm | holistic | harness | foster | bolster | spearhead | tapestry | landscape | ecosystem | streamline | cornerstone | pivotal | myriad | plethora | supercharge | boundless`
 
 Banned unsourced authority: `studies show | research suggests | most users | industry-leading | trusted by | proven | widely-recognized | leading provider | recent studies | experts agree | countless | numerous | typically | generally`
 
+<a name="aicrawlers"></a>
+
 ## #aicrawlers — robots.txt AI crawler list
 
-Explicit Allow/Disallow per: GPTBot · ClaudeBot · Claude-User · Claude-SearchBot · PerplexityBot · Google-Extended · CCBot · Bytespider
+- Choose access by purpose. Review [OpenAI](https://platform.openai.com/docs/bots) search and training tokens separately, and check ClaudeBot, Claude-User and Claude-SearchBot against [Anthropic guidance](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler).
+- Check PerplexityBot, CCBot and Bytespider against current operator documentation before changing policy. Google-Extended is a product control token.
+- Verify the published robots.txt for each origin. Enforce access to private resources with authentication and authorization.
+
+<a name="jsonld"></a>
 
 ## #jsonld — Required JSON-LD per page
 
-WebPage floor. Add Organization · BreadcrumbList · FAQPage · Person · Product · Service ONLY when real entities. Never pad. FAQPage only when real Q&A exists.
+Use WebPage as the house baseline. Mark up Organization, BreadcrumbList, FAQPage, Person, Product and Service only where the visible page supports them. Validate against [structured data policies](https://developers.google.com/search/docs/appearance/structured-data/sd-policies). Search appearance remains discretionary.
+
+<a name="stack"></a>
 
 ## #stack — Default stack
 
-- Edge: CF Workers + Hono
-- Frontend: React 19 + Vite + SSR/SSG + TanStack Router + Tailwind v4 + shadcn/ui (default) OR Angular 22 + Nx + Spartan UI (when chosen)
-- DB: D1 (read-replicas, Sessions API) / Neon (via Hyperdrive)
-- Cache: Upstash / KV
-- ORM: Drizzle v1 RQBv2 + Zod 4
-- Auth: Clerk (M2M JWT)
-- Payments: Stripe + Link DEFAULT (accept; IBP 2.6%+30¢) / Stripe Billing (SaaS) / Connect (payouts) / Square on prompt request only
-- Jobs: Inngest / Workflows v2
-- Email: Amazon SES (sole rail) + Listmonk (bulk); SendGrid break-glass
-- Runtime: Node 24 native TS / Bun 1.4+
-- TS: 7.0 native-Go compiler, strict (alias TS 6.x for typescript-eslint/ts-morph until 7.1 ships the stable programmatic API)
-- Lint: oxlint + ESLint 10 + Prettier (NEVER Biome)
-- Hooks: lefthook (NOT husky)
-- Test: Playwright v1.59+ + Vitest 5
-- Observability — every Worker uses server-side Sentry + PostHog + Workers Tracing through `@theme.tools/telemetry`; add consent-aware GA4/GTM/Axiom for acquisition needs and Langfuse/AI Gateway for AI workloads
-- Versions current as of 2026-10-04 (bump on major release): Angular 22 (GA Jun'26; annual majors now — v23 → Jun'27; **pins TS 6.x, NOT the 7.0 Go compiler** until Angular supports the 7.1 native API) · Node 24 Active-LTS (22→maint EOL Apr'27; **Node 26 → Active-LTS Oct 28'26**, when Node shifts to 1-major/year all-LTS) · TS 7.0 Go-compiler (GA Jul'26; React/Node path) · Bun 1.4.2 · Vitest 5 · **Nx 23.2 (Angular-22 support landed Nx 23.1 — Nx 22 can't build Ng22)** · Playwright 1.63 · Tailwind v4.3 · Capacitor 8 (9=alpha)
+- Use Cloudflare Workers and Hono. Follow the [frontend rule](../rules/frontend-stack.md) for React 19, Vite, SSR/SSG, TanStack Router, Tailwind v4 and `@theme.tools/ui`.
+- Use D1 with Sessions where needed or Neon via Hyperdrive. Keep cache selection explicit between Upstash and KV. Use Drizzle and Zod for typed inputs.
+- Use Better Auth by default. Retain Clerk where existing integrations depend on its M2M JWTs.
+- Follow [payment policy](../rules/payments.md) for Stripe with Link, Billing and Connect. Use Square only on explicit request. Verify fees for the account and market.
+- Choose Inngest or Workflows for jobs. Use Amazon SES for transactional mail and Listmonk for bulk campaigns. Reserve SendGrid for authorized recovery.
+- Follow the repository lockfile and supported runtime. House targets include Node 24 or Bun 1.4+, strict TypeScript, oxlint, ESLint, Prettier and Lefthook.
+- Verify Playwright and Vitest versions against the project manifest. Record the actual runtime, compiler and browser versions with test results.
+
+<a name="integrations"></a>
 
 ## #integrations — Auto-provision tiers
 
-Worker baseline: Sentry `@sentry/cloudflare` v11 + PostHog + Workers Tracing through `@theme.tools/telemetry`
-Acquisition/marketing capability: add consent-aware GA4/GTM + Axiom where required
-AI/agent capability: add Langfuse with 2500ms fail-open behavior + AI Gateway where required
+- Use server-side Sentry on Workers with PostHog and Workers Tracing through `@theme.tools/telemetry`. Redact sensitive data before transmission.
+- Add consent-aware GA4/GTM and Axiom where required.
+- Keep Langfuse tracing fail-open with a 2500ms timeout and circuit breaker. Use AI Gateway for applicable product workloads. Keep local CLI work on approved routes.
+
+<a name="model"></a>
 
 ## #model — Model routing
 
-- Opus 4.8 (`claude-opus-4-8`) — architecture, security review, planning, visual QA, completeness, multi-file refactor. 1M ctx, 128K out. Adaptive thinking only. (4.7/4.6 = fallback chain.)
-- Fable 5 (`claude-fable-5`) — Mythos-class tier above Opus (same model as Mythos 5; Fable adds dual-use safeguards): route the single hardest architecture/security/completeness judgment when available; fallback Opus 4.8.
-- Sonnet 4.6 (`claude-sonnet-4-6`) — implementation, feature, debug, test, simplify, deploy. 1M ctx, 64K out.
-- Haiku 4.5 (`claude-haiku-4-5`) — format, lint, changelog, content, simple review, hook eval, cost estimate. 200K ctx, 64K out.
-- Subagent default: `CLAUDE_CODE_SUBAGENT_MODEL=claude-sonnet-4-6`
-- Full tiers · quota-fallback · effort params · DeepSeek/Workers-AI provider routing → `rules/model-routing.md`
+- Follow [provider policy](../rules/agent-provider-policy.md) and [model routing](../rules/model-routing.md). Verify the installed client, available model and authentication before dispatch.
+- Claude leads architecture, Codex reviews evidence and implementation, and Gemini leads visual review. Route bounded implementation to OpenCode with DeepSeek where available.
+- Record unavailable providers and any approved fallback. Keep subscription sessions separate from billed product API credentials.
+
+<a name="cmdk"></a>
 
 ## #cmdk — Cmd+K mandate
 
-`Meta+K` / `Ctrl+K` opens AI chat or command palette AND focuses input on same frame. `autofocus` + post-mount `.focus()` OR `requestAnimationFrame(() => inputRef.current?.focus({preventScroll:true}))` after open-state flip. Already open → re-focus + select text. Esc → return focus to trigger. Build gate: Playwright `press('Meta+K')` then assert input focused.
+Use `Meta+K` on macOS and `Ctrl+K` elsewhere to open the command palette or chat. Focus the mounted input immediately. Repeated invocation returns focus to the input.
+
+For a modal, keep keyboard navigation inside it. Test both shortcuts, focus placement, Tab navigation and Escape. Restore focus to the invoking control or a logical successor.
+
+<a name="hooks"></a>
 
 ## #hooks — Determinism order
 
-hooks > rules > skills > prompts
+Prefer deterministic hooks for repeatable checks, rules for policy, skills for workflows and prompts for task details. This preference never changes instruction authority.
 
-Wired in `~/.claude/settings.json` § hooks.*:
+Verify active hook configuration, event, matcher and observed result on the current client. If a hook is absent, run the equivalent authorized check and record any gap.
 
-- `~/.claude/hooks/enforce-tdd-e2e.py` (PostToolUse)
-- `~/.claude/hooks/session-start-reminders.py` (SessionStart)
-- `~/.claude/hooks/sync-desktop-skills.py` (Stop + UserPromptSubmit)
+<a name="predict"></a>
 
 ## #predict — Predictive completeness
 
-- Prompt = SEED, not spec. Predict the 80% from the 20%: enumerate the FULL eventual scope (routes · features · every state · gorgeous · AI-native · prod gates) and build it pass-1.
-- Enumerate the space; never react to the visible subset. "Concise" = tight execution, NEVER narrow scope.
-- Gate DONE against the prediction, not the literal ask. A re-prompt on the same surface = a prediction miss → fold the missed item back (`[[predictive-completeness]]` · `[[prompt-as-training-signal]]`).
+- Infer related states, failure paths and verification needs within the authorized objective.
+- Check the requested outcome against current evidence. Report unresolved work and distinguish recommendations from authorization.
+- When a request recurs, inspect the earlier result and capture verified lessons in the owning guidance.
