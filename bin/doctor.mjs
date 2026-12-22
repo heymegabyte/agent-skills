@@ -13,7 +13,26 @@ const state = resolve(process.env.AGENT_SKILLS_STATE_ROOT || user);
 const day = 86400000;
 const checks = [];
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-const read = path => JSON.parse(readFileSync(path, 'utf8'));
+function parseEvidence(text) {
+  // Validate the grammar first. JSON.parse alone silently retains the last duplicate field.
+  const value = JSON.parse(text, (_, item) => {
+    if (typeof item === 'number' && !Number.isFinite(item)) throw new Error('Nonfinite number');
+    return item;
+  });
+  const objects = [];
+  for (const [token] of text.matchAll(/"(?:[^"\\]|\\.)*"\s*:?|[{}]/g)) {
+    if (token === '{') objects.push(new Set());
+    else if (token === '}') objects.pop();
+    else if (token.endsWith(':')) {
+      const name = JSON.parse(token.slice(0, -1));
+      const fields = objects.at(-1);
+      if (fields.has(name)) throw new Error('Duplicate field');
+      fields.add(name);
+    }
+  }
+  return value;
+}
+const read = path => parseEvidence(new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(path)));
 const result = (pass, detail) => ({ pass, detail });
 
 function check(name, probe, failure) {
@@ -97,14 +116,26 @@ function freshness(timestamp, label) {
 
 function update() {
   const receipt = read(join(user, '.last-update-result.json'));
-  const value = receipt.timestamp ?? receipt.updatedAt;
-  if (receipt.success === false || receipt.ok === false || receipt.error
-    || /^(fail(ed|ure)?|error)$/i.test(receipt.status)) return result(false, 'Last update failed');
-  if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(value)
-    || !Number.isFinite(Date.parse(value)) || new Date(value.slice(0, 10)).toISOString().slice(0, 10) !== value.slice(0, 10)) {
-    return result(false, 'Missing or invalid update timestamp');
+  if (!record(receipt)) return result(false, 'Invalid update receipt');
+  const successful = new Set(['success', 'succeeded', 'ok', 'updated', 'installed', 'up_to_date', 'already_up_to_date']);
+  for (const key of ['success', 'ok']) {
+    if (Object.hasOwn(receipt, key) && receipt[key] !== true) return result(false, 'Last update unsuccessful');
   }
-  return freshness(Date.parse(value), 'plugin update');
+  for (const key of ['status', 'outcome']) {
+    if (Object.hasOwn(receipt, key)
+      && (typeof receipt[key] !== 'string' || !successful.has(receipt[key].toLowerCase()))) {
+      return result(false, 'Last update unsuccessful');
+    }
+  }
+  if (receipt.error || receipt.error_code || receipt.errorCode) return result(false, 'Last update failed');
+  const times = ['timestamp', 'updatedAt'].filter(key => Object.hasOwn(receipt, key)).map(key => receipt[key]);
+  if (!times.length || times.some(value =>
+    typeof value !== 'string' || !/^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(value)
+    || !Number.isFinite(Date.parse(value)) || new Date(value.slice(0, 10)).toISOString().slice(0, 10) !== value.slice(0, 10)
+    || Date.parse(value) !== Date.parse(times[0]))) {
+    return result(false, 'Missing or inconsistent update timestamp');
+  }
+  return freshness(Date.parse(times[0]), 'plugin update');
 }
 
 function entries(dir) {
@@ -137,11 +168,11 @@ function usage() {
 function index() {
   let snapshot;
   try {
-    snapshot = JSON.parse(run('python3', ['-B', join(root, 'bin/skill-router.py'), 'check-index'], {
+    snapshot = parseEvidence(run('python3', ['-B', join(root, 'bin/skill-router.py'), 'check-index'], {
       ...process.env, AGENT_SKILLS_STATE_ROOT: state, AGENT_SKILLS_ROOT: resolve(process.env.AGENT_SKILLS_ROOT || root),
     }));
   } catch (error) {
-    const reason = JSON.parse(error.stdout).error;
+    const reason = parseEvidence(error.stdout).error;
     if (['index integrity', 'index source mismatch', 'index row mismatch'].includes(reason)) {
       return result(false, reason + '. Run python3 bin/skill-router.py sync-metadata from the intended source');
     }
@@ -154,7 +185,7 @@ function index() {
 }
 
 function crosslinks() {
-  const { summary, broken } = JSON.parse(run(process.execPath, [join(root, 'bin/audit-crosslinks.mjs'), '--json']));
+  const { summary, broken } = parseEvidence(run(process.execPath, [join(root, 'bin/audit-crosslinks.mjs'), '--json']));
   if (!Number.isSafeInteger(summary.filesScanned) || summary.filesScanned < 1
     || !Array.isArray(broken) || summary.brokenCount !== broken.length) return result(false, 'Invalid crosslink report');
   return result(!broken.length, broken.length + ' broken links in ' + summary.filesScanned + ' files');

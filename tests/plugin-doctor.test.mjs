@@ -129,3 +129,33 @@ test('counts real Git paths and does not follow the calling repository', t => {
   put(join(root, 'first\nsecond'), 'test');
   assert.match(report()['Git status'].detail, /^1 changed paths?$/);
 });
+
+test('update evidence rejects contradictory, malformed and cancelled results without rewriting the receipt', t => {
+  const { user, put, report } = fixture(t);
+  const path = join(user, '.last-update-result.json');
+  const timestamp = new Date().toISOString();
+  for (const extra of [
+    '"success":false,"success":true', String.raw`"ok":false,"o\u006b":true`,
+    '"success":"false"', '"ok":1', '"status":"cancelled"', '"status":"install_failed"',
+    '"outcome":"failed","status":"success"', '"error_code":"E_INSTALL"', '"outcome":null',
+    '"extra":{"a":0,"a":1}', '"extra":1e999', '"updatedAt":"2023-01-01T00:00:00Z"',
+  ]) {
+    const raw = JSON.stringify({ timestamp }).slice(0, -1) + ',' + extra + '}';
+    put(path, raw);
+    assert.equal(report()['Update status'].pass, false, extra);
+    assert.equal(readFileSync(path, 'utf8'), raw);
+  }
+  put(path, { timestamp, updatedAt: timestamp, ok: true, success: true, outcome: 'success', status: 'updated',
+    error_code: null, data: [{ key: '":{' }, { key: '}' }] });
+  report(0);
+});
+
+test('ambiguous settings and child reports cannot certify a healthy plugin', t => {
+  const { root, user, put, report } = fixture(t);
+  put(join(user, 'settings.json'), '{"enabledPlugins":{},"enabledPlugins":{"claude-skills@claude-skills":true}}');
+  put(join(root, 'bin/audit-crosslinks.mjs'),
+    'console.log(\'{"summary":{"brokenCount":2,"brokenCount":0,"filesScanned":1},"broken":[]}\')');
+  const checks = report();
+  assert.equal(checks['Settings integrity'].pass, false);
+  assert.equal(checks['Crosslinks'].pass, false);
+});
