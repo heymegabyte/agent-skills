@@ -244,7 +244,11 @@ function localUpdate(file, values) {
 }
 
 function command(program, args, input) {
+  const env = { ...process.env };
+  delete env.POSTHOG_PERSONAL_API_KEY;
+  delete env.SENTRY_AUTH_TOKEN;
   const result = spawnSync(program, args, {
+    env,
     input,
     encoding: 'utf8',
     timeout: 30000,

@@ -269,3 +269,64 @@ test('shell entry point emits only validated assignments and unique private arti
   assert.equal(rejected.status, 1);
   assert.equal(rejected.stdout, '');
 });
+
+test('analytics commands keep administrative credentials out of helper environments', (t) => {
+  const { root } = fixture(t);
+  const preload = join(root, 'fixture.mjs');
+  writeFileSync(
+    preload,
+    `
+    globalThis.fetch = async (url, { headers }) => {
+      const sentry = url.startsWith('https://sentry.io/');
+      if (headers.Authorization !== 'Bearer ' + (sentry ? 'test-sentry' : 'test-personal')) throw Error();
+      if (sentry) return Response.json(url.endsWith('/keys/') ? [{isActive:true,dsn:{public:'${dsn}'}}] : {slug:'demo'});
+      return Response.json(url.endsWith('/@current/') ? {id:'org1'} : {results:[{name:'demo.example',api_token:'phc_target'}]});
+    };`,
+  );
+  for (const [name, action] of Object.entries({
+    dirname: 'exec /usr/bin/dirname "$@"',
+    gcloud: 'exit 1',
+    'get-secret': '[ "$1" = SENTRY_AUTH_TOKEN ] && printf test-sentry',
+    npx: `[ "$CLOUDFLARE_API_TOKEN" = test-worker ] && [ "$(cat)" = "${dsn}" ]`,
+  })) {
+    writeFileSync(
+      join(root, name),
+      `#!/bin/sh
+if [ -n "\${POSTHOG_PERSONAL_API_KEY+x}\${SENTRY_AUTH_TOKEN+x}" ]; then
+  printf '%s\\n' "${name}" >> "$HOME/leaks"
+fi
+printf '%s\\n' "${name}" >> "$HOME/calls"
+${action}
+`,
+      { mode: 0o700 },
+    );
+  }
+  for (const direct of [true, false]) {
+    for (const file of ['leaks', 'calls']) writeFileSync(join(root, file), '');
+    const result = spawnSync(
+      'bash',
+      [join(import.meta.dirname, '../bin/provision-analytics.sh'), ...args],
+      {
+        encoding: 'utf8',
+        env: {
+          PATH: root + ':' + join(process.execPath, '..') + ':/usr/bin:/bin',
+          HOME: root,
+          TMPDIR: root,
+          NODE_OPTIONS: '--import="' + preload + '"',
+          POSTHOG_PERSONAL_API_KEY: 'test-personal',
+          ...(direct ? { SENTRY_AUTH_TOKEN: 'test-sentry' } : {}),
+          CLOUDFLARE_API_TOKEN: 'test-worker',
+          WRANGLER_PUSH: '1',
+        },
+      },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(result.stdout.includes('SENTRY_DSN=' + dsn));
+    assert.doesNotMatch(result.stdout + result.stderr, /test-(personal|sentry|worker)/);
+    assert.equal(readFileSync(join(root, 'leaks'), 'utf8'), '');
+    assert.deepEqual(
+      readFileSync(join(root, 'calls'), 'utf8').trim().split('\n'),
+      direct ? ['gcloud', 'npx'] : ['gcloud', 'get-secret', 'npx'],
+    );
+  }
+});
