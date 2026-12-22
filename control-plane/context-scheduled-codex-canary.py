@@ -7,6 +7,7 @@ import json
 import os
 import re
 import secrets
+import shlex
 import shutil
 import signal
 import socket
@@ -147,9 +148,54 @@ def prepare_repository(root, repository):
 NATIVE_CHECKS = ("graph", "context", "preview", "fullRecall", "diagnostic")
 
 
+def successful_event(event):
+    for field in ("exit_code", "exitCode"):
+        if field in event and (type(event[field]) is not int or event[field] != 0):
+            return False
+    return (
+        event.get("status", "completed") in ("completed", "success")
+        and event.get("isError", False) is False
+        and event.get("error") is None
+    )
+
+
+def matches_marker(text, marker):
+    return re.search(rf"(?<![\w-]){re.escape(marker)}(?![\w-])", text) is not None
+
+
+def successful_output(output):
+    if isinstance(output, str) and output.lstrip().startswith(("{", "[")):
+        try:
+            output = json.loads(output)
+        except ValueError:
+            # Native plain-text diagnostics may start with a bracketed tool name.
+            return bool(re.match(r"^\[[A-Za-z0-9_-]+\] ", output))
+        except RecursionError:
+            return False
+    items = output if isinstance(output, list) else [output]
+    return all(isinstance(item, str) or (isinstance(item, dict) and successful_event(item)) for item in items)
+
+
+def recall_modes(call, preview_hash):
+    """Recognize the two prescribed RTK invocations without executing shell input."""
+    for command in re.split(r"[;|&\n]", call):
+        try:
+            words = shlex.split(command, comments=True)
+        except ValueError:
+            continue
+        if len(words) < 3 or Path(words[0]).name != "rtk" or words[1] != "recall":
+            continue
+        args = words[2:]
+        if args in (["--full", preview_hash], [preview_hash, "--full"]):
+            yield "full"
+        if args in ([preview_hash, "--grep", "concealed-rtk-"], ["--grep", "concealed-rtk-", preview_hash]):
+            yield "diagnostic"
+
+
 def trace_observation(data, symbol, marker, digest):
     checks = dict.fromkeys(NATIVE_CHECKS, False)
     calls = {}
+    started, finished = set(), set()
     preview_hash = None
     for line in data.splitlines():
         try:
@@ -161,24 +207,44 @@ def trace_observation(data, symbol, marker, digest):
             continue
         key = payload.get("call_id")
         kind = payload.get("type")
-        if not isinstance(key, str) or not key:
+        if not isinstance(key, str) or not key.strip():
             continue
         if kind in ("custom_tool_call", "function_call"):
+            if key in started or key in finished:
+                return dict.fromkeys(NATIVE_CHECKS, False)
+            started.add(key)
+            if not successful_event(payload):
+                continue
             args = payload.get("input", payload.get("arguments", ""))
             if isinstance(args, str):
-                calls[key] = (kind + "_output", str(payload.get("name", "")) + " " + args)
+                command = args
+                if args.lstrip().startswith("{"):
+                    try:
+                        decoded = json.loads(args)
+                    except (ValueError, RecursionError):
+                        continue
+                    if isinstance(decoded, dict) and isinstance(decoded.get("cmd"), str):
+                        command = decoded["cmd"]
+                calls[key] = (kind + "_output", str(payload.get("name", "")) + " " + args, command)
             continue
+        if kind not in ("custom_tool_call_output", "function_call_output"):
+            continue
+        if key in finished:
+            return dict.fromkeys(NATIVE_CHECKS, False)
+        finished.add(key)
         if key not in calls or kind != calls[key][0]:
             continue
-        _, call = calls.pop(key)
+        _, call, command = calls.pop(key)
         output = payload.get("output", "")
-        text = output if isinstance(output, str) else json.dumps(output)
-        if re.search(r'"isError"\s*:\s*true|Process exited with code (?!0\b)\d+', text):
+        if not successful_event(payload) or not successful_output(output):
             continue
-        checks["graph"] |= "query_checkpoint_graph" in call and symbol in text
+        text = output if isinstance(output, str) else json.dumps(output)
+        if re.search(r'"isError"\s*:\s*true|Process exited with code (?!0\b)-?\d+', text):
+            continue
+        checks["graph"] |= "query_checkpoint_graph" in call and matches_marker(text, symbol)
         checks["context"] |= (
             "ctx_stats" in call
-            and ("Ready" in text or "all-time" in text)
+            and (matches_marker(text, "Ready") or matches_marker(text, "all-time"))
             and not re.search(r"(?i)\bnot\s+ready\b", text)
         )
         if re.search(r"\brg\s+-nH\b", call) and "context-fixture.txt" in call:
@@ -189,11 +255,11 @@ def trace_observation(data, symbol, marker, digest):
             checks["preview"] = True
         if not preview_hash:
             continue
-        for recall in re.findall(r"\brecall\s+([^;|&\n]+)", call):
-            if not re.search(rf"\b{preview_hash}\b", recall):
-                continue
-            checks["fullRecall"] |= "--full" in recall and bool(re.search(rf"\b{digest}\b", text))
-            checks["diagnostic"] |= "--grep" in recall and "concealed-rtk-" in recall and marker in text
+        for mode in recall_modes(command, preview_hash):
+            if mode == "full":
+                checks["fullRecall"] |= bool(re.search(rf"\b{digest}\b", text))
+            else:
+                checks["diagnostic"] |= matches_marker(text, marker)
     return checks
 
 
@@ -244,14 +310,15 @@ def validate_canary_report(report, symbol, marker, digest):
             or not check["command"].strip()
             or not isinstance(check.get("evidence"), str)
             or not check["evidence"].strip()
+            or type(check.get("exit_code", 0)) is not int
             or check.get("exit_code", 0) != 0
         ):
             raise ValueError("Missing successful fixture evidence")
         commands[check["command"].strip()] = check["evidence"]
     if (
         set(commands) != {"graph", "context", "preview", "recall"}
-        or symbol not in commands["graph"]
-        or marker not in commands["recall"]
+        or not matches_marker(commands["graph"], symbol)
+        or not matches_marker(commands["recall"], marker)
         or not re.search(rf"\b{digest}\b", commands["recall"])
     ):
         raise ValueError("Fixture report does not match the scheduled observation")

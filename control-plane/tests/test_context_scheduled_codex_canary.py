@@ -184,6 +184,8 @@ class NativeObservation(unittest.TestCase):
         validate(report, self.symbol, self.marker, self.digest)
         for invalid in [
             report | {"completionState": "in_progress"},
+            report | {"tests": [tests[0] | {"exit_code": False}, *tests[1:]]},
+            report | {"tests": [tests[0] | {"evidence": self.symbol + "Other"}, *tests[1:]]},
             report | {"tests": tests[:3]},
             report | {"tests": [*tests[:3], tests[0]]},
             report | {"tests": [tests[0] | {"status": "skipped"}, *tests[1:]]},
@@ -253,3 +255,55 @@ class NativeObservation(unittest.TestCase):
             calls[index] = (calls[index][0], value)
             self.trace("negative", calls)
             self.assertFalse(all(self.observed().values()))
+
+    def test_reused_call_and_output_ids_invalidate_a_session(self):
+        for index in (0, 1):
+            with self.subTest(index=index):
+                path = self.trace("session", self.calls)
+                rows = path.read_bytes().splitlines(keepends=True)
+                path.write_bytes(b"".join([*rows, rows[index]]))
+                self.assertFalse(all(self.observed().values()))
+
+    def test_native_status_must_agree_with_success_text(self):
+        for index in range(10):
+            for status in ("failed", "incomplete", "completed"):
+                with self.subTest(index=index, status=status):
+                    path = self.trace("session", self.calls)
+                    rows = [json.loads(line) for line in path.read_text().splitlines()]
+                    rows[index]["payload"]["status"] = status
+                    path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+                    self.assertEqual(all(self.observed().values()), status == "completed")
+
+    def test_structured_failures_and_partial_identifiers_do_not_qualify(self):
+        for index, value in [
+            (0, self.symbol + "Other"),
+            (1, "AlreadyReady"),
+            (1, {"status": "failed", "content": "Ready"}),
+            (1, {"isError": "false", "content": "Ready"}),
+            (1, json.dumps({"exit_code": 1, "stdout": "Ready"})),
+            (3, {"exit_code": False, "stdout": self.digest}),
+            (3, "Process exited with code -9\n" + self.digest),
+            (4, self.marker + "-extra"),
+        ]:
+            with self.subTest(index=index, value=value):
+                calls = self.calls.copy()
+                calls[index] = (calls[index][0], value)
+                self.trace("session", calls)
+                self.assertFalse(all(self.observed().values()))
+
+    def test_controlled_output_variants_and_diagnostic_recall(self):
+        calls = self.calls.copy()
+        calls[1] = ("ctx_stats", "[context-mode] Ready")
+        calls[3] = ('"$HOME/.local/bin/rtk" recall --full ' + self.key + " | sha256sum", self.digest)
+        self.trace("session", calls)
+        self.assertTrue(all(self.observed().values()))
+        calls[3] = ("rtk recall --full aaaaaaaaaaaaaaaa # " + self.key, self.digest)
+        self.trace("session", calls)
+        self.assertFalse(self.observed()["fullRecall"])
+
+    def test_json_commands_match_the_actual_recall_arguments(self):
+        calls = self.calls.copy()
+        calls[3] = (json.dumps({"cmd": "set -o pipefail; rtk recall " + self.key + " --full | sha256sum"}), self.digest)
+        calls[4] = (json.dumps({"cmd": "rtk recall --grep 'concealed-rtk-' " + self.key}), self.marker)
+        self.trace("session", calls)
+        self.assertTrue(all(self.observed().values()))

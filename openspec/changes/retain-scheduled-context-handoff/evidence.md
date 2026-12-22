@@ -2,7 +2,7 @@ The integration fixture used the existing scheduled runner and a disposable bare
 
 The retained artifact uses the existing worktree fingerprint and context manifest. It records the retained checkout as observed after execution and flags an unreconciled worker bundle when present. The pre-dispatch graph metadata is omitted from this post-turn checkpoint. This avoids treating an earlier graph generation as evidence for post-turn source.
 
-For read-only verification, prepare a private JSON request containing `statePath`, `checkout`, `checkpointId` and `evidencePath` from the run report's `retainedContext`, plus `repoId` from the report's project. Then run:
+For read-only verification, prepare a private JSON request containing `statePath`, `stateDigest`, `checkout`, `checkpointId` and `evidencePath` from the run report's `retainedContext`, plus `repoId` from the report's project. Then run:
 
 ```sh
 node --experimental-strip-types control-plane/openclaw-fleet/scheduled-graph.mjs verify-retained /absolute/request.json
