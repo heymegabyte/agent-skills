@@ -1,6 +1,6 @@
 import { isUtf8 } from "node:buffer";
 import { createHash } from "node:crypto";
-import { constants, fchmodSync, fstatSync, fsyncSync, writeFileSync, closeSync, existsSync, lstatSync, openSync, readFileSync, readSync } from "node:fs";
+import { constants, fchmodSync, fstatSync, fsyncSync, writeFileSync, closeSync, existsSync, lstatSync, openSync, readSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
@@ -169,29 +169,44 @@ const LEGACY_SOURCES = [
   ["telemetry-8pillar-spool.jsonl", "eight-pillar"],
 ];
 
+function unchanged(first, last) {
+  return first.dev === last.dev && first.ino === last.ino &&
+    first.size === last.size && first.ctimeMs === last.ctimeMs && first.nlink === last.nlink;
+}
+
+function readLegacyFile(file, requirePrivate) {
+  const info = lstatSync(file, { throwIfNoEntry: false });
+  if (!info) return null;
+  if (!info.isFile() || info.nlink !== 1 || info.size > MAX_LEGACY_BYTES ||
+      (requirePrivate && (info.mode & 0o077) !== 0)) throw new Error("Invalid legacy telemetry file");
+  const fd = openSync(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const before = fstatSync(fd);
+    if (!before.isFile() || !unchanged(info, before)) throw new Error("Legacy telemetry file changed");
+    const bytes = Buffer.alloc(before.size);
+    for (let offset = 0; offset < bytes.length;) {
+      const read = readSync(fd, bytes, offset, bytes.length - offset, null);
+      if (!read) throw new Error("Incomplete legacy telemetry file");
+      offset += read;
+    }
+    if (!unchanged(before, fstatSync(fd)) || !unchanged(before, lstatSync(file))) {
+      throw new Error("Legacy telemetry file changed");
+    }
+    if (!isUtf8(bytes)) throw new Error("Invalid legacy telemetry encoding");
+    return bytes;
+  } finally {
+    closeSync(fd);
+  }
+}
+
 // Diagnostics only. Never return receipt contents or treat a failed read as an empty spool.
 export function legacyTelemetryCount(directory, stream) {
   const source = LEGACY_SOURCES.find(([, kind]) => kind !== null && kind === stream);
   if (!source) throw new TypeError("Unknown telemetry stream");
-  const file = join(directory, source[0]);
-  let fd;
   try {
     if (lstatSync(directory, { throwIfNoEntry: false })?.isSymbolicLink()) return null;
-    const info = lstatSync(file, { throwIfNoEntry: false });
-    if (!info) return 0;
-    if (!info.isFile() || info.nlink !== 1 || info.size > MAX_LEGACY_BYTES) return null;
-    fd = openSync(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
-    const before = fstatSync(fd);
-    if (!before.isFile() || before.nlink !== 1 || before.dev !== info.dev || before.ino !== info.ino ||
-        before.size > MAX_LEGACY_BYTES) return null;
-    const bytes = Buffer.alloc(before.size);
-    for (let offset = 0; offset < bytes.length;) {
-      const read = readSync(fd, bytes, offset, bytes.length - offset, null);
-      if (!read) return null;
-      offset += read;
-    }
-    const after = fstatSync(fd);
-    if (after.size !== before.size || after.ctimeMs !== before.ctimeMs || !isUtf8(bytes)) return null;
+    const bytes = readLegacyFile(join(directory, source[0]), false);
+    if (!bytes) return 0;
     let count = 0;
     for (let start = 0; start < bytes.length;) {
       const end = bytes.indexOf(10, start);
@@ -205,25 +220,21 @@ export function legacyTelemetryCount(directory, stream) {
     return count;
   } catch {
     return null;
-  } finally {
-    if (fd !== undefined) closeSync(fd);
   }
 }
 
 function readLegacySnapshot(directory) {
+  const root = lstatSync(directory);
+  if (!root.isDirectory()) throw new Error("Invalid legacy telemetry snapshot directory");
   const digest = createHash("sha256");
   const files = new Map();
   for (const [name] of LEGACY_SOURCES) {
-    const path = join(directory, name);
-    const info = lstatSync(path, { throwIfNoEntry: false });
-    if (!info) continue;
-    if (!info.isFile() || (info.mode & 0o077) !== 0 || info.size > MAX_LEGACY_BYTES) {
-      throw new Error(`Invalid legacy telemetry snapshot file: ${name}`);
-    }
-    const bytes = readFileSync(path);
+    const bytes = readLegacyFile(join(directory, name), true);
+    if (!bytes) continue;
     digest.update(name + "\0" + bytes.length + "\0").update(bytes);
     files.set(name, bytes);
   }
+  if (!unchanged(root, lstatSync(directory))) throw new Error("Legacy telemetry snapshot directory changed");
   return { signature: digest.digest("hex"), files };
 }
 
@@ -249,8 +260,15 @@ function parseLegacyRows(files) {
       }
     }
   }
+  // Keep one extra row so the journal can detect a pair crossing the cutoff.
   return rows.sort((a, b) => a.timestamp - b.timestamp)
-    .slice(-RETAINED_RECEIPTS).map(({ values }) => values);
+    .slice(-(RETAINED_RECEIPTS + 1)).map(({ values }) => values);
+}
+
+function insertImportedReceipts(database, rows) {
+  const { previous } = database.prepare("SELECT COALESCE(MAX(sequence), 0) AS previous FROM receipts").get();
+  insertRetainedReceipts(database, rows);
+  return database.prepare("SELECT COUNT(*) AS count FROM receipts WHERE sequence > ?").get(previous).count;
 }
 
 export function importLegacyTelemetrySnapshot(logsDirectory, snapshotDirectory) {
@@ -266,10 +284,10 @@ export function importLegacyTelemetrySnapshot(logsDirectory, snapshotDirectory) 
     if (database.prepare("SELECT 1 FROM receipts LIMIT 1").get()) {
       throw new Error("Import legacy telemetry before enabling journal writers");
     }
-    insertRetainedReceipts(database, retained);
+    const imported = insertImportedReceipts(database, retained);
     database.prepare("INSERT INTO migrations (source, digest) VALUES (?, ?)").run("legacy-jsonl", signature);
     database.exec("COMMIT");
-    return { imported: retained.length, alreadyImported: false };
+    return { imported, alreadyImported: false };
   } finally {
     database.close();
   }
@@ -313,10 +331,10 @@ export function importLegacyTelemetryTail(logsDirectory, baselineDirectory, fina
       if (previous.digest !== final.signature) throw new Error("Legacy telemetry tail was already finalized");
       return { imported: 0, alreadyImported: true };
     }
-    insertRetainedReceipts(database, rows);
+    const imported = insertImportedReceipts(database, rows);
     database.prepare("INSERT INTO migrations (source, digest) VALUES (?, ?)").run("legacy-jsonl-tail", final.signature);
     database.exec("COMMIT");
-    return { imported: rows.length, alreadyImported: false };
+    return { imported, alreadyImported: false };
   } finally {
     database.close();
   }

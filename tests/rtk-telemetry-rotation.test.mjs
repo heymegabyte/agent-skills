@@ -405,3 +405,74 @@ test("compaction retains a late legacy suffix in its reported count", (t) => {
     syncBuiltinESMExports();
   }
 });
+
+for (const issue of ["missing directory", "directory symlink", "hard link", "invalid UTF-8"]) {
+  test(`snapshot migration rejects ${issue} before opening the journal`, async (t) => {
+    const { importLegacyTelemetrySnapshot, telemetryJournalStatus } =
+      await import("../control-plane/rtk-telemetry-journal.mjs");
+    const root = fs.mkdtempSync(join(tmpdir(), "rtk-invalid-snapshot-"));
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    const snapshot = join(root, "snapshot");
+    const file = join(snapshot, "langfuse-spool.jsonl");
+    const alternate = join(root, "alternate");
+    fs.mkdirSync(snapshot, { mode: 0o700 });
+    fs.writeFileSync(file, pending, { mode: 0o600 });
+    if (issue === "directory symlink") fs.symlinkSync(snapshot, alternate);
+    if (issue === "hard link") fs.linkSync(file, alternate);
+    if (issue === "invalid UTF-8") fs.writeFileSync(file, Buffer.from('{"id":"\xff"}\n', "latin1"));
+    const source = issue.includes("directory") ? alternate : snapshot;
+    assert.throws(() => importLegacyTelemetrySnapshot(root, source));
+    assert.equal(telemetryJournalStatus(root).state, "absent");
+    if (issue === "hard link") fs.unlinkSync(alternate);
+    fs.writeFileSync(file, pending);
+    assert.equal(importLegacyTelemetrySnapshot(root, snapshot).imported, 1);
+  });
+}
+
+for (const phase of ["snapshot", "tail"]) {
+  test(`legacy ${phase} retention never splits an adjacent trace pair`, async (t) => {
+    const { importLegacyTelemetrySnapshot, importLegacyTelemetryTail, readTelemetryReceipts } =
+      await import("../control-plane/rtk-telemetry-journal.mjs");
+    const root = fs.mkdtempSync(join(tmpdir(), "rtk-import-cutoff-"));
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    const initial = join(root, "initial");
+    const source = join(root, "source");
+    for (const dir of [initial, source]) fs.mkdirSync(dir, { mode: 0o700 });
+    const time = (n) => new Date(1700000000000 + n).toISOString();
+    const rows = [{ traceId: "pair", timestamp: time(0) },
+      ...Array.from({ length: 499 }, (_, id) => ({ id, timestamp: time(id + 2) }))];
+    fs.writeFileSync(join(source, "langfuse-spool.jsonl"), rows.map(JSON.stringify).join("\n") + "\n", { mode: 0o600 });
+    fs.writeFileSync(join(source, "telemetry-8pillar-spool.jsonl"),
+      JSON.stringify({ traceId: "pair", timestamp: time(1) }) + "\n", { mode: 0o600 });
+    if (phase === "tail") importLegacyTelemetrySnapshot(root, initial);
+    const migrate = () => phase === "tail" ? importLegacyTelemetryTail(root, initial, source)
+      : importLegacyTelemetrySnapshot(root, source);
+    assert.equal(migrate().imported, 499);
+    assert.equal(migrate().alreadyImported, true);
+    assert.deepEqual(readTelemetryReceipts(root).map(({ payload }) => JSON.parse(payload).id),
+      Array.from({ length: 499 }, (_, i) => i));
+  });
+}
+
+test("a rejected tail can be corrected without duplicating a committed receipt", async (t) => {
+  const { importLegacyTelemetrySnapshot, importLegacyTelemetryTail, readTelemetryReceipts } =
+    await import("../control-plane/rtk-telemetry-journal.mjs");
+  const root = fs.mkdtempSync(join(tmpdir(), "rtk-tail-retry-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const initial = join(root, "initial");
+  const final = join(root, "final");
+  const name = "langfuse-spool.jsonl";
+  for (const dir of [initial, final]) {
+    fs.mkdirSync(dir, { mode: 0o700 });
+    fs.writeFileSync(join(dir, name), archived, { mode: 0o600 });
+  }
+  importLegacyTelemetrySnapshot(root, initial);
+  const before = readTelemetryReceipts(root);
+  fs.appendFileSync(join(final, name), Buffer.from('{"id":"\xff"}\n', "latin1"));
+  assert.throws(() => importLegacyTelemetryTail(root, initial, final), /encoding/);
+  assert.deepEqual(readTelemetryReceipts(root), before);
+  fs.writeFileSync(join(final, name), archived + pending);
+  assert.equal(importLegacyTelemetryTail(root, initial, final).imported, 1);
+  assert.equal(importLegacyTelemetryTail(root, initial, final).imported, 0);
+  assert.deepEqual(readTelemetryReceipts(root).map(({ payload }) => JSON.parse(payload).run), [1, 2]);
+});
