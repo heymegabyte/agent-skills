@@ -245,3 +245,30 @@ class WorkflowFallbackTests(unittest.TestCase):
                 fcntl.flock(probe, fcntl.LOCK_EX | fcntl.LOCK_NB)
             finally:
                 os.close(probe)
+
+    def test_reject_ambiguous_and_nonstandard_tail_without_publishing(self):
+        cases = [
+            b'{"banner":"private-marker","banner":"other"}',
+            rb'{"banner":"private-marker","extra":{"x":1,"\u0078":2}}',
+            *(b'{"banner":"private-marker","data":[' + value + b"]}" for value in (b"NaN", b"Infinity", b"-Infinity")),
+        ]
+        with TemporaryDirectory() as root:
+            journal = Path(root) / ".ruflo" / "fallbacks.jsonl"
+            journal.parent.mkdir(mode=0o700)
+            for tail in cases:
+                with self.subTest(tail=tail):
+                    original = b'{"banner":"prior"}\n' + tail + b"\n"
+                    journal.write_bytes(original)
+                    journal.chmod(0o600)
+                    result = self.invoke(root, "direct_agent_loop", "fixture")
+                    self.assertEqual(result.returncode, 1)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn("Fallback journal unavailable", result.stderr)
+                    self.assertNotIn("private-marker", result.stderr)
+                    self.assertEqual(journal.read_bytes(), original)
+            valid = b'{"banner":"NaN","data":[{"x":0},{"x":1.25e-2}]}\n'
+            journal.write_bytes(valid)
+            result = self.invoke(root, "direct_agent_loop", "fixture")
+            self.assertEqual(result.returncode, 0)
+            self.assertTrue(journal.read_bytes().startswith(valid))
+            self.assertEqual(json.loads(journal.read_bytes()[len(valid) :])["banner"], result.stdout.strip())

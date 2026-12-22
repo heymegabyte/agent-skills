@@ -24,6 +24,17 @@ ROUTES = {
 MAX_EVENT_BYTES = 65536
 
 
+def unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("duplicate fallback journal field")
+    return fields
+
+
+def reject_constant(_):
+    raise ValueError("invalid fallback journal number")
+
+
 def check_tail(fd, size):
     if not size:
         return
@@ -34,7 +45,11 @@ def check_tail(fd, size):
     boundary = tail.rfind(b"\n", 0, len(tail) - 1)
     if boundary < 0 and size > MAX_EVENT_BYTES:
         raise ValueError("oversized fallback journal entry")
-    event = json.loads(tail[boundary + 1 :].decode("utf-8"))
+    event = json.loads(
+        tail[boundary + 1 :].decode("utf-8"),
+        object_pairs_hook=unique_fields,
+        parse_constant=reject_constant,
+    )
     if not isinstance(event, dict) or not isinstance(event.get("banner"), str):
         raise ValueError("invalid fallback journal entry")
 
