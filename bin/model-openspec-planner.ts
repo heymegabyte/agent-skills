@@ -1,5 +1,5 @@
 import { hasProviderSession, parseProviderJson } from './evidence-gated-deliberation.ts';
-import { parseOpenSpecArtifacts, validateOwnershipGraph } from './swarm-execution-kernel.ts';
+import { parseOpenSpecArtifacts, validateOwnershipGraph, verifyImprovementBindings } from './swarm-execution-kernel.ts';
 import type { OpenSpecCompilerInput } from './evidence-gated-orchestrator.ts';
 
 interface ArchitectDraft {
@@ -77,13 +77,7 @@ export function createModelOpenSpecPlanner(
       const { requirements, scenarios, traceabilityIds } = parsed[0];
       return { ...change, requirements, scenarios, traceabilityIds };
     });
-    for (const improvement of input.admittedImprovements ?? []) {
-      const heading = `${improvement.id} — ${improvement.title}`;
-      if (!tracedChanges.some(({ requirements, traceabilityIds }) =>
-        requirements.includes(heading) && improvement.tasks.every(({ id }) => traceabilityIds.includes(id)))) {
-        throw new Error(`Admitted improvement ${improvement.id} is missing from the OpenSpec drafts`);
-      }
-    }
+    verifyImprovementBindings(input.admittedImprovements, tracedChanges.map((change) => change.tasks));
     return { changes: tracedChanges, launcher: response.launcher, sessionId: response.sessionId };
   };
 }

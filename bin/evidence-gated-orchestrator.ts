@@ -42,6 +42,7 @@ import {
 } from './evidence-gated-deliberation.ts';
 import {
   compileAndFreezeContract,
+  verifyImprovementBindings,
   verifyArchitectAssignment,
   executeFrozenChanges,
   executeFrozenContract,
@@ -684,13 +685,8 @@ export async function runEvidenceGatedPipeline(input: PipelineInput, configured:
   });
   const contracts = changes.map(({ contract }) => contract);
   const [contract] = contracts;
-  for (const requirement of admittedImprovements ?? []) {
-    const heading = `${requirement.id} — ${requirement.title}`;
-    if (!contracts.some((item) => item.artifacts.some((artifact) => artifact.requirements.includes(heading)
-      && requirement.tasks.every(({ id }) => artifact.traceabilityIds.includes(id))))) {
-      throw new Error(`Admitted improvement ${requirement.id} is missing from the compiled OpenSpec changes`);
-    }
-  }
+  verifyImprovementBindings(admittedImprovements, contracts.map((item) =>
+    item.artifacts.find((artifact) => artifact.kind === 'tasks')!.content));
   state = advance(state, 'openspec-compilation', { contract: compiled, improvementPhase });
   state = advance(state, 'contract-freeze', { contract, contracts });
   const extractReuse = configured.extractReuse ?? (captureReuse

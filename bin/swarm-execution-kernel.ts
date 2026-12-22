@@ -488,9 +488,66 @@ function substantiveSection(content: string, heading: RegExp, artifact: string):
   if (body.length < 12) throw new Error(`${artifact} has an empty or superficial semantic section`);
 }
 
+// Only prose can supply a contract. Longer fences may contain shorter examples.
+function contractLines(markdown: string): string[] {
+  let fence = '';
+  return markdown.split(/\r?\n/).filter((line) => {
+    const match = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    if (fence) {
+      if (match && match[1].startsWith(fence) && !match[2].trim()) fence = '';
+      return false;
+    }
+    if (!match || (match[1][0] === '`' && match[2].includes('`'))) return true;
+    fence = match[1];
+    return false;
+  });
+}
+
+function taskBindings(markdown: string) {
+  const bindings = new Map<string, { requirements: string[]; scenarios: string[] }>();
+  const pattern = /^ {0,3}-[ \t]+\[[ xX]\][ \t]+\[([^\]]+)\].*?\(requirements:[ \t]*([^;)]+);[ \t]*scenarios:[ \t]*([^)]+)\)[ \t]*$/;
+  let malformed = false;
+  for (const line of contractLines(markdown)) {
+    if (!/^ {0,3}-[ \t]+\[[ xX]\]/.test(line)) continue;
+    const match = pattern.exec(line);
+    if (!match) {
+      malformed = true;
+      continue;
+    }
+    const id = match[1].trim();
+    const requirements = match[2].split(',').map((item) => item.trim());
+    const scenarios = match[3].split(',').map((item) => item.trim());
+    if (!id || requirements.includes('') || scenarios.includes('')) throw new Error('OpenSpec contains a malformed task binding');
+    if (bindings.has(id)) throw new Error(`Duplicate OpenSpec task traceability id: ${id}`);
+    bindings.set(id, { requirements, scenarios });
+  }
+  if (!bindings.size) throw new Error('OpenSpec tasks contain no semantic traceability mappings');
+  if (malformed) throw new Error('OpenSpec contains a malformed task binding');
+  return bindings;
+}
+
+/** Compare the actual checklist edges after the per-change specification has been validated. */
+export function verifyImprovementBindings(
+  improvements: readonly { id: string; title: string; tasks: readonly { id: string }[] }[] | undefined,
+  checklists: readonly string[],
+): void {
+  if (!improvements?.length) return;
+  const changes = checklists.map(taskBindings);
+  for (const improvement of improvements) {
+    const heading = `${improvement.id} — ${improvement.title}`;
+    if (!improvement.tasks.length || !changes.some((bindings) =>
+      improvement.tasks.every(({ id }) => bindings.get(id)?.requirements.includes(heading)))) {
+      throw new Error(`Admitted improvement ${improvement.id} is missing required OpenSpec task bindings`);
+    }
+  }
+}
+
 export function parseOpenSpecArtifacts(artifacts: CompiledArtifact[], nodes: Array<Pick<ExecutionNode, 'id'>>): CompiledArtifact[] {
   const byKind = new Map(artifacts.map((artifact) => [artifact.kind, artifact]));
   if (byKind.size !== artifacts.length) throw new Error('OpenSpec artifact kinds must be unique');
+  for (const kind of ['proposal', 'design', 'spec', 'tasks'] as const) {
+    if (!byKind.has(kind)) throw new Error(`Missing OpenSpec ${kind} artifact`);
+  }
   const proposal = byKind.get('proposal')!;
   substantiveSection(proposal.content, /^##\s+Why\s*$/im, 'OpenSpec proposal');
   substantiveSection(proposal.content, /^##\s+(?:What Changes|Scope)\s*$/im, 'OpenSpec proposal');
@@ -503,7 +560,7 @@ export function parseOpenSpecArtifacts(artifacts: CompiledArtifact[], nodes: Arr
 
   const requirements = new Map<string, string[]>();
   let currentRequirement = '';
-  for (const line of byKind.get('spec')!.content.split(/\r?\n/)) {
+  for (const line of contractLines(byKind.get('spec')!.content)) {
     const requirement = /^###\s+Requirement:\s*(.+?)\s*$/.exec(line);
     if (requirement) {
       currentRequirement = requirement[1].trim();
@@ -511,34 +568,44 @@ export function parseOpenSpecArtifacts(artifacts: CompiledArtifact[], nodes: Arr
       requirements.set(currentRequirement, []);
       continue;
     }
+    if (/^ {0,3}#{1,3}(?:[ \t]|$)/.test(line)) currentRequirement = '';
     const scenario = /^####\s+Scenario:\s*(.+?)\s*$/.exec(line);
     if (scenario) {
       if (!currentRequirement) throw new Error(`OpenSpec scenario is not nested under a requirement: ${scenario[1]}`);
-      requirements.get(currentRequirement)!.push(scenario[1].trim());
+      const title = scenario[1].trim();
+      const nested = requirements.get(currentRequirement)!;
+      if (!title || nested.includes(title)) throw new Error(`Duplicate or empty OpenSpec scenario under ${currentRequirement}`);
+      nested.push(title);
     }
   }
   if (!requirements.size) throw new Error('OpenSpec specification contains no requirements');
   for (const [requirement, scenarios] of requirements) if (!scenarios.length) throw new Error(`OpenSpec requirement lacks a scenario: ${requirement}`);
 
-  const taskMappings = new Map<string, { requirements: string[]; scenarios: string[] }>();
-  const taskPattern = /^\s*-\s+\[[ xX]\]\s+\[([^\]]+)\].*?\(requirements:\s*([^;\)]+);\s*scenarios:\s*([^\)]+)\)\s*$/gm;
-  for (const match of byKind.get('tasks')!.content.matchAll(taskPattern)) {
-    const id = match[1].trim();
-    if (taskMappings.has(id)) throw new Error(`Duplicate OpenSpec task traceability id: ${id}`);
-    taskMappings.set(id, {
-      requirements: match[2].split(',').map((item) => item.trim()).filter(Boolean),
-      scenarios: match[3].split(',').map((item) => item.trim()).filter(Boolean),
-    });
-  }
-  if (!taskMappings.size) throw new Error('OpenSpec tasks contain no semantic traceability mappings');
+  const taskMappings = taskBindings(byKind.get('tasks')!.content);
   const allScenarios = new Set([...requirements.values()].flat());
+  const covered = new Map<string, Set<string>>();
   for (const [id, mapping] of taskMappings) {
-    for (const requirement of mapping.requirements) if (!requirements.has(requirement)) throw new Error(`Task ${id} references unknown requirement: ${requirement}`);
-    for (const scenario of mapping.scenarios) if (!allScenarios.has(scenario)) throw new Error(`Task ${id} references unknown scenario: ${scenario}`);
+    const matched = new Set<string>();
+    for (const requirement of mapping.requirements) {
+      const nested = requirements.get(requirement);
+      if (!nested) throw new Error(`Task ${id} references unknown requirement: ${requirement}`);
+      const scenarios = mapping.scenarios.filter((title) => nested.includes(title));
+      if (!scenarios.length) throw new Error(`Task ${id} needs a nested scenario for ${requirement}`);
+      const traced = covered.get(requirement) ?? new Set<string>();
+      for (const title of scenarios) {
+        traced.add(title);
+        matched.add(title);
+      }
+      covered.set(requirement, traced);
+    }
+    for (const title of mapping.scenarios) if (!matched.has(title)) throw new Error(`Task ${id} references an unrelated scenario: ${title}`);
   }
   for (const node of nodes) if (!taskMappings.has(node.id)) throw new Error(`Task ${node.id} lacks content-derived requirement traceability`);
-  for (const requirement of requirements.keys()) if (![...taskMappings.values()].some((mapping) => mapping.requirements.includes(requirement))) throw new Error(`Requirement is not traced to an execution task: ${requirement}`);
-  for (const scenario of allScenarios) if (![...taskMappings.values()].some((mapping) => mapping.scenarios.includes(scenario))) throw new Error(`Scenario is not traced to an execution task: ${scenario}`);
+  for (const [requirement, scenarios] of requirements) {
+    const traced = covered.get(requirement);
+    if (!traced) throw new Error(`Requirement is not traced to an execution task: ${requirement}`);
+    for (const title of scenarios) if (!traced.has(title)) throw new Error(`Scenario is not traced under ${requirement}: ${title}`);
+  }
 
   const parsed: ParsedOpenSpec = { requirements: [...requirements.keys()], scenarios: [...allScenarios], traceabilityIds: [...taskMappings.keys()] };
   return artifacts.map((artifact) => ({ ...artifact, ...parsed }));

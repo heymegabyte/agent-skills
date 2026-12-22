@@ -515,6 +515,7 @@ test('an admitted improvement must appear in the OpenSpec artifacts before dispa
     }],
   });
   const originalArtifacts = paths.map((path) => readFileSync(join(checkout, path), 'utf8'));
+  let swapTaskIds = true;
   let includeImprovement = false;
   adapters.compileOpenSpec = async (request) => {
     if (!request.admittedImprovements?.length) return compile(request);
@@ -526,6 +527,10 @@ test('an admitted improvement must appear in the OpenSpec artifacts before dispa
       for (const artifact of compiled.artifacts) {
         if (artifact.kind === 'spec') artifact.content += `\n### Requirement: ${improvement.id} — ${improvement.title}\n\n#### Scenario: Reuse checked\n`;
         if (artifact.kind === 'tasks') artifact.content += `\n- [ ] [${improvement.tasks[0].id}] Verify reuse. (requirements: ${improvement.id} — ${improvement.title}; scenarios: Reuse checked)\n`;
+        if (swapTaskIds && artifact.kind === 'tasks') {
+          artifact.content = artifact.content.replace('[implement]', '[temporary]')
+            .replace(`[${improvement.tasks[0].id}]`, '[implement]').replace('[temporary]', `[${improvement.tasks[0].id}]`);
+        }
         writeFileSync(join(checkout, artifact.path), artifact.content);
       }
     }
@@ -535,6 +540,10 @@ test('an admitted improvement must appear in the OpenSpec artifacts before dispa
   await assert.rejects(() => runEvidenceGatedPipeline(request, adapters), /Admitted improvement .* is missing/);
   assert.ok(!calls.some((call) => call.startsWith('launch:')));
   includeImprovement = true;
+  await assert.rejects(() => runEvidenceGatedPipeline(request, adapters), /Admitted improvement .* is missing/);
+  assert.ok(!calls.some((call) => call.startsWith('launch:')));
+  paths.forEach((path, index) => writeFileSync(join(checkout, path), originalArtifacts[index]));
+  swapTaskIds = false;
   const result = await runEvidenceGatedPipeline(request, adapters);
   assert.equal(result.status, 'complete');
   assert.match(result.contract.nodes[0].workerPrompt ?? '', /Verify reuse/);

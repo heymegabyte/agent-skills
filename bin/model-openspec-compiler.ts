@@ -1,6 +1,6 @@
 import type { OpenSpecCompilerInput, PipelineAdapters } from './evidence-gated-orchestrator.ts';
 import type { createModelOpenSpecPlanner } from './model-openspec-planner.ts';
-import { validateTaskGraph, verifyArchitectAssignment, type CompiledArtifact, type ExecutionNode } from './swarm-execution-kernel.ts';
+import { parseOpenSpecArtifacts, verifyImprovementBindings, validateTaskGraph, verifyArchitectAssignment, type CompiledArtifact, type ExecutionNode } from './swarm-execution-kernel.ts';
 
 type Plan = Awaited<ReturnType<ReturnType<typeof createModelOpenSpecPlanner>>>;
 type ApprovedChange = {
@@ -37,13 +37,15 @@ export function createModelOpenSpecCompiler(options: {
       const node: ExecutionNode = {
         ...approved.execution, id: draft.changeId, title: draft.title, ownedPaths: draft.ownedPaths, dependsOn: [],
       };
-      return { assignment: approved.assignment, artifacts, nodes: [node], dependsOn: draft.dependsOn };
+      return { assignment: approved.assignment, artifacts: parseOpenSpecArtifacts(artifacts, [node]), nodes: [node], dependsOn: draft.dependsOn };
     });
     const [primary, ...additionalChanges] = changes;
     if (primary.assignment.receiptDigest !== input.assignment.receiptDigest) {
       throw new Error('OpenSpec host approval must retain the primary architect assignment');
     }
     validateTaskGraph(changes.map(({ nodes: [node], dependsOn }) => ({ ...node, dependsOn })));
+    verifyImprovementBindings(input.admittedImprovements, changes.map((change) =>
+      change.artifacts.find((artifact) => artifact.kind === 'tasks')!.content));
     const materializedRevision = await options.materialize(input.checkout, changes.flatMap(({ artifacts }) => artifacts), plan.sessionId);
     return { ...primary, additionalChanges, ...(materializedRevision ? { materializedRevision } : {}) };
   };

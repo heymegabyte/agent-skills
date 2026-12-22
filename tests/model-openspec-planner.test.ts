@@ -110,6 +110,51 @@ test('assigned architect proposes independent changes before host materializatio
   await assert.rejects(plan({
     ...input, admittedImprovements: [improvement] as OpenSpecCompilerInput['admittedImprovements'],
   }), /Admitted improvement follow-up is missing/);
+  const admitted = { ...input, admittedImprovements: [improvement] as OpenSpecCompilerInput['admittedImprovements'] };
+  const cleanup = {
+    ...change,
+    spec: change.spec + '\n### Requirement: follow-up — Verify cleanup\n#### Scenario: Delete fixture\nRemove it.',
+    tasks: change.tasks + '\n- [ ] [check-cleanup] Remove (requirements: follow-up — Verify cleanup; scenarios: Delete fixture)',
+  };
+  const draft = (tasks: string, spec = cleanup.spec) => {
+    output = JSON.stringify({ changes: [{ ...cleanup, tasks, spec }] });
+  };
+  draft(cleanup.tasks);
+  const valid = await plan(admitted);
+  const swapped = cleanup.tasks.replace('[first]', '[temporary]').replace('[check-cleanup]', '[first]').replace('[temporary]', '[check-cleanup]');
+  draft(swapped);
+  await assert.rejects(plan(admitted), /Admitted improvement follow-up is missing/);
+  const injected = createModelOpenSpecCompiler({
+    plan: async () => ({ ...valid, changes: [{ ...valid.changes[0], tasks: swapped }] }),
+    approve: createLocalChangeApproval(() => new Map([['first', {
+      ownedPaths: change.ownedPaths, execution: { provider: 'opencode-deepseek', classification: 'bounded',
+        worktree: 'first', branch: 'swarm/first', port: 4120, acceptance: [{ command: 'bun', args: ['test'] }] },
+    }]])),
+    async materialize() { writes++; },
+  });
+  await assert.rejects(injected(admitted), /Admitted improvement follow-up is missing/);
+  draft(cleanup.tasks.replace('Padded input', 'TEMP').replace('Delete fixture', 'Padded input').replace('TEMP', 'Delete fixture'));
+  await assert.rejects(plan(input), /nested scenario/);
+  draft(cleanup.tasks.replace('Delete fixture', 'Padded input, Delete fixture'));
+  await assert.rejects(plan(input), /unrelated scenario/);
+  draft(cleanup.tasks.replace('Delete fixture', 'Padded input'), cleanup.spec + '\n#### Scenario: Padded input');
+  await assert.rejects(plan(input), /Scenario is not traced/);
+  draft(cleanup.tasks.replace('Delete fixture', 'Padded input, Delete fixture'), cleanup.spec + '\n#### Scenario: Padded input');
+  await plan(admitted);
+  draft(cleanup.tasks.replace('Normalize input;', 'Normalize input, follow-up — Verify cleanup;').replace('Padded input', 'Padded input, Delete fixture'));
+  await plan(admitted);
+  draft(cleanup.tasks.replace('[check-cleanup]', '[ ]'));
+  await assert.rejects(plan(input), /malformed task/);
+  draft(cleanup.tasks.replace('Padded input', 'Padded input, '));
+  await assert.rejects(plan(input), /malformed task/);
+  draft(cleanup.tasks + '\n- [ ] [unmapped] Missing mapping');
+  await assert.rejects(plan(input), /malformed task/);
+  draft('~~~~\n' + cleanup.tasks + '\n~~~~');
+  await assert.rejects(plan(input), /no semantic traceability/);
+  draft(cleanup.tasks, '~~~\n' + cleanup.spec + '\n~~~');
+  await assert.rejects(plan(input), /no requirements/);
+  draft(cleanup.tasks, cleanup.spec.replace('#### Scenario: Delete fixture', '## Another section\n#### Scenario: Delete fixture'));
+  await assert.rejects(plan(input), /not nested/);
   output = JSON.stringify({ changes: [{ ...change, tasks: change.tasks + '.' }] });
   await assert.rejects(plan(input), /no semantic traceability mappings/);
   output = JSON.stringify({ changes: [...changes].reverse() });
