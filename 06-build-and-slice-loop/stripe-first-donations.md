@@ -1,7 +1,7 @@
 ---
 name: "Stripe-First Donations"
-version: "2.0.0"
-updated: "2026-12-21"
+version: "2.0.1"
+updated: "2026-12-22"
 description: "Build a Stripe-hosted donation checkout with Link, validated amounts, explicit monthly consent, optional additional gifts, account-scoped reconciliation and verified donor acknowledgements."
 ---
 
@@ -47,7 +47,7 @@ Use the [DonationForm template](../15-site-generation/template-system.md#donatio
 
 ## Backend endpoint
 
-1. In Hono, validate a strict Zod 4 body containing `campaignId`, `currency`, `amountMinor`, `recurrence`, `addExtra` and approved tribute/privacy options. Resolve the tenant independently. Reject mismatched campaigns and unavailable configurations before calling Stripe.
+1. In Hono, validate a strict Zod 4 body containing `campaignId`, `currency`, `amountMinor`, `recurrence`, `addExtra` and approved tribute/privacy options. Use [z.boolean()](https://zod.dev/api#booleans) for JSON choices including the later monthly acknowledgement. Never coerce a string such as `"false"` to consent. Resolve the tenant independently. Reject mismatched campaigns and unavailable configurations before calling Stripe.
 2. Issue an expiring quote bound to this donor session and the server’s policy version. On `POST /api/donate/checkout` validate the quote ID, attempt ID and recurring acknowledgement. Reload the quote and recompute its total. Return a revised quote for renewed approval when terms change.
 3. Build [Checkout Session parameters](https://docs.stripe.com/api/checkout/sessions/create) from the accepted quote. Use a configured product in the receiving account. Keep automatic currency conversion off for this fixed-currency example. Adapt the fields to the project’s pinned Stripe API and SDK versions.
 
@@ -76,9 +76,12 @@ function checkoutParams(gift: AcceptedGift, policy: GiftPolicy) {
   if (gift.recurrence !== 'one-time' && gift.recurrence !== 'monthly') {
     throw new Error('Unsupported cadence');
   }
+  if (typeof gift.addExtra !== 'boolean' || typeof gift.monthlyConsent !== 'boolean') {
+    throw new TypeError('Expected boolean donation choices');
+  }
   const monthly = gift.recurrence === 'monthly';
   if (gift.currency !== policy.currency) throw new Error('Unsupported currency');
-  if (monthly && (!policy.monthlyEnabled || !gift.monthlyConsent)) {
+  if (monthly && (policy.monthlyEnabled !== true || gift.monthlyConsent !== true)) {
     throw new Error('Monthly unavailable or consent missing');
   }
   const extra = gift.addExtra ? policy.extraMinor : 0;
