@@ -52,11 +52,11 @@ test('long titles leave space for the task and custom triggers are distinct', t 
   assert.deepEqual(result.triggers, ['records', 'list']);
 });
 
-test('the reference template documents opt-in replacement and the curl variable', () => {
+test('the reference template documents opt-in replacement and reviewed curl configuration', () => {
   const template = readFileSync(join(root, 'forge-templates/SKILL.md.tpl'), 'utf8');
-  assert.match(template, /description: "Use when /);
+  assert.match(template, /description: \{\{DESCRIPTION\}\}/);
   assert.match(template, /--overwrite/);
-  assert.match(template, /curl examples use .API_TOKEN./);
+  assert.match(template, /Curl examples require a separately reviewed private configuration/);
 });
 
 test('the release parser reads Unicode skill and command metadata without premature delimiters', t => {

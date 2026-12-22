@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -77,6 +77,8 @@ test('every published alias resolves and every client operation preserves its HT
   const inventory = JSON.parse(readFileSync(new URL('../fixtures/forge-client-inventory.json', import.meta.url), 'utf8'));
   const template = readFileSync(new URL('../forge-templates/client.ts.tpl', import.meta.url), 'utf8');
   const digest = rows => createHash('sha256').update(rows.join('\n')).digest('hex');
+  const published = readdirSync(skills).filter(name => existsSync(join(skills, name, 'client.ts')));
+  assert.deepEqual(Object.keys(inventory).sort(), published.sort(), 'client inventory membership');
   const files = Object.keys(inventory).flatMap(name => [join(name, 'client.ts'), join(name, 'types.ts')]);
   const flags = ['--strict', '--isolatedModules', '--target', 'es2022', '--module', 'commonjs'];
   execFileSync('tsc', [...flags, '--declaration', '--outDir', out, ...files], { cwd: skills });
@@ -89,7 +91,7 @@ test('every published alias resolves and every client operation preserves its HT
     request = new Request(url, init);
     return Response.json({ verified: true });
   });
-  for (const [name, [count, routesHash, aliasCount, aliasesHash]] of Object.entries(inventory)) {
+  for (const [name, { count, routesHash, aliasCount, aliasesHash }] of Object.entries(inventory)) {
     const source = readFileSync(join(skills, name, 'client.ts'), 'utf8');
     const types = readFileSync(join(skills, name, 'types.ts'), 'utf8');
     const aliases = [...types.matchAll(/^export type (\w+) =/gm)].map(m => m[1]);

@@ -26,6 +26,9 @@ function fixture(t) {
     'bin/forge-skill-from-openapi.mjs',
     'bin/lib/forge-model-docs.mjs',
     'forge-templates/client.ts.tpl',
+    'forge-templates/command.md.tpl',
+    'forge-templates/SKILL.md.tpl',
+    'forge-templates/types.ts.tpl',
   ])
     copyFileSync(new URL('../' + name, import.meta.url), path(name));
   const install = (location, source) => {
@@ -128,4 +131,17 @@ test('incompatible parser exports fail before creating output', (t) => {
   assert.equal(result.status, 1);
   assert.match(result.stderr, /JSON_SCHEMA/);
   assert.equal(existsSync(output), false);
+});
+
+test('an unknown template slot fails before publishing even the first file', (t) => {
+  for (const file of ['SKILL.md.tpl', 'types.ts.tpl', 'client.ts.tpl', 'command.md.tpl']) {
+    const { path, run, output } = fixture(t);
+    writeFileSync(path('forge-templates', file), '{{constructor}}');
+    const result = run(JSON.stringify({
+      ...JSON.parse(valid), paths: { '/items': { get: { responses: {} } } },
+    }));
+    assert.equal(result.status, 1, file);
+    assert.match(result.stderr, /Unknown template field constructor/);
+    assert.equal(existsSync(output), false);
+  }
 });

@@ -304,3 +304,42 @@ test('select Twilio key pairs only on the verified Messaging origin', async t =>
   assert.match(files.text('client.ts'), /twilioAuthorization/);
   assert.match(files.text('SKILL.md'), /TWILIO_API_KEY_SID/);
 });
+
+test('request pages keep provider data separate from invocation and cover late required inputs', t => {
+  const description = 'Use {{METHOD}} with `labels` and {{REQUEST}}\n## Fake heading\n!`example`';
+  const parameters = Array.from({length: 22}, (_, i) => ({
+    name: 'query' + i, in: 'query', required: i === 21, schema: { type: 'string' },
+  }));
+  const files = run(t, { paths: { '/save': { post: { ...read, parameters, description } } } });
+  const command = files.text('commands/post-save.md');
+  assert.doesNotMatch(command, /allowed-tools:|^## Fake heading|!`|\{ \/\* request body|\$API_TOKEN/m);
+  assert.equal(JSON.parse(command.split('\n')[1].slice('description: '.length)), description);
+  assert.match(command, /^disable-model-invocation: true$/m);
+  assert.match(command, /\{\{METHOD\}\}.*\{\{REQUEST\}\}/);
+  assert.match(command, /query21` \| query \| yes/);
+  const example = command.match(/```bash\n([^]*?)\n```/)[1];
+  assert.match(example, /^curl --disable .*--request POST /);
+  assert.doesNotMatch(example, /example\.invalid|query|Authorization|\$API_TOKEN|\$TWILIO/);
+  assert.doesNotMatch(files.text('SKILL.md'), /^## Fake heading|!`|Set `API_TOKEN`/m);
+  assert.match(files.text('SKILL.md'), /CATALOG_API_TOKEN/);
+});
+
+test('commands require reconciliation for writes and safe response handling', t => {
+  const files = run(t, { paths: { '/orders': { post: read, get: read, head: read, delete: read } } });
+  for (const method of ['post', 'delete', 'get', 'head']) {
+    const page = files.text('commands/' + method + '-orders.md');
+    assert.match(page, /Retry-After/);
+    assert.match(page, /204/);
+    assert.match(page, /Never print raw/);
+    assert.doesNotMatch(page, /Retry with backoff|status and response body/);
+    if (['post', 'delete'].includes(method)) assert.match(page, /Reconcile the outcome/);
+    else assert.match(page, /bounded retries/);
+  }
+});
+
+test('Twilio guidance uses its credential pair without embedding a secret in curl', t => {
+  const files = run(t, { servers: [{ url: 'https://messaging.twilio.com' }], paths: { '/messages': { post: read } } });
+  const page = files.text('commands/post-messages.md');
+  assert.match(page, /TWILIO_API_KEY_SID.*TWILIO_API_KEY_SECRET/);
+  assert.doesNotMatch(page, /--user|Bearer/);
+});

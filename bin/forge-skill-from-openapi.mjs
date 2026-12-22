@@ -98,13 +98,6 @@ function titlify(str) {
     .trim();
 }
 
-/** Inline template substitution — no Handlebars dep */
-function tpl(template, vars) {
-  return template.replace(/\{\{(\w+)\}\}/g, (_, k) =>
-    vars[k] !== undefined ? String(vars[k]) : `{{${k}}}`
-  );
-}
-
 function argumentsFor(argv) {
   const { positionals, values, tokens } = parseArgs({
     args: argv, allowPositionals: true, tokens: true,
@@ -372,40 +365,29 @@ function extractParams(operation, pathItem, spec, path) {
   return [...merged.values()];
 }
 
-// ── generate curl example ─────────────────────────────────────────────────────
+// ── render skill templates ─────────────────────────────────────────────────────
 
 function twilioMessaging(baseUrl) {
   return /^https:\/\/messaging\.twilio\.com(?:\/|$)/i.test(baseUrl);
 }
 
-function buildCurlExample(method, path, params, bodySchema, baseUrl, variables) {
-  const queryParams = params.filter((p) => p.in === 'query');
+const templates = new Map();
 
-  const route = path.replace(/\{([^{}]+)\}/g, (_, name) => '$' + '{' + variables.get(name) + '}');
-  let url = baseUrl.replace(/\/+$/, '') + route;
-
-  if (queryParams.length) {
-    const qs = queryParams
-      .slice(0, 5)
-      .map((p) => `${p.name}=<value>`)
-      .join('&');
-    url += `?${qs}`;
+function renderTemplate(file, fields) {
+  if (!templates.has(file)) {
+    templates.set(file, readFileSync(new URL('../forge-templates/' + file, import.meta.url), 'utf8'));
   }
+  return templates.get(file).replace(/\{\{(\w+)\}\}/g, (_, key) => {
+    if (!Object.hasOwn(fields, key)) throw new Error('Unknown template field ' + key);
+    return fields[key];
+  });
+}
 
-  const lines = [
-    `curl -X ${method.toUpperCase()} \\`,
-    `  "${url}" \\`,
-    twilioMessaging(baseUrl) ? `  --user "$TWILIO_API_KEY_SID:$TWILIO_API_KEY_SECRET" \\` :
-    `  -H "Authorization: Bearer $API_TOKEN" \\`,
-    `  -H "Content-Type: application/json"`,
-  ];
-
-  if (bodySchema && ['post', 'put', 'patch'].includes(method.toLowerCase())) {
-    lines[lines.length - 1] += ' \\';
-    lines.push(`  -d '{ /* request body */ }'`);
-  }
-
-  return lines.join('\n');
+// Keep provider prose on one line. Do not emit inline command or HTML delimiters.
+function providerText(value) {
+  return String(value).toWellFormed().replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ')
+    .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+    .replaceAll('`', '&#96;').replaceAll('|', '&#124;').replaceAll('$', '&#36;');
 }
 
 // ── generate command markdown ─────────────────────────────────────────────────
@@ -414,11 +396,10 @@ function buildCurlExample(method, path, params, bodySchema, baseUrl, variables) 
 // those breaks and characters that YAML cannot accept literally in a scalar.
 function metadataValue(value) {
   return JSON.stringify(value, (_, item) => typeof item === 'string' ? item.toWellFormed() : item)
-    .replace(/[\u007f-\u009f\u2028\u2029\ufffe\uffff]/g, char => '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0'));
+    .replace(/[`$\u007f-\u009f\u2028\u2029\ufffe\uffff]/g, char => '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0'));
 }
 
 function buildCommandMd(method, path, operation, params, bodySchema, responseSchema, baseUrl, allSchemas) {
-  const opId = operation.operationId ?? `${method}-${slugify(path)}`;
   const summary = operation.summary ?? operation.description ?? `${method.toUpperCase()} ${path}`;
   const description = operation.description ?? summary;
 
@@ -434,73 +415,34 @@ function buildCommandMd(method, path, operation, params, bodySchema, responseSch
     .slice(0, 5)
     .join(' ');
 
-  const curlExample = buildCurlExample(method, path, params, bodySchema, baseUrl, variables);
+  const endpoint = (baseUrl.replace(/\/+$/, '') + path)
+    .replace(/\{([^{}]+)\}/g, (token, name) => variables.has(name) ? '$' + '{' + variables.get(name) + '}' : token)
+    .replace(/[\r\n\u0085\u2028\u2029`]/g, encodeURIComponent);
+  const sample = schema => '```json\n' +
+    JSON.stringify(schemaToJsonExample(schema, allSchemas, 0), null, 2)
+      .replaceAll('`', '\\u0060').replaceAll('$', '\\u0024') + '\n```';
+  const table = params.map(p => '| `' + providerText(p.name) + '` | ' + providerText(p.in) +
+    ' | ' + (p.required || p.in === 'path' ? 'yes' : 'no') + ' | ' + providerText(p.description ?? '') + ' |');
 
-  const respSchemaStr = responseSchema
-    ? '```json\n' + JSON.stringify(schemaToJsonExample(responseSchema, allSchemas, 0), null, 2) + '\n```'
-    : '_No structured response schema defined._';
-
-  const bodySchemaStr = bodySchema
-    ? '```json\n' + JSON.stringify(schemaToJsonExample(bodySchema, allSchemas, 0), null, 2) + '\n```'
-    : '';
-
-  const paramTable =
-    params.length === 0
-      ? ''
-      : `\n| Name | In | Required | Description |\n|---|---|---|---|\n` +
-        params
-          .slice(0, 20)
-          .map(
-            (p) =>
-              `| \`${p.name}\` | ${p.in} | ${p.required ? 'yes' : 'no'} | ${(p.description ?? '').replace(/\|/g, '/')} |`
-          )
-          .join('\n') +
-        '\n';
-
-  return `---
-description: ${metadataValue(summary)}
-argument-hint: ${metadataValue(argumentHint || '<args>')}
-allowed-tools: Bash
----
-
-# ${method.toUpperCase()} ${path}
-
-${description}
-
-## Parameters
-${paramTable}
-## Request
-
-\`\`\`bash
-# Set env vars first:
-${twilioMessaging(baseUrl) ? '# Load TWILIO_API_KEY_SID and TWILIO_API_KEY_SECRET from your secret manager.' : '# export API_TOKEN=<your-token>'}
-${pathParams.map((p) => `# export ${variables.get(p.name)}='<encoded ${p.name}>'`).join('\n')}
-
-${curlExample}
-\`\`\`
-
-${bodySchemaStr ? `## Request Body\n\n${bodySchemaStr}\n` : ''}
-## Response
-
-${respSchemaStr}
-
-## Error Handling
-
-- \`400\` — Bad request / validation error. Check param types and required fields.
-- \`401\` — Auth failed. Check the configured credentials.
-- \`403\` — Forbidden. Check OAuth scopes or API key permissions.
-- \`404\` — Resource not found. Verify path params.
-- \`429\` — Rate limited. Implement exponential backoff.
-- \`500\` / \`503\` — Server error. Retry with backoff; log the request ID from response headers.
-
-## Claude Guidance
-
-When the user invokes this command:
-1. Confirm all required path params are available from context or prompt for them.
-2. Run the curl command substituting real values.
-3. Parse the JSON response and summarize the key fields.
-4. Surface any error clearly with the HTTP status and response body.
-`;
+  return renderTemplate('command.md.tpl', {
+    SUMMARY: metadataValue(summary),
+    ARGUMENT_HINT: metadataValue(argumentHint || '<args>'),
+    METHOD: method.toUpperCase(),
+    PATH: providerText(path),
+    DESCRIPTION: providerText(description),
+    PARAM_TABLE: table.length ? ['| Name | In | Required | Description |', '|---|---|---|---|', ...table].join('\n')
+      : '_No parameters declared._',
+    ENDPOINT: endpoint,
+    AUTH: twilioMessaging(baseUrl)
+      ? 'For Twilio HTTP Basic use TWILIO_API_KEY_SID and TWILIO_API_KEY_SECRET from the host secret manager.'
+      : 'Verify the provider authentication scheme. Supply credentials through the host secret manager only.',
+    HEAD_OPTION: method === 'head' ? '--head ' : '',
+    BODY_SECTION: bodySchema ? '\n## Request body example\n\n' + sample(bodySchema) + '\n' : '',
+    RESPONSE_SCHEMA: responseSchema ? sample(responseSchema) : '_No structured response schema defined._',
+    RETRY_POLICY: ['get', 'head', 'options'].includes(method)
+      ? 'Use bounded retries with backoff only for safe operations within the request budget.'
+      : 'Reconcile the outcome after a timeout or uncertain response. Never automatically replay a write. Verify idempotency guarantees and reuse the original key when supported before any authorized retry.',
+  });
 }
 
 // ── JSON example generator ────────────────────────────────────────────────────
@@ -583,12 +525,7 @@ function buildTypesTs(spec, apiName) {
   const schemas = Object.entries(spec.components?.schemas ?? {});
   const allocateType = allocator();
   const names = new Map(schemas.map(([name]) => [name, allocateType(name)]));
-  const lines = [
-    '// Auto-generated by forge-skill-from-openapi',
-    `// API: ${slugify(apiName)}`,
-    `// Source: ${spec.info?.title ?? apiName} v${spec.info?.version ?? 'unknown'}`.replace(/[\r\n\u2028\u2029]/g, ' '),
-    '// DO NOT EDIT — re-run forge to regenerate', '',
-  ];
+  const lines = [];
   for (const [raw, schema] of schemas) {
     const text = square ? squareDescription(schema.description ?? '', raw, names, operations) : schema.description;
     const desc = modelDoc(spec.info?.title, raw, text, schema.deprecated, names);
@@ -629,8 +566,15 @@ function buildTypesTs(spec, apiName) {
       });
     }
   }
-  if (lines.length === 5) lines.push('export {};', '');
-  return { types: lines.join('\n'), methods };
+  if (!lines.length) lines.push('export {};', '');
+  const comment = value => String(value).replace(/[\r\n\u2028\u2029]/g, ' ');
+  const types = renderTemplate('types.ts.tpl', {
+    API_NAME: slugify(apiName),
+    API_TITLE: comment(spec.info?.title ?? apiName),
+    API_VERSION: comment(spec.info?.version ?? 'unknown'),
+    DECLARATIONS: lines.join('\n').trimEnd(),
+  });
+  return { types, methods };
 }
 
 // URL parsers normalize dot segments even after encodeURIComponent.
@@ -667,9 +611,8 @@ function renderMethod({ name, path, method, pathNames, query, required, body, bo
 }
 
 function buildClientTs(methods, apiName, baseUrl, spec) {
-  const template = readFileSync(new URL('../forge-templates/client.ts.tpl', import.meta.url), 'utf8');
   const twilio = twilioMessaging(baseUrl);
-  return tpl(template, {
+  return renderTemplate('client.ts.tpl', {
     credentialHelper: twilio ? readFileSync(new URL('../forge-templates/mcp-twilio-auth.ts.tpl', import.meta.url), 'utf8') + '\n' : '',
     credentialType: twilio ? 'string | { keySid: string; keySecret: string }' : 'string',
     authorization: twilio ? 'twilioAuthorization(this.apiToken)' : "this.apiToken ? 'Bearer ' + this.apiToken : ''",
@@ -693,63 +636,30 @@ function buildSkillMd(spec, apiName, skillName, triggers, commands, baseUrl) {
   const description = (purpose + ' ' + [...context].slice(0, 240).join('')).trim();
   const triggerList = [...new Set(triggers.map(item => item.toWellFormed()).filter(item => /[^\s\u0085\u001c-\u001f]/.test(item)))];
   if (!triggerList.length) triggerList.push(apiName + ' API', 'working with ' + subject);
-  const commandList = commands.map((c) => `- \`/${c.slug}\` — ${c.summary}`).join('\n');
+  const commandList = commands.map((c) => `- \`/${c.slug}\` — ${providerText(c.summary)}`).join('\n');
 
-  return `---
-name: ${metadataValue(skillName)}
-description: ${metadataValue(description)}
-triggers: ${metadataValue(triggerList)}
-version: 1.0.0
-forged-from: openapi
-api-title: ${metadataValue(title)}
-api-version: ${metadataValue(String(version))}
----
-
-# ${title} API Skill
-
-Auto-forged from the ${title} OpenAPI spec (v${version}).
-
-## What this skill provides
-
-- **${commands.length} slash commands** — one per API endpoint, with curl examples and typed guidance
-- **\`types.ts\`** — TypeScript types auto-generated from OpenAPI schemas
-- **\`client.ts\`** — Typed fetch-based API client (zero deps, Workers-compatible)
-
-## Slash Commands
-
-${commandList || '_No commands generated — spec had no paths._'}
-
-## Usage
-
-\`\`\`ts
-import { ${identifier(titlify(apiName).replace(/\s+/g, ''))}Client } from './${skillName}/client.js';
-
-function required(name: string): string {
-  const value = process.env[name];
-  if (!value) throw new Error('Missing ' + name);
-  return value;
-}
-const client = new ${identifier(titlify(apiName).replace(/\s+/g, ''))}Client(${twilioMessaging(baseUrl) ? "{ keySid: required('TWILIO_API_KEY_SID'), keySecret: required('TWILIO_API_KEY_SECRET') }" : `required('${apiName.toUpperCase().replace(/[^A-Z0-9_]/g, '_')}_API_TOKEN')`}${/^https:\/\//i.test(baseUrl) ? '' : ", required('API_BASE_URL')"});
-\`\`\`
-
-## Auth pattern
-
-- Use trusted server configuration for HTTPS endpoints. Review the generated destination before supplying credentials.
-- Clients reject redirects and omit ambient credentials. Use a service SDK for redirecting downloads.
-
-${twilioMessaging(baseUrl) ? 'Use a Twilio API key SID and secret with HTTP Basic. A string argument is an OAuth access token.' : 'Set `API_TOKEN` before running commands. The examples use `Authorization: Bearer $API_TOKEN`.'}
-
-## Maintenance
-
-- **Re-forge**: \`node ~/.agentskills/bin/forge-skill-from-openapi.mjs <spec-url> <output-dir> --name ${skillName}\`
-- **Hand-edit**: add examples, tweak descriptions, add business-context to commands.
-- Generate into a fresh directory to review changes. Use \`--overwrite\` only to replace changed files in the new output list. Older commands are retained.
-
-## Source
-
-Generated by forge-skill-from-openapi.
-Spec: ${spec.info?.['x-spec-url'] ?? spec.servers?.[0]?.url ?? 'unknown'}
-`;
+  const className = identifier(titlify(apiName).replace(/\s+/g, '')) + 'Client';
+  const twilio = twilioMessaging(baseUrl);
+  const credential = twilio
+    ? "{ keySid: required('TWILIO_API_KEY_SID'), keySecret: required('TWILIO_API_KEY_SECRET') }"
+    : `required('${apiName.toUpperCase().replace(/[^A-Z0-9_]/g, '_')}_API_TOKEN')`;
+  return renderTemplate('SKILL.md.tpl', {
+    NAME: metadataValue(skillName),
+    DESCRIPTION: metadataValue(description),
+    TRIGGERS: metadataValue(triggerList),
+    TITLE: metadataValue(title),
+    VERSION: metadataValue(String(version)),
+    DISPLAY_TITLE: providerText(title),
+    DISPLAY_VERSION: providerText(version),
+    COMMAND_COUNT: commands.length,
+    COMMAND_LIST: commandList || '_No commands generated — spec had no paths._',
+    CLASS_NAME: className,
+    SKILL_NAME: skillName,
+    CLIENT_ARGS: credential + (/^https:\/\//i.test(baseUrl) ? '' : ", required('API_BASE_URL')"),
+    AUTH: twilio
+      ? 'Use a Twilio API key SID and secret with HTTP Basic. A string argument is an OAuth access token.'
+      : 'The client accepts a Bearer token. Verify the provider scheme before use.',
+  });
 }
 
 // ── MCP server generation helpers ────────────────────────────────────────────
