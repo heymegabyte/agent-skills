@@ -184,3 +184,35 @@ test('an adoption receipt cannot use the compiler pending lockfile', () => {
   delivery.consumers[0].lockfilePath = `pending/${task.id}.lock`;
   assert.ok(validate(ledger).some(error => error.includes('lockfile path')));
 });
+
+test('null Git revisions cannot close an otherwise complete delivery', () => {
+  const zero = '0'.repeat(40);
+  const scope = readJson('fixtures/delivery-trace/hydrated-scope.json');
+  const { ledger } = compileHydratedDeliveryScope(scope, schema);
+  const evidence = readJson('fixtures/delivery-trace/task-evidence.json');
+  const integration = evidence[0].integration;
+  integration.integratedCommit = integration.testedTree = integration.remote.observedSha = zero;
+  const result = reconcileDeliveryTrace(ledger, evidence, schema);
+  assert.equal(result.complete, false);
+  assert.equal(result.valid, false);
+  assert.deepEqual(result.ledger, ledger);
+  assert.deepEqual(result.errors, [
+    '$.records[0].integration.integratedCommit: pattern',
+    '$.records[0].integration.testedTree: pattern',
+    '$.records[0].integration.remote.observedSha: pattern',
+  ]);
+
+  const revision = zero.slice(1) + '1';
+  integration.integratedCommit = integration.testedTree = integration.remote.observedSha = revision;
+  assert.equal(reconcileDeliveryTrace(ledger, evidence, schema).complete, true);
+});
+
+test('source and consumer revisions cannot use the null Git object ID', () => {
+  const trace = structuredClone(complete);
+  trace.sourceRevision = trace.records[0].delivery.consumers[0].integratedCommit = '0'.repeat(40);
+  assert.deepEqual(validate(trace), [
+    '$.sourceRevision: pattern',
+    '$.records[0].delivery.consumers[0].integratedCommit: pattern',
+  ]);
+  assert.equal(reconcileDeliveryTrace(trace, [], schema).complete, false);
+});

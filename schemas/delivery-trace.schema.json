@@ -22,8 +22,8 @@
     "text": { "type": "string", "pattern": "\\S" },
     "path": { "type": "string", "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+" },
     "digest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
-    "commit": { "type": "string", "pattern": "^[a-f0-9]{40}$" },
-    "commitOrPending": { "type": "string", "pattern": "^(?:[a-f0-9]{40}|pending)$" },
+    "commit": { "type": "string", "pattern": "^(?!0{40})[a-f0-9]{40}$" },
+    "commitOrPending": { "type": "string", "pattern": "^(?:(?!0{40})[a-f0-9]{40}|pending)$" },
     "digestOrPending": { "type": "string", "pattern": "^(?:sha256:[a-f0-9]{64}|pending)$" },
     "requirement": {
       "type": "object",
