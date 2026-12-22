@@ -100,3 +100,32 @@ test('ListService carries both filters with pagination in both Twilio servers', 
     for (const key of Object.keys(args)) assert.equal(listed.inputSchema.properties[key].type, 'string');
   }
 });
+
+test('Messaging rejects non-string credentials and malformed bearer headers before dispatch', async t => {
+  const { TwilioClient } = compile(join(root, 'skills/twilio'), temp(t));
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({}));
+  const sid = 'SK' + 'a'.repeat(32);
+  for (const credentials of [
+    { keySid: [sid], keySecret: 'fixture' }, { keySid: sid, keySecret: 42 },
+    { accessToken: ['synthetic'] }, 'private-marker:bad', 'a=b', '===', 'a,b', 'a\u0000b',
+  ]) {
+    await assert.rejects(new TwilioClient(credentials).ListService(), /Twilio/);
+  }
+  assert.equal(fetch.mock.calls.length, 0);
+  const good = 'test._~+/a-b==';
+  await new TwilioClient(good).ListService();
+  assert.equal(fetch.mock.calls[0].arguments[1].headers.get('Authorization'), 'Bearer ' + good);
+});
+
+for (const name of ['twilio-mcp', 'twilio-hardened-mcp']) {
+  test(name + ' rejects unusable bearer values without a fallback request', async () => {
+    const source = readFileSync(join(root, 'mcp-servers', name, 'mcp-server/src/index.ts'), 'utf8');
+    for (const token of ['a=b', 'private-marker:bad', '===', 'a,b']) {
+      const server = recordingServer(source, {}, undefined, { TWILIO_ACCESS_TOKEN: token, API_KEY: 'fallback' });
+      const result = await server.call({ params: { name: 'ListService', arguments: {} } });
+      assert.equal(result.isError, true);
+      assert.equal(server.requests.length, 0);
+      assert.doesNotMatch(JSON.stringify(result), /private-marker|fallback/);
+    }
+  });
+}

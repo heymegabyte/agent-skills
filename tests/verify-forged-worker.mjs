@@ -90,6 +90,10 @@ try {
   const sid = 'SK' + 'c'.repeat(32);
   const partial = { ...env, TWILIO_API_KEY_SID: sid };
   assert.equal((await call('listServices', partial, {}, messaging)).status, 503);
+  for (const malformed of [
+    { ...partial, TWILIO_API_KEY_SECRET: 42, TWILIO_ACCESS_TOKEN: 'fallback' },
+    { ...env, TWILIO_ACCESS_TOKEN: 'fixture:bad' },
+  ]) assert.equal((await call('listServices', malformed, {}, messaging)).status, 503);
   assert.equal(upstream.length, 0);
   await Promise.all([
     call('listServices', { ...partial, TWILIO_API_KEY_SECRET: 'synthetic' }, {}, messaging),

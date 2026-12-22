@@ -236,7 +236,7 @@ async function _fetchToken(opts: Required<OAuth2ClientCredentialsOptions>): Prom
   const invalid = () => new OAuth2AuthError("Invalid OAuth2 token response", response.status, "");
   if (!json || typeof json !== "object" || Array.isArray(json)) throw invalid();
   const { access_token: token, token_type: type, expires_in: seconds } = json as Record<string, unknown>;
-  if (typeof token !== "string" || !token || /\s/.test(token) ||
+  if (typeof token !== "string" || !/^[A-Za-z0-9._~+\/-]+=*$/.test(token) ||
       typeof type !== "string" || type.toLowerCase() !== "bearer") throw invalid();
   if (seconds === undefined) return { token, expiresAt: 0 };
   if (typeof seconds !== "number" || !Number.isSafeInteger(seconds) || seconds <= 0) throw invalid();

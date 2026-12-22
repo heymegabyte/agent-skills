@@ -289,7 +289,7 @@ async function _postToken(
   const invalid = () => new Oauth2PkceError("Invalid token response", { status });
   if (!json || typeof json !== "object" || Array.isArray(json)) throw invalid();
   const token = json as Partial<PkceTokenResponse>;
-  if (typeof token.access_token !== "string" || !token.access_token || /\s/.test(token.access_token) ||
+  if (typeof token.access_token !== "string" || !/^[A-Za-z0-9._~+\/-]+=*$/.test(token.access_token) ||
       typeof token.token_type !== "string" || token.token_type.toLowerCase() !== "bearer" ||
       typeof token.expires_in !== "number" || !Number.isSafeInteger(token.expires_in) || token.expires_in <= 0 ||
       (token.refresh_token !== undefined && (typeof token.refresh_token !== "string" || !token.refresh_token.trim())) ||

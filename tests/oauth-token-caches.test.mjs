@@ -181,3 +181,20 @@ test('Auth0 accepts DNS limits and rejects overlong tenant names', () => {
   assert.equal(auth0Domain(name + 'd'), undefined);
   assert.equal(auth0Domain('Login.Customer.Example'), 'login.customer.example');
 });
+
+test('malformed bearer responses are rejected before reuse and a later valid token succeeds', async t => {
+  const cache = createOAuth2ClientCredentialsCache(opts);
+  const pkce = createAuth0PkceClient({ domain: 'issuer.example', clientId: 'app', redirectUri: 'https://app.example/callback' });
+  let value;
+  const fetch = t.mock.method(globalThis, 'fetch', async () => response(value));
+  const invalid = ['private-marker:bad', 'a\u0000b', 'a,b', 'a=b', '===', 'ü'];
+  for (value of invalid) {
+    await assert.rejects(cache.getToken(), OAuth2AuthError);
+    await assert.rejects(pkce.refreshToken('refresh'), Oauth2PkceError);
+  }
+  value = 'test._~+/a-b==';
+  assert.equal(await cache.getToken(), value);
+  assert.equal(await cache.getToken(), value);
+  assert.equal((await pkce.refreshToken('refresh')).access_token, value);
+  assert.equal(fetch.mock.calls.length, 2 * invalid.length + 2);
+});
