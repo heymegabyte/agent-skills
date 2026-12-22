@@ -121,3 +121,9 @@ jobs:
         run: |
           jq -c '.[]' <<< "$PROBES_JSON"
           jq -e 'length == 4 and all(.[]; (.current | length > 0) and (.drift | tonumber) < (.threshold | tonumber) and (."snippet-stale" // "none") == "none")' <<< "$PROBES_JSON"
+
+      - name: Report stable RTK OSS release drift
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B bootstrap/report-rtk-release.py >> "$GITHUB_STEP_SUMMARY"
