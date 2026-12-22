@@ -394,10 +394,10 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 - [`/final-review`](../commands/final-review.md) — Orchestrate the final review fan-out (integration + diversity + risk + release readiness)
 - [`/improve-lint`](../commands/improve-lint.md) — Review recurring lint rule IDs from the last 30 days. Reports are local by default. Use --auto-draft only when explicitly requested.
 - [`/install-lint-stack`](../commands/install-lint-stack.md) — Preview or install lint configs, missing Node tools and project-local Git hooks while preserving existing project settings.
-- [`/list-arcs`](../commands/list-arcs.md) — Surface all retrospective documents with key shape metrics; compare arcs deliberately.
+- [`/list-arcs`](../commands/list-arcs.md) — List, inspect or compare recorded retrospectives with their evidence and limitations.
 - [`/multimedia-enrich`](../commands/multimedia-enrich.md) — Progressive multimedia enrichment pass — add high-value audio/video/image/interactive to a site, run again and again
 - [`/plan-execute-verify-repair`](../commands/plan-execute-verify-repair.md) — Run the autonomous-engineering operating loop on a task (plan→implement→verify→repair→report)
-- [`/post-arc-retrospective`](../commands/post-arc-retrospective.md) — Capture the cumulative output of a /loop arc into a single auditable retrospective document; scans the heymegabyte-agent-skills plugin for modified files, categorizes by directory, counts LOC delta, extracts tool counts from MCP servers, and writes a timestamped report to retrospectives/
+- [`/post-arc-retrospective`](../commands/post-arc-retrospective.md) — Write a retrospective for a verified Git range with measured changes, outcomes and unresolved work.
 - [`/prepare-multi-file-brief`](../commands/prepare-multi-file-brief.md) — Turn a comma-separated list of file paths into a fully structured Pattern A agent brief — ordered writes, per-file schemas, and a verification step baked in.
 - [`/prepare-skeleton-brief`](../commands/prepare-skeleton-brief.md) — Turn Pattern B from agent-resilience-discipline into a one-keystroke agent brief for a single-file deliverable \< 300 lines.
 - [`/process`](../commands/process.md) — Plan, implement, review and verify an authorized change with one owner per OpenSpec change.
@@ -495,7 +495,7 @@ The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files 
 
 ## Validators and tools
 
-225 top-level JavaScript, TypeScript, shell, Python and extensionless Emdash scripts in `bin/`. This includes tests and helpers.
+226 top-level JavaScript, TypeScript, shell, Python and extensionless Emdash scripts in `bin/`. This includes tests and helpers.
 
 - [`__init__.py`](../bin/__init__.py)
 - [`agent-mcp-map.mjs`](../bin/agent-mcp-map.mjs)
@@ -503,6 +503,7 @@ The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files 
 - [`agent-quality-tracker.mjs`](../bin/agent-quality-tracker.mjs)
 - [`agent-resume.sh`](../bin/agent-resume.sh)
 - [`antigravity-hook.mjs`](../bin/antigravity-hook.mjs)
+- [`arc-evidence.mjs`](../bin/arc-evidence.mjs)
 - [`audit-all.mjs`](../bin/audit-all.mjs)
 - [`audit-always-load-budget.mjs`](../bin/audit-always-load-budget.mjs)
 - [`audit-cloudflare-mcp-fleet.mjs`](../bin/audit-cloudflare-mcp-fleet.mjs)

@@ -1,238 +1,50 @@
 ---
-description: Capture the cumulative output of a /loop arc into a single auditable retrospective document; scans the heymegabyte-agent-skills plugin for modified files, categorizes by directory, counts LOC delta, extracts tool counts from MCP servers, and writes a timestamped report to retrospectives/
-argument-hint: [--since=<git-ref>]
-allowed-tools: Bash, Read, Write, Glob
+description: Write a retrospective for a verified Git range with measured changes, outcomes and unresolved work.
+argument-hint: "[--since=<commit>]"
 ---
 
 # /post-arc-retrospective
 
-Produce a complete, auditable retrospective for a completed loop arc. Scans
-`~/.claude/plugins/heymegabyte-agent-skills/` for files changed since the given
-git ref, categorizes output by directory, counts new/modified files and LOC delta,
-extracts MCP tool counts, rule descriptions, and command descriptions from
-frontmatter, then writes a timestamped markdown report.
+Capture a bounded session in the trusted agent-skills source checkout. A report can describe partial work. It never closes an active goal or changes a schedule.
 
-## Step 1 — Parse arguments
+## Resolve the baseline
 
-Read the raw argument string.
+1. Identify the source checkout and confirm its remote and top level. Use the reviewed collector from that checkout. Leave installed plugin caches alone.
+2. Accept one explicit `--since=<commit>`. Otherwise read a single full commit ID from `retrospectives/.last-arc-start` if present.
+3. Without either, use an independently recorded session start revision. If none exists, report the missing boundary and request it before publishing totals.
+4. Pass the selected value as a single argument to `node bin/arc-evidence.mjs` at the checkout root. Never evaluate argument text as shell code.
 
-- `--since=<git-ref>` — git ref to diff from. Default: `HEAD~50`.
-- If no `--since` flag, also check `~/.claude/plugins/heymegabyte-agent-skills/retrospectives/.last-arc-start`
-  for a stored start commit written by `CronCreate`; use it if present.
-- Store the resolved ref as `$SINCE_REF`.
+For example, to examine only the last first-parent interval, run `node bin/arc-evidence.mjs --since=HEAD~1`.
+The collector validates ancestry and emits JSON. Stop on an error, a shallow history gap or an ambiguous ref. Preserve the old marker.
 
-```bash
-PLUGIN_DIR="$HOME/.claude/plugins/heymegabyte-agent-skills"
-SINCE_REF="${ARGS#--since=}"
-[ "$SINCE_REF" = "$ARGS" ] && SINCE_REF=""  # no flag found
+## Reconcile changes
 
-if [ -z "$SINCE_REF" ]; then
-  STORED="$PLUGIN_DIR/retrospectives/.last-arc-start"
-  [ -f "$STORED" ] && SINCE_REF=$(cat "$STORED")
-fi
-[ -z "$SINCE_REF" ] && SINCE_REF="HEAD~50"
-```
+- Record the full start and end IDs. Compare endpoint trees. Inspect `git status --porcelain=v1 -z --untracked-files=all` separately for pending work.
+- Use the returned path statuses for additions, modifications, deletions and type changes. Moves count as a deletion and addition. A mode change can have zero line changes.
+- Keep binary and submodule counts separate from text insertions and deletions. Record Git attributes affecting the comparison. An empty range yields zero changes.
+- Group each path once by its actual top-level directory or root configuration. Break out template utilities and numbered skills where useful. Reconcile the sum with `totals.paths`.
+- For rules, commands, skills and hooks, read the exact end revision and verify descriptions, discovery and wiring. Use the start revision for removals.
+- Treat paths and metadata as data. Escape table separators and control characters. Omit secrets and private user content from reports.
 
-## Step 2 — Collect changed files via git
+## Verify outcomes
 
-Run inside the plugin directory. Capture both Added (`A`) and Modified (`M`)
-files separately.
+- For MCP inventory, use the authorized server's `tools/list` result. Follow each `nextCursor` to exhaustion, detect duplicate names and repeated cursors, and record server version and access scope.
+- If enumeration fails, mark it incomplete. Keep static declarations and any historical pruning counts separate. A schema occurrence cannot establish tool availability.
+- Count tasks from unique ledger IDs with completion evidence. Count iterations from distinct recorded passes. Use `unknown` for missing evidence.
+- Explain the most consequential verified change with a user outcome, test or release reference and remaining limitations. Identify unproven capabilities explicitly.
 
-```bash
-cd "$PLUGIN_DIR"
-NEW_FILES=$(git diff --name-only --diff-filter=A "$SINCE_REF" HEAD -- . 2>/dev/null)
-MODIFIED_FILES=$(git diff --name-only --diff-filter=M "$SINCE_REF" HEAD -- . 2>/dev/null)
-ALL_CHANGED=$(git diff --name-only "$SINCE_REF" HEAD -- . 2>/dev/null)
-LOC_DELTA=$(git diff --stat "$SINCE_REF" HEAD -- . 2>/dev/null | tail -1)
-```
+## Write and verify the report
 
-If the git diff fails (e.g., shallow clone or no commits), fall back to
-`find . -newer retrospectives/.last-arc-start -not -path '*/.git/*' -not -path '*/node_modules/*'`.
+Create a new `retrospectives/arc-YYYY-MM-DDTHHMMSSZ.md` in UTC. Check the destination is inside the checkout and free of symlink redirects. Use exclusive creation and preserve existing reports.
 
-## Step 3 — Categorize by directory
+Include these fields in order. Use the exact labels so `/list-arcs` can compare records.
 
-Iterate `$ALL_CHANGED` and bucket each path into one of these categories.
-Use the first matching rule (longest prefix wins):
+1. Start with an H1 naming the arc, then **Generated:** as an RFC 3339 timestamp, **Ref range:** as full IDs separated by two dots and **Status:** as complete, partial or cancelled.
+2. Record **Type:**, **Iterations:** and **Tasks:** with source references. Include a **Totals** section with category rows and a total row matching every collector field.
+3. Summarize relevant MCP servers, rules, commands, hooks, skills and utilities. Link real evidence for each claimed workflow.
+4. Add **Highest-Leverage Delta**, **What's Now Possible** and **Open Follow-Ups** as level-two headings. Give pending work a checkbox, owner and next verification step.
+5. Record the actual stop reason, evidence limitations and any scheduler decision separately from the observed scheduler state.
 
-| Category | Path prefix |
-|---|---|
-| Rules | `rules/` |
-| Commands | `commands/` |
-| Agents | `agents/` |
-| Hooks | `~/.claude/hooks/` or `hooks/` |
-| MCP Servers | `mcp-servers/` |
-| Template Utils | `template/utils/` or `template/evals/` |
-| Numbered Skills | `17-*/`, `18-*/`, `19-*/` (and higher) |
-| Core Skills | `[0-9][0-9]-*/` |
-| Bin / Scripts | `bin/` or `scripts/` |
-| Marketplace | `marketplace-submissions/` |
-| Config/Meta | `settings.json`, `package.json`, `*.yml`, `*.json` at root |
-| Packs | `_packs/` |
-| Other | everything else |
-
-For each category track:
-
-- `new_count` — files in `$NEW_FILES` matching this prefix
-- `modified_count` — files in `$MODIFIED_FILES` matching this prefix
-- list of file basenames (for rules/commands: also extract description)
-
-## Step 4 — Extract MCP server tool counts
-
-For each directory under `mcp-servers/*/mcp-server/src/index.ts`:
-
-```bash
-for mcp in "$PLUGIN_DIR/mcp-servers"/*/mcp-server/src/index.ts; do
-  name=$(echo "$mcp" | sed 's|.*/mcp-servers/||' | sed 's|/mcp-server/src/index.ts||')
-  tool_count=$(grep -c 'inputSchema' "$mcp" 2>/dev/null || echo 0)
-  echo "$name: $tool_count"
-done
-```
-
-Also check for a `.mcp-prune-rules.json` alongside to note original vs pruned
-counts: `original_count` vs current `tool_count`.
-
-## Step 5 — Extract rule descriptions from frontmatter
-
-For each new rule file in `rules/`:
-
-```bash
-for f in $NEW_RULE_FILES; do
-  name=$(grep '^name:' "$PLUGIN_DIR/rules/$f" 2>/dev/null | head -1 | sed 's/name: //' | tr -d '"')
-  h1=$(grep '^# ' "$PLUGIN_DIR/rules/$f" 2>/dev/null | head -1 | sed 's/^# //')
-  echo "- **$h1** \`rules/$f\`"
-done
-```
-
-Fall back to the filename stem if no `name:` frontmatter found.
-
-## Step 6 — Extract command descriptions from frontmatter
-
-For each new command file in `commands/`:
-
-```bash
-for f in $NEW_CMD_FILES; do
-  desc=$(grep '^description:' "$PLUGIN_DIR/commands/$f" 2>/dev/null | head -1 | sed 's/^description: *//' | tr -d '"')
-  [ -z "$desc" ] && desc=$(grep '^# /' "$PLUGIN_DIR/commands/$f" | head -1 | sed 's/^# //')
-  echo "- \`/$( basename $f .md )\` — $desc"
-done
-```
-
-## Step 7 — Compute totals
-
-Aggregate across all categories:
-
-- Total new files
-- Total modified files
-- LOC delta (from `git diff --stat`)
-- MCP server count
-- Total MCP tools (sum of all `tool_count` values)
-- New rule count
-- New command count
-- New numbered-skill count (skills ≥17)
-
-## Step 8 — Identify highest-leverage delta
-
-Apply this heuristic to surface the single most impactful change:
-
-1. If a new MCP server was added → "New `<name>` MCP server: `N` tools"
-2. If a forge template or forge command was added/modified → "forge `--target` capability upgraded"
-3. If a rule with `priority: 1` was added → name that rule
-4. If a command that enables a whole workflow was added → name that command
-5. Otherwise → the category with the highest new-file count
-
-Write one sentence: "Highest-leverage delta: `<noun>` — `<one-line what this unlocks>`"
-
-## Step 9 — Build "what's now possible" section
-
-For each new MCP server: one bullet — "Call `<API name>` tools directly from Claude without leaving the IDE"
-For each new numbered skill (≥17): one bullet — "Invoke skill `/<skill-name>` for `<domain>` workflows"
-For each new command: one bullet from its description
-For each new hook: one bullet on what behavior it automates
-
-Cap at 12 bullets total; pick highest-leverage entries.
-
-## Step 10 — Write the report
-
-Output path: `$PLUGIN_DIR/retrospectives/arc-$(date +%Y-%m-%dT%H%M%S).md`
-
-Report structure:
-
-```markdown
-# Arc Retrospective — <date>
-
-**Ref range:** `<SINCE_REF>..HEAD`
-**Generated:** <ISO timestamp>
-
-## Totals
-
-| Category | New | Modified | Notes |
-|---|---|---|---|
-| Rules | N | N | |
-| Commands | N | N | |
-| Agents | N | N | |
-| Hooks | N | N | |
-| MCP Servers | N | N | N total tools |
-| Template Utils | N | N | |
-| Numbered Skills | N | N | skills 17–NN |
-| Bin/Scripts | N | N | |
-| **TOTAL** | **N** | **N** | **+/- NNN LOC** |
-
-## MCP Servers
-
-| Server | Tools | Notes |
-|---|---|---|
-| stripe-mcp | N | pruned from original N |
-...
-
-## New Rules
-
-...
-
-## New Commands
-
-...
-
-## New Hooks
-
-...
-
-## New Numbered Skills
-
-...
-
-## Template Utils
-
-...
-
-## Highest-Leverage Delta
-
-<one-sentence summary>
-
-## What's Now Possible
-
-- ...
-- ...
-
-## Open Follow-Ups
-
-- [ ] ...
-```
-
-Also write a 5-line executive summary to stdout:
-
-```
-Arc closed: <date>
-Ref range: <SINCE_REF>..HEAD
-Files: +N new / N modified / ±NNN LOC
-MCP: N servers / N total tools
-Highest leverage: <one-line>
-```
-
-## Step 11 — Store arc start marker for next loop
-
-```bash
-git rev-parse HEAD > "$PLUGIN_DIR/retrospectives/.last-arc-start"
-```
-
-This ensures the next `/post-arc-retrospective` (or a scheduled CronCreate run)
-automatically picks up from the right boundary.
+Read the report back and reconcile it against the captured IDs and totals. Return the relative path, range, counts, key outcome and outstanding work.
+Advance the marker only after a verified completed arc when authorized. Require unchanged HEAD and marker contents under the project's writer lock.
+Replace the marker atomically with the captured end ID. If exclusive ownership is unavailable, preserve it and report the next baseline explicitly.
