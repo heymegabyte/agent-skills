@@ -144,12 +144,23 @@ function matchesInventory(values, names) {
     && new Set(values).size === names.size && values.every(name => names.has(name));
 }
 
+// Keep this inventory independent of file discovery so deletion cannot disable validation.
+const requiredPolicies = new Set([
+  'github-mcp', 'github-hardened-mcp', 'openai-hardened-mcp', 'posthog-hardened-mcp',
+  'square-mcp', 'square-hardened-mcp', 'stripe-mcp', 'stripe-hardened-mcp',
+]);
+const policyFields = new Set([
+  'allowlist', 'keep', 'strategy', 'categories', 'after_count', 'before_count',
+  'original_tool_count', 'pruned_tool_count', 'version', 'description', '_comment', 'pruned_at', 'pruned_on',
+]);
+
 function policyMismatch(rules, names) {
   const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
   if (!object(rules) || Object.hasOwn(rules, 'allowlist') === Object.hasOwn(rules, 'keep')
-    || (Object.hasOwn(rules, 'strategy') && rules.strategy !== 'name')) {
+    || (Object.hasOwn(rules, 'strategy') && (rules.strategy !== 'name' || !Object.hasOwn(rules, 'keep')))) {
     return 'Expected one allowlist or literal name selector';
   }
+  if (Object.keys(rules).some(key => !policyFields.has(key))) return 'Unsupported pruning policy field';
   let allowed = rules.allowlist;
   if (Array.isArray(rules.keep)) {
     // Only decode anchored identifiers. Never execute patterns from the policy.
@@ -179,7 +190,10 @@ function checkPolicy(dir, names, issue) {
   const file = join(dir, '.mcp-prune-rules.json');
   try {
     const stat = lstatSync(file, { throwIfNoEntry: false });
-    if (!stat) return false;
+    if (!stat) {
+      if (requiredPolicies.has(basename(dir))) issue('*', 'policy-drift', 'Missing required pruning policy');
+      return false;
+    }
     if (!stat.isFile()) {
       issue('*', 'policy-drift', 'Expected a regular pruning policy file');
       return false;

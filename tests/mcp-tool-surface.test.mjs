@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, existsSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
@@ -225,4 +225,60 @@ test('a stale category prevents both guide and registry publication', t => {
   assert.match(rejected.stderr, /failed inspection/);
   assert.deepEqual(readFileSync(registry), prior);
   assert.equal(readFileSync(guide, 'utf8'), stale);
+});
+
+const curated = [
+  'github-mcp', 'github-hardened-mcp', 'openai-hardened-mcp', 'posthog-hardened-mcp',
+  'square-mcp', 'square-hardened-mcp', 'stripe-mcp', 'stripe-hardened-mcp',
+];
+
+test('a missing required policy fails inspection before publishing any registry changes', t => {
+  const root = mkdtempSync(join(tmpdir(), 'missing-policy-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const catalog = join(root, 'mcp-servers');
+  const missed = [];
+  for (const name of curated) {
+    const dir = join(catalog, name);
+    mkdirSync(join(dir, 'mcp-server/src'), { recursive: true });
+    writeFileSync(join(dir, 'mcp-server/src/index.ts'), source);
+    if (!inspectServer(dir).violations.some(v => v.kind === 'policy-drift')) missed.push(name);
+  }
+  const registry = join(catalog, '_registry.json');
+  writeFileSync(registry, '{}\n');
+  const result = spawnSync(process.execPath, [join(repo, 'bin/gen-mcp-registry.mjs'), '--root', root, '--guides'],
+    { encoding: 'utf8', timeout: 15000 });
+  assert.equal(result.status, 1, result.stderr);
+  assert.deepEqual(missed, []);
+  assert.match(result.stderr, /failed inspection/);
+  assert.equal(readFileSync(registry, 'utf8'), '{}\n');
+});
+
+test('unsupported policy restrictions and misspelled counts cannot pass as active controls', t => {
+  const run = fixture(t);
+  for (const extra of [{ deny: ['read'] }, { afterCount: 5 }, { strategy: 'name' }]) {
+    const result = run(source, { allowlist: ['read'], ...extra });
+    assert.equal(result.code, 1, JSON.stringify(extra));
+    assert.equal(result.summary.violations, 1);
+  }
+});
+
+test('shipped policies equal offline tool lists and statically matched handlers', async () => {
+  const { recordingServer } = await import('./recording-server.mjs');
+  const catalog = join(repo, 'mcp-servers');
+  const policies = readdirSync(catalog).filter(name => existsSync(join(catalog, name, '.mcp-prune-rules.json')));
+  assert.deepEqual(policies.sort(), [...curated].sort());
+  for (const name of curated) {
+    const dir = join(repo, 'mcp-servers', name);
+    const report = inspectServer(dir);
+    assert.deepEqual(report.violations, [], name);
+    assert.equal(report.policy, true, name);
+    const policy = JSON.parse(readFileSync(join(dir, '.mcp-prune-rules.json'), 'utf8'));
+    const expected = policy.allowlist ?? policy.keep.map(pattern => pattern.slice(1, -1));
+    const runtime = recordingServer(readFileSync(join(dir, 'mcp-server/src/index.ts'), 'utf8'));
+    const listed = Array.from((await runtime.list({})).tools, tool => tool.name).sort();
+    assert.deepEqual(listed, expected.sort(), name);
+    assert.deepEqual(listed, report.tools.filter(tool => tool.handler).map(tool => tool.name).sort(), name);
+    await assert.rejects(runtime.call({ params: { name: 'unlisted-fixture', arguments: {} } }), { code: -32602 });
+    assert.equal(runtime.requests.length, 0);
+  }
 });

@@ -1,5 +1,5 @@
 {
-  "description": "Prune rules for the GitHub MCP server. Only tools in this allowlist are exposed in ListTools and active in CallTool. All other tools are removed from the tools array and disabled with `if (false /* pruned */)` guards.",
+  "description": "The 57 listed GitHub tools must match the active handlers. The hardened source omits the other operations.",
   "pruned_at": "2026-06-18",
   "original_tool_count": 1191,
   "pruned_tool_count": 57,

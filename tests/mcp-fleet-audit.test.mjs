@@ -160,7 +160,9 @@ test('reviewed variants need current registry, source and separate suites', t =>
   const rows = JSON.parse(readFileSync(new URL('_registry.json', dir), 'utf8')).servers
     .filter(row => names.includes(row.name));
   for (const name of names) {
-    for (const sub of ['mcp-server/src', 'evals']) {
+    const files = ['mcp-server/src', 'evals'];
+    if (name === 'openai-hardened-mcp') files.push('.mcp-prune-rules.json');
+    for (const sub of files) {
       cpSync(new URL(name + '/' + sub, dir), join(root, 'mcp-servers', name, sub), { recursive: true });
     }
   }
