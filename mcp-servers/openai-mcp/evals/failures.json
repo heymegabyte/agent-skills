@@ -15,7 +15,7 @@
         "status": 404,
         "body": {
           "error": {
-            "message": "Model not found",
+            "message": "private-marker read-missing Model not found",
             "type": "invalid_request_error",
             "code": "model_not_found"
           }
@@ -45,7 +45,7 @@
         "status": 429,
         "body": {
           "error": {
-            "message": "Rate limit exceeded",
+            "message": "private-marker read-throttled Rate limit exceeded",
             "type": "rate_limit_error",
             "code": "rate_limit_exceeded"
           }

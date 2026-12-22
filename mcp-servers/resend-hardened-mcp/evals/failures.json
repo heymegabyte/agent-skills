@@ -15,7 +15,7 @@
         "status": 404,
         "body": {
           "name": "not_found",
-          "message": "Domain not found",
+          "message": "private-marker read-missing Domain not found",
           "statusCode": 404
         }
       },
@@ -39,7 +39,7 @@
         "status": 429,
         "body": {
           "name": "rate_limit_exceeded",
-          "message": "Too many requests",
+          "message": "private-marker read-throttled Too many requests",
           "statusCode": 429
         }
       },

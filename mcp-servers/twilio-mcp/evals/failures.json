@@ -15,7 +15,7 @@
         "status": 404,
         "body": {
           "code": 20404,
-          "message": "Resource not found",
+          "message": "private-marker read-missing Resource not found",
           "status": 404
         }
       },
@@ -43,7 +43,7 @@
         "status": 429,
         "body": {
           "code": 20429,
-          "message": "Too many requests",
+          "message": "private-marker read-throttled Too many requests",
           "status": 429
         }
       },

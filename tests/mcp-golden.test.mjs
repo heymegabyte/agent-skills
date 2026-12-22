@@ -62,6 +62,12 @@ function score(t, result, provider) {
   assert.equal(result.content[0].type, 'text');
   const text = result.content[0].text;
   assert.equal(typeof text, 'string');
+  if (error) {
+    // These handlers publish a single text error. Review new channels before accepting them.
+    assert.deepEqual(Object.keys(result).sort(), ['content', 'isError']);
+    assert.deepEqual(Object.keys(result.content[0]).sort(), ['text', 'type']);
+    assert.doesNotMatch(text, /private-marker/);
+  }
   const body = JSON.parse(text);
   if (error && t.expected.code === 'HTTP_ERROR') {
     const status = t.mock_response.status;
@@ -123,6 +129,21 @@ async function exercise(t, server, provider) {
   score(t, result, provider);
 }
 
+function checkReadFailures(cases, name) {
+  const statuses = new Set();
+  for (const t of cases) {
+    if (t.scoring !== 'error-shape' || t.expected_request?.method !== 'GET') continue;
+    const body = t.mock_response?.body;
+    const diagnostic = body?.error ?? body?.errors?.[0] ?? body;
+    const message = diagnostic?.message ?? diagnostic?.detail;
+    const prefix = 'private-marker ' + t.id;
+    if (message === prefix || message?.startsWith(prefix + ' ')) statuses.add(t.mock_response.status);
+  }
+  for (const status of [name.startsWith('stripe-') ? 400 : 404, 429]) {
+    assert.ok(statuses.has(status), name + ' missing marked GET failure ' + status);
+  }
+}
+
 function validateSuites(server, count, suites) {
   assert.equal(suites.length, count, 'inventory count mismatch for ' + server);
   assert.ok(count >= 3, 'expected at least three suites for ' + server);
@@ -179,6 +200,7 @@ for (const name of reviewed) {
         return file.name;
       }).sort().map(file => JSON.parse(readFileSync(new URL(encodeURIComponent(file), dir), 'utf8')));
     const cases = validateSuites(name, entry.evals, suites);
+    checkReadFailures(cases, name);
     let reply;
     const server = recordingServer(read('mcp-servers/' + name + '/mcp-server/src/index.ts'), {},
       () => Response.json(reply.body, { status: reply.status }), { TWILIO_ACCESS_TOKEN: 'fixture' });
@@ -298,4 +320,32 @@ test('selected fields require nested arrays in order and at the expected length'
 test('PostHog errors must not echo upstream diagnostics', () => {
   const suite = JSON.parse(read('mcp-servers/posthog-hardened-mcp/evals/errors.json'));
   for (const t of suite.tests) assert.throws(() => score(t, echoFixture(t), suite.server), assert.AssertionError);
+});
+
+test('public HTTP text cannot mask a second diagnostic channel', () => {
+  const suite = JSON.parse(read('mcp-servers/bitwarden-mcp/evals/errors.json'));
+  const t = suite.tests[0];
+  const text = JSON.stringify({ code: 'HTTP_ERROR', status: 404, message: 'HTTP 404' });
+  const block = { type: 'text', text };
+  const valid = { isError: true, content: [block] };
+  score(t, valid, suite.server);
+  for (const extra of [{ structuredContent: t.mock_response.body }, { _meta: { detail: 'unreviewed' } },
+    { content: [{ ...block, _meta: t.mock_response.body }] },
+    { content: [{ ...block, text: '{"message":"private-marker",' + text.slice(1) }] }]) {
+    assert.throws(() => score(t, { ...valid, ...extra }, suite.server), assert.AssertionError);
+  }
+});
+
+test('a second missing resource cannot replace a throttled read', () => {
+  const { tests } = JSON.parse(read('mcp-servers/github-mcp/evals/failures.json'));
+  checkReadFailures(tests, 'github-mcp');
+  const [missing, busy] = tests;
+  for (const incomplete of [
+    [missing, missing],
+    [busy, busy],
+    [missing, { ...busy, mock_response: { status: 429, body: {} } }],
+    [missing, { ...busy, mock_response: { status: 429, body: { message: 'private-marker ' + busy.id + '-other' } } }],
+  ]) {
+    assert.throws(() => checkReadFailures(incomplete, 'github-mcp'), assert.AssertionError);
+  }
 });

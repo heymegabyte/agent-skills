@@ -17,7 +17,7 @@
           "error": {
             "type": "invalid_request_error",
             "param": "limit",
-            "message": "Limit must be at most 100"
+            "message": "private-marker invalid-page-size Limit must be at most 100"
           }
         }
       },
@@ -41,8 +41,9 @@
         "status": 429,
         "body": {
           "error": {
-            "type": "rate_limit_error",
-            "message": "Too many requests"
+            "type": "invalid_request_error",
+            "message": "private-marker busy-list Too many requests",
+            "code": "rate_limit"
           }
         }
       },

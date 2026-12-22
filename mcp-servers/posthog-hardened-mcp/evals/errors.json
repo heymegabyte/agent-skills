@@ -14,7 +14,7 @@
       "mock_response": {
         "status": 404,
         "body": {
-          "detail": "private-marker"
+          "detail": "private-marker missing-flag"
         }
       },
       "scoring": "error-shape",
@@ -39,7 +39,7 @@
       "mock_response": {
         "status": 429,
         "body": {
-          "detail": "private-marker"
+          "detail": "private-marker busy-events"
         }
       },
       "scoring": "error-shape",

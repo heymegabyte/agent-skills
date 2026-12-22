@@ -14,7 +14,7 @@
       "mock_response": {
         "status": 404,
         "body": {
-          "message": "Group not found"
+          "message": "private-marker missing-group Group not found"
         }
       },
       "scoring": "error-shape",
@@ -36,7 +36,7 @@
       "mock_response": {
         "status": 429,
         "body": {
-          "message": "Too many requests"
+          "message": "private-marker busy-events Too many requests"
         }
       },
       "scoring": "error-shape",

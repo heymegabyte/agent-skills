@@ -18,7 +18,7 @@
             {
               "category": "INVALID_REQUEST_ERROR",
               "code": "NOT_FOUND",
-              "detail": "Location not found"
+              "detail": "private-marker read-missing Location not found"
             }
           ]
         }
@@ -50,7 +50,7 @@
             {
               "category": "RATE_LIMIT_ERROR",
               "code": "RATE_LIMITED",
-              "detail": "Too many requests"
+              "detail": "private-marker read-throttled Too many requests"
             }
           ]
         }

@@ -15,7 +15,7 @@
       "mock_response": {
         "status": 404,
         "body": {
-          "message": "Not Found",
+          "message": "private-marker read-missing Not Found",
           "status": "404"
         }
       },
@@ -42,7 +42,7 @@
       "mock_response": {
         "status": 429,
         "body": {
-          "message": "API rate limit exceeded"
+          "message": "private-marker read-throttled API rate limit exceeded"
         }
       },
       "scoring": "error-shape",

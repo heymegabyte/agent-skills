@@ -17,7 +17,7 @@
         "body": {
           "type": "invalid_request",
           "code": "not_found",
-          "detail": "Flag not found"
+          "detail": "private-marker missing-flag Flag not found"
         }
       },
       "scoring": "error-shape",
@@ -42,7 +42,7 @@
         "status": 429,
         "body": {
           "type": "throttled",
-          "detail": "Request was throttled"
+          "detail": "private-marker busy-events Request was throttled"
         }
       },
       "scoring": "error-shape",
