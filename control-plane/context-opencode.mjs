@@ -20,7 +20,9 @@ export default {
   async server(input, options) {
     const plugin = process.env.EMDASH_CONTEXT_OPENCODE_PLUGIN;
     if (!plugin || !isAbsolute(plugin)) return {};
-    const { server } = await import(pathToFileURL(plugin).href);
-    return contextEvidenceHooks(await server(input, options));
+    const module = await import(pathToFileURL(plugin).href);
+    const provider = module.server === undefined ? module.default : module;
+    if (typeof provider?.server !== 'function') throw new TypeError('Context Mode requires a server hook');
+    return contextEvidenceHooks(await provider.server(input, options));
   },
 };
