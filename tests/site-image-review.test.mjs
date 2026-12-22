@@ -1,6 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
+import {
+  chmodSync,
+  linkSync,
+  lstatSync,
+  readdirSync,
+  symlinkSync,
+  mkdtempSync,
+  mkdirSync,
+  writeFileSync,
+  readFileSync,
+  rmSync,
+  existsSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -22,7 +34,7 @@ function fixture(t) {
       'base64',
     ),
   );
-  function run(mode, expected, ...args) {
+  function execute(mode, expected, ...args) {
     const path = fileURLToPath(
       new URL('../15-site-generation/validate-' + mode + '.mjs', import.meta.url),
     );
@@ -32,11 +44,12 @@ function fixture(t) {
     });
     assert.equal(result.status, expected, result.stderr + result.stdout);
     assert.doesNotMatch(result.stderr, /TypeError|SyntaxError|node:internal/);
-    return result.stdout;
+    return result;
   }
+  const run = (...args) => execute(...args).stdout;
   const inventory = (mode) => JSON.parse(run(mode, 0, '--inventory')).candidates;
   const save = (records) => put('_image_reviews.json', JSON.stringify({ version: 1, records }));
-  return { put, run, inventory, save, root };
+  return { put, run, execute, inventory, save, root };
 }
 const relevance = 'image-relevance',
   photo = 'photo-authenticity';
@@ -137,4 +150,55 @@ test('no matching photo routes have an explicit inapplicable status', (t) => {
   run(relevance, 2);
   put('dist/index.html', '<img src="/team/p.png" alt="Home">');
   assert.match(run(photo, 0), /not applicable/);
+});
+
+const reportName = '_photo_authenticity_report.json';
+
+test('photo reports replace public files without changing hard-linked snapshots', (t) => {
+  const { put, run, root } = fixture(t);
+  put('dist/index.html', '<main>Home</main>');
+  put(reportName, 'old report');
+  const report = join(root, reportName);
+  const snapshot = join(root, 'snapshot');
+  chmodSync(report, 0o644);
+  linkSync(report, snapshot);
+  const before = readdirSync(root).sort();
+  run(photo, 0, '--inventory');
+  assert.equal(readFileSync(report, 'utf8'), 'old report');
+  run(photo, 0);
+  assert.equal(readFileSync(snapshot, 'utf8'), 'old report');
+  if (process.platform !== 'win32') assert.equal(lstatSync(report).mode & 0o077, 0);
+  assert.equal(JSON.parse(readFileSync(report, 'utf8')).status, 'not applicable');
+  assert.deepEqual(readdirSync(root).sort(), before);
+});
+
+test(
+  'photo reports preserve symbolic links and their targets',
+  { skip: process.platform === 'win32' },
+  (t) => {
+    const { put, run, root } = fixture(t);
+    put('dist/index.html', '<main>Home</main>');
+    put('original', 'keep');
+    const report = join(root, reportName);
+    symlinkSync('original', report);
+    assert.match(run(photo, 2), /incomplete/);
+    assert.ok(lstatSync(report).isSymbolicLink());
+    assert.equal(readFileSync(report, 'utf8'), 'keep');
+  },
+);
+
+test('photo report errors preserve rejected decisions and directory contents', (t) => {
+  const { put, run, root, save, inventory, execute } = fixture(t);
+  put('dist/team/index.html', '<img src="p.png" alt="Team">');
+  put(reportName + '/keep', 'original');
+  const [item] = inventory(photo);
+  save([review(item)]);
+  assert.match(run(photo, 2), /incomplete/);
+  save([{ ...review(item), approved: false }]);
+  assert.match(run(photo, 1), /failed/);
+  put('dist/team/index.html', '<img src="missing.png" alt="">'.repeat(35));
+  const result = execute(photo, 1);
+  assert.match(result.stdout, /failed/);
+  assert.match(result.stderr, /Cannot publish/);
+  assert.equal(readFileSync(join(root, reportName, 'keep'), 'utf8'), 'original');
 });

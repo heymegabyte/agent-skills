@@ -1,4 +1,13 @@
-import { readFileSync, writeFileSync, statSync, existsSync } from 'node:fs';
+import {
+  lstatSync,
+  mkdtempSync,
+  renameSync,
+  rmSync,
+  readFileSync,
+  writeFileSync,
+  statSync,
+  existsSync,
+} from 'node:fs';
 import { join, resolve, relative, sep } from 'node:path';
 import { createHash } from 'node:crypto';
 import {
@@ -108,6 +117,23 @@ function readRecords(path, gaps) {
   return records;
 }
 
+function publishReport(root, summary) {
+  const report = join(root, '_photo_authenticity_report.json');
+  const existing = lstatSync(report, { throwIfNoEntry: false });
+  if (existing && !existing.isFile()) throw Error('Expected a regular report');
+  const staging = mkdtempSync(join(root, '.photo-report-'));
+  try {
+    const temporary = join(staging, 'summary.json');
+    writeFileSync(temporary, JSON.stringify(summary, null, 2) + '\n', {
+      flag: 'wx',
+      mode: 0o600,
+    });
+    renameSync(temporary, report);
+  } finally {
+    rmSync(staging, { recursive: true, force: true });
+  }
+}
+
 export function runImageReview(mode) {
   const photo = mode === 'authenticity';
   const root = resolve(process.argv[2] || '.');
@@ -176,15 +202,19 @@ export function runImageReview(mode) {
     failures,
     gaps,
   };
-  if (photo && dist !== root)
-    writeFileSync(
-      join(root, '_photo_authenticity_report.json'),
-      JSON.stringify(summary, null, 2) + '\n',
-      { mode: 0o600 },
-    );
-  console.log(
-    'Image ' + mode + ': ' + status + ' (' + reviewed + '/' + candidates.length + ' reviewed)',
-  );
+  if (photo && dist !== root) {
+    try {
+      publishReport(root, summary);
+    } catch {
+      const diagnostics = failures.length ? failures : gaps;
+      diagnostics.unshift(
+        'Cannot publish _photo_authenticity_report.json. Check the destination and permissions.',
+      );
+      summary.ok = false;
+      if (!failures.length) summary.status = 'incomplete';
+    }
+  }
+  console.log(`Image ${mode}: ${summary.status} (${reviewed}/${candidates.length} reviewed)`);
   for (const error of [...failures, ...gaps].slice(0, 30)) console.error(error);
   process.exitCode = failures.length ? 1 : gaps.length ? 2 : 0;
 }
