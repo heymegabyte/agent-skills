@@ -29,8 +29,14 @@ function initialPurpose(source) {
     if (/^#\s/.test(line)) return '';
     body.push(line.trim());
   }
+  const visible = body.join('\n').trim();
+  // A capitalized word like Spanish "Todo" is prose unless marked as a placeholder.
+  if (/^(?:TBD|TODO)(?![\p{L}\p{N}\p{M}_])/u.test(visible) ||
+      /^(?:tbd|todo)(?=[ \t]*(?:$|\n|[:.,;()\[\]{}–—-]))/iu.test(visible)) return '';
   const text = body.join(' ').trim();
-  return text.length >= 50 && !/^(?:TBD|TODO)\b/i.test(text) ? text : '';
+  const startMarker = text.indexOf('TBD - created by archiving change ');
+  if (startMarker >= 0 && text.includes('. Update Purpose after archive.', startMarker)) return '';
+  return text.length >= 50 ? text : '';
 }
 
 test('examples, hidden headings and generated placeholders cannot supply a purpose', () => {
@@ -76,4 +82,19 @@ test('active changes describe each new capability consistently', () => {
   assert.ok(baselines.size || paths.length, 'No specifications found');
   const deltas = paths.map(path => [path, readFileSync(resolve(root, path), 'utf8')]);
   assert.deepEqual(purposeIssues(baselines, deltas), []);
+});
+
+test('authored prose cannot conceal a generated archive placeholder', () => {
+  const prose = 'Describe how users can inspect the outcome of a completed operation.';
+  const generated = 'TBD - created by archiving change example. Update Purpose after archive.';
+  assert.equal(initialPurpose('## Purpose\n' + prose + '\n' + generated), '');
+  assert.equal(initialPurpose('## Purpose\n' + prose + '\n~~~\n' + generated + '\n~~~'), prose);
+});
+
+test('ordinary words and multilingual sentences are distinct from unfinished markers', () => {
+  const prose = 'Todo el equipo puede consultar el historial de cambios del proyecto.';
+  for (const text of [prose, 'TODOs are tracked separately from verified changes to the catalog.'])
+    assert.equal(initialPurpose('## Purpose\n' + text), text);
+  for (const marker of ['TODO', 'TBD', 'todo:', 'Tbd —', 'todo\n'])
+    assert.equal(initialPurpose('## Purpose\n' + marker + ' ' + prose), '');
 });
