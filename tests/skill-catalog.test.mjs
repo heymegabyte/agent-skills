@@ -310,3 +310,52 @@ test('mirror generation rejects linked ancestors and stale skill files', t => {
   assert.match(result.stderr, /Symlink/);
   assert.equal(read(stale), read(source));
 });
+
+test('quoted mirror examples never authorize replacement or deletion', t => {
+  const cwd = fixture(t);
+  const mirrors = join(cwd, '.agents/skills');
+  const generated = read(join(mirrors, '01-operating-system.md'));
+  const example = '# Handwritten\n\n~~~md\n' + generated + '\n~~~\n';
+  for (const file of ['01-operating-system.md', 'operating-system/SKILL.md']) {
+    const target = join(mirrors, file);
+    const prior = read(target);
+    writeFileSync(target, example);
+    const result = run(cwd, 'codex-skills');
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /manually maintained/);
+    assert.equal(read(target), example);
+    writeFileSync(target, prior);
+  }
+});
+
+test('stale pruning preserves authored Markdown and recognizes CRLF mirrors', t => {
+  const cwd = fixture(t);
+  const mirrors = join(cwd, '.agents/skills');
+  const generated = read(join(mirrors, '01-operating-system.md'));
+  const retired = join(mirrors, 'retired.md');
+  const manual = join(mirrors, 'notes.md');
+  const example = '# Manual\n\n~~~md\n' + generated + '\n~~~\n';
+  writeFileSync(retired, generated.replaceAll('\n', '\r\n'));
+  writeFileSync(manual, example);
+  const result = run(cwd, 'codex-skills');
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(read(manual), example);
+  assert.throws(() => read(retired), { code: 'ENOENT' });
+});
+
+test('mirror provenance must be in the opening header and the banner must follow it', t => {
+  const cwd = fixture(t);
+  const target = join(cwd, '.agents/skills/01-operating-system.md');
+  const generated = read(target);
+  for (const edited of [
+    generated.replace('  source:', '  author:'),
+    generated.replace('<!-- GENERATED', 'Manual introduction\n\n<!-- GENERATED'),
+    generated.replace('heymegabyte/agent-skills', 'unrelated/project'),
+  ]) {
+    assert.notEqual(edited, generated);
+    writeFileSync(target, edited);
+    const runResult = run(cwd, 'codex-skills');
+    assert.match(runResult.stderr, /manually maintained/);
+    assert.equal(read(target), edited);
+  }
+});
