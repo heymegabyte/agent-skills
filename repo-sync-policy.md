@@ -1,42 +1,40 @@
 # Repo Sync Policy
 
-When global doctrine (`~/.agentskills/`, `~/.claude/skills/`, or the prompt library) changes in a way that implies repository behavior, update the repository immediately.
+When shared guidance changes repository behavior, identify affected consumers during the same task. Use `repo-philosophy-sync` for authorized updates.
 
 ## Triggers
 
-A global change needs repo sync when it:
-
-1. **Changes a stack decision** that affects how repos are built
-2. **Adds/removes a verification gate** that repos should enforce
-3. **Changes the test philosophy** (e.g., "always TDD-first")
-4. **Changes the docs policy** (e.g., "compress docs monthly")
-5. **Adds a new skill** that repos should have a local copy of
-6. **Changes the feature flag policy** that repos implement
-7. **Changes lint, CI, or deployment rules**
-
-## Sync Checklist
-
-When a global change triggers sync, ask:
-
-- [ ] Does `project/docs/` need updating or a new doc?
-- [ ] Does `project/.claude/skills/` need a repo-local version?
-- [ ] Does `README.md` need a brief mention?
-- [ ] Do `package.json` scripts need to expose the workflow?
-- [ ] Do tests, lint, CI, or validation commands need updating?
-- [ ] Do TODOs need consolidation?
-- [ ] Do docs contradict the new philosophy?
-- [ ] Does the repo have obsolete tools or patterns?
-- [ ] Should an architecture note be updated?
-- [ ] Is there a verification command to document?
+- Review stack choices, feature flag defaults, deployment policy, lint, CI and verification gates.
+- Check test and documentation requirements, new skill dependencies and renamed or retired procedures.
+- Compare the changed source with the consumer's actual instructions, package versions and scripts. A shared wording change alone may require no downstream edit.
 
 ## Scope
 
-- **Always sync:** megabyte.space (reference repo), template.projectsites.dev (template repo)
-- **Sync on next visit:** all other active project repos under `~/emdash/`
-- **Skip:** archived/frozen repos, third-party forks
+- Always evaluate `megabyte.space` and `template.projectsites.dev` when a trigger applies. Review the reference and template independently.
+- Update other active consumers in the same task when authorized and affected. Record deferred work for the next visit with its reason and destination.
+- Exclude archived or frozen repositories and third-party forks unless explicitly in scope. A global policy grants no new write, publish or deployment permissions.
 
-## See Also
+## Sync checklist
 
-- `routing-matrix.md` — when repo sync is the right destination
-- `LEDGER.md` — log every sync with the "Repo sync performed" field
-- `project/docs/REPO_SYNC_POLICY.md` — repo-local version of this policy
+Run the following read-only checks from each candidate repository. Record the starting revision and identify concurrent edits before making changes.
+
+```sh
+git rev-parse --show-toplevel
+git rev-parse --verify HEAD
+git status --short --branch
+git diff --stat
+git diff --cached --stat
+```
+
+- [ ] Confirm the intended checkout, branch, shared source revision and local exceptions. Preserve staged, unstaged and untracked work.
+- [ ] Update affected README, architecture notes and project docs. Reconcile obsolete guidance and duplicate work items.
+- [ ] Prefer an installed shared skill. Keep a project-local procedure only when the consumer needs distinct behavior.
+- [ ] Align actual package scripts, tests, lint and deployment checks. Leave unrelated tooling and workflow activation unchanged.
+- [ ] Run the documented consumer commands and a representative affected workflow. Record failures or missing access without claiming success.
+- [ ] Inspect the final diff and status, including new files. Verify the delivered revision when publication is part of the task.
+
+## Evidence
+
+- Use `routing-matrix.md` to identify the owner. Consult a local sync policy only when the consumer actually provides one.
+- In `LEDGER.md`, set **Repo sync performed** per consumer. Distinguish updated, verified unchanged, deferred and blocked outcomes.
+- Record the target revision, commands, evidence and remaining risk. A successful check in the template cannot establish another consumer's behavior.

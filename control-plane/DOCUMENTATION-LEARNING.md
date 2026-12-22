@@ -1,15 +1,28 @@
 # Documentation and learning delivery contract
 
-Behavioral work includes two concurrent responsibilities: keep affected guidance executable and route durable learning to its canonical destination. The task compiler surfaces both responsibilities and the durable worker brief carries their applicability, targets, and acceptance criteria through resume and reassignment.
+For behavioral changes, plan documentation and learning together. The worker brief carries each responsibility's applicability, targets and acceptance criteria across handoff.
 
-Completion requires digest-bound documentation and learning receipts. Each receipt identifies updated targets, evidence, exact source revision, obsolete guidance removed, and either an update or a justified verified-no-change result. A blocked responsibility keeps the behavioral task open.
+## Plan the work
 
-The runtime source of truth is `bin/documentation-learning-responsibilities.ts`; scoped storage and correction behavior live in `bin/scoped-learning-router.ts`. Documentation should link to those contracts instead of copying their algorithms.
+- Inspect the effective plan from `bin/documentation-learning-responsibilities.ts`. Review the path-based default and any explicit behavioral override against the actual change.
+- Identify canonical guidance and examples affected by the behavior. Check for stale instructions that must be removed.
+- Use `bin/scoped-learning-router.ts` to distinguish reusable procedures, project facts and preferences. Keep corrections within their original scope and exclude private context and secrets.
 
-## Executable example
+## Verify completion
+
+- For each required kind, use `issueConcurrentResponsibilityReceipt` with targets, evidence IDs, rationale, obsolete guidance removed, recording time and the full 40-character lowercase Git revision.
+- Use `updated` for a verified change. For `verified-no-change`, identify what was checked, explain why it stays current and leave the removal list empty.
+- A missing or `blocked` required receipt keeps work open. Preserve the blocker, evidence and next authorized action for the next worker.
+- Check the receipt digest with `verifyConcurrentResponsibilityReceipts`. Independently match each kind to its plan, resolve evidence at the stated revision and reject duplicate or conflicting records.
+- Recheck examples after a revision change. A matching digest alone cannot establish that the referenced files exist or the reported action succeeded.
+
+## Executable checks
+
+Run from a full checkout with the repository's Node version and dependencies installed.
 
 ```sh
-node --experimental-strip-types --test tests/documentation-learning-responsibilities.test.ts
+node --experimental-strip-types --test tests/documentation-learning-responsibilities.test.ts tests/scoped-learning-router.test.ts
 ```
 
-The example proves that worker briefs include both responsibilities, receipt-less completion fails, obsolete guidance removal is attributable, and verified-no-change is explicit.
+- Require a successful exit. The fixtures check worker responsibilities, missing and blocked receipts, explicit no-change results and scoped learning corrections.
+- Verify actual documentation and stored learning separately for the delivered revision. The fixture run covers the contract only.
