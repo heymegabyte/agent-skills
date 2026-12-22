@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-11-11
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "dual-reader-artifacts"
 priority: 2
@@ -10,36 +10,22 @@ triggers:
   - "report"
 ---
 
-# Dual-Reader Artifacts — Human Skim + Machine Parse, Always Both
+# Dual-Reader Artifacts
 
-Every artifact we emit has TWO readers: a human who skims (wants a headline + two sentences + the one
-link) and a machine that parses (wants structured, typed, schema-valid data). Serve BOTH in the same
-artifact — never one at the cost of the other. A wall of prose a parser chokes on, or a raw JSON blob
-a human can't skim, is half-built.
+Make evidence easy to inspect and parse while respecting the caller's output contract. Derive summaries and structured details from the same result.
 
-Cross-links: `[[uniform-json-output]]` · `[[structured-logging]]` · `[[tool-design-as-api]]` · `[[agent-readable-by-default]]` · `[[copy-writing]]` · `[[documentation-as-code]]`
+## Choose the output channel
 
-## The rule
+- Lead a human report with the outcome and unresolved risks. Link the relevant revision or evidence and include exact counts when useful.
+- For a CLI, write machine-readable results to stdout and progress or diagnostics to stderr. Preserve the documented exit status.
+- For an API, use the agreed schema and status code. Add a summary field only where compatible. Keep empty responses empty.
+- For an MCP tool, follow the declared result schema. Keep text and structured content consistent and keep logs off protocol stdout.
+- For logs, use stable fields and a concise event message. Redact private inputs and credentials before serialization.
+- For documents, preserve stable headings, reference paths and applicable discovery metadata.
 
-- **Reports / PR bodies / commit messages:** lead with a 4–8 word headline + ≤2-sentence summary a
-  human skims in 3s; put the machine-usable detail (counts, file lists, IDs) in a structured block below.
-- **API + tool responses:** return typed, schema-valid JSON (the machine contract) AND a short human
-  `message`/`summary` field — never force a human to read raw payloads or a machine to scrape prose.
-- **CLIs:** machine-readable data to stdout (JSON under `--json`), human-styled progress to stderr —
-  one stream per reader, never interleaved (see `[[terminal-styling]]`).
-- **Logs:** structured fields (queryable) + a human-legible message line. Both, every event.
-- **Docs:** a skimmable headline/TOC for humans + stable anchors/front-matter/`llms.txt` for agents.
+## Verification
 
-## Why (the MCP-apps lesson)
-
-Subagents are told their final text IS the return value, so they return raw data; humans reading the
-same surface need the headline. The fix is never "pick one" — it's dual fields: a `summary` a human
-reads and a `data` block a machine parses. Designing for both readers is what makes an artifact
-reusable by the next agent AND legible to the person.
-
-## Anti-patterns
-
-- A prose-only report a downstream parser can't consume (no counts/IDs/structure).
-- A raw JSON dump with no human summary line — the reader has to parse to understand.
-- Interleaving machine output and human styling on one stream (breaks parsers).
-- A tool result that serves the agent but not the human watching, or vice versa.
+- Parse the real output using the intended consumer. Test normal, empty, skipped and failed results.
+- Distinguish unavailable data from zero. Preserve units, denominators, identifiers and revision scope.
+- Check that summaries match the underlying data. Never append prose to a strict JSON response or add synthetic fields to a fixed schema.
+- Follow [terminal guidance](terminal-styling.md), [structured logging](structured-logging.md) and [tool design](tool-design-as-api.md).

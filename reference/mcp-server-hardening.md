@@ -4,53 +4,36 @@ Sourced on demand by `rules/mcp-server-hardening.md`.
 
 ---
 
-## 1. Per-tool rate limiting — DO sliding-window implementation
+## 1. Durable admission on Workers
 
-`McpRateLimiter` Durable Object + `checkRateLimit` dispatch helper. The DO tracks
-per-user/per-tool request timestamps in memory; the helper reads `TOOL_RATE_LIMITS`
-config and throws `McpError` on 429. Add the `MCP_RATE_LIMITER` DO binding to
-`wrangler.toml`.
+The scaffold's in-memory example loses counters on eviction. For strict sliding windows use a SQLite-backed Durable Object per scoped key.
+Bind `MCP_RATE_LIMITER` to the exported class with a reviewed SQLite migration. Keep this interface private to trusted dispatch.
 
-```ts
-// src/rate-limiter.ts
-export class McpRateLimiter implements DurableObject {
-  private requests: number[] = [];
+- Authenticate and authorize first. Derive a collision-safe key from tenant, actor and registered tool using a serialized tuple of validated opaque IDs.
+- Select a bounded window and limit from trusted server configuration. Do not accept quota settings from tool arguments.
+- Run pruning, count and conditional insertion together in one synchronous storage transaction using `ctx.storage.transactionSync`.
+- Read the count inside the transaction. Insert one row only when below the limit. Keep duplicate timestamps as distinct events.
+- Capture the current epoch milliseconds once per decision. Bind the cutoff as current time minus the window. Execute the schema initialization once per object startup.
 
-  async fetch(req: Request): Promise<Response> {
-    const body = await req.json<{ toolName: string; windowMs: number; limit: number }>();
-    const now = Date.now();
-    this.requests = this.requests.filter(t => t > now - body.windowMs);
-    if (this.requests.length >= body.limit) {
-      return Response.json({ allowed: false, retryAfter: Math.ceil((this.requests[0] + body.windowMs - now) / 1000) }, { status: 429 });
-    }
-    this.requests.push(now);
-    return Response.json({ allowed: true });
-  }
-}
+```sql
+CREATE TABLE IF NOT EXISTS admissions (at_ms INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS admissions_time ON admissions(at_ms);
 ```
 
-```ts
-// src/index.ts — tool dispatch helper
-async function checkRateLimit(env: Env, toolName: string, userId: string): Promise<void> {
-  const key = `${userId}:${toolName}`;
-  const id = env.MCP_RATE_LIMITER.idFromName(key);
-  const stub = env.MCP_RATE_LIMITER.get(id);
-  const cfg = TOOL_RATE_LIMITS[toolName] ?? { windowMs: 60_000, limit: 60 };
-  const res = await stub.fetch('https://do/', { method: 'POST', body: JSON.stringify({ toolName, ...cfg }) });
-  const { allowed, retryAfter } = await res.json<{ allowed: boolean; retryAfter?: number }>();
-  if (!allowed) throw new McpError(ErrorCode.InvalidRequest, `Rate limit exceeded for ${toolName}. Retry in ${retryAfter}s.`);
-}
+```sql
+DELETE FROM admissions WHERE at_ms <= ?;
+SELECT COUNT(*) AS used, MIN(at_ms) AS oldest FROM admissions;
 ```
 
-`wrangler.toml` binding:
+Only on admission, within the same transaction:
 
-```toml
-[[durable_objects.bindings]]
-name = "MCP_RATE_LIMITER"
-class_name = "McpRateLimiter"
+```sql
+INSERT INTO admissions(at_ms) VALUES (?);
 ```
 
----
+- Return the decision after the transaction succeeds. For denial, calculate retry delay from the oldest retained admission and window.
+- On storage failure deny dispatch. Keep separate limits for concurrency and total spend. Plan expiry cleanup for inactive objects.
+- Test same-time and simultaneous arrivals, exact expiry, independent scopes and a restart backed by the same storage. Verify a storage failure never invokes the handler.
 
 ## 2. Audit logging — `mcp_tool_calls` D1 schema + `logToolCall` helper
 
@@ -144,45 +127,21 @@ for protected MCP transports. See `[[mcp-auth-options]]` for credential selectio
 
 ---
 
-## 5. Resource limits — dispatch enforcement code
+## 5. Resource limits
 
-Enforce in dispatch before Zod parse. Fail fast — never let oversized payloads reach
-the handler. Limits are configurable via env vars (defaults in the rule's table).
-
-```ts
-// In dispatch before Zod parse:
-const argsStr = JSON.stringify(toolArgs);
-const maxArgs = parseInt(env.MCP_MAX_ARGS_BYTES ?? '65536');
-if (argsStr.length > maxArgs) {
-  throw new McpError(ErrorCode.InvalidParams, `Args payload ${argsStr.length}B exceeds limit ${maxArgs}B`);
-}
-
-// Wrap handler with timeout:
-const maxMs = parseInt(env.MCP_TOOL_TIMEOUT_MS ?? '30000');
-const result = await Promise.race([
-  handler(parsed.data),
-  new Promise<never>((_, rej) => setTimeout(() => rej(new McpError(ErrorCode.InternalError, 'Tool timeout')), maxMs))
-]);
-
-// Check response size before returning:
-const resStr = JSON.stringify(result);
-const maxRes = parseInt(env.MCP_MAX_RESPONSE_BYTES ?? '1048576');
-if (resStr.length > maxRes) {
-  throw new McpError(ErrorCode.InternalError, `Response ${resStr.length}B exceeds limit ${maxRes}B — tool must paginate`);
-}
-```
-
----
+- Enforce transport byte limits while receiving the body, including streamed or decompressed input. Bound parsing depth and aggregate request size.
+- Validate configuration as bounded positive integers. Apply the rule's limits to serialized UTF-8 bytes. Reject unsupported values safely.
+- For bounded JSON payloads use `new TextEncoder().encode(JSON.stringify(value)).byteLength`. Test non-ASCII content at and above the cap.
+- Paginate or limit output before building large objects. Validate the final envelope and encoded size before delivery.
+- Bound concurrent calls with recoverable leases. Pass cancellation signals to supported operations and release capacity after the work stops.
+- A timeout only establishes that the caller stopped waiting. Reconcile unknown outcomes before retrying effects.
 
 ## 6. Zod `.strict()` enforcement pattern
 
 Full dispatch pattern showing validation error logging before throwing.
 
 ```ts
-// WRONG — accepts arbitrary extra fields
-const schema = z.object({ id: z.string() });
-
-// CORRECT — rejects unknown fields
+// Reject unknown fields at the boundary
 const schema = z.object({ id: z.string() }).strict();
 
 // Enforcement in dispatch:

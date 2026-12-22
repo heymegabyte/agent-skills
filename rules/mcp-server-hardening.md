@@ -24,37 +24,19 @@ superseded_by: null
 
 # MCP Server Hardening
 
-Every forge-generated MCP server is production-hostile by default — it trusts callers, logs nothing, and exposes every tool equally. This rule closes that gap before the server is registered in `~/.claude.json` or deployed to CF Workers. Apply ALL sections below to every server before `/deploy-forged-mcp` runs.
+Check the deployed transport and actual dispatch path before registering a server. A generated helper alone proves no runtime protection.
 
 ## When this fires
 
-- Any `/forge-from-openapi --target=mcp-server` run
-- Any `mcp-servers/**` file is created or modified
-- Any new MCP server is being registered in `~/.claude.json` or `settings.json`
-- Pre-flight checklist before `/audit-mcp-fleet`
+Review new or changed servers, tool registrations and releases. Inspect the [integration reference](../reference/mcp-server-hardening.md).
 
----
+## 1. Per-tool rate limiting
 
-## 1. Per-tool rate limiting (DO-based sliding window)
-
-Every MCP server MUST attach a Durable Object rate limiter at the tool-dispatch layer.
-
-- Use `McpRateLimiter` DO with an in-memory sliding-window keyed `userId:toolName`.
-- Call `checkRateLimit(env, toolName, userId)` before the tool handler runs; throws `McpError` on 429.
-- Add `MCP_RATE_LIMITER` DO binding to `wrangler.toml`.
-
-**Default limits per tool class** (override in `TOOL_RATE_LIMITS` map):
-
-| Class | window | limit |
-|---|---|---|
-| read (`list_*`, `get_*`, `search_*`) | 60s | 120 |
-| write (`create_*`, `update_*`) | 60s | 30 |
-| destructive (`delete_*`, `cancel_*`, `void_*`, `refund_*`) | 300s | 5 |
-| default (unclassified) | 60s | 60 |
-
-See `reference/mcp-server-hardening.md` for the `McpRateLimiter` DO class and `checkRateLimit` helper.
-
----
+- Apply trusted actor, tenant and registered tool budgets before invoking a handler. Add separate pre-authentication traffic controls.
+- On Workers, use a serialized durable counter or window for strict limits. A memory-only counter resets on eviction.
+- For local transports, enforce equivalent limits in the trusted host. Fail closed for costly mutations when admission state is unavailable.
+- Starting local budgets are 120 reads or 30 writes per minute and five destructive calls per five minutes. Deny unclassified tools pending review.
+- Verify concurrent calls, isolation, expiry and restart behavior. Avoid treating an HTTP transport status as an MCP tool result.
 
 ## 2. Audit logging — `mcp_tool_calls` D1 table
 
@@ -87,7 +69,7 @@ See `reference/mcp-server-hardening.md` for per-tool permission checks and actor
 
 ## 5. Server-side validation — strict Zod, no passthrough
 
-Every tool's input schema MUST use `.strict()` — unknown fields cause an immediate parse error. No `passthrough()`, no `catchall()`, no bare `z.object({})` without `.strict()`.
+Use `z.strictObject` or an equivalent strict schema at every object boundary — unknown fields cause an immediate parse error. No `passthrough()`, no `catchall()`, no bare `z.object({})` without `.strict()`.
 
 - Record validation failures with a fixed code and empty arguments. Keep schema details and submitted values private.
 
@@ -97,27 +79,16 @@ See `reference/mcp-server-hardening.md` for the dispatch enforcement pattern.
 
 ## 6. Tool documentation requirements
 
-Every generated tool MUST have:
-
-- **1-line description** — present in `server.tool('name', 'description here', schema, handler)`.
-- **`@dangerous` JSDoc tag** — required on every destructive tool's handler function.
-
-CI gate — run post-forge, fails build if counts don't match:
-
-```bash
-DESTRUCTIVE=$(grep -cE "server\.tool\s*\(\s*'(delete|cancel|void|refund|remove|purge|wipe|drop)_" src/index.ts)
-TAGGED=$(grep -c '@dangerous' src/index.ts)
-[ "$DESTRUCTIVE" -le "$TAGGED" ] || { echo "Missing @dangerous tags"; exit 1; }
-```
-
----
+- Register a concise description, input schema, result contract and side effects for every tool.
+- Document destructive handlers with `@dangerous` where supported. Compare registered names against an independent action inventory.
+- Test classification through dispatch. Counts of tags, annotations and name prefixes cannot establish enforcement.
 
 ## 7. Auth — transport-aware enforcement
 
 ### stdio transport
 
-- Trusts the parent process. No bearer token check.
-- `userId` for audit logs = `stdio:parent` (no real identity).
+- Verify the launcher, executable, working directory and child environment. Keep stdout reserved for protocol messages.
+- An audit label such as `stdio:parent` identifies a transport. Require separate identity evidence wherever grants depend on the actor.
 - If the stdio server will be exposed via a proxy or relay (e.g., MCP Bridge), treat it as HTTP and apply JWT verification.
 
 ### HTTP transport (Cloudflare Workers)
@@ -134,12 +105,12 @@ See `reference/mcp-server-hardening.md` for the human Access guard and `[[mcp-au
 
 ## 8. Resource limits
 
-Hard limits applied in the tool dispatch wrapper. Fail fast — never let an oversized payload reach the handler.
+Enforce these local ceilings in the transport and dispatch wrapper. Verify that each deployment implements the configured values. Fail fast — never let an oversized payload reach the handler.
 
 | Limit | Default | Override env var |
 |---|---|---|
-| Max args size (JSON bytes) | 64 KB | `MCP_MAX_ARGS_BYTES` |
-| Max response size (JSON bytes) | 1 MB | `MCP_MAX_RESPONSE_BYTES` |
+| Max args size (JSON bytes) | 64 KiB | `MCP_MAX_ARGS_BYTES` |
+| Max response size (JSON bytes) | 1 MiB | `MCP_MAX_RESPONSE_BYTES` |
 | Default tool timeout | 30s | `MCP_TOOL_TIMEOUT_MS` |
 | Max concurrent tool calls per user | 4 | `MCP_MAX_CONCURRENT` |
 
@@ -149,18 +120,10 @@ See `reference/mcp-server-hardening.md` for the dispatch enforcement code.
 
 ## Hardening checklist (run before `/deploy-forged-mcp`)
 
-- [ ] DO rate limiter wired + `wrangler.toml` binding added
-- [ ] `mcp_tool_calls` D1 table migration created + applied
-- [ ] Audit integration verified with synthetic success, tool error, rejection and unavailable storage
-- [ ] Destructive allowlist gate in tool dispatch
-- [ ] All tool schemas use `.strict()`
-- [ ] All tools have 1-line description
-- [ ] All destructive tools have `@dangerous` JSDoc tag + bash gate in CI
-- [ ] HTTP servers: expected issuer, audience and identity enforced, no fallback on failure
-- [ ] stdio servers: `userId = 'stdio:parent'` in log entries
-- [ ] Resource limits (args, response, timeout) set in dispatch
-
----
+- Verify real bindings, migrations and admission state after eviction.
+- Exercise successful, malformed, denied, timed-out and rate-limited requests with isolated fixtures.
+- Verify HTTP origin, identity, audience and resource authorization. Verify stdio launcher isolation separately.
+- Check destructive permissions, output validation, cancellation, state reconciliation and audit sink failures.
 
 ## See
 

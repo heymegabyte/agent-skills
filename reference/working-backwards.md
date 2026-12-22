@@ -1,29 +1,19 @@
 # Working Backwards — press-release template
 
-Sourced on demand by `rules/working-backwards.md`. The 1-page Amazon-style press release to fill BEFORE building a user-visible feature. Total length: 1 page — longer means the feature is over-scoped; cut.
+Use this internal planning brief before implementation. Keep it to one page and link the [decision rule](../rules/working-backwards.md).
 
 ## The 1-Page Press Release Template
 
-```markdown
-# [PRODUCT NAME] [VERSION]: [HEADLINE — 8 words max, present tense, user-outcome focused]
+- **Headline** — describe the intended user outcome in eight words or fewer.
+- **Subheadline** — identify the audience and scope.
+- **Summary** — explain what changes in the user journey and why it matters.
+- **Problem** — cite observed friction, current workaround and evidence gaps.
+- **Solution** — describe the proposed experience and constraints from the user’s perspective.
 
-## [Subheadline — one sentence amplifying the headline]
+- **Hypothesis** — predict a measurable effect. Fictional planning example only — a returning editor could resume a draft in one action.
+- **Validation** — identify the baseline, intended change, failing control and evidence required before claiming success.
 
-### Summary (2–3 sentences)
-What is this? Who is it for? What does it replace or improve?
+- **Founder or customer quotation** — optional. Record the approved wording, provenance and permission or omit the quotation.
+- **Call to action** — name the first step and any availability restrictions.
 
-### The Problem (3–5 sentences)
-Specific pain before this feature. Name friction, workaround, wasted time.
-
-### The Solution (3–5 sentences)
-What the feature does, from the user's perspective. No implementation details.
-
-### Founder Quote (1–3 sentences)
-First-person. Why does this matter to the product?
-
-### Customer Quote (1–3 sentences)
-Write the quote you WANT a real customer to say. Can't write it convincingly → feature isn't solving a real problem.
-
-### Call to Action (1 sentence)
-What does the user do next?
-```
+Keep internal hypotheses out of public copy. Verify each claim against the delivered release and review publication authority separately.

@@ -34,6 +34,7 @@ Run checks locally or on an approved independent runner for each applicable revi
 
 ## Gate lifecycle
 
+Capture revision, command, runner, exit status and redacted evidence. Confirm a broken fixture fails. Repeat applicable checks after changes.
 Run the selector before every push and deployment. Adding a feature activates its checks immediately. Removing a feature requires confirming its implementation and operational dependencies were removed before skipping the check. If applicability is unclear, resolve it before sign-off.
 
 See the [conditional gate examples](../reference/conditional-ci-gates.md) for email, evaluation, Wrangler, manifest, observability and browser checks.

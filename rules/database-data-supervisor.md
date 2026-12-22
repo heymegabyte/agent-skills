@@ -25,13 +25,13 @@ Cloudflare-hostable data access first (D1/KV/R2/DO), Neon/Upstash behind adapter
 ## Tooling + when to use
 
 - **Cloudflare D1 / KV / R2 / DO** — the DEFAULT per `cloudflare-lock-in-is-leverage`; reach here first
-- **@neondatabase/serverless** — Neon Postgres ONLY when D1 can't meet the need (advanced SQL, RLS, OLAP); front with Hyperdrive; adapter-only via `SqlPort` per `cloudflare-hostable-supervisor`
+- **Neon Postgres** behind `SqlPort` for relational requirements D1 cannot meet. For Hyperdrive use a supported PostgreSQL driver and its binding connection string. Keep the direct Neon serverless driver path separate.
 - **@upstash/redis** — Redis primitives at scale (sorted sets, streams, locks) when KV/DO can't; adapter-only via `KvPort`
 - **@upstash/ratelimit** — global rate limiting per `auth-permissions-security-supervisor`
 - **Typesense** — fast internal/full-text search where D1 FTS isn't enough
 - **Cube** — analytics modeling / semantic layer where reporting is a real feature
 - **NocoDB** — a database-manager UI ONLY where database management is itself a product feature
-- **dayjs** — date handling everywhere
+- Store event timestamps consistently. Preserve the named time zone for schedules and test daylight-saving transitions.
 
 ## Rules
 
@@ -40,8 +40,8 @@ Cloudflare-hostable data access first (D1/KV/R2/DO), Neon/Upstash behind adapter
 - **Type database access** (Drizzle RQBv2 + Zod per `code-style`); never hand-maintain types beside a schema
 - **Migrations** for every schema change + **seed data** for reproducible dev
 - **Validate all data boundaries** (Zod on read AND write) per `validation-error-handling-supervisor`
-- **Tenant isolation** — every table carries `org_id`; every query filters by it (defense-in-depth even behind a route gate)
-- **Safe import/export** + **idempotent** operations (re-runnable without double effect)
+- **Tenant isolation** — scope tenant rows, joins, unique keys and queries to the authenticated organization. Document intentionally global records separately.
+- Validate imports before mutation, protect exports by scope and record durable retry receipts. Rehearse migrations and recovery against representative fixtures.
 - NocoDB only where customers/admins genuinely manage databases — not as a generic admin shortcut
 
 ## D1 mutation receipts

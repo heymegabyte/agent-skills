@@ -19,11 +19,11 @@ Isolation is build hygiene, but Cloudflare Sandbox is **not** the default coding
 
 ## Runtime order
 
-1. Local worktree — normal edits, lint, tests, small builds.
+1. Local worktree for trusted edits, lint and builds. A worktree shares host privileges. Isolate untrusted code before installing dependencies or running tests.
 2. `@cloudflare/computer` — lightweight Cloudflare-hosted agent filesystem/file-editing/Git/shell work where its abstraction fits. It is not a GUI desktop.
 3. Daytona — preferred ephemeral full-Linux coding workspace.
 4. Coolify MCP-managed runner — persistent/self-hosted Linux and Docker-heavy integration work.
-5. GitHub runner on the Ubuntu Desktop VM on Proxmox — CI/scheduled/native/desktop-adjacent work.
+5. Approved independent Ubuntu VM runner for native work. Keep GitHub Actions disabled by default and cron monitoring-only.
 6. Another explicitly configured runner only when the above cannot satisfy the task.
 
 Do not route ordinary coding-agent jobs to Cloudflare Sandbox merely because Cloudflare offers it.
@@ -34,13 +34,13 @@ Do not route ordinary coding-agent jobs to Cloudflare Sandbox merely because Clo
 edit → build/test in worktree/runner → deploy production → Browser Run production verification
 ```
 
-No Worker Preview and no per-PR preview environment.
+Use the approved release owner and scoped cache purge for authorized deployments. Verify the serving revision. Keep preview environments disabled under the current project policy.
 
 ## Remote runner requirements
 
 - isolated workspace/worktree;
 - reproducible checkout;
-- scoped credentials only;
+- deny production credentials to untrusted jobs. Limit outbound destinations, runtime, storage, memory and CPU.
 - build/test/Playwright support;
 - logs + artifacts;
 - cleanup/reset;
@@ -53,6 +53,6 @@ Real Ubuntu GUI/browser-login/native desktop work goes to the Ubuntu Desktop VM 
 
 ## @cloudflare/computer
 
-Use as a Cloudflare-hosted agent workspace abstraction for files, Git and execution near Workers. Adapter-isolate because it is preview technology. Heavy native workloads and desktop interaction stay on the external runner fleet.
+Use as a Cloudflare-hosted agent workspace abstraction for files, Git and execution near Workers. Verify the installed adapter supports each required capability. Heavy native workloads and desktop interaction stay on the external runner fleet.
 
-Reference: https://developers.cloudflare.com/changelog/post/2026-08-03-cloudflare-computer/
+See [runtime policy](cloudflare-agent-fabric.md) and [manual-only automation](github-actions-manual-only.md).

@@ -21,72 +21,32 @@ paths:
 
 # File Target Disambiguation
 
-When an agent or skill generates a file, it must land in the RIGHT repo. Two targets exist:
-
-1. **Plugin repo** — `~/.claude/plugins/heymegabyte-agent-skills/` — skills, rules, shared tooling
-2. **Consuming project** — the repo Brian is currently working in — stack config, app code, tests
-
-Shipping a file to the wrong target is silent breakage: CI workflows in the plugin never run;
-project-specific config in the plugin pollutes every project.
+Resolve the owning repository and intended consumer before generating or moving files.
 
 ## Files that belong in the PLUGIN repo
 
-These are useful across EVERY Brian project. Ship them here once; all projects inherit.
-
-- `skills/<name>/SKILL.md` — skill definitions
-- `rules/*.md` — universal principles and doctrine
-- `agents/*.md` — specialist agent definitions
-- `commands/*.md` — slash command definitions
-- `hooks/*.py` / `hooks/*.sh` — session hooks wired via `~/.claude/settings.json`
-- `template/` — reusable starter templates (copied INTO projects, never run in-place)
-- `.claude-plugin/` — plugin manifest and metadata
-- `bin/` scripts that are **plugin-shipped tools** (forge, audit, sync) — tools that operate ON the plugin or skills system itself
+Maintain reusable instructions in the agent-skills source checkout, numbered skills under `NN-name/`, shared rules under `rules/` and generators in `bin/`. Resolve shared installed resources from `~/.agentskills/`. Regenerate client mirrors through the installer.
 
 ## Files that belong in the CONSUMING PROJECT
 
-These are specific to a single project's stack or runtime. Ship them to the project root.
-
-- Project-specific verification scripts and runner configuration. For any existing Actions files follow the [manual-only policy](github-actions-manual-only.md).
-- `wrangler.toml` — Cloudflare Workers config (project-bound; each Worker has its own)
-- `package.json` patches — dependency additions or script entries
-- `src/` — application code: components, routes, workers, services
-- `e2e/` — Playwright specs for that project's live URL
-- `tools/evals/cases/` — eval cases for that project's AI features
-- `drizzle/` — schema migrations scoped to that project's D1 database
-- `.env.example` — env var template for project contributors
-- `public/` — static assets served by that project
+Keep project workflows, configuration, bindings, assets, tests and verification scripts beside their consumers. For existing Actions files follow the [manual-only policy](github-actions-manual-only.md).
 
 ## Explicitly ambiguous (decide case-by-case)
 
-| File class | Rule |
-|---|---|
-| `bin/` scripts | Plugin-shipped tools → plugin. Project-specific one-off scripts (seed, migrate, deploy) → project. Ask: "Would another project ever run this?" |
-| `CHANGELOG.md` | Plugin has its own; consuming projects have their own. Write to whoever just changed. |
-| `template/` content | Lives in `plugin/template/` as the SOURCE. Copied into projects during scaffold — the copy is the project's file. Never edit the copy, edit the template. |
-| `README.md` | Plugin root README describes the plugin. Project README describes the project. |
-| `tsconfig.json` | Project-specific. Never in plugin unless it IS the plugin's own build config. |
+Keep reusable runtime libraries in `@theme.tools/*` and host provisioning in install.doctor. Maintain shared templates in their source repository and seed projects once. Review divergence before updating consumers.
 
 ## Decision rule (one sentence)
 
-> **If this file would be useful in EVERY Brian project, ship to the plugin. If it is specific to a single project's stack, config, or runtime URL, ship to that project.**
+Choose the repository whose release owns the behavior and verify its actual consumers.
 
 ## Anti-patterns
 
-- **Making delivery depend on Actions** — keep project checks executable locally or on an approved independent runner.
-- **Shipping `wrangler.toml` to the plugin** — each Worker has its own account ID, route bindings, D1 database IDs. A shared one is always wrong.
-- **Shipping project `src/` components to the plugin** — app components have no meaning outside their project.
-- **Shipping plugin `rules/` to a project's `.claude/rules/`** — rules should live in the plugin and be inherited globally; duplicating them in project-level `.claude/` creates drift.
+Never treat a plugin cache as an editable checkout or overwrite a customized project file with a generated default.
 
 ## Verification (before writing a generated file)
 
-1. Ask: "Does this file reference a specific domain, Worker name, D1 database ID, or repo URL?" → project.
-2. Ask: "Would removing this file break a project's build or deploy?" → project.
-3. Ask: "Is this a principle, doctrine, command, or skill?" → plugin.
-4. Ask: "Does this file run ON the plugin machinery (forge, sync, audit)?" → plugin `bin/`.
+Resolve symlinks and check `git rev-parse --show-toplevel`, `git worktree list` and `git status -sb`. Verify the destination parent and inspect the resulting diff, including new files.
 
 ## See
 
-- `drift-detection` — wrong-target files are drift; fix in-turn
-- `repo-folder-hygiene` — keep plugin root ≤10 items; project pollution grows that count
-- `context-spillover` — while context is loaded, sweep siblings for same mistake
-- `prompt-as-training-signal` — Task #40 surfaced this gap; documented here same turn
+See `[[drift-detection]]` and `[[main-only-branch]]`.

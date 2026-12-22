@@ -27,11 +27,11 @@ Cloudflare Agents SDK is a server-side runtime/framework for building durable ag
 
 A Cloudflare Agent can host coding-like behaviors when paired with `@cloudflare/computer`, Browser Run, MCP and AI Search, but it does not replace Claude/Codex intelligence, developer UX or subscription entitlements.
 
-Do not adopt durable fibers or Cloudflare Workflows as defaults under this directive.
+For coding-agent orchestration, keep the existing client scheduler. Product workflows follow [the automation supervisor](workflow-automation-supervisor.md).
 
 ## Official Cloudflare skills upstream
 
-Use `cloudflare/skills` as the live upstream Cloudflare knowledge layer. This repository remains the opinionated overlay.
+Check [Cloudflare skills](https://github.com/cloudflare/skills) against current documentation. Verify publisher, revision, installation scope and existing discovery before installing. This repository remains the opinionated overlay.
 
 - Claude Code: install Cloudflare's official plugin/marketplace package.
 - Codex: install the official Cloudflare skills/plugin.
@@ -40,7 +40,7 @@ Use `cloudflare/skills` as the live upstream Cloudflare knowledge layer. This re
 
 ## Cloudflare API MCP
 
-Connect `https://mcp.cloudflare.com/mcp` directly.
+For authorized account operations, keep `https://mcp.cloudflare.com/mcp` direct. Verify the effective identity, account and action scope before dispatch.
 
 Preference order:
 
@@ -51,7 +51,7 @@ Preference order:
 5. Wrangler/CLI.
 6. Raw REST only when needed.
 
-The API MCP uses Code Mode progressive discovery across 2,500+ operations instead of loading thousands of tool schemas.
+The API MCP uses Code Mode progressive discovery to select operations. Discover the supported tools for the current session.
 
 ## Bindings before APIs
 
@@ -59,7 +59,7 @@ Inside Workers, use first-party bindings before REST for AI, AI Search, Browser 
 
 ## @cloudflare/computer
 
-Use `@cloudflare/computer` for lightweight Cloudflare-hosted agent filesystem, file-editing, Git and shell-like work. Keep it behind a typed adapter because it is preview technology.
+Use `@cloudflare/computer` for lightweight Cloudflare-hosted agent filesystem, file-editing, Git and shell-like work. Keep it behind a typed adapter and check the installed interface before use.
 
 It is **not a GUI desktop**.
 
@@ -67,7 +67,7 @@ Heavy/full-Linux execution order:
 
 1. Daytona
 2. Coolify MCP-managed runner
-3. GitHub runner on the Ubuntu Desktop VM on Proxmox
+3. Approved independent Ubuntu VM runner on Proxmox, with GitHub Actions disabled by default
 4. another explicitly configured VM/runner
 
 Cloudflare Sandbox is not the default coding-agent execution environment.
@@ -95,13 +95,13 @@ Pros:
 - fewer model round trips;
 - easy loops, joins, filtering and `Promise.all`;
 - large intermediate results stay out of model context;
-- credentials remain host-side.
+- keep credentials host-side by design.
 
 Cons / guardrails:
 
 - extra execution/discovery indirection;
 - generated orchestration code can be harder to debug;
-- Cloudflare Code Mode is experimental;
+- verify the installed Code Mode version and its sandbox boundaries.
 - avoid nested Code Mode;
 - authorization must remain in the underlying tools/host;
 - never expose unrestricted credentials/network authority to generated code.
@@ -110,7 +110,7 @@ Reference: https://developers.cloudflare.com/agents/tools/codemode/
 
 ## MCP Server Portal
 
-Run `node bin/audit-cloudflare-mcp-fleet.mjs` whenever MCP config changes.
+Run `node bin/audit-cloudflare-mcp-fleet.mjs` when configuration changes. Verify portal authorization independently of upstream permissions.
 
 Portal candidates:
 
@@ -131,7 +131,7 @@ Use portal Code Mode for large fleets; direct tools for small predictable sets.
 
 For customer/product API traffic, use named/versioned Dynamic Routes instead of hardcoded model selection.
 
-Canonical route intents on both `megabyte-space` and `projectsites-dev`:
+Verify the configured route version before sending traffic. Local intent names for both `megabyte-space` and `projectsites-dev`:
 
 - `dynamic/fast`
 - `dynamic/standard`
@@ -139,7 +139,7 @@ Canonical route intents on both `megabyte-space` and `projectsites-dev`:
 - `dynamic/vision`
 - `dynamic/bulk`
 
-Pass routing metadata such as `task_type`, `importance`, `tenant_or_project`, `budget_class`, `capability`.
+Derive routing metadata on the server. Use approved opaque identifiers and verify log redaction. Never permit caller-supplied metadata to raise spending limits.
 
 Routes own provider/model conditions, percentage rollouts, rate/budget limits, timeouts, retries and fallbacks. Log route name/version + routing reason.
 
@@ -149,7 +149,7 @@ Reference: https://developers.cloudflare.com/ai-gateway/features/dynamic-routing
 
 ## Browser Run
 
-Browser Run is the Cloudflare-native production sense organ. Prefer CDP for DOM/style/accessibility/network/console/performance inspection.
+Browser Run is the Cloudflare-native browser verification service. Prefer CDP for DOM/style/accessibility/network/console/performance inspection.
 
 Canonical verification target = **the real production URL**. Do not create Worker Previews.
 
@@ -161,14 +161,14 @@ Follow `[[ai-search-knowledge-fabric]]`. Durable unstructured knowledge should b
 
 ## Secrets Store
 
-Programmatically centralize actual Cloudflare project secrets in account Secrets Store. Bind only the minimal subset each Worker needs. IDs, URLs, flags and public values remain normal vars. Never bind Cloudflare account-control/deploy credentials into product Workers.
+Use approved Secrets Store bindings where supported. Preserve the existing credential authority and verify delivery without logging values. Bind only the minimal subset each Worker needs. IDs, URLs, flags and public values remain normal vars. Never bind Cloudflare account-control/deploy credentials into product Workers.
 
 ## Tail Workers
 
 Long-running/multi-step Worker surfaces should emit structured telemetry compatible with Tail Workers:
 `project skill agent run_id phase trace_id model_route cost duration_ms result rollback_id`.
 
-Never log secrets, private raw prompts or unnecessary customer payloads.
+Filter sensitive fields before emission and restrict access to downstream sinks. Never log secrets, private raw prompts or unnecessary customer payloads.
 
 ## Explicitly not adopted
 

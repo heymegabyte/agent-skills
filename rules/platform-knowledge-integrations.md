@@ -20,7 +20,7 @@ Applies under [shared platform policy](platform-shared-capabilities.md). Sources
 
 ## Better Auth and authorization
 
-- Standardize product authentication on Better Auth, with Google, GitHub and email magic-link journeys retained. Inventory existing user IDs, sessions, orgs, provider subjects, callbacks and account-linking behavior before cutover; preserve rollback and avoid silent mass logout.
+- Use Better Auth for new product authentication. Preserve existing Clerk M2M JWT contracts where required. Retain Google, GitHub and email magic-link journeys. Inventory existing user IDs, sessions, orgs, provider subjects, callbacks and account-linking behavior before cutover; preserve rollback and avoid silent mass logout.
 - Enforce user/session validity plus tenant, project/site, resource, role, capability, entitlement, environment and approval constraints server-side. Better Auth organization roles do not automatically scope arbitrary document queries.
 - Use explicit permissions for reading, drafting, commenting, reviewing, publishing, scheduling, connector use, workflow edits, render spending and machine actions. A frontend Edit toggle or feature flag is not an authorization boundary.
 - Separate platform login OAuth, customer third-party connector consent, and authorization for MCP clients. Request only necessary provider scopes; use state/nonce, PKCE where applicable, exact redirects, appropriate audiences and server-side token verification.
@@ -50,7 +50,7 @@ Applies under [shared platform policy](platform-shared-capabilities.md). Sources
 - OAuth callback state is one-time, signed/bound to actor/tenant/provider/redirect and expires. Defend against account linking, confused-deputy and SSRF attacks; display whose account was connected and granted capabilities.
 - Serialize refresh per connection with a durable lock/fencing token; atomically save rotated refresh tokens. Handle expiry, revoked consent, scope loss and invalid_grant by pausing dependent work and showing a reconnect action, not an infinite retry loop.
 - Incremental sync advances a cursor only after durable writes; support pagination, overlap windows, deduplication, tombstones, backfills, schema migration and resumable checkpoints. Two-way sync needs explicit field ownership and loop prevention.
-- Verify webhook signatures against raw bytes with timestamp/replay checks. Persist dedupe receipt before acknowledgement, queue processing, and enforce event size/tenant mapping. Provider registration, renewal and cleanup are lifecycle-managed.
+- Verify each provider’s signed representation and replay requirements. Persist the receipt and recoverable work atomically before acknowledgement. Enforce body and tenant limits. See [webhook guidance](webhook-receiver-architecture.md). Provider registration, renewal and cleanup are lifecycle-managed.
 - Enforce provider/account/tenant quotas, Retry-After and bounded exponential backoff with jitter. Distinguish transient, quota, auth, validation and permanent errors; use dead-letter inspection and deliberate replay.
 - External effects use provider idempotency keys or reconciliation. Do not claim exactly-once sends, payments or writes because a Workflow step or Queue message retried.
 - Adapt legally reusable Activepieces actions/triggers and author independent equivalents where necessary. Pin flow and piece versions; test suspended-run compatibility. Replace Redis/BullMQ/process assumptions with tested Workers/DO/Workflows/Queues adapters, not dependency-name substitutions.
@@ -60,10 +60,10 @@ Applies under [shared platform policy](platform-shared-capabilities.md). Sources
 
 ## Infisical and Agent Vault
 
-- Infisical is the source of truth for managed secrets. Configure Agent Vault with its Infisical-backed credential store where supported; downstream encrypted caches/Cloudflare secret delivery are replicas with explicit freshness/rotation policy, not competing authorities.
+- Use Infisical where it is the designated secret authority. Preserve approved host brokers and scoped credential bindings. Configure Agent Vault with its Infisical-backed credential store where supported; downstream encrypted caches/Cloudflare secret delivery are replicas with explicit freshness/rotation policy, not competing authorities.
 - Use supported Agent Vault SDK/protocol, short-lived scoped proxy sessions, isolated broker administration, host/path restrictions, TLS verification and audited server-side substitution. Its preview status requires version pins, compatibility tests and staged rollout.
 - Keep broker master keys, CA private keys and management credentials outside agent sandboxes. A local process with host-admin rights can defeat a same-host proxy boundary; deploy stronger separation where that threat matters.
-- Proxy environment variables alone are not enforced egress control. Test direct-network bypass, redirects, DNS rebinding, credential echo endpoints and SSRF. Never disable certificate verification to make interception work.
+- Proxy environment variables alone are not enforced egress control. Verify outbound destination controls and redaction with isolated synthetic fixtures. Never disable certificate verification to make interception work.
 - For fixed outbound destinations in Cloudflare Workers, use `redirect: "manual"` and accept only the expected status and response shape. Treat a redirect as a provider error. Exercise a valid response and a redirect in Workerd before qualification, since supported Fetch options vary by runtime. [Workers Request API](https://developers.cloudflare.com/workers/runtime-apis/request/)
 - Credential non-disclosure does not prevent authorized API abuse. Enforce action permissions, scopes, spending limits and approvals independently, with response redaction.
 - Verify each runtime/protocol supports the broker. Workers fetch is not assumed to honor HTTP_PROXY/HTTPS_PROXY; use a supported authenticated broker API or trusted scoped server-side executor. Do not build an open URL proxy or claim all SDKs/signature schemes are compatible.
@@ -71,7 +71,7 @@ Applies under [shared platform policy](platform-shared-capabilities.md). Sources
 
 ## License and supply-chain gates
 
-- Nango's reviewed root license is ELv2, which restricts hosted/managed offerings exposing substantial functionality. Default to independently authored Nango-style capabilities from public API specifications unless a file's license or written grant permits intended reuse.
+- Check current terms at the pinned revision before distribution. Nango's reviewed root license is ELv2, which restricts hosted/managed offerings exposing substantial functionality. Default to independently authored Nango-style capabilities from public API specifications unless a file's license or written grant permits intended reuse.
 - Track code origin, upstream commit, package/file license, notices, allowed use and review evidence. Cleanly separate reference-only research from copied code; a paid account or renamed fork is not redistribution permission.
 - Activepieces core MIT does not grant commercial enterprise/cloud code rights. Plate's MIT default has package exceptions; Plate Plus terms restrict product-building end products and separate redistribution. WebContainers requires a commercial license for commercial production.
 - Remotion software, paid templates and upstream skill content have separate review requirements; follow the media rule. Do not publish restricted source into ui.theme.tools packages or public Storybook source panels.

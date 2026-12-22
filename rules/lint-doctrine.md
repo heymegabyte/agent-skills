@@ -46,7 +46,7 @@ Every emdash project ships an **industry-leading lint+autofix stack** wired into
 - **Prettier 3** — `prettier@3` + `prettier-plugin-packagejson` + `prettier-plugin-organize-imports`.
 - **Stylelint 16** — `stylelint-config-standard` + `stylelint-config-recommended` + `stylelint-config-clean-order`.
 - **markdownlint-cli2** — MD013/MD025/MD033/MD036/MD040/MD041/MD045/MD060 off; MD024 siblings_only.
-- **knip** — dead code / unused export / unused dep (weekly CI sweep).
+- **knip** — dead code / unused export / unused dep (local sweep).
 - **jscpd** — duplicate detection (≤1% threshold).
 - **dependency-cruiser** — architecture rules.
 
@@ -56,11 +56,11 @@ Every emdash project ships an **industry-leading lint+autofix stack** wired into
 
 ### Python
 
-- **ruff** — replaces flake8 + black + isort entirely. ~~flake8~~ superseded.
+- **ruff** — check E, F, W and UP plus formatting. Configure import sorting separately.
 
 ### Code intelligence
 
-- **semgrep** — The pre-push hook combines automatic selection with the installed baseline and custom rules. Every novel finding becomes a new rule same-turn per `prompt-as-training-signal`.
+- **semgrep** — The pre-push hook combines automatic selection with the installed baseline and custom rules. Require network authorization for registry rules and secret verification. Test repeatable findings against positive and negative fixtures.
 - **TruffleHog `--only-verified`** — secret scan (`ai-agent-security.md`).
 - **Gitleaks** — pre-commit secret block (`ai-agent-security.md`).
 
@@ -77,7 +77,7 @@ Every emdash project ships an **industry-leading lint+autofix stack** wired into
 
 ## lefthook orchestration
 
-- **`pre-commit`** runs mutating tasks in priority order.
+- **`pre-commit`** runs mutating tasks in priority order. Inspect `git diff --cached` and preserve partially staged edits before running tasks that restage fixes.
 - **`commit-msg`** checks the message with project-local helpers.
 - **`pre-push`** runs independent checks concurrently. Review advisory Knip output even when the push succeeds.
 
@@ -110,7 +110,7 @@ See `templates/lint-stack/lefthook.yml`.
 - **`sed -i` outside Read-tracking layer; next `Edit` fails "file not read"** — always `Read` after any `sed -i`, `awk -i inplace`, or `perl -pi -e` before using `Edit`.
 - **Check model capability before replacing names.** Test the intended input and output formats, review the surrounding instruction and check for repeated words after substitutions.
 - **Substring substitution collides with numeric-suffix idioms** (e.g., `s/DALL-E/GPT Image 1.5/g` on "DALL-E 2/3") — pre-clean numeric idioms BEFORE general sub; order longest-most-specific FIRST; grep `<new> [0-9]+` must be empty.
-- **Local pre-commit stays green while CI fails silently** — after every push, run `bash bin/check-ci-status.sh`; add gates to `lint-all` to mirror CI failures locally.
+- **Local pre-commit stays green while CI fails silently** — run required checks locally before delivery. Follow the [manual-only policy](github-actions-manual-only.md).
 - **Filter regex too broad accidentally matches innocent content** — anchor by backticks, section headers, or doc-specific markers; generic patterns over-match.
 - **Detector scope-list incomplete** — explicitly enumerate FULL directory set (docs + scripts + workflows + agents + templates). Audit pass-1 of every detector must list every parallel file-type.
 
@@ -127,7 +127,7 @@ Estate Semgrep policy lives in `semgrep-rules/<family>/` (seeded from the `theme
 node ~/.agentskills/scripts/validate-packs.mjs
 ```
 
-Asserts: every pack-referenced rule exists, every rule is in ≥1 pack, every NN-skill dir exists. Exit 1 on drift. Wire into CI.
+Asserts: every pack-referenced rule exists, every rule is in ≥1 pack, every NN-skill dir exists. Exit 1 on drift. Run locally or on an approved independent runner.
 
 ## See
 
@@ -136,4 +136,4 @@ Asserts: every pack-referenced rule exists, every rule is in ≥1 pack, every NN
 - `code-style.md` — TS/Python/Bash baseline.
 - `ai-agent-security.md` — Gitleaks/TruffleHog secret-scan tier.
 - `prompt-as-training-signal.md` §6 — self-improvement protocol.
-- `main-only-branch.md` + `ai-seniority.md` — semantic-release auto-publish from `main`.
+- `main-only-branch.md` + `ai-seniority.md` — verify release authority before publishing from `main`.

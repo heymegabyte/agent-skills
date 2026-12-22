@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-11-11
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "determinism-ratchet"
 priority: 2
@@ -10,36 +10,27 @@ triggers:
   - "enforce"
 ---
 
-# Determinism Ratchet — Push Repeated Corrections DOWN the Ladder
+# Determinism Ratchet
 
-Determinism order is `hooks > rules > skills > prompts`. The ratchet: every time a behavior has to be
-corrected, push its enforcement DOWN one rung toward determinism — and the ratchet only ever turns
-that way. A behavior corrected a THIRD time must become a hook / lint / test / rule, never a fourth
-polite reminder. Re-explaining is the failure mode; encoding is the fix.
+Move repeatable corrections into the most reliable enforcement mechanism that can distinguish the desired behavior from legitimate exceptions.
 
-Cross-links: `[[prompt-as-training-signal]]` · `[[supremacy-wars]]` · `[[drift-detection]]` · `[[lint-doctrine]]` · `[[instruction-compression-playbook]]` · `[[auto-integrate-recs]]`
+## The ladder
 
-## The ladder (most deterministic first)
+- Prefer a test, validator or hook for a precise invariant. Verify the mechanism actually runs in each intended client.
+- Use a shared rule for a judgment that depends on authorization, context or risk.
+- Use a skill for a reusable procedure with inputs, steps, verification and recovery.
+- Keep one-time project decisions scoped to the request. Avoid turning a local choice into a universal requirement.
 
-- **Hook / lint / test / CI gate** — fires automatically, can't be ignored, zero ongoing attention. Prefer this.
-- **Rule** — always-loaded doctrine the model reads every prompt.
-- **Skill** — loaded on trigger/path match.
-- **Prompt** — a one-off reminder. The WEAKEST rung; a correction that lives only here WILL recur.
+## When the same problem recurs
 
-## The rule
-
-- **1st correction:** fix it + note the lesson. **2nd:** write/strengthen the rule. **3rd:** make it
-  DETERMINISTic — a hook, a lint rule, a failing test, a build gate. No 4th reminder.
-- **A hook that catches what a rule already said = promote to `[[supremacy-wars]]`.** The gap between
-  "the doctrine said it" and "the model did it anyway" is exactly what must become deterministic.
-- **Prefer the lowest rung that can enforce it.** Don't write a rule when a lint rule would catch it;
-  don't rely on a prompt when a hook would. Encode at the most automatic level available.
-- **The ratchet is one-way.** Never move enforcement UP the ladder (hook → rule → prompt) to "keep it
-  flexible" — that's how a solved problem silently un-solves itself.
+1. Confirm the underlying defect. Distinguish a repeated submission or changed scope from an ignored correction.
+2. Find the canonical owner and any existing check. Capture a failing example, a passing control and a realistic exception.
+3. By the third confirmed recurrence, encode a durable safeguard at the appropriate level. Reuse an existing check where possible.
+4. Exercise the actual delivery path and a missing-tool case. A hook that never ran supplies no assurance.
+5. Compare false positives and missed defects on identical inputs. Document limitations, ownership and recovery before enforcing a blocking check.
 
 ## Anti-patterns
 
-- Re-explaining the same correction a 3rd+ time instead of encoding it as a hook/lint/test.
-- Writing a rule for something a deterministic gate could enforce automatically.
-- Leaving a repeatedly-missed behavior at the prompt rung "for now" — it will recur next session.
-- Relaxing a deterministic gate back into advisory prose to reduce friction.
+- Never silence a failure by broadening permissions, disabling a protection or hiding an unavailable check.
+- Repair a faulty gate at its source. Replace an obsolete gate only after checking coverage of the original requirement.
+- Follow [validator checks](root-cause-validator-findings.md) and [scoped learning](prompt-as-training-signal.md).

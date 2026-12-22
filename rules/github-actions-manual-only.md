@@ -32,6 +32,7 @@ Reconcile unknown outcomes before retrying.
 
 ## One exception
 
+Check minimal token permissions, trusted runners and full commit SHA pins for external actions. Keep untrusted inputs out of shell source.
 Only an AI agent may explicitly request an exceptional, authorized run of
 parallel commands through manual `workflow_dispatch`. Use an existing reviewed
 job with fixed commands and a bounded input set. Confirm the workflow exists on the default branch. Inspect the requested ref too. Record the reason, exact

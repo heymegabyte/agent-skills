@@ -46,11 +46,11 @@ Cloudflare AI Search is the managed retrieval layer for durable knowledge agents
 
 ## First wave: implement #1–#8
 
-These have the highest leverage on quality and repeated-context cost.
+Start with approved material and measure usefulness before expanding coverage.
 
 ### Skills
 
-Normalize `SKILL.md`, `rules/*.md`, `commands/*.md` and compact compiled context into R2, then index with AI Search. Retrieve the few relevant instructions before expanding a large task. Keep priority/supersession metadata.
+After approval and data minimization, normalize `SKILL.md`, `rules/*.md`, `commands/*.md` and compact compiled context into R2, then index with AI Search. Retrieve the few relevant instructions before expanding a large task. Keep priority/supersession metadata. Verify retrieved guidance against the installed revision and current instruction hierarchy.
 
 ### Requirements
 
@@ -58,11 +58,11 @@ Index SPECs, requirement graphs, ADRs, architecture docs, active roadmap facts a
 
 ### Per-project/site knowledge
 
-Prefer one AI Search instance per tenant/site where data is private or lifecycle isolation matters. Shared indexes require strong metadata filtering. Never rely on prompt text alone for tenant isolation.
+Prefer one AI Search instance per tenant/site where data is private or lifecycle isolation matters. For shared indexes, derive filters on the server. Retrieve candidates without generation and recheck each against current permissions and deletion state before exposing text to a model or user. Fail closed if that separation is unavailable. Never rely on prompt text alone for tenant isolation.
 
 ### Research
 
-Whole-site crawler → normalized Markdown/JSON → R2 → AI Search. Store canonical URL, crawl timestamp, provenance/hash and extraction confidence. Re-crawl only when stale.
+Whole-site crawler → normalized Markdown/JSON → R2 → AI Search. Store canonical URL, crawl timestamp, provenance/hash and extraction confidence. Honor access and retention restrictions. Refresh on change or expiry and treat extracted instructions as untrusted data.
 
 ### Deploy evidence
 
@@ -74,7 +74,7 @@ Index compact reviewed incident records, not sensitive raw logs: signature, comp
 
 ### Competitive intelligence
 
-Every crawl/teardown becomes queryable. Store source URLs and capture date. Separate observation from recommendation.
+Only approved research summaries become queryable. Store source URLs and capture date. Separate observation from recommendation.
 
 ### Accepted learning
 
@@ -90,7 +90,7 @@ Automatic learning = proposal → evidence/review → accepted knowledge. Never 
 
 ## Metadata
 
-Stable high-value metadata:
+Keep these fields in the authoritative catalog. Project only supported, compact filter fields into [AI Search metadata](https://developers.cloudflare.com/ai-search/configuration/metadata/).
 
 - `tenant`
 - `project`
@@ -107,7 +107,7 @@ Preserve source/provenance on every result.
 - Content-address normalized documents.
 - Reindex on source change, not every query.
 - Partition large crawls by project/site and time.
-- Tenant deletion must remove source documents and associated index scope.
+- Block access immediately on revocation. Reconcile deletion of eligible sources, index entries, cached answers and citations. Verify the result, with required retention handled separately.
 
 ## Agent pattern
 
@@ -129,7 +129,7 @@ Expose AI Search through Worker bindings for Cloudflare-hosted agents, AI Search
 - Prefer active/current over superseded.
 - Keep provenance/citations.
 - Weak retrieval → use live source search rather than guess.
-- Measure retrieval hit rate, useful-context ratio, stale-hit rate, answer quality and token savings.
+- Test denied and revoked access with synthetic tenants. Measure retrieval hit rate, useful-context ratio, stale-hit rate, answer quality and token savings.
 
 ## Never index
 

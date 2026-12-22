@@ -28,91 +28,45 @@ paths:
 
 # Backwards-Compatibility Removal Cadence
 
-Govern API, schema, and route removal using a four-stage Announce→Soft-warn→Hard-warn→Remove cadence with a 61-day minimum runway.
+Use these estate minimums unless a longer support commitment applies. Publish the earliest eligible date and reassess before removal.
 
 ## Deprecation timeline (four stages)
 
-```
-Announce → Soft-warn → Hard-warn → Remove
-  Day 0      Day 1       Day 31      Day 61
-```
+1. Announce on day 0 with changelog, migration steps, owner and user-facing notice where applicable.
+2. Soft-warn on day 1. Keep the contract working and measure calls.
+3. Hard-warn on day 31. Maintain service, contact affected owners through authorized channels and verify migrations.
+4. Remove no earlier than day 61 after drift checks, independent usage confirmation and seven complete days without calls. Delay for unknown consumers or missing evidence.
 
-- **Announce** (Day 0) — Entry in `CHANGELOG.md`; admin banner if UI-facing. Gate: none.
-- **Soft-warn** (30 days) — Warning log/header returned; feature still fully works. Gate: 30 days elapsed.
-- **Hard-warn** (30 days) — Warning logged + returned as response header; D1 query for last-used. Gate: 0 calls in last 7 days.
-- **Remove** — Code deleted, migration drops column, route returns 410 Gone. Gate: drift gate passes.
-
-Default window: **30 days per stage = 60 days total**.
-
-Compress to **14 days** when ALL of:
-
-- Internal tooling only (no external callers).
-- Feature flag shows 0% rollout for 30+ days.
-- D1 query confirms 0 calls in last 14 days.
-
-Never compress for payment routes, auth routes, or public API endpoints without customer confirmation.
+Only internal tooling without external consumers may compress to 14 days. Require zero rollout for 30 days and 14 verified idle days. Exclude payment and auth routes. Preserve both warnings and all authorization gates.
 
 ## 90-day no-use rule
 
-Any route, column, or feature flag with **zero authenticated calls in 90 days** is removal-eligible without Announce. Confirm with D1 queries before removing.
-
-See `reference/backwards-compatibility-removal-cadence.md` for the D1 queries.
-
-If the query returns rows, move to Hard-warn immediately — they skipped Announce and Soft-warn by disuse.
+Review candidates after 90 days of verified inactivity. Check scheduled work, retention and instrumentation before deciding. Zero rollout alone cannot authorize deletion.
 
 ## Soft-warn implementation
 
-- Add RFC 8594 `Deprecation: true` and `Sunset: <ISO-date>` headers to every response.
-- Add `Link: </api/v2{route}>; rel="successor-version"` header.
-- Log every deprecated-route call to D1 `route_analytics` so the 90-day counter stays accurate.
-
-See `reference/backwards-compatibility-removal-cadence.md` for `addDeprecationHeader()` and the D1 logging snippet.
+Use `Deprecation` with `@` plus epoch seconds and `Sunset` with a later HTTP-date. Keep existing links and append the replacement. See the [tested examples](../reference/backwards-compatibility-removal-cadence.md).
 
 ## Hard-warn / Remove: 410 Gone handler
 
-- After the sunset date, the route returns HTTP 410 with `error`, `message`, `docs`, and `sunset` fields.
-- Keep the 410 handler live for **30 additional days** after Remove so callers get an actionable error instead of a 404.
-
-See `reference/backwards-compatibility-removal-cadence.md` for the 410 response handler.
+Only after authorized permanent removal, serve 410 with migration guidance for at least 30 days. Retain access controls. Verify explicit cache policy and recovery.
 
 ## Breaking-change semver discipline
 
-- **Add new optional field to existing response** — patch; no announce stage.
-- **Add new endpoint** — minor; no announce stage.
-- **Rename or remove required field** — major (v1→v2); full cadence required.
-- **Remove endpoint** — major (v1→v2); full cadence required.
-- **Change auth scheme** — major; customer confirmation required.
-- **Internal refactor, same API surface** — patch or none; no announce stage.
-
-Only bump major when the **external contract** (response shape, required params, auth, URL) breaks. Internal restructuring is never a major bump.
+For stable public APIs, deprecation or a compatible new feature requires a minor release. Incompatible changes require a major release. A private refactor alone does not.
 
 ## migration-agent invocation
 
-For any removal affecting an external caller (public API, webhook endpoint, Clerk user attributes), spawn `migration-agent` per `[[autonomous-engineering]]` approval tier `review-recommended`.
-
-See `reference/backwards-compatibility-removal-cadence.md` for the Agent invocation template.
+Give the change owner a client inventory, contract fixtures and recovery plan. Add and backfill first, switch readers and writers, then obtain separate authorization for destructive migrations.
 
 ## Changelog discipline
 
-- Every Announce stage entry MUST have a changelog row per `[[customer-facing-changelog]]`.
-- Entry MUST include: endpoint/column name, sunset date, replacement, and a migration guide.
-- No silent removals. Ever. Even for "internal" routes.
-
-See `reference/backwards-compatibility-removal-cadence.md` for the changelog entry template.
+Document method, path or field, dates, replacement, migration and support path. Record internal changes in the internal log.
 
 ## Anti-patterns
 
-- Removing a column in the same migration that adds its replacement — violates `[[blast-radius-minimization]]`.
-- Skipping the changelog entry because "nobody is using this."
-- Jumping from Announce directly to Remove without a warning period.
-- Setting Sunset header to a date <30 days out.
-- Bumping major for a refactor that didn't change the API surface.
-- Removing a route that returns 404 with no 410 transition.
+Never infer inactivity from missing data, remove during a warning stage or shorten an existing commitment.
 
 ## Cross-links
 
-- `[[drift-detection]]` — dead code is drift; this rule formalizes the removal path.
-- `[[main-only-branch]]` — use conventional commits `chore(deprecate):` prefix.
-- `[[feature-flags]]` — rollout=0 for 30+ days = soft-deprecated; 90+ days = hard-deprecated.
-- `[[customer-facing-changelog]]` — every Announce stage entry requires a changelog row.
-- `[[blast-radius-minimization]]` — additive schema changes + 30-day column removal lag = zero blast radius.
+See `[[drift-detection]]`, `[[feature-flags]]`, `[[customer-facing-changelog]]` and `[[blast-radius-minimization]]`.

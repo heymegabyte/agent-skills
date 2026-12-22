@@ -16,81 +16,44 @@ paths:
 
 # E-commerce Stack
 
-Mandate Medusa.js as the headless commerce backend for every e-commerce surface; hand-rolled cart/checkout tables are a build fail.
+Use Medusa for catalog, cart, inventory, checkout and order workflows. Check the existing integration before changing a live store.
 
 ## Mandate
 
-- Every e-commerce site (product catalog + cart + checkout + orders + inventory) MUST use **Medusa.js** as the headless commerce backend
-- Frontend stays React+Vite or Angular+Ionic per `frontend-stack` — Medusa is the backend/API layer, never the frontend
-- Hand-rolled cart/checkout/inventory tables in your own D1 schema for an e-commerce surface = build fail
-
-## What counts as "e-commerce" (auto-fire triggers)
-
-- Product catalog with ≥2 SKUs + cart + checkout
-- Inventory tracking, variants (size/color/SKU), fulfillment, returns, RMAs
-- Multi-product purchases in one transaction (cart vs single-item checkout)
-- Domain phrases that fire this rule: `shop|store|cart|checkout|catalog|inventory|sku|variant|order|fulfillment|return|rma|wholesale|b2b commerce|marketplace`
-
-## Why Medusa
-
-- **MIT-licensed**, self-hostable (Coolify / Fly / Cloudflare Container DO)
-- **Headless** — clean REST + GraphQL APIs; pairs with React+Vite or Angular+Ionic
-- **Plugin ecosystem** — Stripe, Square, PayPal, Klarna, Meilisearch, Sanity, Strapi, S3/R2, Algolia
-- **Batteries included** — products, variants, inventory across locations, taxes, discounts, gift cards, returns, RMAs, multi-currency, multi-region, sales channels
-- **Admin dashboard ships free** (React) — never build your own
-- **Beats**: WooCommerce (PHP, slow, plugin sprawl), Shopify (closed + expensive), Saleor (Python + GraphQL-only), Vendure (Node but lower adoption), commerce.js (deprecated)
+- Trigger on variants, stock, fulfillment, multi-item checkout, returns and wholesale orders. A single SKU can still require inventory.
+- For subscriptions or a standalone payment without commerce state, follow [payments](payments.md).
+- Keep one order authority. Use supported modules, workflows and APIs. Never write directly to Medusa tables or mirror the cart into D1.
 
 ## Frontend pairing
 
-- **React+Vite + `@medusajs/medusa-js` client** → storefront, product pages, cart, checkout. Tailwind + shadcn for UI.
-- **Angular+Ionic + typed HTTP client** when the project is pinned to Angular per `frontend-stack`
-- The Medusa Next.js starter is **NOT permitted** — Next.js is banned by `frontend-stack` unless Brian explicitly says otherwise
+- Use React 19, Vite and `@theme.tools/ui` under [frontend policy](frontend-stack.md). Use shared catalog and checkout components.
+- For Medusa v2, verify the installed `@medusajs/js-sdk` version. Configure the backend URL and intended publishable key and sales channel.
+- Treat browser prices, discounts, stock and customer identifiers as untrusted. Recalculate totals and check access on the server.
+- Use the existing Medusa Admin for operators. Restrict staff access separately from storefront access.
 
 ## Payment integration
 
-- Medusa supports both Stripe and Square via official plugins
-- Pick the rail per `payments-routing` decision tree:
-  - POS / sub-$100 average ticket / hybrid in-person+online → **Square** Medusa plugin
-  - SaaS-with-commerce-on-top / multi-currency + tax complexity → **Stripe** Medusa plugin
-- NEVER bypass Medusa to wire payments directly — Medusa owns the order state machine + idempotency
-- Webhook handlers terminate at Medusa, not at custom Worker routes
+- Default to the Medusa Stripe provider with Link where supported. Use Square only when explicitly requested for that channel.
+- Verify compatibility, currency, capture, cancellation and refund support before adopting a different adapter.
+- Verify the configured provider route receives payment events. Keep a single owner for payment reconciliation.
+
+- Follow [webhook handling](webhook-receiver-architecture.md) for custom receivers. Verify signatures and reconcile duplicates and delayed events.
+- Confirm the authorized order and payment state before fulfillment. Never infer success from a browser redirect.
+- After an uncertain checkout, inspect the cart, order and payment before retrying. Prevent duplicate charges and shipments.
 
 ## Deployment
 
-- **Medusa server** → Cloudflare Container DO OR Coolify VPS (Docker image)
-- **Postgres** → Neon (Medusa requires Postgres; D1 is not supported)
-- **Redis** → Upstash (Medusa uses Redis for events + workflow state + caching)
-- **File storage** → R2 via S3-compatible Medusa plugin
-- **Admin dashboard** → built static, served via Cloudflare Pages or R2 + Worker
+- Qualify the supported Node runtime and PostgreSQL version. Check Neon connectivity, migration safety and rollback before rollout.
+- Verify worker processes and Redis modules for the selected deployment. A Redis client needs a compatible endpoint and protocol.
+- Test R2 compatibility with the chosen file provider, including private assets. Verify admin and storefront origins independently.
 
-## Required secrets (per `secret-auto-provisioning`)
+## Secrets and observability
 
-- `DATABASE_URL` (Neon connection string)
-- `REDIS_URL` (Upstash REST URL)
-- `MEDUSA_JWT_SECRET` (Tier 1 generated — `openssl rand -base64 32`)
-- `MEDUSA_COOKIE_SECRET` (Tier 1 generated)
-- `MEDUSA_ADMIN_API_KEY` (Tier 2 minted on first admin user creation)
-- `STRIPE_*` / `SQUARE_*` per `payments-routing`
+- Match database, session, token and provider secrets to the installed configuration. Resolve values through approved bindings or the broker.
+- Keep admin keys, payment secrets and session material server-side. Verify access without printing credentials.
+- Record failures and state transitions with opaque correlation IDs. Exclude payment details, addresses and raw webhook payloads.
 
-## Observability (per `auto-meta-work`)
+## Verification
 
-- Sentry `@sentry/node` SDK in the Medusa server
-- PostHog server-side capture on every order event (`order.placed`, `order.fulfilled`, `order.refunded`)
-- Workers Tracing OTLP exporter for I/O spans when Medusa runs on Container DO
-
-## NEVER
-
-- Roll your own cart/checkout/inventory tables for an e-commerce surface
-- Use WooCommerce / Shopify / Saleor / Vendure / commerce.js without Brian's explicit "use X this time"
-- Bypass Medusa to write directly to its DB tables — always use the Medusa API/SDK
-- Skip the Medusa admin and build your own admin from scratch — the bundled one is polished
-- Ship the Medusa Next.js starter — Next.js is banned per `frontend-stack`
-- Put Medusa on D1 — it requires Postgres
-
-## ALWAYS
-
-- Medusa.js for every e-commerce backend
-- React+Vite or Angular+Ionic for the storefront frontend
-- Square or Stripe Medusa plugin per `payments-routing`
-- Neon Postgres + Upstash Redis + R2 storage triplet
-- Admin dashboard served as a static build, gated by Clerk M2M JWT for staff access
+- Use isolated test credentials and fixtures for declined payments, inventory races, abandoned checkout, duplicate delivery and refunds.
+- Confirm the right order, payment, inventory and fulfillment outcomes. Check cross-tenant denial and distinguish test receipts from live orders.

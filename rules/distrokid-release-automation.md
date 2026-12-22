@@ -11,39 +11,31 @@ pack: "content"
 
 # DistroKid release preparation and submission
 
-Prepare verified release data automatically and confirm the submission outcome before retrying.
+Prepare verified metadata for an authorized release and reconcile the outcome before retrying a submission.
 
 ## Verify the release
 
-- Match the artist, release title, version and track list against the authorized brief and the [dashboard](https://distrokid.com/mymusic/).
-- Check existing uploads before starting a new one. Keep one working tab per release and record its status.
-- Prepare verified fields automatically. Continue independent work when a track lacks facts and report exactly what remains unknown.
-- Confirm rights to distribute each recording, composition and sample. Resolve covers and licensing separately for each track.
-- Check the current [AI music policy](https://support.distrokid.com/hc/en-us/articles/41182362733715-Can-I-Upload-Music-Made-With-AI-Tools-to-DistroKid) and store rules.
+- Match artist, edition, track sequence and requested stores to the brief and [dashboard](https://distrokid.com/mymusic/). Check for earlier submissions.
+- Verify rights for each recording, composition and sample. Check [AI music policy](https://support.distrokid.com/hc/en-us/articles/41182362733715-Can-I-Upload-Music-Made-With-AI-Tools-to-DistroKid) and store requirements.
+- Reject impersonation, unauthorized material and spam. Resolve unknown facts without inventing credits or declarations.
+
+- Check each cover against current licensing conditions. Never assume a cover license resolves sampling or adaptation rights.
 
 ## Complete every track
 
-- Use [the upload form](https://distrokid.com/new/) to set the actual track count. Match each audio slot by track number, title and version.
-- Check artwork, title, language, genre and audio against the brief. Prefer original WAV or lossless FLAC. Verify duration and channels after conversion.
-- If a browser upload exceeds the tool limit, use a supported file picker. Check each filename and wait for upload completion.
-- Enter each songwriter’s real name including any verified middle name. Keep performer names separate from legal songwriter credits.
-- Confirm the actual producer, performer and instrument or sampler roles for each track. Resolve missing credits from the release records.
-- Answer AI questions separately for music, audio and lyrics. Apply values across tracks only when all answers match, then verify every row.
-- Fill controlled inputs through normal browser interactions. Blur the field and recheck after a render. A visible DOM value alone can be lost.
-- Check all required fields and review any store-specific validation messages before distribution.
+- Verify title, artwork, language, genre and track count against [the upload form](https://distrokid.com/new/).
+- Prefer verified WAV or FLAC masters. Check duration and channels, match filenames to track numbers and wait for completed uploads.
+- Use an approved file picker when needed. Keep local paths and unreleased media outside public logs.
+
+- Use each songwriter’s verified real name. Distinguish songwriting from performer and producer roles. Confirm instrument credits per track.
+- Respond to actual AI disclosure fields based on the recording, music and lyrics. Apply bulk answers only where they match.
+- Read back every row after the form updates. Earlier bulk edits sometimes missed credits. Never reuse identities from another session.
 
 ## Submit once and verify
 
-1. Match each attestation to the current facts and authority to accept it. Leave unsupported declarations and unrequested paid extras unchecked.
-2. Check stores, release date, currency and total. Require authorization for this release before distributing, including when the total is zero.
-3. On explicit validation failure, correct the flagged fields and recheck the full summary before retrying. Stop repeated identical failures.
-4. On timeout or uncertain receipt, check the dashboard and confirmation records before any retry. Avoid duplicate submissions.
-5. Record the release identifier and submission status. Confirm actual store availability separately before reporting the release live.
+1. Confirm authorization for this release, even when free. Verify the account, territories, stores, date, paid extras, currency and total.
+2. Match attestations to actual facts and authority. Leave unrequested extras unchecked. Resolve validation errors before proceeding.
+3. After a timeout, inspect the dashboard and receipts before retrying. Never submit twice to clear an uncertain status.
+4. Record a redacted receipt and submission status. Confirm each store’s live listing separately before announcing availability.
 
-## Historical example
-
-- The December 2026 bz.rocks upload had 14 tracks. Brian Louis Zalewski was the songwriter in that session.
-- The session used separate performer credits and AI music and audio disclosures. Recheck all fields for each new release.
-- The previous form’s copy controls sometimes missed credits. Read back each row even if a bulk edit appears successful.
-
-See `[[payments-routing]]`, `[[verification-loop]]` and `[[full-autonomy]]`.
+See [payment policy](payments.md) and [dashboard access](browser-profile-unblocks-gated-actions.md).

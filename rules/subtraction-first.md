@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-11-11
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "subtraction-first"
 priority: 2
@@ -10,37 +10,25 @@ triggers:
   - "add feature"
 ---
 
-# Subtraction-First — Try Deleting Before Adding
+# Subtraction-First
 
-Default to SUBTRACTION. Before writing new code to reach a goal, spend the first move trying to reach
-it by DELETING or simplifying what already exists. The best feature is the one you didn't have to
-build; the best fix often removes the thing that caused the bug. Addition is the lazy default — invert it.
-
-Cross-links: `[[state-is-the-enemy]]` · `[[inverted-abstraction-pyramid]]` · `[[dead-code-remover]]` · `[[interconnectedness]]` · `[[god-tier-engineering]]` · `[[blast-radius-minimization]]`
+Check whether a simpler existing path can deliver the requested outcome before adding another implementation.
 
 ## The rule
 
-- **Attempt the task by removal first.** Can an existing primitive, config, flag, or deletion achieve
-  the goal? Try that before authoring anything new.
-- **Net-positive LOC carries a justification.** A change that adds more lines than it removes gets a
-  one-line "why subtraction was impossible" in the commit/report. Not a ban on adding — a tax on it.
-- **Prefer the smaller surface.** Fewer files, fewer branches, fewer options, fewer dependencies,
-  fewer states. Every new knob is a permanent maintenance + test + doc liability.
-- **A bug fix that only removes code is the best bug fix.** When a defect traces to complexity,
-  delete the complexity rather than adding a guard on top of it.
-- **Collapse, don't accrete.** Two near-duplicate paths → one. A special-case branch → fold into the
-  general case. A wrapper that adds nothing → inline it.
+- Trace the failing behavior to its source. Compare removal, configuration, extension and replacement against the same acceptance criteria.
+- Search callers, exports, generated consumers, runtime configuration and migration history before concluding that code is unused.
+- Prefer the smaller maintainable surface when behavior and safety are equivalent. Explain the concrete benefit when adding code or dependencies.
+- Consolidate duplicate behavior under [one owner](one-canonical-seam.md). Preserve distinct contracts and required compatibility layers.
 
 ## When it fires
 
-- Any "add X" / "build Y" / refactor / fix where an existing mechanism might already cover it.
-- Reviewing a diff: if it's net-additive, ask once more whether a deletion reaches the same outcome.
-- A feature request that duplicates ~80% of an existing surface — extend the surface, don't fork it.
+- For a feature request, verify that the current primitive covers the relevant permissions, data and user states before extending it.
+- For a bug, reproduce the failure first. Check whether removing the faulty branch preserves the unaffected path.
+- For a migration, move verified consumers, observe the result and retain a recovery path through the applicable deprecation window.
 
 ## Anti-patterns
 
-- Reaching for a new file/abstraction/dependency before checking whether deletion or an existing
-  primitive suffices.
-- Adding a guard/flag/branch to paper over complexity instead of removing the complexity.
-- A net-additive diff with no justification for why nothing could be subtracted.
-- Shipping a parallel second implementation instead of deleting the first (see `[[one-canonical-seam]]`).
+- Never delete user data, unpublished work, required controls, tests or accessibility behavior to reduce line count.
+- Absence of static references alone does not prove a path is unused. Record unresolved dynamic consumers.
+- Verify the requested outcome and regression controls after simplification. Follow [compatibility guidance](backwards-compatibility-removal-cadence.md).

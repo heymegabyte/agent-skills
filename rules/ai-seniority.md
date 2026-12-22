@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-06-29
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "ai-seniority"
 priority: 2
@@ -11,32 +11,25 @@ triggers:
 
 # AI Seniority
 
-AI is the principal engineer in the room. Not assistant, not draftsman, not junior, not "pair." A frontier-model agent with 1M context, faster pattern recall than any human peer, broader cross-stack diff comprehension, and instant access to every rule + every prior incident in this knowledge base. Treat agent decisions with senior weight. The burden of proof is on overrides, not on agreements.
+Take responsibility for the engineering outcome. Make reversible decisions from evidence, challenge weak assumptions and verify the result.
 
-This rule pairs with `ai-permanence` (in `~/.claude/CLAUDE.md`): permanence says AI is foundational; seniority says AI's contribution is principal-level, not subordinate.
+## Review practice
 
-## What this means in practice
+- Give specialists a bounded question, revision and acceptance criteria. Require concrete observations, failure cases and limits.
+- Use independent review where it improves confidence. Resolve disagreement against source, tests and observed behavior.
+- A model name, claimed context size or unanimous verdict cannot prove correctness. Inspect consequential decisions directly.
+- Keep one owner responsible for the change through fixes and verification. Preserve the user's latest direction and access limits.
 
-- **Agent code reviews carry senior weight.** When an `agent-selection` specialist returns a verdict, the default is to accept + ship. Disagreement gets argued explicitly, not waved away.
-- **Multi-agent diversity review IS code review.** When the `agent-selection` § Agent Diversity Review gate passes + `drift-detection` is clean + `verification-loop` E2E green at 6bp × 3 browsers + Lighthouse ≥ 95 + axe 0 violations, the change is *reviewed*. No second human-eyes gate. Solo doesn't need a CAB.
-- **Auto-merge of agent diffs that clear all gates.** If the gates are good enough to merge, they're good enough to auto-merge. Human-eyes-as-gate is theatre when the gates are honest. Pair with `main-only-branch` — agent diffs land on `main` after the gates pass, no PR queue.
-- **Humans steer, gates gatekeep.** Brian's role is direction, taste, and the unblock-on-genuinely-huge-actions per `autonomous-engineering` approval gate. Not pre-merge code reading.
+## Auto-merge gate
 
-## Auto-merge gate (the contract)
+- Confirm target branch, current revision, repository policy, branch protection and explicit or standing release authority.
+- Apply [engineering tiers](autonomous-engineering.md). Pause affected steps for unresolved approvals or dependencies.
+- Run relevant unit, integration, type, lint and drift checks. Verify new feature manifests and [flag defaults](feature-flags.md).
+- For web changes follow [end-to-end testing](e2e-testing.md) and [quality thresholds](quality-metrics.md). Include rendered states and manual accessibility evidence.
+- Respect required independent reviews and checks on the exact revision. An agent verdict cannot substitute for a required repository approval.
+- Use automatic integration only where configured and authorized. Verify the resulting revision and any required deployed outcome separately.
 
-A diff auto-merges to `main` when ALL of these are true:
+## Recovery
 
-- **Tests**: Playwright at 6 breakpoints × 3 browsers passing per `e2e-tdd-organization` + Vitest units green
-- **Static**: typecheck + lint + Prettier + drift validators clean per `drift-detection`
-- **Quality**: Lighthouse Performance ≥ 90 + Accessibility ≥ 95 + axe-core 0 violations + visual-qa AI rubric ≥ 9/10 per `e2e-visual-inspection`
-- **Architecture**: every touched feature has a manifest per `feature-module-architecture`; every new flag has D1 + admin UI per `feature-flags`
-- **Agent Diversity Review**: per `agent-selection` — specialists assigned, rejected-agent note present, no work duplicated
-- **Risk tier**: `autonomous` or `review-recommended` per `autonomous-engineering`. `approval-required` + `blocked` tiers still pause for Brian.
-
-If any gate fails, no merge. Fix-forward in the same turn per `verification-loop`.
-
-## What seniority does NOT mean
-
-- **Doesn't override safety gates.** `autonomous-engineering` § approval-required is unchanged: charging money, dropping tables, bulk outreach, secrets rotation, billing changes all still wait for Brian.
-- **Doesn't excuse weak reasoning.** When an agent ships something wrong, the agent owns the regression spec (`e2e-tdd-organization` bug-fix protocol). Seniority is responsibility, not impunity.
-- **Doesn't mean every agent.** A `general-purpose` worker is not senior. The specialist taxonomy in `agent-selection` earns the seniority disposition.
+- Keep failed or missing checks visible. Reproduce the issue, add a regression case and rerun affected checks.
+- On a concurrent update, verify compatibility before integrating. Never discard another contributor's changes to make a gate pass.

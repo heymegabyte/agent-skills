@@ -18,17 +18,17 @@ Fires on every "write a script / build a generator / add a tool / expose an auto
 ## The contract
 
 - **Zod input schema** — narrow, named fields; `.strict()` to reject unknown keys; no free-form `command` string
-- **Zod output schema** — typed result envelope `{ ok, data?, error?, correlationId }`; never return raw stdout
+- **Zod output schema** — discriminated success or failure envelope with a correlation ID; never return raw stdout
 - **Unit tests** — happy path + invalid input + failure path; mock external I/O per `[[verification-loop]]` §TDD
 - **Typed errors** — taxonomy code + user-safe message + retry hint; never throw raw strings
-- **Safe logging** — redact secrets (`val.slice(0,7)…val.slice(-3)`), carry `correlationId`, structured fields only
+- **Safe logging** — omit secret values entirely, carry `correlationId`, structured fields only
 - **Docs** — JSDoc `@remarks`/`@example`/`@throws` on the export + one-line entry in tool registry/README
 - **Idempotency** — re-running same input is no-op or returns same result, where practical
 
 ## Prefer task-specific tools
 
 - `createFeatureModule(input)` — scaffolds `libs/features/<slug>/` per `[[feature-module-architecture]]`
-- `validateFeatureManifest(input)` — checks 7 required fields, returns typed violations
+- `validateFeatureManifest(input)` — checks the active schema, returns typed violations
 - `runAffectedTests(input)` — `{ scope, baseRef }` → `{ passed, failed[], coverage }`
 - `applyTypedPatch(input)` — `{ file, edits[] }` with pre-image assertions, never blind overwrite
 - `createSandboxSession(input)` — `{ runtime, ttlMs }` → scoped, auto-expiring session handle
@@ -37,7 +37,7 @@ Fires on every "write a script / build a generator / add a tool / expose an auto
 
 ## Safe-by-default discipline
 
-- Destructive ops require explicit `confirm: true` — never destructive on the default path
+- Bind destructive approval to the authenticated actor, target, revision, operation and expiry. A caller-supplied confirmation flag cannot grant permission.
 - Every mutating tool accepts `dryRun: boolean`; defaults to safest behavior
 - Scope every tool to narrowest target (one feature, one file, one session) — no implicit "all"
 - Validate input at boundary, validate output before returning — both with `[[zod-everywhere]]` rigor
@@ -62,5 +62,5 @@ Fires on every "write a script / build a generator / add a tool / expose an auto
 
 - An MCP tool is a public API surface — typed input schema, typed output, documented, safe-by-default
 - Prefer official vendor MCP per `[[full-autonomy]]` §MCP spec before building a custom server
-- Custom MCP servers MUST validate every tool's params with Zod and return structured results, never prose blobs
+- Validate tool arguments and results. Return schema-compatible structured content with a safe text fallback. Distinguish tool errors from protocol errors.
 - Computer-use tools follow access-tier + focus discipline in `[[computer-use-safety]]`

@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-06-29
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "micro-test-instruction-wording"
 priority: 2
@@ -17,29 +17,26 @@ paths:
 
 # Micro-Test Instruction Wording
 
-Before shipping a rule/skill/prompt line whose job is to change AI behavior, prove the *wording* actually binds — cheaply, before slow full pressure-scenarios. Most "the AI ignored my instruction" bugs are wording bugs, not model bugs.
+Use a small controlled comparison to check whether a wording change addresses a specific behavior before adopting it broadly.
 
-Cross-links: ``skill-authoring-contract`` `[[instruction-compression-playbook]]` `[[evals]]` `[[vendored-skill-compression]]`
+## The method
 
-## The method (ordered)
-
-1. **Always run a no-guidance control first.** If the control doesn't exhibit the failure, there's nothing to fix — stop, don't write the guidance.
-2. **One fresh-context sample per call.** Raw API call or single-shot subagent. System prompt = the realistic context the line will live in (the full skill/template, not the line alone); user message = a task that tempts the failure.
-3. **≥5 reps per variant.** Single samples lie. Compare control vs candidate wording.
-4. **Read every flagged match by hand.** Template echoes and quoted counter-examples masquerade as hits; automated counts overstate both pass and fail.
-5. **Treat variance as a metric.** When wording binds, reps converge on the same shape. Five different interpretations = the wording isn't binding — tighten the form before adding words.
+1. Define the behavior, observable failure and scoring rule before testing. Include an example that should remain unaffected.
+2. Compare the current instruction with the candidate. Omit optional guidance only where safe. Preserve all required protections.
+3. Match the model, permissions, environment and task between variants. Isolate run state and record any unavoidable difference.
+4. When model runs are authorized and available, start with at least five independent trials per variant. Alternate their order.
+5. Score observed actions and outputs. Inspect ambiguous cases, quoted text and counterexamples manually. Keep failures and skipped runs visible.
+6. Record counts, variance and regressions. If the baseline failure does not appear, mark the comparison inconclusive and improve the fixture.
 
 ## When to use
 
-- Authoring or editing any discipline/shaping instruction (a rule, a SKILL.md section, a dispatch prompt).
-- A live instruction is being ignored or followed inconsistently.
-- Choosing between two phrasings ("recipe vs prohibition", per ``skill-authoring-contract`` § Match the form to the failure).
+- Compare specific instruction changes, recurring misunderstandings and similar rules with overlapping triggers.
+- Use the [provider policy](agent-provider-policy.md) and synthetic inputs. Never bypass the subscription route or enable paid inference merely to collect samples.
+- For tool actions use an isolated fixture. Verify side effects independently and include a denied operation.
 
 ## Limits
 
-- Micro-tests verify *wording*; they do NOT replace full pressure-scenarios for discipline skills (time + sunk-cost + authority + exhaustion). They are the fast first gate, not the last.
-- Graduate to ≥3 co-located eval cases before a skill is `stable` (per ``skill-authoring-contract`` § Eval-first).
-
-## See
-
-- `20-superpowers/writing-skills/testing-skills.md` — full pressure-scenario method (vendored, compressed)
+- Five trials are a starting point. They cannot establish a general success probability. Report model and context limits alongside the result.
+- Static checks verify wording or structure only. When model execution is unavailable, leave the behavioral claim unverified.
+- Keep representative positive, negative and pressure cases with the skill. Require at least three cases before marking it stable.
+- Recheck discovery and task execution after a client, model or instruction hierarchy change.

@@ -31,8 +31,8 @@ AST-aware tools are the DEFAULT for finding, linting, refactoring, and security-
 
 ## The toolbelt (reach for the RIGHT one)
 
-- **ast-grep (`sg`)** — tree-sitter structural search + lint + **codemod/rewrite**, any language, extremely fast. DEFAULT for: "find every call to X", structural find-and-REPLACE, custom lint rules, API migrations. Pattern syntax mirrors the code: `console.log($MSG)` · `$A?.$B` · rewrite with `--rewrite`. YAML rules (`sgconfig.yml`) for repo gates. Prefer over `sed`/`perl` for ANY edit that must respect syntax.
-- **Semgrep** — SAST/security + taint analysis + structural match across 30+ langs; richer dataflow than ast-grep. DEFAULT for: security scans on agent-generated code, secret/injection/authz findings, supply-chain. `semgrep --config auto` (registry rules) or `--config <rule.yml>`. Use the **Semgrep MCP** (`semgrep_scan`, `semgrep_scan_with_custom_rule`, `get_abstract_syntax_tree`, `semgrep_findings`) so the AI scans + reads the AST inline.
+- **ast-grep (`sg`)** — tree-sitter structural search + lint + **codemod/rewrite**, for supported grammars. DEFAULT for: "find every call to X", structural find-and-REPLACE, custom lint rules, API migrations. Pattern syntax mirrors the code: `console.log($MSG)` · `$A?.$B` · rewrite with `--rewrite`. YAML rules (`sgconfig.yml`) for repo gates. Prefer over `sed`/`perl` for ANY edit that must respect syntax.
+- **Semgrep** — SAST/security + taint analysis + structural match across 30+ langs; richer dataflow than ast-grep. DEFAULT for: security scans on agent-generated code, secret/injection/authz findings, supply-chain. Use `semgrep scan --config <rule.yml>` locally. Registry rules require approved network access. Use the **Semgrep MCP** (`semgrep_scan`, `semgrep_scan_with_custom_rule`, `get_abstract_syntax_tree`, `semgrep_findings`) so the AI scans + reads the AST inline.
 - **comby** — language-agnostic structural find/replace (balanced-delimiter aware) for codemods in languages ast-grep lacks a grammar for. `comby 'foo(:[args])' 'bar(:[args])' .ts`.
 - **ripgrep (`rg`)** — fast TEXT search only: strings, TODOs, config keys, non-code. Not for code structure.
 - **knip / ts-prune / dependency-cruiser** — dead-code + architecture (already in `[[code-style]]`); pair with ast-grep for the structural half.
@@ -40,8 +40,8 @@ AST-aware tools are the DEFAULT for finding, linting, refactoring, and security-
 ## When to wield them (decision)
 
 - **"Find all usages / every place that …"** → ast-grep pattern (syntax-exact), not `rg` (false positives in strings/comments).
-- **Multi-file refactor / rename / API migration / codemod** → ast-grep `--rewrite` (or comby) + verify + tests. NEVER a blind `sed`/`perl` regex sweep over code (`[[god-tier-engineering]]` § BSD sed, Angular backtick-in-comment). Pair with `[[delegate-when-saturated]]` for large bounded codemods — give the agent exact ast-grep patterns, not "read the whole file".
-- **Security review of anything the AI wrote** → Semgrep `--config auto` + the Semgrep MCP; triage findings before ship (`[[verification-loop]]`, `[[ai-agent-security]]`).
+- **Multi-file refactor / rename / API migration / codemod** → ast-grep `--rewrite` (or comby) + verify + tests. NEVER a blind `sed`/`perl` regex sweep over code. Pair with `[[delegate-when-saturated]]` for large bounded codemods — give the agent exact ast-grep patterns, not "read the whole file".
+- **Security review of anything the AI wrote** → reviewed local Semgrep rules and an approved MCP where available; triage findings before ship (`[[verification-loop]]`, `[[ai-agent-security]]`).
 - **Enforcing a drift / naming gate** → write the detector as an ast-grep YAML rule or a Semgrep rule, not a bespoke regex script (`[[drift-detection]]`, `[[naming-no-transient-prefixes]]`, `[[determinism-ratchet]]` — a repeated correction becomes a structural lint rule).
 - **Supply-chain / dep audit** → Semgrep supply-chain + Socket/Trivy MCPs (`[[supply-chain-integrity]]`).
 
@@ -64,6 +64,7 @@ Route code-context by task; load the heavy cross-file providers ONLY for cross-f
 
 ## The mandate
 
+- Prefer pinned local tooling. Verify executable identity and authorize downloads before using npx. Preview matches and inspect diffs. Use language services for aliases and shadowed symbols.
 - **Default to AST tools for code; regex only for genuine free-text.** A code edit expressed as a regex is a defect waiting to happen — express it as an ast-grep/comby pattern that respects the grammar.
 - **A correction that recurs becomes a structural lint rule** (ast-grep/Semgrep YAML), wired into the repo's `lint`/gates so it can't regress (`[[determinism-ratchet]]` · `[[audit-arc-maturity-ladder]]`). Hooks > rules > prompts.
 - **Prefer the MCP when inline reasoning helps** (Semgrep MCP to scan + read AST during a task), the CLI for bulk/CI.

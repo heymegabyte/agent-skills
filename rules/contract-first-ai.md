@@ -14,85 +14,57 @@ paths:
 
 # Contract-First AI
 
-AI is foundational to the platform — that's exactly why its outputs deserve first-class typing. Every AI output MUST be structured, schema-bound, Zod-validated, and converted to a typed domain object BEFORE the app touches it. This is the same boundary discipline applied to every other input (env, webhook, queue, form) per `zod-everywhere` — AI is a first-class data source, treated like one. The contract — not the prose — is the interface.
-
-This rule fires on every model call that feeds app logic. It complements ``verification-loop`` (deploy + prod-E2E) and ``auto-meta-work`` (analytics + Structured Outputs wiring).
+Require a validated contract whenever model output feeds application logic. Follow [Zod guidance](zod-everywhere.md) at each boundary.
 
 ## The pipeline
 
-`AI output → schema → Zod validation → typed object → app logic`
-
-- Define a Zod schema for the expected shape FIRST.
-- Request the output as structured JSON (not prose) via Structured Outputs or a tool call.
-- Validate on receipt with `schema.safeParse()`.
-- On success → use the inferred typed object. On failure → repair-or-reject. Never pass raw through.
-
-## Surfaces this applies to (every one needs a schema)
-
-- Plans + roadmaps
-- Code patches + diffs
-- Tool-call results
-- Generated components / pages
-- SEO metadata (title / desc / JSON-LD)
-- Translation bundles per locale
-- Eval results + scores
-- Build events (sandbox progress)
-- Publish / deploy decisions
-- Agent task assignments
+- Define an input and output contract for each operation. Validate on receipt of every completed response before changing application state.
+- Separate human-facing text from machine actions. Display provisional text only through a safe renderer.
+- Apply this to plans, patches, tool results, component specs, translations, metadata, evaluations, progress, releases and assignments.
 
 ## Canonical schema (AI code patch)
 
+This Zod 4 example accepts whole-file edits only. The application owns the allowlist of target files and verification routines.
+
 ```ts
-import { z } from 'zod';
+import { z } from 'zod/v4';
 
-const FileChangeSchema = z.object({
-  path: z.string().min(1),
-  action: z.enum(['create', 'update', 'delete']),
-  content: z.string().optional(), // full file for create/update
-  patch: z.string().optional(),   // unified diff when action === 'update'
-});
+const target = z.string().min(1).max(256);
+const content = z.string().max(100000);
+const change = z.discriminatedUnion('action', [
+  z.strictObject({ action: z.literal('create'), path: target, content }),
+  z.strictObject({ action: z.literal('update'), path: target, content, revision: z.string().min(1) }),
+  z.strictObject({ action: z.literal('delete'), path: target, revision: z.string().min(1) }),
+]);
 
-export const AiPatchSchema = z.object({
-  id: z.string().uuid(),
+export const AiPatchSchema = z.strictObject({
+  id: z.uuid(),
   featureSlug: z.string().regex(/^[a-z0-9_]{1,32}$/),
-  summary: z.string().min(8),
-  files: z.array(FileChangeSchema).min(1),
-  risks: z.array(z.string()).default([]),
-  verificationCommands: z.array(z.string()).min(1),
+  summary: z.string().min(8).max(512),
+  files: z.array(change).min(1).max(50),
+  risks: z.array(z.string().max(512)).max(20),
+  checks: z.array(z.enum(['lint', 'test', 'build'])).min(1).max(3),
 });
 
 export type AiPatch = z.infer<typeof AiPatchSchema>;
 ```
 
+- Cap input bytes before parsing. Resolve requested paths against the authorized checkout and reject aliases, escapes and duplicate targets.
+- Verify ownership, expected revisions, create-only semantics and approvals separately. Never execute command text supplied by a model.
+- Map check IDs to reviewed commands in an appropriate isolated runner. Treat even syntactically valid patches as untrusted proposals.
+
 ## Requesting structured output
 
-- **Anthropic Structured Outputs beta** — header `structured-outputs-2025-11-13` + `output_config.format` with the JSON schema derived from the Zod schema (`zod-to-json-schema`). Header dated; re-verify graduation status quarterly via `docs.anthropic.com/en/docs/build-with-claude/structured-outputs`. Last verified: 2026-06-09.
-- **OR a tool call** whose `input_schema` is the Zod-derived JSON schema — the model fills the tool args, you validate the args. Tool-use path is GA — no beta header required, safe as the conservative fallback when Structured Outputs beta status changes.
-- **Incompatible with Citations** (returns 400) — pick one per request per ``auto-meta-work``. Use Citations only when source attribution is the payload; otherwise Structured Outputs.
+- For authorized product use, verify [structured output support](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) for the selected model and API.
+- Use the supported SDK helper or `output_config.format` with a compatible JSON Schema. Check supported keywords, unions and citation compatibility.
+- For tool calls validate arguments and results independently. Retain the application schema when provider constraints require a narrower wire representation.
 
-## Validate-on-receipt + repair-or-reject
+## Validate-on-receipt and repair
 
-### Do
+- Check transport status, stop reason, refusal and completeness. Reject partial or unauthorized operations without applying edits.
+- Use `safeParse` on decoded data. Permit one bounded repair of invalid structure with sanitized field codes, then validate from scratch.
+- Keep raw responses and secret-bearing error details out of diagnostics. Record a correlation ID, schema version and safe failure category.
 
-- `safeParse` every AI response at the boundary.
-- On validation failure, send the Zod error back to the model ONCE for a structured repair.
-- Reject + log to Sentry if the repair also fails — typed contracts in, typed contracts out, no raw-text fallthrough.
-- Carry `featureSlug` on every parsed object for traceability per ``feature-module-architecture``.
+## Managed retrieval
 
-### Don't
-
-- Don't `JSON.parse` model text and use it untyped.
-- Don't `as AiPatch` to silence the compiler — that bypasses the runtime contract.
-- Don't act on a partial parse; an invalid contract is a no-op, not a guess.
-- Don't let prose ("here's your plan…") leak into app state.
-
-## AutoRAG escape hatch (managed RAG over R2)
-
-- When the contract is "retrieve + cite over R2-stored docs", AutoRAG / AI Search beats hand-rolled Vectorize + chunker + embedder + retriever pipelines.
-- One endpoint, points at R2 bucket, auto-handles chunking + embedding + indexing + retrieval + generation. Still typed at boundary (Zod schema on the response payload).
-- Source: Cloudflare. (2025, April 7). *AutoRAG open beta*. `developers.cloudflare.com/changelog/post/2025-04-07-autorag-open-beta/`
-- Trade-off: less knob-control than bespoke pipeline. Pick AutoRAG for the common case; reach for Vectorize directly when you need custom retrieval (hybrid BM25+vector, custom rerank, multi-tenant index sharding).
-
-## Reframe
-
-Earlier draft framed this rule as "never trust AI." Reframed: AI is permanent + foundational; validation is standard hygiene at every runtime boundary per `zod-everywhere`, not skepticism. The rule is unchanged in mechanics — every AI output still flows `output → Zod → typed`. Only the frame: AI is a first-class data source the platform is built on.
+Use [AI Search](ai-search-knowledge-fabric.md) for approved retrieval. Verify each source, citation and authorization before generation. Validate the resulting answer separately.

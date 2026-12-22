@@ -20,81 +20,30 @@ paths:
 
 # Forge-with-Test-Scaffold Pattern
 
-Every `forge-*` command MUST emit a paired test file alongside every generated source
-file. The test goes RED first per `[[verification-loop]]`. A forge that ships source
-code alone is incomplete — the user is left to remember tests later. They don't.
+A generator that emits executable behavior must ship a meaningful regression check. Test documentation generators by validating their output.
 
 ## The core rule
 
-When any `/forge-*` command scaffolds new source code, it MUST also write:
-
-- **E2E spec** (`e2e/<feature>/<name>.spec.ts`) when the output is a Hono route, OAuth
-  callback, webhook handler, or any HTTP-reachable surface. Uses real Playwright against
-  a local or PROD URL per `[[e2e-testing]]`.
-- **Unit test** (`tests/<feature>/<name>.test.ts` or `<path>.test.ts` co-located) when
-  the output is a typed client, utility module, schema transformer, or pure function.
-  Uses Vitest 5 + `vi.fn()` — no network calls.
-- **Both** when the output has a pure-function core consumed by an HTTP surface (e.g.
-  an OpenAPI client used by a route — emit unit tests for the client AND a Playwright
-  E2E for the route that calls it).
-
-The test file is written in the SAME forge turn, immediately after the source files. It
-is NOT deferred, NOT listed as a Rec, NOT left as a `TODO`. If the forge command's
-execution section has Steps 1–N, the test step is Step N+1 (always last, never
-optional).
+Start with a consumer fixture that fails for the intended reason. Implement the generator change, regenerate in an isolated directory and rerun the same assertion.
 
 ## Mandatory test content
 
-Every emitted test MUST contain at minimum:
-
-1. **At least one failing assertion** — the test must be runnable and RED before the
-   implementation is wired. A test that only `console.log` and passes vacuously is not
-   a test.
-2. **A clear `describe` label** matching the forged feature name and the forge command
-   that created it. Example: `describe('/forge-graphql-skill: shopify queries', () => {`.
-3. **The happy path** — the simplest successful invocation (correct input → correct
-   output / HTTP 200 / expected JSON shape).
-4. **At least one failure path** — invalid input, bad auth, malformed payload, or
-   network error. The system must handle it gracefully.
-5. **Cleanup** — `afterEach` / `afterAll` drops any test fixtures, DB rows, or temp
-   files written during the run.
+- Verify a valid input, malformed input, boundary cases and repeat execution. Assert exact output or observable behavior.
+- Use local fixtures and fake credentials. Block unexpected network requests and clean up only test-owned files.
+- Assert failure leaves existing files intact. Check path containment, generated syntax and test discovery.
 
 ## Examples per forge command
 
-- `/forge-from-openapi` → `tests/<skill-name>/client.test.ts`: Vitest unit tests mocking `fetch`, happy-path returns typed id, failure throws on non-2xx.
-- `/forge-webhook-handler` → `tests/webhooks/<vendor>.test.ts`: valid sig passes, tampered payload rejects, stale replay timestamp rejects.
-- `/forge-oauth-callback` → `e2e/oauth/<provider>.spec.ts`: Playwright against `PROD_URL`, code-exchange redirects to `/dashboard`, invalid state shows error.
-- `/forge-graphql-skill` → typed query unit tests (`tests/`) AND Playwright E2E (`e2e/graphql/`).
-
-See `reference/forge-with-test-scaffold-pattern.md` for full annotated code scaffolds for each forge command.
+Run `node --test bin/forge-skill-from-openapi.test.mjs` for `bin/forge-skill-from-openapi.mjs`. Treat [other scenarios](../reference/forge-with-test-scaffold-pattern.md) as examples and verify installed commands before use.
 
 ## Anti-patterns
 
-- **Source-only forge** — emitting `.ts` source with no paired test is a build-fail per
-  `[[06-build-and-slice-loop]]`.
-- **Passing vacuous tests** — `expect(true).toBe(true)` noise hides the missing
-  assertion; RED→GREEN requires an assertion that can actually fail.
-- **Deferring to Recs** — per `[[auto-integrate-recs]]`, a 5–15 minute test scaffold
-  always ships inline, never as a Recommendations line.
-- **Integration-only tests without unit coverage** — an E2E against a live API alone is
-  flaky; always pair unit tests (mocked network) with the E2E (real endpoint).
+Reject permanently failing stubs, empty assertions, skipped required suites, production OAuth flows and tests that pass when generation fails.
 
 ## New forge commands — checklist before shipping
 
-A new `commands/forge-*.md` is NOT shippable until it satisfies:
-
-- [ ] Execution section has a dedicated "Write test scaffold" step (numbered, mandatory)
-- [ ] Step specifies: file path, test framework (Vitest vs Playwright), happy path +
-      failure path coverage
-- [ ] Generated test has `describe` label naming both the forge command and the feature
-- [ ] Generated test is runnable RED without the implementation wired
-- [ ] This rule file is cross-linked in the forge command's frontmatter or body
-- [ ] `e2e/FEATURES.md` entry added for any Playwright spec emitted (per `[[e2e-testing]]`)
+Record the fixture, initial failure, passing command, test count and cleanup. Run the generated consumer tests when applicable and register emitted Playwright journeys in `e2e/FEATURES.md`.
 
 ## Cross-links
 
-- `[[verification-loop]]` — RED before GREEN is mandatory; forge tests are the RED step
-- `[[e2e-testing]]` — directory layout, hermetic specs, 6-viewport × 3-browser matrix
-- `[[06-build-and-slice-loop]]` — build slice = source + test; never source-only slice
-- `[[auto-integrate-recs]]` — test scaffolds are never Recs; they always ship inline
-- `[[conditional-ci-gates]]` — CI test run gates on spec presence (hashFiles pattern)
+See `[[verification-loop]]`, `[[e2e-testing]]` and `[[conditional-ci-gates]]`.

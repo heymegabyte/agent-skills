@@ -56,6 +56,7 @@ like a domain model, not a changelog, a hype deck, or a "top-N ideas" worksheet.
 
 ## When you inherit wave-named identifiers
 
+- Preserve applied migration filenames and externally consumed contracts. Use forward migrations and compatibility aliases until retirement checks pass.
 - Treat them as drift per `drift-detection`. Rename to descriptive names in careful batches: rename the symbol/flag/route + update EVERY caller + migration-rename live DB rows/tables + verify (typecheck + tests + the route's frontend callers) before moving to the next batch. Never rename a live route without updating its callers in the same change.
 - A large inherited campaign (dozens of files, routes, flags) is **ledger intake** per `[[split-work-into-ledger]]` — decompose into an OpenSpec change + drain ONE verified batch per fire. NEVER mark the campaign "done" in a sweep you did not verify (see the fake-green incident below).
 

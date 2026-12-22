@@ -15,13 +15,13 @@ triggers:
   - "go cli"
   - "aid"
   - "install.doctor"
-last_reviewed: 2026-10-27
+last_reviewed: 2026-12-21
 superseded_by: null
 ---
 
 # Native Go CLIs and Enhanced Terminal Styling
 
-Build new CLIs in **native Go**, reusing mature dependencies and the appropriate Charm libraries. Every authored shell script + CLI surface uses enhanced terminal styling. For existing shell tooling, `source ~/.claude/hooks/style.sh` and call `emdash_*` (gum-backed, CI-safe fallback). The `enforce-terminal-styling.py` PostToolUse hook checks shell output.
+Build new CLIs in native Go. Use the established Charm presentation layer for human interaction and preserve the command's machine interface.
 
 ## Native CLI standard
 
@@ -34,22 +34,35 @@ Build new CLIs in **native Go**, reusing mature dependencies and the appropriate
 - Validate actual command behavior: non-TTY pipelines, JSON/exit codes, cancellation, credential handling and supported OS builds. Use targeted Go tests/testscript and compatible TUI tests; VHS demos are supporting evidence, not proof of business correctness.
 - Go is the native CLI choice, not a requirement to compile the CLI or Charm stack to WASM. Rust/WASM selection follows `05-architecture-and-stack/SKILL.md`.
 
-## The mandate (strict)
+## Shell output
 
-- **NEVER raw `echo`/`printf` for human output.** `source ~/.claude/hooks/style.sh` → use `emdash_*`. The wrappers are **gum when present, plain fallback when absent** (CI-safe — never break a pipeline that lacks gum).
-- Applies to ALL authored scripts: `bin/*.sh`, `scripts/*.sh`, deploy/CI helpers, generated-project tooling, `package.json` script one-liners, and interactive prompts.
-- Exempt: `style.sh` itself (it IS the fallback impl); machine-readable output (JSON to stdout, `--json` modes) — that stays plain + goes to stdout, styling to stderr.
-- The `enforce-terminal-styling.py` hook fires on every `*.sh` Write/Edit and flags raw `echo` — treat its system-reminder as a must-fix.
+- Prefer the trusted installed `emdash_*` helper or `gum log` for human-facing scripts. Do not depend on a developer's home directory in a release.
+- Check helper availability before use. Source only approved, readable files from trusted locations. Never load a style file from untrusted project input.
+- Keep stdout clean for protocol messages and structured data. Route human progress to stderr, including output from fallback helpers.
+- Respect nonempty `NO_COLOR`, noninteractive output and terminal width. Keep scripts usable with no styling library or hook installed.
 
-## `emdash_*` API (`~/.claude/hooks/style.sh`)
+## Optional status helper
 
-- `emdash_header <text>` — cyan bordered section banner.
-- `emdash_log <msg> [info|warn|error|debug]` — structured log line.
-- `emdash_success|warn|info <msg>` · `emdash_error <msg>` (→ stderr) — status lines with glyphs.
-- `emdash_confirm <prompt>` — y/N UI helper. Never treat a noninteractive fallback as authorization; require an explicitly authorized action/flag before a consequential mutation.
-- `emdash_input <placeholder>` · `emdash_choose <opt...>` — prompt / pick, prints the value.
-- `emdash_spin <title> -- <cmd...>` — run a command behind a spinner.
-- `emdash_md <file>` — render markdown (glow → gum format → cat).
+```bash
+reportStatus() {
+  if declare -F emdash_info >/dev/null; then
+    emdash_info "$1" >&2
+  else
+    printf '%s\n' "$1" >&2
+  fi
+}
+```
+
+- Use the fixed format in this fallback so a message cannot supply formatting directives. Never include credentials or raw external control sequences.
+- Keep the operation's status independent of rendering. Capture the command exit code before reporting and return it unchanged.
+
+## Installed helpers
+
+- Verify the local `~/.claude/hooks/style.sh` implementation. Its presence and any PostToolUse enforcement depend on the active client.
+- `emdash_header`, `emdash_log`, `emdash_info`, `emdash_warn`, `emdash_success` and `emdash_error` format status. Check the destination stream.
+- `emdash_confirm` can return success on noninteractive input. Never use that result as proof of consent. Check scope and explicit authorization first.
+- Use `emdash_input` and `emdash_choose` only for interactive value selection. Never pass a password on the command line.
+- `emdash_spin` wraps commands and `emdash_md` displays Markdown. Bypass presentation wrappers for byte-sensitive output.
 
 ## Charm ecosystem (use each for its purpose)
 
@@ -77,12 +90,14 @@ Build new CLIs in **native Go**, reusing mature dependencies and the appropriate
 - Make login browser/device OAuth in the style of `gh auth login`, with user-scoped application sessions. Keep provider secrets on the backend; never ship a shared provider/API key in a binary, generated config or public install script. Keep official Claude/Codex subscription credentials with their own CLIs.
 - Install the configured **per-user daemon** during setup, with visible status and pause/uninstall controls. Use native OS capture permissions and a user-session process where required; installing the service does not itself grant capture or tool permissions. Keep refresh credentials in the supported OS credential broker and use protected local IPC.
 - Treat **install.doctor's configuration repository** as the desired-configuration source; `aid` applies the selected version and reports the observed state. Resolve the real repository/endpoint from project configuration before changing it.
+- Default capture to off. Before enabling a source, show exactly what it can read, where data travels, retention and deletion controls.
+- Respect explicit opt-in, exclusions and revocation per source. Avoid collecting sensitive surfaces. Discard unsafe input before persistence, logging or upload.
 - **aidl.ink owns monitoring and user-visible settings.** Version watched roots/exclusions, clipboard intake, screenshot cadence/triggers, supported app/display scope, raw-image/text/meaning retention, processing/upload mode and resource budgets. Show desired versus applied configuration, the public model alias, authentication, capture state and errors; provider selection is operator-controlled. Reuse that product's existing reporting path rather than inventing a separate telemetry CLI.
 - After the owner enables clipboard prompt capture, ingest prompts automatically without requiring `aid:` markers or confirmation for every capture. Provide visible capture state and pause/disable controls. Optional screenshots are separately configurable and require native OS permissions; do not bypass them or enable capture merely by installing the CLI.
 - Build the local MCP bridge with the **official Go MCP SDK**: `aid mcp serve` uses stdio and forwards granted tools/resources over protected daemon IPC. Keep diagnostics off protocol stdout. Remote access uses an authenticated service and the device's outbound connection; enforce device/path/action grants in handlers and keep observed clipboard/screenshot content separate from executable authority.
 - Preserve the internal subscription/direct-DeepSeek policy outside this explicitly approved product-client path; see `[[agent-provider-policy]]`.
 
-## Other CLIs — integrate whenever available (prefer over plain coreutils)
+## Optional local tools
 
 - **fzf** — fuzzy pick (files, branches, choices) instead of hand-rolled menus.
 - **bat** — `cat` with syntax highlight + line numbers. **eza** — `ls` with icons/git/tree.
@@ -91,29 +106,16 @@ Build new CLIs in **native Go**, reusing mature dependencies and the appropriate
 - **dust** — `du` tree · **procs** — `ps` · **zoxide** — smart `cd` · **hyperfine** — benchmark · **dog** — `dig` · **btop** — top.
 - Rule of thumb: if a modern CLI renders the same data more legibly, reach for it — but always **detect + fall back** (`command -v X`), never hard-require an optional tool in a script that must run in CI.
 
-## Fallback discipline (CI-safe by construction)
+## Fallback discipline
 
-- `style.sh` detects `gum`/`glow` once and degrades gracefully — so sourcing it + using `emdash_*` is safe in CI, cron, and minimal containers.
-- For a direct CLI call in a script, guard it: `if command -v bat >/dev/null; then bat file; else cat file; fi` — or route through an `emdash_*` helper.
-- Noninteractive → skip optional prompts and animations; require flags/config for missing required input and fail clearly. Honor explicit authorization such as an applicable `--yes`; lack of a TTY does not grant permission. Never hang a headless run on a TUI.
-
-## Generated products, too
-
-- CLIs/scripts shipped in generated projects (deploy scripts, `bin/`, dev-server banners) get the same treatment — gum-styled, branded (black `#060610` / cyan `#00E5FF`), with fallback. A plain-`echo` deploy script is off-brand + a defect.
-
-## Anti-patterns
-
-- Raw `echo "…"` for status/headers/prompts (use `emdash_*`).
-- Hard-requiring gum/bat/fzf in a CI script with no fallback (breaks the pipeline).
-- Styling machine-readable stdout (breaks parsers — keep JSON plain on stdout, style on stderr).
-- Hand-rolled `select`/`read` menus when `gum choose`/`fzf` exist.
+- Test with missing optional tools, redirected input, a narrow terminal, disabled color, cancelled prompts and a failing child command.
+- For required values in unattended runs, accept documented flags or protected configuration. If input or required authorization is absent, fail clearly.
+- For generated project scripts, bundle the fallback and test it outside the authoring machine. Prefer the shared black and cyan theme on capable displays.
 
 ## Cross-links
 
-- `[[code-style]]` — Bash conventions (this rule owns the terminal-output standard).
-- `[[verification-loop]]` — scripts print progress/results via `emdash_*`.
-- `[[package-preference-registry]]` — dependency selection; `[[agent-provider-policy]]` — internal providers and the AID product-client boundary.
-- Enforcement: `~/.claude/hooks/enforce-terminal-styling.py` (PostToolUse) + `~/.claude/hooks/style.sh` (the library).
+- [Code style](code-style.md) and [verification](verification-loop.md) govern script conventions and release checks.
+- [Provider policy](agent-provider-policy.md) separates subscription clients from applications. [Dual-reader artifacts](dual-reader-artifacts.md) covers output contracts.
 
 ## Upstream references
 

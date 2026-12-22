@@ -23,56 +23,26 @@ Write the user-outcome description first. Code second.
 
 ## When to Write One
 
-**Write before any feature that adds a new user-visible surface:**
-
-- New route, dashboard widget/panel, CLI command/flag, modal/drawer/sheet
-- New API endpoint consumed by external callers, webhook or integration point
-- Any change warranting a line in the customer-facing changelog
-
-**Skip for pure internals:** library refactor, schema migration (no new query surface), hook rewire, perf optimization, build tooling.
-
-Rule: user would notice it's missing → write one. Only the codebase would notice → skip.
+- Cover a new user-visible route, widget, command, modal, integration or external API behavior. Include changes that affect customer expectations.
+- For internal work with no user-facing effect, record the engineering decision and verification plan in the owning change.
+- Describe who experiences the problem, the existing workaround and the smallest observable improvement. Identify evidence and assumptions.
 
 ## The 1-Page Press Release Template
 
-See `reference/working-backwards.md` for the fill-in template (Headline · Subheadline · Summary · Problem · Solution · Founder Quote · Customer Quote · CTA). Total length: 1 page — longer → feature over-scoped, cut.
+- Use [the internal template](../reference/working-backwards.md). Keep it to one page. Move detailed tradeoffs and open questions to the decision record.
+- Include headline, audience, summary, problem, solution, evidence and first action. Mark hypothetical outcomes and future capabilities explicitly.
+- Define a measurable acceptance scenario before coding. Ask how an independent observer could tell the outcome was achieved.
+
+- Never fabricate quotations, endorsements or usage. Use attributed statements only with verified wording and publication permission.
+- Preserve the difference between an internal planning document and an authorized public release.
 
 ## Where It Lives
 
-```
-docs/decisions/PR-{slug}.md
-```
-
-- Same directory as ADRs (`docs/decisions/NNN-title.md`).
-- Use the slug from the feature flag key (e.g. `csv_export` → `PR-csv-export.md`).
-- `PR-` prefix distinguishes from ADRs (`NNN-`).
+- Store the brief in `docs/decisions/PR-{slug}.md` alongside related ADRs. Use the feature flag key when available.
+- Link the owning OpenSpec change, supporting research and planned verification. Keep sensitive evidence in approved restricted storage.
 
 ## Anti-Pattern: Post-Hoc Justification
 
-A press release written AFTER the code is useless — it's marketing copy, not a design tool.
-
-Signs: solution section describes what you built (not what user experiences); problem section reads like justification; headline changed to match implementation.
-
-If this happens: use it as a forcing function to rethink scope. Ask "Would I have built this differently if written first?"
-
-## Time Budget
-
-- Good press release: 10–20 minutes.
-- Payback 1: catches mis-scoped features before hours of build.
-- Payback 2: solution section becomes the customer-facing changelog entry verbatim.
-
-## Cross-Links
-
-- `[[02-goal-and-brief]]` — product-level thesis; feature press releases nest under it
-- `[[14-independent-idea-engine]]` — idea filter; press release gates idea → task
-- `[[autonomous-engineering]]` — approval tiers; press release governs *what* to ship
-- `[[one-way-two-way-doors]]` — press releases mandatory before one-way-door features
-- `[[documentation-as-code]]` — lives in `docs/decisions/` alongside ADRs
-- `[[customer-facing-changelog]]` — solution section becomes the changelog entry
-- `[[principles-incident-log]]` — principle #20; gap closed 2026-06-18
-
-## See Also
-
-- `docs/decisions/PR-*.md` — project-specific press releases (per repo)
-- `rules/principles-incident-log.md` — principle #20 log entry
-- `rules/audit-baselines/30-30-true-saturated-2026-06-18.json` — milestone baseline
+- Preserve the original problem and decision history. Label a retrospective honestly and revisit assumptions when validation contradicts the plan.
+- Before updating the [customer changelog](customer-facing-changelog.md), verify deployed behavior and actual availability. Remove promises and internal examples.
+- Review [one-way decisions](one-way-two-way-doors.md) before irreversible commitments.

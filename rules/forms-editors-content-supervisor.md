@@ -15,43 +15,30 @@ paths:
 
 # Forms + Editors + Content Supervisor
 
-Schema-driven forms and migratable, versioned editor state. Reactive Forms + NGX Formly for input; Monaco/Shiki/Lexical/GrapesJS for editing; every saved state is Zod-validated JSON, never an opaque blob. The forms/editors arm of the supervisor system.
-
-## When this fires
-
-- Any form beyond a trivial single field
-- Any code / config / prompt / template / rich-text / visual editing surface
-- Any content-management feature
+Use the shared React 19 and Vite stack for forms, code editors, rich content and CMS workflows. Build reusable controls in `@theme.tools/ui`.
 
 ## Forms
 
-- **Angular Reactive Forms** — typed `FormGroup<T>`, never template-driven
-- **NGX Formly** — schema-driven forms where form count/complexity justifies it; derive the Formly schema from Zod via `zod-to-json-schema`
-- **Zod** — validates form output client-side AND the server re-validates per `validation-error-handling-supervisor`
-- Loading / empty / error / success states on every form per `angular-large-app-supervisor`
+- Choose native form semantics and shared components first. Define defaults, submission, retry and successful reset behavior.
+- Handle empty, loading, disabled, invalid, conflict, failure and success states. Prevent accidental duplicate writes and preserve input on failure.
 
-## Editor doctrine (three-mode site editor)
+- Provide visible labels, keyboard navigation, accessible error summaries and field associations. Announce results without stealing focus.
+- Test autofill, paste, keyboard-only operation, mobile layout and assistive technology. Keep instructions available during correction.
 
-- **Code view** — Monaco Editor + Shiki highlight for code / config / template / prompt editing (preserve or create)
-- **Preview view** — live responsive preview (preserve or create)
-- **Visual view** — GrapesJS drag-and-drop UI editor (add as the third mode)
-- **Rich text** — Lexical for polished prose editing
-- **CMS** — Payload CMS only where true content management is a product feature
-- **Blockly** — only where a blocks / visual-logic surface genuinely fits
+- Use Zod 4 on the server and mirror relevant checks on the client. Validate authorization separately from input shape.
+- For schema-driven forms, inspect JSON Schema conversion for unsupported transformations. Keep UI hints distinct from validation rules.
 
 ## Editor state contract
 
-- Store editor state as **versioned JSON** where practical (schema version field)
-- **Zod-validate** saved state on every read/write — no opaque, un-migratable blobs
-- Support **draft / publish** lifecycle + **undo/redo** where practical + **import/export**
-- Support **responsive previews** + inline **accessibility checks**
-- Migration path defined for every state-shape bump
+- Store versioned JSON with explicit migrations. Validate reads, writes, imports and exports. Preserve the original until migration succeeds.
+- Separate draft, preview and publish authority. Check concurrent changes, stale saves, undo, redo, autosave recovery and revision history.
+- Where a site builder needs code, preview and visual modes, test round trips against one canonical model. Flag any lossy conversion.
+
+- Render untrusted previews in a restricted isolated context. Allow only necessary capabilities and validate any messaging origin and payload.
+- Test responsive layout and accessibility before publication. Never give preview content production credentials.
 
 ## Tooling
 
-- **Monaco Editor** + **Shiki** — code/config/prompt/template editing + highlight
-- **Lexical** — rich text
-- **GrapesJS** — visual/drag-and-drop editor view
-- **Payload CMS** — content management where it's a real feature
-- **Blockly** — visual logic only when it fits
-- **pdf-lib** — PDF generation/edit (reports, exports, proposals, invoices, site packets) — see `media-file-document-supervisor`
+- Evaluate Monaco and Shiki for code, Lexical for prose, GrapesJS for visual composition and Blockly for block-based logic.
+- Consider Payload only for genuine content-management requirements. Verify license, SSR, edge compatibility and loading cost before adoption.
+- Use the [media supervisor](media-file-document-supervisor.md) for PDFs, uploads and documents.
