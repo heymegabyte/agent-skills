@@ -624,13 +624,17 @@ export function dispatchReadyTaskInRun(state: RunState, input: ReadyTaskDispatch
   return { state: checked, launched: true, disposition: 'launched', execution };
 }
 
-export function completeTaskDispatch(state: RunState, input: { dispatchId: string; workerId: string; receiptRef: string; documentationReceiptRef?: string; learningReceiptRef?: string; responsibilityReceipts?: Readonly<Record<string, ConcurrentResponsibilityReceipt>>; now: string }, expectedStateDigest = state.stateDigest): RunState {
+export function completeTaskDispatch(state: RunState, input: { dispatchId: string; workerId: string; attempt?: number; receiptRef: string; documentationReceiptRef?: string; learningReceiptRef?: string; responsibilityReceipts?: Readonly<Record<string, ConcurrentResponsibilityReceipt>>; now: string }, expectedStateDigest = state.stateDigest): RunState {
   verifyRunState(state);
   if (expectedStateDigest !== state.stateDigest) throw new Error('stale state transition');
   if (!input.receiptRef.trim()) throw new Error('completed dispatch requires a receipt reference');
   const index = state.dispatchExecutions.findLastIndex((execution) => execution.dispatchId === input.dispatchId);
   const current = state.dispatchExecutions[index];
   if (!current || current.status !== 'running' || current.workerId !== input.workerId) throw new Error('running dispatch is not held by worker');
+  // Only the initial assignment can accept a legacy report without an attempt.
+  if (input.attempt !== current.attempt && !(current.attempt === 1 && input.attempt === undefined)) {
+    throw new Error('completion requires the current dispatch attempt');
+  }
   if (leaseTimestamp(input.now, 'completion time') < Date.parse(current.lastHeartbeatAt)) throw new Error('completion predates dispatch heartbeat');
   verifyResolvedResponsibilities(current.brief.concurrentResponsibilities, input);
   const executions = state.dispatchExecutions.map((execution, candidate) => candidate === index ? { ...execution, status: 'completed' as const, completedReceiptRef: input.receiptRef, lastHeartbeatAt: input.now } : execution);
@@ -640,6 +644,10 @@ export function completeTaskDispatch(state: RunState, input: { dispatchId: strin
   return checkpoint({ ...next, stateDigest: digest(statePayload(next)) }, `dispatch-complete:${input.dispatchId}`, input.now, completionRefs);
 }
 
+function assertStallThreshold(ms: number): void {
+  if (!Number.isSafeInteger(ms) || ms <= 0) throw new Error('stall threshold must be a positive safe integer');
+}
+
 export function reassignStalledTaskDispatch(state: RunState, input: { dispatchId: string; newWorkerId: string; centralOwner: string; now: string; stallAfterMs: number }, expectedStateDigest = state.stateDigest): DispatchMutationResult {
   verifyRunState(state);
   if (expectedStateDigest !== state.stateDigest) throw new Error('stale state transition');
@@ -647,7 +655,8 @@ export function reassignStalledTaskDispatch(state: RunState, input: { dispatchId
   const index = state.dispatchExecutions.findLastIndex((execution) => execution.dispatchId === input.dispatchId);
   const current = state.dispatchExecutions[index];
   if (!current || current.status !== 'running') throw new Error('running dispatch is required for reassignment');
-  if (!Number.isInteger(input.stallAfterMs) || input.stallAfterMs <= 0 || nowMs - Date.parse(current.lastHeartbeatAt) < input.stallAfterMs) throw new Error('dispatch is not stalled');
+  assertStallThreshold(input.stallAfterMs);
+  if (nowMs - Date.parse(current.lastHeartbeatAt) < input.stallAfterMs) throw new Error('dispatch is not stalled');
   if (current.brief.ownedPaths.some(requiresCentralOwnership) && input.newWorkerId !== input.centralOwner) throw new Error('central integration owner is required for reassignment');
   if (!input.newWorkerId.trim()) throw new Error('reassignment worker is required');
   const stalled = state.dispatchExecutions.map((execution, candidate) => candidate === index ? { ...execution, status: 'stalled' as const } : execution);
@@ -771,6 +780,9 @@ export function resumeRunFromCheckpoint(state: RunState, input: {
   if (state.integrationWriterLeaseReceipts.some(item => Date.parse(item.recordedAt) > nowMs)) {
     throw new Error('resume predates an integration writer lease event');
   }
+  if (state.dispatchExecutions.some(execution => Date.parse(execution.lastHeartbeatAt) > nowMs)) {
+    throw new Error('resume predates a dispatch heartbeat or completion');
+  }
   const contexts = new Map<string, ContextCheckpoint>();
   for (const item of state.checkpoints) {
     if (item.context) contexts.set(item.context.taskId, item.context);
@@ -783,7 +795,7 @@ export function resumeRunFromCheckpoint(state: RunState, input: {
     assertContextWorktree(context.worktree, captureContextWorktree(scope.repoId, scope.checkout));
     verifyContextEvidence(context, scope);
   }
-  if (!Number.isInteger(input.stallAfterMs) || input.stallAfterMs <= 0) throw new Error('resume stall threshold must be positive');
+  assertStallThreshold(input.stallAfterMs);
   let next = state;
   const reused: string[] = [];
   const launched: string[] = [];

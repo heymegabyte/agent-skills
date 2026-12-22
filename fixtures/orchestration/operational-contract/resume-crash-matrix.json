@@ -9,6 +9,14 @@
     { "id": "after-stall", "expected": { "launched": 1, "reused": 0, "inFlight": 0 } },
     { "id": "after-completion-receipt", "expected": { "launched": 0, "reused": 1, "inFlight": 0 } },
     { "id": "blocked-external-edge", "expected": { "preserved": true } },
-    { "id": "lease-boundary", "expected": { "restored": 1, "recoverable": 1 } }
+    { "id": "lease-boundary", "expected": { "restored": 1, "recoverable": 1 } },
+    {
+      "id": "same-worker-retry",
+      "expected": { "attempt": 2, "reused": ["receipt:a:retry"] }
+    },
+    {
+      "id": "clock-boundary",
+      "expected": { "inFlight": 1, "reused": ["receipt:a:clock"] }
+    }
   ]
 }

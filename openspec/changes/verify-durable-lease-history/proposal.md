@@ -1,8 +1,8 @@
 ## Why
 
-A repeated holder claim reports a synthetic heartbeat with no saved event. The existing
-validator checks each supplied receipt in isolation, allowing missing claims and false
-lease status after snapshot digests are recomputed. These defects affect recovery decisions.
+Before `3c60827b`, a repeated holder claim reported a synthetic heartbeat with no saved event. The
+validator checked each supplied receipt in isolation, allowing missing claims and false
+lease status after snapshot digests are recomputed. This could change recovery decisions.
 
 ## What Changes
 

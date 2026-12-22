@@ -33,6 +33,8 @@ writers sharing the same local path. The tests do not simulate power loss.
 
 ## Section review
 
+The ranges below refer to `3c60827b`. The [dispatch recovery checks](../bind-resumed-dispatch-attempts/design.md) also cover worker attempts and completion times. A writer lease ID and a worker attempt identify different operations.
+
 ### bin/orchestration-run-state.ts
 
 - Lines 1–12. Keep runtime imports distinct from erased types. [nodejs.org](https://nodejs.org/api/typescript.html).

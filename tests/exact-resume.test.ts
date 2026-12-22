@@ -9,6 +9,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { z } from 'zod/v4';
 
 import {
   claimRepositoryIntegrationWriterLease,
@@ -17,6 +18,7 @@ import {
   digest,
   dispatchReadyTaskInRun,
   registerDurableTask,
+  reassignStalledTaskDispatch,
   recordContextCheckpoint,
   rebindContextCheckpoint,
   rebindContextCheckpointAtPath,
@@ -30,8 +32,29 @@ import {
   type RunState,
 } from '../bin/orchestration-run-state.ts';
 
-const matrix = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'fixtures', 'orchestration', 'operational-contract', 'resume-crash-matrix.json'), 'utf8'));
-const expected = (id: string) => matrix.cases.find((candidate: { id: string }) => candidate.id === id).expected;
+const counts = z.strictObject({
+  launched: z.number().int().nonnegative(),
+  reused: z.number().int().nonnegative(),
+  inFlight: z.number().int().nonnegative(),
+});
+function scenario<K extends string, E extends z.ZodType>(id: K, expected: E) {
+  return z.strictObject({ id: z.literal(id), expected });
+}
+const contract = z.strictObject({
+  schemaVersion: z.literal('1.0.0'),
+  cases: z.tuple([
+    scenario('before-first-dispatch', counts),
+    scenario('after-dispatch-before-receipt', counts),
+    scenario('after-stall', counts),
+    scenario('after-completion-receipt', counts),
+    scenario('blocked-external-edge', z.strictObject({ preserved: z.boolean() })),
+    scenario('lease-boundary', z.strictObject({ restored: z.number().int(), recoverable: z.number().int() })),
+    scenario('same-worker-retry', z.strictObject({ attempt: z.literal(2), reused: z.tuple([z.literal('receipt:a:retry')]) })),
+    scenario('clock-boundary', z.strictObject({ inFlight: z.literal(1), reused: z.tuple([z.literal('receipt:a:clock')]) })),
+  ]),
+});
+const matrix = contract.parse(JSON.parse(readFileSync(new URL('../fixtures/orchestration/operational-contract/resume-crash-matrix.json', import.meta.url), 'utf8')));
+const [before, running, stalled, done, blocked, leases, retry, clock] = matrix.cases;
 const taskDigest = digest({ task: 'resume-a' });
 const brief = (now: string): ReadyTaskDispatchInput => ({ taskId: 'a', taskDigest, workerId: 'worker-a', centralOwner: 'integration-writer', objective: 'Resume task a', ownedPaths: ['src/a.ts'], acceptance: ['node --test a'], evidenceRefs: ['contract:a'], now });
 
@@ -47,12 +70,14 @@ function resume(state: RunState, overrides: Partial<Parameters<typeof resumeRunF
   });
 }
 
-test('crash before first dispatch launches the one unfinished ready task', () => {
+test('crash before first dispatch launches the one unfinished ready task', t => {
   const state = registerDurableTask(createRunState('resume-before', 'resume'), { taskId: 'a', taskDigest, owner: 'worker-a' }, '2026-11-25T13:00:00.000Z');
-  const path = join(mkdtempSync(join(tmpdir(), 'resume-crash-')), 'run.json');
+  const root = mkdtempSync(join(tmpdir(), 'resume-crash-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const path = join(root, 'run.json');
   saveRunState(path, state);
   const result = resume(loadRunState(path), { readyBriefs: [brief('2026-11-25T13:00:20.000Z')] });
-  assert.deepEqual({ launched: result.launched.length, reused: result.reused.length, inFlight: result.inFlight.length }, expected('before-first-dispatch'));
+  assert.deepEqual({ launched: result.launched.length, reused: result.reused.length, inFlight: result.inFlight.length }, before.expected);
   assert.equal(result.state.dispatchExecutions.filter((execution) => execution.status === 'running').length, 1);
 });
 
@@ -60,7 +85,7 @@ test('fresh in-flight dispatch is preserved and not relaunched', () => {
   const registered = registerDurableTask(createRunState('resume-inflight', 'resume'), { taskId: 'a', taskDigest, owner: 'worker-a' }, '2026-11-25T13:00:00.000Z');
   const launched = dispatchReadyTaskInRun(registered, brief('2026-11-25T13:00:01.000Z'));
   const result = resume(launched.state, { now: '2026-11-25T13:00:05.000Z' });
-  assert.deepEqual({ launched: result.launched.length, reused: result.reused.length, inFlight: result.inFlight.length }, expected('after-dispatch-before-receipt'));
+  assert.deepEqual({ launched: result.launched.length, reused: result.reused.length, inFlight: result.inFlight.length }, running.expected);
   assert.equal(result.state.dispatchExecutions.length, 1);
 });
 
@@ -68,7 +93,7 @@ test('stalled execution reassigns exactly once from its persisted brief', () => 
   const registered = registerDurableTask(createRunState('resume-stalled', 'resume'), { taskId: 'a', taskDigest, owner: 'worker-a' }, '2026-11-25T13:00:00.000Z');
   const launched = dispatchReadyTaskInRun(registered, brief('2026-11-25T13:00:01.000Z'));
   const result = resume(launched.state, { reassignmentWorkers: { [launched.execution.dispatchId]: 'worker-b' } });
-  assert.deepEqual({ launched: result.launched.length, reused: result.reused.length, inFlight: result.inFlight.length }, expected('after-stall'));
+  assert.deepEqual({ launched: result.launched.length, reused: result.reused.length, inFlight: result.inFlight.length }, stalled.expected);
   assert.equal(result.state.dispatchExecutions.at(-1)?.attempt, 2);
   assert.equal(result.state.dispatchExecutions.filter((execution) => execution.status === 'running').length, 1);
 });
@@ -78,14 +103,14 @@ test('completed receipt is reused and never relaunched', () => {
   const launched = dispatchReadyTaskInRun(registered, brief('2026-11-25T13:00:01.000Z'));
   const completed = completeTaskDispatch(launched.state, { dispatchId: launched.execution.dispatchId, workerId: 'worker-a', receiptRef: 'receipt:a:pass', ...fixtureResponsibilities('docs:a:pass', 'learning:a:pass', '2026-11-25T13:00:02.000Z'), now: '2026-11-25T13:00:02.000Z' });
   const result = resume(completed);
-  assert.deepEqual({ launched: result.launched.length, reused: result.reused.length, inFlight: result.inFlight.length }, expected('after-completion-receipt'));
+  assert.deepEqual({ launched: result.launched.length, reused: result.reused.length, inFlight: result.inFlight.length }, done.expected);
   assert.deepEqual(result.reused, ['receipt:a:pass']);
 });
 
 test('blocked external edges and absent briefs remain exact resumable blockers', () => {
   const state = registerDurableTask(createRunState('resume-blocked', 'resume'), { taskId: 'a', taskDigest, owner: 'worker-a' }, '2026-11-25T13:00:00.000Z');
   const result = resume(state, { blockedExternalEdges: ['release:@theme.tools/ui:published-version'] });
-  assert.equal(result.preservedBlocked.includes('release:@theme.tools/ui:published-version'), expected('blocked-external-edge').preserved);
+  assert.equal(result.preservedBlocked.includes('release:@theme.tools/ui:published-version'), blocked.expected.preserved);
   assert.ok(result.preservedBlocked.some((edge) => edge.startsWith('missing-brief:')));
 });
 
@@ -94,7 +119,7 @@ test('safe leases restore while expired leases remain explicitly recoverable', (
   safe = claimRepositoryIntegrationWriterLease(safe, { repository: 'repo-safe', claimantRunId: 'run-a', now: '2026-11-25T13:00:00.000Z', ttlMs: 60_000 }).state;
   safe = claimRepositoryIntegrationWriterLease(safe, { repository: 'repo-expired', claimantRunId: 'run-a', now: '2026-11-25T12:59:00.000Z', ttlMs: 10_000 }).state;
   const result = resume(safe);
-  assert.deepEqual({ restored: result.restoredLeases.length, recoverable: result.recoverableLeases.length }, expected('lease-boundary'));
+  assert.deepEqual({ restored: result.restoredLeases.length, recoverable: result.recoverableLeases.length }, leases.expected);
 });
 
 test('resume rejects stale state or checkpoint digests and preserves a valid state', () => {
@@ -245,4 +270,70 @@ test('bound RTK recovery ignores Python startup output and malformed host paths'
     if (prior === undefined) delete process.env.PYTHONPATH;
     else process.env.PYTHONPATH = prior;
   }
+});
+
+test('crash matrix rejects absent, duplicate, untested and misbound cases', () => {
+  const cases = matrix.cases;
+  for (const changed of [cases.slice(1), [...cases, clock], [before, before, ...cases.slice(2)],
+    [running, before, ...cases.slice(2)], [...cases.slice(0, -1), { ...clock, expected: retry.expected }]]) {
+    assert.equal(contract.safeParse({ ...matrix, cases: changed }).success, false);
+  }
+  assert.equal(contract.safeParse({ ...matrix, schemaVersion: '0' }).success, false);
+});
+
+function assigned() {
+  const registered = registerDurableTask(createRunState('resume-attempt', 'resume'),
+    { taskId: 'a', taskDigest, owner: 'worker-a' }, '2026-11-25T13:00:00.000Z');
+  return dispatchReadyTaskInRun(registered, brief('2026-11-25T13:00:01.000Z'));
+}
+
+test('a late completion cannot claim the same worker’s retry at the exact stall boundary', () => {
+  const { state, execution } = assigned();
+  const now = '2026-11-25T13:00:11.000Z';
+  const report = { dispatchId: execution.dispatchId, workerId: execution.workerId, now,
+    receiptRef: 'receipt:a:retry', ...fixtureResponsibilities('docs:retry', 'learning:retry', now) };
+  const result = resume(state, { now, reassignmentWorkers: { [execution.dispatchId]: execution.workerId } });
+  const active = result.state.dispatchExecutions.at(-1)!;
+  assert.equal(active.attempt, retry.expected.attempt);
+  assert.throws(() => completeTaskDispatch(result.state, report), /attempt/);
+  assert.throws(() => completeTaskDispatch(result.state, { ...report, attempt: execution.attempt }), /attempt/);
+  assert.throws(() => completeTaskDispatch(state, { ...report, attempt: active.attempt }), /attempt/);
+  verifyRunState(result.state);
+  const completed = completeTaskDispatch(result.state, { ...report, attempt: active.attempt });
+  assert.deepEqual(resume(completed).reused, retry.expected.reused);
+});
+
+test('recovery respects heartbeat and completion time without modifying rejected state', t => {
+  const { state, execution } = assigned();
+  const root = mkdtempSync(join(tmpdir(), 'resume-time-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const path = join(root, 'run.json');
+  saveRunState(path, state);
+  const check = (saved: RunState, now: string) => resumeRunFromCheckpointAtPath(path, {
+    expectedStateDigest: saved.stateDigest, expectedCheckpointId: saved.checkpoints.at(-1)!.checkpointId,
+    now, stallAfterMs: 10000, centralOwner: 'integration-writer',
+  });
+  const rejectEarlier = (saved: RunState, now: string) => {
+    const original = readFileSync(path);
+    assert.throws(() => check(saved, now), /predates.*dispatch/);
+    assert.deepEqual(readFileSync(path), original);
+  };
+  rejectEarlier(state, '2026-11-25T13:00:00.999Z');
+  assert.equal(check(state, '2026-11-25T13:00:10.999Z').inFlight.length, clock.expected.inFlight);
+  const now = '2026-11-25T13:00:12.000Z';
+  const completed = completeTaskDispatch(state, { dispatchId: execution.dispatchId, workerId: execution.workerId, now,
+    receiptRef: 'receipt:a:clock', ...fixtureResponsibilities('docs:clock', 'learning:clock', now) });
+  saveRunState(path, completed);
+  rejectEarlier(completed, '2026-11-25T13:00:11.999Z');
+  assert.deepEqual(check(completed, now).reused, clock.expected.reused);
+});
+
+test('unsafe stall thresholds cannot silently retain a worker', () => {
+  const { state, execution } = assigned();
+  const stallAfterMs = Number.MAX_SAFE_INTEGER + 1;
+  assert.throws(() => resume(state, { stallAfterMs }), /stall threshold/);
+  assert.throws(() => reassignStalledTaskDispatch(state, {
+    dispatchId: execution.dispatchId, newWorkerId: 'worker-b', centralOwner: 'integration-writer',
+    now: '2026-11-25T13:00:11.000Z', stallAfterMs,
+  }), /stall threshold/);
 });

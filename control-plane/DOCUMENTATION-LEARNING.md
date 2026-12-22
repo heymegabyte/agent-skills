@@ -8,6 +8,12 @@ For behavioral changes, plan documentation and learning together. The worker bri
 - Identify canonical guidance and examples affected by the behavior. Check for stale instructions that must be removed.
 - Use `bin/scoped-learning-router.ts` to distinguish reusable procedures, project facts and preferences. Keep corrections within their original scope and exclude private context and secrets.
 
+## Match the assignment
+
+- Save the dispatch ID, worker ID and attempt from the assignment. A retry keeps the dispatch ID and increments the attempt, even if the worker is unchanged.
+- Send the original assignment's `attempt` to `completeTaskDispatch`. Only the first attempt accepts an omitted number. Never relabel a delayed receipt with a newer attempt.
+- Resume at or after all persisted worker heartbeats, completion times and writer events. Check the clock when the coordinator rejects an early resume. Preserve the saved state.
+
 ## Verify completion
 
 - For each required kind, use `issueConcurrentResponsibilityReceipt` with targets, evidence IDs, rationale, obsolete guidance removed, recording time and the full 40-character lowercase Git revision.
@@ -23,7 +29,7 @@ For behavioral changes, plan documentation and learning together. The worker bri
 Run from a full checkout with the repository's Node version and dependencies installed.
 
 ```sh
-node --experimental-strip-types --test tests/documentation-learning-responsibilities.test.ts tests/scoped-learning-router.test.ts
+node --experimental-strip-types --test tests/documentation-learning-responsibilities.test.ts tests/scoped-learning-router.test.ts tests/exact-resume.test.ts
 ```
 
 - Require a successful exit. The fixtures check worker responsibilities, missing and blocked receipts, explicit no-change results and scoped learning corrections.
