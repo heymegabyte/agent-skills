@@ -25,11 +25,7 @@ Before proposing, reconcile the request with existing `openspec/specs/` and `ope
 
 ## Autonomous lifecycle
 
-Same-turn phase continuity is mandatory when possible. Never make the user repeat “apply the change” after they already authorized the completed outcome; proceed through apply and verification unless a real boundary requires their decision.
-
-OpenSpec phases are evidence and quality controls, not mandatory conversational checkpoints. When the user's original request authorizes a completed outcome, continue autonomously through:
-
-`explore → propose → review → apply → verify → sync → archive`
+When the user authorizes a completed outcome, continue through `explore → propose → review → apply → verify → sync → archive` in the same turn where possible. Use each phase to check evidence. Do not ask for routine confirmation between phases.
 
 Do not stop merely because proposal artifacts are ready, and never ask routine “should I continue?” questions. Make and record reasonable assumptions from repository evidence, product goals, and durable preferences when choices are reversible. Incorporate adjacent high-value work that safely and verifiably serves the business, product, website, or application, updating the active change or creating a linked change as needed.
 
@@ -37,11 +33,25 @@ Pause only for an approval-required action, new external authority or spend, an 
 
 For UI changes, OpenSpec records the theme.tools component/template/library selections, typed fixture contract, responsive and interaction states, browser-visible acceptance evidence, and the failing tests that drive feature implementation. Verification compares the rendered application with those acceptance criteria and does not invent an external design-approval dependency.
 
-Initialize from the repository root. Check `openspec init --help` first and include only installed, approved integrations. For example, with all five available:
+Initialize from the repository root. Check `openspec init --help` first and include only installed, approved integrations. For a new project with all four clients and shared skills approved, use this default:
 
 ```bash
 openspec init --tools claude,codex,gemini,opencode,agents
 ```
+
+For the spec-driven schema, merge these entries into `openspec/config.yaml` once. Preserve existing rules, context and settings. Use the corresponding artifact IDs for a custom schema. Never append a second `rules` key.
+
+```yaml
+rules:
+  proposal: ["Name one owner for the entire change and define its scope."]
+  specs: ["Give the owner observable scenarios for each requirement."]
+  design: ["Keep one owner through delivery. Identify independent reviewers separately."]
+  tasks: ["The same owner implements, tests, documents and verifies every task."]
+```
+
+Inspect `openspec update --dry-run --json` before updating existing projects. Check for failures and unexpected targets. OpenSpec 1.15 can print diagnostics before the JSON when a path such as `.clinerules` is a file. Treat mixed output as unverified and inspect it before acting. Preserve legacy files unless cleanup is authorized.
+
+After setup, inspect `openspec instructions ARTIFACT --change CHANGE_ID --json` for each artifact above with a real change. Confirm the project rules appear once and strict validation includes the intended change. Empty validation proves nothing about ownership.
 
 Use the native generated commands/skills; do not duplicate or hand-edit them. A generated skill's phase boundary does not override explicit full-outcome authorization or this canonical autonomous-lifecycle contract; orchestrators may invoke the next native phase without returning control to the user.
 

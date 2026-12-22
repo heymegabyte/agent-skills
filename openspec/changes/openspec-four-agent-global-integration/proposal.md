@@ -1,25 +1,25 @@
 # Proposal: OpenSpec Global Integration for the Four Agents
 
 > **Architect:** claude (hydrated frontier context — non-OpenCode spec)
-> **Status:** Proposed — not yet owned.
+> **Status:** Owned by Codex for bootstrap guidance and fixture verification.
 
-## Why / Problem
+## Original problem
 
 OpenSpec v1.15.0 is installed and initialized in the agent-skills repo, but global integration/instruction
 generation for Codex, Gemini, and OpenCode is not confirmed to run via `openspec update`, and
 bootstrapping/schema guidance for new projects does not yet encode the one-owner philosophy.
 
-## Evidence / Assumptions
+## Evidence and assumptions
 
 - `openspec` CLI (v1.15.0): `init` / `update` / `change` / `archive` / `spec` / `config` / `schema` / `store`.
   `openspec update` updates instruction files; `openspec init --tools claude,codex,gemini,opencode,agents`
   initializes for all four harnesses.
 - Assumption: project-local OpenSpec stays in each project; global config applies to the four agents.
 
-## Proposed Improvement
+## Implementation
 
-Run/verify `openspec update` for the four agents; make `openspec init --tools claude,codex,gemini,opencode,agents`
-the bootstrap default; fold the ownership philosophy into project OpenSpec templates + applicable schema
+Verify `openspec update` in an isolated project for the four agents; make `openspec init --tools claude,codex,gemini,opencode,agents`
+the default for projects with those integrations approved; fold the ownership philosophy into project OpenSpec templates + applicable schema
 guidance (proposal/spec/design/tasks). Keep project ideas/changes in each project's OpenSpec location.
 
 ## Expected Benefit
