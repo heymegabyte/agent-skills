@@ -1,48 +1,37 @@
 # Archives
 
-Repository for artifacts that are no longer current canon but are preserved for reference, context, or potential revival.
+Keep historical material here when it explains a decision or prevents a repeated mistake. Use current source files for active instructions.
 
 ## What goes here
 
-| Type | Examples | Retention |
-|---|---|---|
-| **Superseded prompts** | A saved prompt that was replaced by a skill. The skill is the canonical version; the prompt text is archived. | Keep the `LEDGER.md` entry live, move the artifact file here. |
-| **Overfit skills** | A skill written for one project's idiosyncrasy that couldn't be generalized to the agentskills layer. The `why_not_overfit` justification from `LEDGER.md` proved correct. | Archive when 2+ months without reuse. Remove when the project it overfits to is archived. |
-| **Failed experiments** | A skill, prompt, or hook that demonstrably didn't work — produced wrong results, caused drift, or was never used. The failure is informative. | Keep permanently with an `_EXPERIMENT_FAILED.md` companion explaining what was tried and why it didn't work. |
-| **Renamed/merged artifacts** | Old versions of skills that were split, merged, or renamed. The current file is canonical; preserved for `git blame` ancestry. | Keep until the next major agentskills version. |
-| **Deprecated templates** | Templates superseded by a better template format or workflow. | Keep attached to the superseding template's `Related` section. |
+| Material | When to review it |
+| --- | --- |
+| Superseded prompt | Record its replacement. Thirty days of demonstrated nonuse can trigger review under the [prompt policy](../prompt-library-policy.md). |
+| Project-specific skill | After two months without reuse, check whether its project still depends on it. Consider moving it to that project. |
+| Failed experiment | Preserve the failure analysis with a dated companion. Explain the observed failure and conditions for reconsideration. |
+| Renamed or merged artifact | Review at the next major version. Prefer Git history when it already explains the change. |
+| Deprecated template | Point readers to the current template and preserve any migration steps. |
 
 ## What does NOT go here
 
-| Never archive | Why |
-|---|---|
-| **Secrets, API keys, passwords, tokens** | Archives are not encrypted. Secrets live in get-secret / chezmoi / Bitwarden. If a credential accidentally appears in an archived file, redact it immediately and annotate the archive entry. |
-| **Sensitive data** | Customer PII, internal system architecture docs that include credentials, internal IPs or hostnames not publicly resolvable. These have no place in any agentskills layer. |
-| **Current canonical material** | If a file is the canonical version — the one a trigger loads or a LEDGER entry points to — it's in the working directory, not here. Only move files here when superseded. |
-| **Training ephemera** | One-off test outputs, debug logs, temporary notes that were never part of the artifact set. Delete them instead. |
+Exclude active entry points, raw logs, private infrastructure details, customer data and secrets. Missing usage records cannot establish inactivity.
+
+If credentials were exposed, follow [private reporting guidance](../SECURITY.md) and have the owner revoke or rotate them promptly. Editing the latest copy leaves earlier commits accessible.
 
 ## Naming conventions
 
-- Keep the original filename when archiving a superseded artifact.
-- Prepend the archival **YYYY-MM-DD** in ISO format: `2026-06-30--skill-name.md`
-- If multiple versions exist, add a sequence number: `2026-06-30--skill-name--v2.md`
-- Companions (failure reports, annotations) share the base name with a suffix: `2026-06-30--skill-name--EXPERIMENT_FAILED.md`
-- No spaces in filenames. Use double-dash as separator.
+Prefix the original filename with the UTC archive date, for example `2026-06-30--skill-name.md`. Replace spaces with hyphens. Check for collisions and add a suffix such as `--v2` before the extension when needed.
+
+For a failure report, append `--EXPERIMENT_FAILED.md` to the dated stem. Preserve earlier reports.
 
 ## Referencing from current artifacts
 
-When a current skill, rule, or prompt references archived material, use this pattern:
-
-```
-See also: `archives/2026-06-30--superseded-prompt.md` — the original prompt that this skill replaced.
-Key difference: the original prompt was single-project; the skill is generalized.
-```
-
-With links, prefer the full relative path from the `.agentskills` root. Avoid bare filenames — the reader needs to know they're looking at an archive.
+Resolve Markdown links from the referring file. A root document uses `archives/<filename>` where a document one directory down uses `../archives/<filename>`. Label historical examples and explain what changed. Check that the destination ships with the referring document or link to the source revision.
 
 ## Archive lifecycle
 
-1. **Move** — file moves from its working location to `archives/` with the date prefix.
-2. **Annotate** — `LEDGER.md` entry is updated: `"archived": "<YYYY-MM-DD>"` is appended, `"superseded_by": "<new artifact>"` is added if applicable.
-3. **Verify** — the new canonical file's `Related` section links to the archive entry.
-4. **Remove** — archived files may be deleted after the linked `LEDGER.md` entry is itself superseded or the project generating it is decommissioned. Archives are NOT permanent storage — they are a transition layer.
+1. Search tracked references, indexes, imports, generated manifests and known downstream consumers. Confirm the move is authorized and active users have a migration path.
+2. Move the artifact without overwriting another entry. Update inbound and outbound links, routing and discovery. Keep retired instructions out of active paths.
+3. Append a dated note to the [ledger](../LEDGER.md) with the old and new paths, reason and successor. If there is no successor, explain why.
+4. Verify discovery, links and affected consumers. Record any unverified scope. Preserve dated records and append corrections separately.
+5. Review removal when the project retires or the record becomes obsolete. Check retention obligations, recovery and authorization before deleting anything. Keep useful failure reports.

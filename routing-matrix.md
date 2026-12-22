@@ -1,90 +1,40 @@
-# Routing Matrix — Where Every Lesson Goes
+# Routing Matrix
 
-Classify every reusable lesson before writing it anywhere. This is the single decision table for routing.
+Choose the smallest place that can prevent a repeat mistake. Check the existing owner and update an applicable instruction before creating a second copy.
 
 ## Decision Table
 
-| Signal Type | Example | Destination | Why |
-|---|---|---|---|
-| Universal, every-session rule | "Always run TDD" | Shared rule plus supported instruction files | Check the effective project and user context |
-| Personal philosophy, identity | "I'm a solo builder" | `AGENTSKILLS.md` | Durable, changes rarely |
-| Reusable workflow, procedure | "How to compress docs" | `~/.agents/skills/<name>/SKILL.md` | Invoked by name or trigger |
-| Copy-paste prompt template | "Find all TODOs in markdown" | `prompts/<nn>-<name>.md` | Human or agent copy-pastes |
-| Project-specific workflow | "Deploy this specific app" | `project/.agents/skills/<name>/SKILL.md` | Travels with repo |
-| Human-readable policy | "Why we chose React over Vue" | `project/docs/<NAME>.md` | For contributors |
-| Deterministic lifecycle gate | "Check for retrospective at end of turn" | Client-native hook or explicit check | Verify it ran at the intended lifecycle event |
-| Noisy, parallelizable scan | "Find all stale TODOs in 100 files" | authorized independent agent | Isolated, parallel |
-| Superseded, low-value, overfit | "Old version of prompt 03" | `archives/` | Preserved, not canonical |
-| Why something was changed | "Added rule X because Y kept happening" | `LEDGER.md` | Future agent context |
+| Signal | Destination | Check |
+| --- | --- | --- |
+| One-off clarification | Current conversation | Leave no durable record unless it changes future work. |
+| Local constraint or regression | Project documentation, source or regression test | Reproduce the problem in that project. |
+| Durable working preference | [AGENTSKILLS.md](AGENTSKILLS.md) or private user settings | Keep personal details private. Verify the intended client loads the preference. |
+| Shared requirement | Applicable rule under `rules/` | State scope, exceptions and an observable outcome. |
+| Repeatable procedure | A skill and its discovery entry | Test a matching request and a similar request outside its scope. |
+| Reusable request with specific inputs | Existing focused prompt or environment prompt | Check prerequisites, exclusions and expected evidence. |
+| Deterministic check | Test or supported client hook | Confirm registration and exercise both success and failure. |
+| Independent work with separate context | Authorized agent profile | Bound its access, ownership and handoff. Verify the result. |
+| Verified reason for a change | Checkout ledger | Record evidence and residual risk. Keep instructions in the owning source. |
+| Obsolete material worth retaining | Checkout archive | Check consumers and record the replacement or reason for retirement. |
 
 ## Classification Heuristics
 
-### Goes to shared instructions when
+A repeated request to fix one repository's broken link may justify a local test. A procedure for validating relative links across projects can become a skill. Repetition alone cannot decide scope.
 
-- Applies across projects and clients
-- Is a hard constraint (never/always)
-- Is a safety rule (never delete without asking)
-- Is a stack default (e.g., React 19 + Vite and @theme.tools/ui on every surface)
+- Check the [skill router](_router.md) and [lesson policy](rules/prompt-as-training-signal.md) first. Keep private transcripts, credentials and customer data out of shared artifacts.
+- Choose a prompt when reusable wording and inputs suffice. Prefer a skill when the agent needs discovery cues, resources or a procedure with verification.
+- Keep an explicit manual check where hooks or delegation are unavailable. A prompt, skill or profile cannot confer permission to publish or modify another repository.
 
-### Goes to AGENTSKILLS.md when:
+## Client scope
 
-- Describes who the user is and how they work
-- Is a philosophical stance on engineering
-- Is a thinking discipline (Boil the Lake, Self-Argue)
-- Changes less than monthly
+[Claude Code](https://code.claude.com/docs/en/memory) uses CLAUDE.md, [Gemini CLI](https://geminicli.com/docs/cli/gemini-md/) uses GEMINI.md by default and [Codex](https://developers.openai.com/codex/guides/agents-md/) uses AGENTS.md. These files convey project instructions. Discovery, precedence and imports vary by client.
 
-### Goes to a skill when:
-
-- Has multiple steps or phases
-- Might be invoked by name ("run the retrospective")
-- Has a clear trigger phrase
-- Benefits from progressive disclosure (frontmatter → body → reference)
-
-### Goes to a prompt when:
-
-- Is a complete, copy-pasteable instruction
-- Might be adapted for different contexts
-- Has clear trigger phrases that map to user wording
-- Isn't complex enough to need a full skill
-
-### Goes to a hook when:
-
-- Must run deterministically at a lifecycle point
-- Should gate or validate behavior
-- Is simple enough to express in a shell script or Python
-- Must never be skipped
-
-### Goes to a subagent when:
-
-- Scans many files in parallel
-- Is noisy (lots of findings, not all actionable)
-- Benefits from isolation (won't pollute main context)
-- Is a recurring audit or sweep task
-
-### Goes to LEDGER.md when:
-
-- Any durable artifact is created, updated, or archived
-- A decision needs future agents to understand context
-- A correction pattern is worth documenting
-
-### Goes to archives/ when:
-
-- Was useful but is now superseded
-- Was overfit to a specific project that no longer exists
-- Was an experiment that didn't work out
-- Must not stay canonical but might be referenced later
-
-## Anti-Patterns
-
-- **Keep always-loaded guidance concise**. Put procedural knowledge into skills.
-- **Don't create a skill for a one-off**. Skills should be invoked 3+ times.
-- **Don't create a prompt for a procedure**. Prompts are copy-pasteable text; skills are invoked workflows.
-- **Don't skip the ledger**. If it's worth changing, it's worth logging.
-- **Don't archive without a replacement**. Superseded material should point to what replaced it.
+Check the effective instructions from the target working directory. Use supported references or a verified synchronization process for shared text. A nearby AGENTSKILLS.md file alone cannot establish that a client read it.
 
 ## Cross-References
 
-- `rules/prompt-as-training-signal.md` — full doctrinal rule for learning extraction
-- `_router.md` — skill routing index (which skill handles which task)
-- `prompt-library-policy.md` — rules for maintaining the prompt library
-- `retrospective-policy.md` — when and how to run retrospectives
+The package includes this matrix and [the platform convergence prompt](prompts/platform-convergence.md). Use a matching source checkout for the following materials. Links point to the current main branch.
+
+- Start with the [authoring guide](https://github.com/heymegabyte/agent-skills/blob/main/spec/AUTHORING.md) and [skill example](https://github.com/heymegabyte/agent-skills/blob/main/template/SKILL.md.example).
+- Compare the [prompt index](https://github.com/heymegabyte/agent-skills/blob/main/prompts/00-index.md) and [prompt policy](https://github.com/heymegabyte/agent-skills/blob/main/prompt-library-policy.md).
+- Follow the [retrospective policy](https://github.com/heymegabyte/agent-skills/blob/main/retrospective-policy.md), [ledger](https://github.com/heymegabyte/agent-skills/blob/main/LEDGER.md) and [archive guide](https://github.com/heymegabyte/agent-skills/blob/main/archives/README.md).

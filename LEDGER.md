@@ -1,27 +1,18 @@
-# LEDGER — Auditable Learning Record
+# Ledger of reusable decisions
 
-Every meaningful durable change is logged here. Future agents read this to understand why the system is shaped as it is.
+Append verified decisions in the source checkout. Keep historical entries intact. Earlier counts, paths and plans describe the revision at the time of each entry.
 
-> **Active re-architecture loop:** see [`_REARCH_LEDGER.md`](_REARCH_LEDGER.md) for the 14-workstream plan + convergence state. Read it FIRST on any skill-library re-architecture fire.
+For the original re-architecture plan, consult the [historical workstream ledger](_REARCH_LEDGER.md). Check current files and tests before acting on it.
 
-## Entry Template
+## Entry template
 
-```
-## <ISO timestamp> — <short title>
+Record a UTC date and title, then include these details.
 
-- **Trigger phrase:** <what prompted this>
-- **Classification:** <correction | repeated-task | philosophy-change | drift-fix | new-capability>
-- **Destination:** <file(s) that received the change>
-- **Files changed:** <full paths>
-- **Why this belongs here:** <why permanent, not one-off>
-- **Why this is not overfit:** <why it won't need undoing next week>
-- **Repo sync performed:** <yes/no + which repos>
-- **Verification:** <how we know it worked>
-- **Follow-up risk:** <what could break or need revisiting>
-- **Retrospective marker:** RETROSPECTIVE_DONE session=<id> turn=<id>
-```
-
----
+- Summarize the reusable signal and classification without quoting private requests.
+- Identify the destination and repository-relative files changed.
+- Explain why the lesson generalizes and where it does not apply.
+- List synchronized repositories, verification results and remaining risks.
+- After verification, add a real completion line using the [retrospective policy](retrospective-policy.md). Omit unavailable identifiers.
 
 ## 2026-06-30T04:52:00Z — Agent Operating System bootstrap
 
@@ -88,3 +79,10 @@ RETROSPECTIVE_DONE session=bootstrap timestamp=2026-06-30T05:14:00Z
 - Use the parent executable directly or link its exact path under the command name a shell needs. Reproduce lookup errors with a harmless stand-in.
 - [Regression checks and rollback](openspec/changes/pin-node-in-isolated-lint-hooks/tasks.md) cover macOS and Ubuntu.
 - RETROSPECTIVE_DONE session=pin-node-in-isolated-lint-hooks timestamp=2026-12-14T14:16:44Z
+
+## 2026-12-22T08:25:09Z — Check recorded outcomes independently of file order
+
+- A template masked later entries in the local reminder. Use the latest valid completion in bin/retrospective-reminder.mjs and retain the history in LEDGER.md.
+- Use routing-matrix.md to distinguish shared lessons from client-specific behavior. Keep registration checks local.
+- Six focused tests and seven isolated adapter cases passed. Publication and local installation were pending at review time. No other repository was synchronized.
+- RETROSPECTIVE_DONE timestamp=2026-12-22T08:25:09Z

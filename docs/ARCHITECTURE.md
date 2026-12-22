@@ -495,7 +495,7 @@ The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files 
 
 ## Validators and tools
 
-229 top-level JavaScript, TypeScript, shell, Python and extensionless Emdash scripts in `bin/`. This includes tests and helpers.
+230 top-level JavaScript, TypeScript, shell, Python and extensionless Emdash scripts in `bin/`. This includes tests and helpers.
 
 - [`__init__.py`](../bin/__init__.py)
 - [`agent-mcp-map.mjs`](../bin/agent-mcp-map.mjs)
@@ -676,6 +676,7 @@ The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files 
 - [`recursive-improvement.ts`](../bin/recursive-improvement.ts)
 - [`repository-worktree-budget.ts`](../bin/repository-worktree-budget.ts)
 - [`req.mjs`](../bin/req.mjs)
+- [`retrospective-reminder.mjs`](../bin/retrospective-reminder.mjs)
 - [`reuse-proposal-writer.ts`](../bin/reuse-proposal-writer.ts)
 - [`rotate-hook-log.sh`](../bin/rotate-hook-log.sh)
 - [`rtx-helper.py`](../bin/rtx-helper.py)
