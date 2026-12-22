@@ -8,6 +8,15 @@ type QueryValue = string | number | boolean;
 type Query = Record<string, QueryValue | readonly QueryValue[] | undefined>;
 type Encoding = 'json' | 'form' | 'stripe' | 'multipart';
 
+// URL parsing normalizes dot segments even after percent encoding.
+function encodePathPart(value: string): string {
+  const part = value == null ? '' : String(value);
+  if (['', '.', '..'].includes(part.trim()) || /\p{Surrogate}/u.test(part)) {
+    throw new TypeError('Invalid path parameter.');
+  }
+  return encodeURIComponent(part);
+}
+
 function fields(input: unknown, indexed = false): URLSearchParams {
   const values = new URLSearchParams();
   function add(key: string, value: unknown): void {

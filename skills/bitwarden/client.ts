@@ -8,6 +8,15 @@ type QueryValue = string | number | boolean;
 type Query = Record<string, QueryValue | readonly QueryValue[] | undefined>;
 type Encoding = 'json' | 'form' | 'stripe' | 'multipart';
 
+// URL parsing normalizes dot segments even after percent encoding.
+function encodePathPart(value: string): string {
+  const part = value == null ? '' : String(value);
+  if (['', '.', '..'].includes(part.trim()) || /\p{Surrogate}/u.test(part)) {
+    throw new TypeError('Invalid path parameter.');
+  }
+  return encodeURIComponent(part);
+}
+
 function fields(input: unknown, indexed = false): URLSearchParams {
   const values = new URLSearchParams();
   function add(key: string, value: unknown): void {
@@ -92,15 +101,15 @@ export class BitwardenClient {
   }
 
   async get_item(id: string): Promise<T.get_itemResponse> {
-    return this.request('GET', this.baseUrl + "/ciphers/" + encodeURIComponent(id));
+    return this.request('GET', this.baseUrl + "/ciphers/" + encodePathPart(id));
   }
 
   async edit_item(id: string, body?: T.edit_itemBody): Promise<T.edit_itemResponse> {
-    return this.request('PUT', this.baseUrl + "/ciphers/" + encodeURIComponent(id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/ciphers/" + encodePathPart(id), body, 'json');
   }
 
   async delete_item(id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/ciphers/" + encodeURIComponent(id));
+    return this.request('DELETE', this.baseUrl + "/ciphers/" + encodePathPart(id));
   }
 
   async create_item(body?: T.create_itemBody): Promise<T.create_itemResponse> {
@@ -116,15 +125,15 @@ export class BitwardenClient {
   }
 
   async get_org_collection(id: string): Promise<T.get_org_collectionResponse> {
-    return this.request('GET', this.baseUrl + "/collections/" + encodeURIComponent(id));
+    return this.request('GET', this.baseUrl + "/collections/" + encodePathPart(id));
   }
 
   async edit_org_collection(id: string, body?: T.edit_org_collectionBody): Promise<T.edit_org_collectionResponse> {
-    return this.request('PUT', this.baseUrl + "/collections/" + encodeURIComponent(id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/collections/" + encodePathPart(id), body, 'json');
   }
 
   async delete_org_collection(id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/collections/" + encodeURIComponent(id));
+    return this.request('DELETE', this.baseUrl + "/collections/" + encodePathPart(id));
   }
 
   async list_org_members(): Promise<T.list_org_membersResponse> {
@@ -136,23 +145,23 @@ export class BitwardenClient {
   }
 
   async get_org_member(id: string): Promise<T.get_org_memberResponse> {
-    return this.request('GET', this.baseUrl + "/members/" + encodeURIComponent(id));
+    return this.request('GET', this.baseUrl + "/members/" + encodePathPart(id));
   }
 
   async update_org_member(id: string, body?: T.update_org_memberBody): Promise<T.update_org_memberResponse> {
-    return this.request('PUT', this.baseUrl + "/members/" + encodeURIComponent(id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/members/" + encodePathPart(id), body, 'json');
   }
 
   async remove_org_member(id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/members/" + encodeURIComponent(id));
+    return this.request('DELETE', this.baseUrl + "/members/" + encodePathPart(id));
   }
 
   async reinvite_org_member(id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/members/" + encodeURIComponent(id) + "/reinvite", body, 'json');
+    return this.request('POST', this.baseUrl + "/members/" + encodePathPart(id) + "/reinvite", body, 'json');
   }
 
   async confirm_org_member(id: string, body?: T.confirm_org_memberBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/members/" + encodeURIComponent(id) + "/confirm", body, 'json');
+    return this.request('POST', this.baseUrl + "/members/" + encodePathPart(id) + "/confirm", body, 'json');
   }
 
   async list_org_groups(): Promise<T.list_org_groupsResponse> {
@@ -164,23 +173,23 @@ export class BitwardenClient {
   }
 
   async get_org_group(id: string): Promise<T.get_org_groupResponse> {
-    return this.request('GET', this.baseUrl + "/groups/" + encodeURIComponent(id));
+    return this.request('GET', this.baseUrl + "/groups/" + encodePathPart(id));
   }
 
   async update_org_group(id: string, body?: T.update_org_groupBody): Promise<T.update_org_groupResponse> {
-    return this.request('PUT', this.baseUrl + "/groups/" + encodeURIComponent(id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/groups/" + encodePathPart(id), body, 'json');
   }
 
   async delete_org_group(id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/groups/" + encodeURIComponent(id));
+    return this.request('DELETE', this.baseUrl + "/groups/" + encodePathPart(id));
   }
 
   async get_org_group_member_ids(id: string): Promise<T.get_org_group_member_idsResponse> {
-    return this.request('GET', this.baseUrl + "/groups/" + encodeURIComponent(id) + "/member-ids");
+    return this.request('GET', this.baseUrl + "/groups/" + encodePathPart(id) + "/member-ids");
   }
 
   async update_org_group_members(id: string, body?: T.update_org_group_membersBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/groups/" + encodeURIComponent(id) + "/member-ids", body, 'json');
+    return this.request('PUT', this.baseUrl + "/groups/" + encodePathPart(id) + "/member-ids", body, 'json');
   }
 
   async get_org_events(query?: Query): Promise<T.get_org_eventsResponse> {
@@ -192,11 +201,11 @@ export class BitwardenClient {
   }
 
   async get_org_policy(type: string): Promise<T.get_org_policyResponse> {
-    return this.request('GET', this.baseUrl + "/policies/" + encodeURIComponent(type));
+    return this.request('GET', this.baseUrl + "/policies/" + encodePathPart(type));
   }
 
   async update_org_policy(type: string, body?: T.update_org_policyBody): Promise<T.update_org_policyResponse> {
-    return this.request('PUT', this.baseUrl + "/policies/" + encodeURIComponent(type), body, 'json');
+    return this.request('PUT', this.baseUrl + "/policies/" + encodePathPart(type), body, 'json');
   }
 
 }

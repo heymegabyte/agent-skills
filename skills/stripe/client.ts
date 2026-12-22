@@ -8,6 +8,15 @@ type QueryValue = string | number | boolean;
 type Query = Record<string, QueryValue | readonly QueryValue[] | undefined>;
 type Encoding = 'json' | 'form' | 'stripe' | 'multipart';
 
+// URL parsing normalizes dot segments even after percent encoding.
+function encodePathPart(value: string): string {
+  const part = value == null ? '' : String(value);
+  if (['', '.', '..'].includes(part.trim()) || /\p{Surrogate}/u.test(part)) {
+    throw new TypeError('Invalid path parameter.');
+  }
+  return encodeURIComponent(part);
+}
+
 function fields(input: unknown, indexed = false): URLSearchParams {
   const values = new URLSearchParams();
   function add(key: string, value: unknown): void {
@@ -108,111 +117,111 @@ export class StripeClient {
   }
 
   async GetAccountsAccount(account: string, query?: Query & T.GetAccountsAccountBody): Promise<T.GetAccountsAccountResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodePathPart(account), query, true));
   }
 
   async PostAccountsAccount(account: string, body?: T.PostAccountsAccountBody): Promise<T.PostAccountsAccountResponse> {
-    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodePathPart(account), body, 'stripe');
   }
 
   async DeleteAccountsAccount(account: string, query?: Query & T.DeleteAccountsAccountBody): Promise<T.DeleteAccountsAccountResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account), query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/accounts/" + encodePathPart(account), query, true));
   }
 
   async PostAccountsAccountBankAccounts(account: string, body?: T.PostAccountsAccountBankAccountsBody): Promise<T.PostAccountsAccountBankAccountsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/bank_accounts", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodePathPart(account) + "/bank_accounts", body, 'stripe');
   }
 
   async GetAccountsAccountBankAccountsId(account: string, id: string, query?: Query & T.GetAccountsAccountBankAccountsIdBody): Promise<T.GetAccountsAccountBankAccountsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/bank_accounts/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodePathPart(account) + "/bank_accounts/" + encodePathPart(id), query, true));
   }
 
   async PostAccountsAccountBankAccountsId(account: string, id: string, body?: T.PostAccountsAccountBankAccountsIdBody): Promise<T.PostAccountsAccountBankAccountsIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/bank_accounts/" + encodeURIComponent(id), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodePathPart(account) + "/bank_accounts/" + encodePathPart(id), body, 'stripe');
   }
 
   async DeleteAccountsAccountBankAccountsId(account: string, id: string, query?: Query & T.DeleteAccountsAccountBankAccountsIdBody): Promise<T.DeleteAccountsAccountBankAccountsIdResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/bank_accounts/" + encodeURIComponent(id), query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/accounts/" + encodePathPart(account) + "/bank_accounts/" + encodePathPart(id), query, true));
   }
 
   async GetAccountsAccountCapabilities(account: string, query?: Query & T.GetAccountsAccountCapabilitiesBody): Promise<T.GetAccountsAccountCapabilitiesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/capabilities", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodePathPart(account) + "/capabilities", query, true));
   }
 
   async GetAccountsAccountCapabilitiesCapability(account: string, capability: string, query?: Query & T.GetAccountsAccountCapabilitiesCapabilityBody): Promise<T.GetAccountsAccountCapabilitiesCapabilityResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/capabilities/" + encodeURIComponent(capability), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodePathPart(account) + "/capabilities/" + encodePathPart(capability), query, true));
   }
 
   async PostAccountsAccountCapabilitiesCapability(account: string, capability: string, body?: T.PostAccountsAccountCapabilitiesCapabilityBody): Promise<T.PostAccountsAccountCapabilitiesCapabilityResponse> {
-    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/capabilities/" + encodeURIComponent(capability), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodePathPart(account) + "/capabilities/" + encodePathPart(capability), body, 'stripe');
   }
 
   async GetAccountsAccountExternalAccounts(account: string, query?: Query & T.GetAccountsAccountExternalAccountsBody): Promise<T.GetAccountsAccountExternalAccountsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/external_accounts", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodePathPart(account) + "/external_accounts", query, true));
   }
 
   async PostAccountsAccountExternalAccounts(account: string, body?: T.PostAccountsAccountExternalAccountsBody): Promise<T.PostAccountsAccountExternalAccountsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/external_accounts", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodePathPart(account) + "/external_accounts", body, 'stripe');
   }
 
   async GetAccountsAccountExternalAccountsId(account: string, id: string, query?: Query & T.GetAccountsAccountExternalAccountsIdBody): Promise<T.GetAccountsAccountExternalAccountsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/external_accounts/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodePathPart(account) + "/external_accounts/" + encodePathPart(id), query, true));
   }
 
   async PostAccountsAccountExternalAccountsId(account: string, id: string, body?: T.PostAccountsAccountExternalAccountsIdBody): Promise<T.PostAccountsAccountExternalAccountsIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/external_accounts/" + encodeURIComponent(id), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodePathPart(account) + "/external_accounts/" + encodePathPart(id), body, 'stripe');
   }
 
   async DeleteAccountsAccountExternalAccountsId(account: string, id: string, query?: Query & T.DeleteAccountsAccountExternalAccountsIdBody): Promise<T.DeleteAccountsAccountExternalAccountsIdResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/external_accounts/" + encodeURIComponent(id), query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/accounts/" + encodePathPart(account) + "/external_accounts/" + encodePathPart(id), query, true));
   }
 
   async PostAccountsAccountLoginLinks(account: string, body?: T.PostAccountsAccountLoginLinksBody): Promise<T.PostAccountsAccountLoginLinksResponse> {
-    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/login_links", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodePathPart(account) + "/login_links", body, 'stripe');
   }
 
   async GetAccountsAccountPeople(account: string, query?: Query & T.GetAccountsAccountPeopleBody): Promise<T.GetAccountsAccountPeopleResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/people", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodePathPart(account) + "/people", query, true));
   }
 
   async PostAccountsAccountPeople(account: string, body?: T.PostAccountsAccountPeopleBody): Promise<T.PostAccountsAccountPeopleResponse> {
-    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/people", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodePathPart(account) + "/people", body, 'stripe');
   }
 
   async GetAccountsAccountPeoplePerson(account: string, person: string, query?: Query & T.GetAccountsAccountPeoplePersonBody): Promise<T.GetAccountsAccountPeoplePersonResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/people/" + encodeURIComponent(person), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodePathPart(account) + "/people/" + encodePathPart(person), query, true));
   }
 
   async PostAccountsAccountPeoplePerson(account: string, person: string, body?: T.PostAccountsAccountPeoplePersonBody): Promise<T.PostAccountsAccountPeoplePersonResponse> {
-    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/people/" + encodeURIComponent(person), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodePathPart(account) + "/people/" + encodePathPart(person), body, 'stripe');
   }
 
   async DeleteAccountsAccountPeoplePerson(account: string, person: string, query?: Query & T.DeleteAccountsAccountPeoplePersonBody): Promise<T.DeleteAccountsAccountPeoplePersonResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/people/" + encodeURIComponent(person), query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/accounts/" + encodePathPart(account) + "/people/" + encodePathPart(person), query, true));
   }
 
   async GetAccountsAccountPersons(account: string, query?: Query & T.GetAccountsAccountPersonsBody): Promise<T.GetAccountsAccountPersonsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/persons", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodePathPart(account) + "/persons", query, true));
   }
 
   async PostAccountsAccountPersons(account: string, body?: T.PostAccountsAccountPersonsBody): Promise<T.PostAccountsAccountPersonsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/persons", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodePathPart(account) + "/persons", body, 'stripe');
   }
 
   async GetAccountsAccountPersonsPerson(account: string, person: string, query?: Query & T.GetAccountsAccountPersonsPersonBody): Promise<T.GetAccountsAccountPersonsPersonResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/persons/" + encodeURIComponent(person), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/accounts/" + encodePathPart(account) + "/persons/" + encodePathPart(person), query, true));
   }
 
   async PostAccountsAccountPersonsPerson(account: string, person: string, body?: T.PostAccountsAccountPersonsPersonBody): Promise<T.PostAccountsAccountPersonsPersonResponse> {
-    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/persons/" + encodeURIComponent(person), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodePathPart(account) + "/persons/" + encodePathPart(person), body, 'stripe');
   }
 
   async DeleteAccountsAccountPersonsPerson(account: string, person: string, query?: Query & T.DeleteAccountsAccountPersonsPersonBody): Promise<T.DeleteAccountsAccountPersonsPersonResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/persons/" + encodeURIComponent(person), query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/accounts/" + encodePathPart(account) + "/persons/" + encodePathPart(person), query, true));
   }
 
   async PostAccountsAccountReject(account: string, body?: T.PostAccountsAccountRejectBody): Promise<T.PostAccountsAccountRejectResponse> {
-    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodeURIComponent(account) + "/reject", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/accounts/" + encodePathPart(account) + "/reject", body, 'stripe');
   }
 
   async GetApplePayDomains(query?: Query & T.GetApplePayDomainsBody): Promise<T.GetApplePayDomainsResponse> {
@@ -224,11 +233,11 @@ export class StripeClient {
   }
 
   async GetApplePayDomainsDomain(domain: string, query?: Query & T.GetApplePayDomainsDomainBody): Promise<T.GetApplePayDomainsDomainResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/apple_pay/domains/" + encodeURIComponent(domain), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/apple_pay/domains/" + encodePathPart(domain), query, true));
   }
 
   async DeleteApplePayDomainsDomain(domain: string, query?: Query & T.DeleteApplePayDomainsDomainBody): Promise<T.DeleteApplePayDomainsDomainResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/apple_pay/domains/" + encodeURIComponent(domain), query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/apple_pay/domains/" + encodePathPart(domain), query, true));
   }
 
   async GetApplicationFees(query?: Query & T.GetApplicationFeesBody): Promise<T.GetApplicationFeesResponse> {
@@ -236,27 +245,27 @@ export class StripeClient {
   }
 
   async GetApplicationFeesFeeRefundsId(fee: string, id: string, query?: Query & T.GetApplicationFeesFeeRefundsIdBody): Promise<T.GetApplicationFeesFeeRefundsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/application_fees/" + encodeURIComponent(fee) + "/refunds/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/application_fees/" + encodePathPart(fee) + "/refunds/" + encodePathPart(id), query, true));
   }
 
   async PostApplicationFeesFeeRefundsId(fee: string, id: string, body?: T.PostApplicationFeesFeeRefundsIdBody): Promise<T.PostApplicationFeesFeeRefundsIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/application_fees/" + encodeURIComponent(fee) + "/refunds/" + encodeURIComponent(id), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/application_fees/" + encodePathPart(fee) + "/refunds/" + encodePathPart(id), body, 'stripe');
   }
 
   async GetApplicationFeesId(id: string, query?: Query & T.GetApplicationFeesIdBody): Promise<T.GetApplicationFeesIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/application_fees/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/application_fees/" + encodePathPart(id), query, true));
   }
 
   async PostApplicationFeesIdRefund(id: string, body?: T.PostApplicationFeesIdRefundBody): Promise<T.PostApplicationFeesIdRefundResponse> {
-    return this.request('POST', this.baseUrl + "/v1/application_fees/" + encodeURIComponent(id) + "/refund", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/application_fees/" + encodePathPart(id) + "/refund", body, 'stripe');
   }
 
   async GetApplicationFeesIdRefunds(id: string, query?: Query & T.GetApplicationFeesIdRefundsBody): Promise<T.GetApplicationFeesIdRefundsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/application_fees/" + encodeURIComponent(id) + "/refunds", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/application_fees/" + encodePathPart(id) + "/refunds", query, true));
   }
 
   async PostApplicationFeesIdRefunds(id: string, body?: T.PostApplicationFeesIdRefundsBody): Promise<T.PostApplicationFeesIdRefundsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/application_fees/" + encodeURIComponent(id) + "/refunds", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/application_fees/" + encodePathPart(id) + "/refunds", body, 'stripe');
   }
 
   async GetAppsSecrets(query?: Query & T.GetAppsSecretsBody): Promise<T.GetAppsSecretsResponse> {
@@ -284,7 +293,7 @@ export class StripeClient {
   }
 
   async GetBalanceHistoryId(id: string, query?: Query & T.GetBalanceHistoryIdBody): Promise<T.GetBalanceHistoryIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/balance/history/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/balance/history/" + encodePathPart(id), query, true));
   }
 
   async GetBalanceSettings(query?: Query & T.GetBalanceSettingsBody): Promise<T.GetBalanceSettingsResponse> {
@@ -300,7 +309,7 @@ export class StripeClient {
   }
 
   async GetBalanceTransactionsId(id: string, query?: Query & T.GetBalanceTransactionsIdBody): Promise<T.GetBalanceTransactionsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/balance_transactions/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/balance_transactions/" + encodePathPart(id), query, true));
   }
 
   async GetBillingAlerts(query?: Query & T.GetBillingAlertsBody): Promise<T.GetBillingAlertsResponse> {
@@ -312,19 +321,19 @@ export class StripeClient {
   }
 
   async GetBillingAlertsId(id: string, query?: Query & T.GetBillingAlertsIdBody): Promise<T.GetBillingAlertsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing/alerts/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing/alerts/" + encodePathPart(id), query, true));
   }
 
   async PostBillingAlertsIdActivate(id: string, body?: T.PostBillingAlertsIdActivateBody): Promise<T.PostBillingAlertsIdActivateResponse> {
-    return this.request('POST', this.baseUrl + "/v1/billing/alerts/" + encodeURIComponent(id) + "/activate", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/billing/alerts/" + encodePathPart(id) + "/activate", body, 'stripe');
   }
 
   async PostBillingAlertsIdArchive(id: string, body?: T.PostBillingAlertsIdArchiveBody): Promise<T.PostBillingAlertsIdArchiveResponse> {
-    return this.request('POST', this.baseUrl + "/v1/billing/alerts/" + encodeURIComponent(id) + "/archive", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/billing/alerts/" + encodePathPart(id) + "/archive", body, 'stripe');
   }
 
   async PostBillingAlertsIdDeactivate(id: string, body?: T.PostBillingAlertsIdDeactivateBody): Promise<T.PostBillingAlertsIdDeactivateResponse> {
-    return this.request('POST', this.baseUrl + "/v1/billing/alerts/" + encodeURIComponent(id) + "/deactivate", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/billing/alerts/" + encodePathPart(id) + "/deactivate", body, 'stripe');
   }
 
   async GetBillingCreditBalanceSummary(query?: Query & T.GetBillingCreditBalanceSummaryBody): Promise<T.GetBillingCreditBalanceSummaryResponse> {
@@ -336,7 +345,7 @@ export class StripeClient {
   }
 
   async GetBillingCreditBalanceTransactionsId(id: string, query?: Query & T.GetBillingCreditBalanceTransactionsIdBody): Promise<T.GetBillingCreditBalanceTransactionsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing/credit_balance_transactions/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing/credit_balance_transactions/" + encodePathPart(id), query, true));
   }
 
   async GetBillingCreditGrants(query?: Query & T.GetBillingCreditGrantsBody): Promise<T.GetBillingCreditGrantsResponse> {
@@ -348,19 +357,19 @@ export class StripeClient {
   }
 
   async GetBillingCreditGrantsId(id: string, query?: Query & T.GetBillingCreditGrantsIdBody): Promise<T.GetBillingCreditGrantsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing/credit_grants/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing/credit_grants/" + encodePathPart(id), query, true));
   }
 
   async PostBillingCreditGrantsId(id: string, body?: T.PostBillingCreditGrantsIdBody): Promise<T.PostBillingCreditGrantsIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/billing/credit_grants/" + encodeURIComponent(id), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/billing/credit_grants/" + encodePathPart(id), body, 'stripe');
   }
 
   async PostBillingCreditGrantsIdExpire(id: string, body?: T.PostBillingCreditGrantsIdExpireBody): Promise<T.PostBillingCreditGrantsIdExpireResponse> {
-    return this.request('POST', this.baseUrl + "/v1/billing/credit_grants/" + encodeURIComponent(id) + "/expire", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/billing/credit_grants/" + encodePathPart(id) + "/expire", body, 'stripe');
   }
 
   async PostBillingCreditGrantsIdVoid(id: string, body?: T.PostBillingCreditGrantsIdVoidBody): Promise<T.PostBillingCreditGrantsIdVoidResponse> {
-    return this.request('POST', this.baseUrl + "/v1/billing/credit_grants/" + encodeURIComponent(id) + "/void", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/billing/credit_grants/" + encodePathPart(id) + "/void", body, 'stripe');
   }
 
   async PostBillingMeterEventAdjustments(body?: T.PostBillingMeterEventAdjustmentsBody): Promise<T.PostBillingMeterEventAdjustmentsResponse> {
@@ -380,23 +389,23 @@ export class StripeClient {
   }
 
   async GetBillingMetersId(id: string, query?: Query & T.GetBillingMetersIdBody): Promise<T.GetBillingMetersIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing/meters/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing/meters/" + encodePathPart(id), query, true));
   }
 
   async PostBillingMetersId(id: string, body?: T.PostBillingMetersIdBody): Promise<T.PostBillingMetersIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/billing/meters/" + encodeURIComponent(id), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/billing/meters/" + encodePathPart(id), body, 'stripe');
   }
 
   async PostBillingMetersIdDeactivate(id: string, body?: T.PostBillingMetersIdDeactivateBody): Promise<T.PostBillingMetersIdDeactivateResponse> {
-    return this.request('POST', this.baseUrl + "/v1/billing/meters/" + encodeURIComponent(id) + "/deactivate", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/billing/meters/" + encodePathPart(id) + "/deactivate", body, 'stripe');
   }
 
   async GetBillingMetersIdEventSummaries(id: string, query?: Query & T.GetBillingMetersIdEventSummariesBody): Promise<T.GetBillingMetersIdEventSummariesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing/meters/" + encodeURIComponent(id) + "/event_summaries", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing/meters/" + encodePathPart(id) + "/event_summaries", query, true));
   }
 
   async PostBillingMetersIdReactivate(id: string, body?: T.PostBillingMetersIdReactivateBody): Promise<T.PostBillingMetersIdReactivateResponse> {
-    return this.request('POST', this.baseUrl + "/v1/billing/meters/" + encodeURIComponent(id) + "/reactivate", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/billing/meters/" + encodePathPart(id) + "/reactivate", body, 'stripe');
   }
 
   async GetBillingPortalConfigurations(query?: Query & T.GetBillingPortalConfigurationsBody): Promise<T.GetBillingPortalConfigurationsResponse> {
@@ -408,11 +417,11 @@ export class StripeClient {
   }
 
   async GetBillingPortalConfigurationsConfiguration(configuration: string, query?: Query & T.GetBillingPortalConfigurationsConfigurationBody): Promise<T.GetBillingPortalConfigurationsConfigurationResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing_portal/configurations/" + encodeURIComponent(configuration), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/billing_portal/configurations/" + encodePathPart(configuration), query, true));
   }
 
   async PostBillingPortalConfigurationsConfiguration(configuration: string, body?: T.PostBillingPortalConfigurationsConfigurationBody): Promise<T.PostBillingPortalConfigurationsConfigurationResponse> {
-    return this.request('POST', this.baseUrl + "/v1/billing_portal/configurations/" + encodeURIComponent(configuration), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/billing_portal/configurations/" + encodePathPart(configuration), body, 'stripe');
   }
 
   async PostBillingPortalSessions(body?: T.PostBillingPortalSessionsBody): Promise<T.PostBillingPortalSessionsResponse> {
@@ -432,47 +441,47 @@ export class StripeClient {
   }
 
   async GetChargesCharge(charge: string, query?: Query & T.GetChargesChargeBody): Promise<T.GetChargesChargeResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/charges/" + encodeURIComponent(charge), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/charges/" + encodePathPart(charge), query, true));
   }
 
   async PostChargesCharge(charge: string, body?: T.PostChargesChargeBody): Promise<T.PostChargesChargeResponse> {
-    return this.request('POST', this.baseUrl + "/v1/charges/" + encodeURIComponent(charge), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/charges/" + encodePathPart(charge), body, 'stripe');
   }
 
   async PostChargesChargeCapture(charge: string, body?: T.PostChargesChargeCaptureBody): Promise<T.PostChargesChargeCaptureResponse> {
-    return this.request('POST', this.baseUrl + "/v1/charges/" + encodeURIComponent(charge) + "/capture", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/charges/" + encodePathPart(charge) + "/capture", body, 'stripe');
   }
 
   async GetChargesChargeDispute(charge: string, query?: Query & T.GetChargesChargeDisputeBody): Promise<T.GetChargesChargeDisputeResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/charges/" + encodeURIComponent(charge) + "/dispute", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/charges/" + encodePathPart(charge) + "/dispute", query, true));
   }
 
   async PostChargesChargeDispute(charge: string, body?: T.PostChargesChargeDisputeBody): Promise<T.PostChargesChargeDisputeResponse> {
-    return this.request('POST', this.baseUrl + "/v1/charges/" + encodeURIComponent(charge) + "/dispute", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/charges/" + encodePathPart(charge) + "/dispute", body, 'stripe');
   }
 
   async PostChargesChargeDisputeClose(charge: string, body?: T.PostChargesChargeDisputeCloseBody): Promise<T.PostChargesChargeDisputeCloseResponse> {
-    return this.request('POST', this.baseUrl + "/v1/charges/" + encodeURIComponent(charge) + "/dispute/close", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/charges/" + encodePathPart(charge) + "/dispute/close", body, 'stripe');
   }
 
   async PostChargesChargeRefund(charge: string, body?: T.PostChargesChargeRefundBody): Promise<T.PostChargesChargeRefundResponse> {
-    return this.request('POST', this.baseUrl + "/v1/charges/" + encodeURIComponent(charge) + "/refund", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/charges/" + encodePathPart(charge) + "/refund", body, 'stripe');
   }
 
   async GetChargesChargeRefunds(charge: string, query?: Query & T.GetChargesChargeRefundsBody): Promise<T.GetChargesChargeRefundsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/charges/" + encodeURIComponent(charge) + "/refunds", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/charges/" + encodePathPart(charge) + "/refunds", query, true));
   }
 
   async PostChargesChargeRefunds(charge: string, body?: T.PostChargesChargeRefundsBody): Promise<T.PostChargesChargeRefundsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/charges/" + encodeURIComponent(charge) + "/refunds", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/charges/" + encodePathPart(charge) + "/refunds", body, 'stripe');
   }
 
   async GetChargesChargeRefundsRefund(charge: string, refund: string, query?: Query & T.GetChargesChargeRefundsRefundBody): Promise<T.GetChargesChargeRefundsRefundResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/charges/" + encodeURIComponent(charge) + "/refunds/" + encodeURIComponent(refund), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/charges/" + encodePathPart(charge) + "/refunds/" + encodePathPart(refund), query, true));
   }
 
   async PostChargesChargeRefundsRefund(charge: string, refund: string, body?: T.PostChargesChargeRefundsRefundBody): Promise<T.PostChargesChargeRefundsRefundResponse> {
-    return this.request('POST', this.baseUrl + "/v1/charges/" + encodeURIComponent(charge) + "/refunds/" + encodeURIComponent(refund), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/charges/" + encodePathPart(charge) + "/refunds/" + encodePathPart(refund), body, 'stripe');
   }
 
   async GetCheckoutSessions(query?: Query & T.GetCheckoutSessionsBody): Promise<T.GetCheckoutSessionsResponse> {
@@ -484,19 +493,19 @@ export class StripeClient {
   }
 
   async GetCheckoutSessionsSession(session: string, query?: Query & T.GetCheckoutSessionsSessionBody): Promise<T.GetCheckoutSessionsSessionResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/checkout/sessions/" + encodeURIComponent(session), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/checkout/sessions/" + encodePathPart(session), query, true));
   }
 
   async PostCheckoutSessionsSession(session: string, body?: T.PostCheckoutSessionsSessionBody): Promise<T.PostCheckoutSessionsSessionResponse> {
-    return this.request('POST', this.baseUrl + "/v1/checkout/sessions/" + encodeURIComponent(session), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/checkout/sessions/" + encodePathPart(session), body, 'stripe');
   }
 
   async PostCheckoutSessionsSessionExpire(session: string, body?: T.PostCheckoutSessionsSessionExpireBody): Promise<T.PostCheckoutSessionsSessionExpireResponse> {
-    return this.request('POST', this.baseUrl + "/v1/checkout/sessions/" + encodeURIComponent(session) + "/expire", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/checkout/sessions/" + encodePathPart(session) + "/expire", body, 'stripe');
   }
 
   async GetCheckoutSessionsSessionLineItems(session: string, query?: Query & T.GetCheckoutSessionsSessionLineItemsBody): Promise<T.GetCheckoutSessionsSessionLineItemsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/checkout/sessions/" + encodeURIComponent(session) + "/line_items", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/checkout/sessions/" + encodePathPart(session) + "/line_items", query, true));
   }
 
   async GetClimateOrders(query?: Query & T.GetClimateOrdersBody): Promise<T.GetClimateOrdersResponse> {
@@ -508,15 +517,15 @@ export class StripeClient {
   }
 
   async GetClimateOrdersOrder(order: string, query?: Query & T.GetClimateOrdersOrderBody): Promise<T.GetClimateOrdersOrderResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/climate/orders/" + encodeURIComponent(order), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/climate/orders/" + encodePathPart(order), query, true));
   }
 
   async PostClimateOrdersOrder(order: string, body?: T.PostClimateOrdersOrderBody): Promise<T.PostClimateOrdersOrderResponse> {
-    return this.request('POST', this.baseUrl + "/v1/climate/orders/" + encodeURIComponent(order), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/climate/orders/" + encodePathPart(order), body, 'stripe');
   }
 
   async PostClimateOrdersOrderCancel(order: string, body?: T.PostClimateOrdersOrderCancelBody): Promise<T.PostClimateOrdersOrderCancelResponse> {
-    return this.request('POST', this.baseUrl + "/v1/climate/orders/" + encodeURIComponent(order) + "/cancel", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/climate/orders/" + encodePathPart(order) + "/cancel", body, 'stripe');
   }
 
   async GetClimateProducts(query?: Query & T.GetClimateProductsBody): Promise<T.GetClimateProductsResponse> {
@@ -524,7 +533,7 @@ export class StripeClient {
   }
 
   async GetClimateProductsProduct(product: string, query?: Query & T.GetClimateProductsProductBody): Promise<T.GetClimateProductsProductResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/climate/products/" + encodeURIComponent(product), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/climate/products/" + encodePathPart(product), query, true));
   }
 
   async GetClimateSuppliers(query?: Query & T.GetClimateSuppliersBody): Promise<T.GetClimateSuppliersResponse> {
@@ -532,11 +541,11 @@ export class StripeClient {
   }
 
   async GetClimateSuppliersSupplier(supplier: string, query?: Query & T.GetClimateSuppliersSupplierBody): Promise<T.GetClimateSuppliersSupplierResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/climate/suppliers/" + encodeURIComponent(supplier), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/climate/suppliers/" + encodePathPart(supplier), query, true));
   }
 
   async GetConfirmationTokensConfirmationToken(confirmation_token: string, query?: Query & T.GetConfirmationTokensConfirmationTokenBody): Promise<T.GetConfirmationTokensConfirmationTokenResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/confirmation_tokens/" + encodeURIComponent(confirmation_token), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/confirmation_tokens/" + encodePathPart(confirmation_token), query, true));
   }
 
   async GetCountrySpecs(query?: Query & T.GetCountrySpecsBody): Promise<T.GetCountrySpecsResponse> {
@@ -544,7 +553,7 @@ export class StripeClient {
   }
 
   async GetCountrySpecsCountry(country: string, query?: Query & T.GetCountrySpecsCountryBody): Promise<T.GetCountrySpecsCountryResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/country_specs/" + encodeURIComponent(country), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/country_specs/" + encodePathPart(country), query, true));
   }
 
   async GetCoupons(query?: Query & T.GetCouponsBody): Promise<T.GetCouponsResponse> {
@@ -556,15 +565,15 @@ export class StripeClient {
   }
 
   async GetCouponsCoupon(coupon: string, query?: Query & T.GetCouponsCouponBody): Promise<T.GetCouponsCouponResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/coupons/" + encodeURIComponent(coupon), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/coupons/" + encodePathPart(coupon), query, true));
   }
 
   async PostCouponsCoupon(coupon: string, body?: T.PostCouponsCouponBody): Promise<T.PostCouponsCouponResponse> {
-    return this.request('POST', this.baseUrl + "/v1/coupons/" + encodeURIComponent(coupon), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/coupons/" + encodePathPart(coupon), body, 'stripe');
   }
 
   async DeleteCouponsCoupon(coupon: string, query?: Query & T.DeleteCouponsCouponBody): Promise<T.DeleteCouponsCouponResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/coupons/" + encodeURIComponent(coupon), query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/coupons/" + encodePathPart(coupon), query, true));
   }
 
   async GetCreditNotes(query?: Query & T.GetCreditNotesBody): Promise<T.GetCreditNotesResponse> {
@@ -584,19 +593,19 @@ export class StripeClient {
   }
 
   async GetCreditNotesCreditNoteLines(credit_note: string, query?: Query & T.GetCreditNotesCreditNoteLinesBody): Promise<T.GetCreditNotesCreditNoteLinesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/credit_notes/" + encodeURIComponent(credit_note) + "/lines", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/credit_notes/" + encodePathPart(credit_note) + "/lines", query, true));
   }
 
   async GetCreditNotesId(id: string, query?: Query & T.GetCreditNotesIdBody): Promise<T.GetCreditNotesIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/credit_notes/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/credit_notes/" + encodePathPart(id), query, true));
   }
 
   async PostCreditNotesId(id: string, body?: T.PostCreditNotesIdBody): Promise<T.PostCreditNotesIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/credit_notes/" + encodeURIComponent(id), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/credit_notes/" + encodePathPart(id), body, 'stripe');
   }
 
   async PostCreditNotesIdVoid(id: string, body?: T.PostCreditNotesIdVoidBody): Promise<T.PostCreditNotesIdVoidResponse> {
-    return this.request('POST', this.baseUrl + "/v1/credit_notes/" + encodeURIComponent(id) + "/void", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/credit_notes/" + encodePathPart(id) + "/void", body, 'stripe');
   }
 
   async PostCustomerSessions(body?: T.PostCustomerSessionsBody): Promise<T.PostCustomerSessionsResponse> {
@@ -616,179 +625,179 @@ export class StripeClient {
   }
 
   async GetCustomersCustomer(customer: string, query?: Query & T.GetCustomersCustomerBody): Promise<T.GetCustomersCustomerResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodePathPart(customer), query, true));
   }
 
   async PostCustomersCustomer(customer: string, body?: T.PostCustomersCustomerBody): Promise<T.PostCustomersCustomerResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodePathPart(customer), body, 'stripe');
   }
 
   async DeleteCustomersCustomer(customer: string, query?: Query & T.DeleteCustomersCustomerBody): Promise<T.DeleteCustomersCustomerResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer), query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/customers/" + encodePathPart(customer), query, true));
   }
 
   async GetCustomersCustomerBalanceTransactions(customer: string, query?: Query & T.GetCustomersCustomerBalanceTransactionsBody): Promise<T.GetCustomersCustomerBalanceTransactionsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/balance_transactions", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/balance_transactions", query, true));
   }
 
   async PostCustomersCustomerBalanceTransactions(customer: string, body?: T.PostCustomersCustomerBalanceTransactionsBody): Promise<T.PostCustomersCustomerBalanceTransactionsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/balance_transactions", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/balance_transactions", body, 'stripe');
   }
 
   async GetCustomersCustomerBalanceTransactionsTransaction(customer: string, transaction: string, query?: Query & T.GetCustomersCustomerBalanceTransactionsTransactionBody): Promise<T.GetCustomersCustomerBalanceTransactionsTransactionResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/balance_transactions/" + encodeURIComponent(transaction), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/balance_transactions/" + encodePathPart(transaction), query, true));
   }
 
   async PostCustomersCustomerBalanceTransactionsTransaction(customer: string, transaction: string, body?: T.PostCustomersCustomerBalanceTransactionsTransactionBody): Promise<T.PostCustomersCustomerBalanceTransactionsTransactionResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/balance_transactions/" + encodeURIComponent(transaction), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/balance_transactions/" + encodePathPart(transaction), body, 'stripe');
   }
 
   async GetCustomersCustomerBankAccounts(customer: string, query?: Query & T.GetCustomersCustomerBankAccountsBody): Promise<T.GetCustomersCustomerBankAccountsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/bank_accounts", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/bank_accounts", query, true));
   }
 
   async PostCustomersCustomerBankAccounts(customer: string, body?: T.PostCustomersCustomerBankAccountsBody): Promise<T.PostCustomersCustomerBankAccountsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/bank_accounts", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/bank_accounts", body, 'stripe');
   }
 
   async GetCustomersCustomerBankAccountsId(customer: string, id: string, query?: Query & T.GetCustomersCustomerBankAccountsIdBody): Promise<T.GetCustomersCustomerBankAccountsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/bank_accounts/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/bank_accounts/" + encodePathPart(id), query, true));
   }
 
   async PostCustomersCustomerBankAccountsId(customer: string, id: string, body?: T.PostCustomersCustomerBankAccountsIdBody): Promise<T.PostCustomersCustomerBankAccountsIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/bank_accounts/" + encodeURIComponent(id), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/bank_accounts/" + encodePathPart(id), body, 'stripe');
   }
 
   async DeleteCustomersCustomerBankAccountsId(customer: string, id: string, query?: Query & T.DeleteCustomersCustomerBankAccountsIdBody): Promise<T.DeleteCustomersCustomerBankAccountsIdResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/bank_accounts/" + encodeURIComponent(id), query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/bank_accounts/" + encodePathPart(id), query, true));
   }
 
   async PostCustomersCustomerBankAccountsIdVerify(customer: string, id: string, body?: T.PostCustomersCustomerBankAccountsIdVerifyBody): Promise<T.PostCustomersCustomerBankAccountsIdVerifyResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/bank_accounts/" + encodeURIComponent(id) + "/verify", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/bank_accounts/" + encodePathPart(id) + "/verify", body, 'stripe');
   }
 
   async GetCustomersCustomerCards(customer: string, query?: Query & T.GetCustomersCustomerCardsBody): Promise<T.GetCustomersCustomerCardsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/cards", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/cards", query, true));
   }
 
   async PostCustomersCustomerCards(customer: string, body?: T.PostCustomersCustomerCardsBody): Promise<T.PostCustomersCustomerCardsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/cards", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/cards", body, 'stripe');
   }
 
   async GetCustomersCustomerCardsId(customer: string, id: string, query?: Query & T.GetCustomersCustomerCardsIdBody): Promise<T.GetCustomersCustomerCardsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/cards/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/cards/" + encodePathPart(id), query, true));
   }
 
   async PostCustomersCustomerCardsId(customer: string, id: string, body?: T.PostCustomersCustomerCardsIdBody): Promise<T.PostCustomersCustomerCardsIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/cards/" + encodeURIComponent(id), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/cards/" + encodePathPart(id), body, 'stripe');
   }
 
   async DeleteCustomersCustomerCardsId(customer: string, id: string, query?: Query & T.DeleteCustomersCustomerCardsIdBody): Promise<T.DeleteCustomersCustomerCardsIdResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/cards/" + encodeURIComponent(id), query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/cards/" + encodePathPart(id), query, true));
   }
 
   async GetCustomersCustomerCashBalance(customer: string, query?: Query & T.GetCustomersCustomerCashBalanceBody): Promise<T.GetCustomersCustomerCashBalanceResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/cash_balance", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/cash_balance", query, true));
   }
 
   async PostCustomersCustomerCashBalance(customer: string, body?: T.PostCustomersCustomerCashBalanceBody): Promise<T.PostCustomersCustomerCashBalanceResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/cash_balance", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/cash_balance", body, 'stripe');
   }
 
   async GetCustomersCustomerCashBalanceTransactions(customer: string, query?: Query & T.GetCustomersCustomerCashBalanceTransactionsBody): Promise<T.GetCustomersCustomerCashBalanceTransactionsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/cash_balance_transactions", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/cash_balance_transactions", query, true));
   }
 
   async GetCustomersCustomerCashBalanceTransactionsTransaction(customer: string, transaction: string, query?: Query & T.GetCustomersCustomerCashBalanceTransactionsTransactionBody): Promise<T.GetCustomersCustomerCashBalanceTransactionsTransactionResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/cash_balance_transactions/" + encodeURIComponent(transaction), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/cash_balance_transactions/" + encodePathPart(transaction), query, true));
   }
 
   async GetCustomersCustomerDiscount(customer: string, query?: Query & T.GetCustomersCustomerDiscountBody): Promise<T.GetCustomersCustomerDiscountResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/discount", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/discount", query, true));
   }
 
   async DeleteCustomersCustomerDiscount(customer: string, query?: Query & T.DeleteCustomersCustomerDiscountBody): Promise<T.DeleteCustomersCustomerDiscountResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/discount", query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/discount", query, true));
   }
 
   async PostCustomersCustomerFundingInstructions(customer: string, body?: T.PostCustomersCustomerFundingInstructionsBody): Promise<T.PostCustomersCustomerFundingInstructionsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/funding_instructions", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/funding_instructions", body, 'stripe');
   }
 
   async GetCustomersCustomerPaymentMethods(customer: string, query?: Query & T.GetCustomersCustomerPaymentMethodsBody): Promise<T.GetCustomersCustomerPaymentMethodsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/payment_methods", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/payment_methods", query, true));
   }
 
   async GetCustomersCustomerPaymentMethodsPaymentMethod(customer: string, payment_method: string, query?: Query & T.GetCustomersCustomerPaymentMethodsPaymentMethodBody): Promise<T.GetCustomersCustomerPaymentMethodsPaymentMethodResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/payment_methods/" + encodeURIComponent(payment_method), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/payment_methods/" + encodePathPart(payment_method), query, true));
   }
 
   async GetCustomersCustomerSources(customer: string, query?: Query & T.GetCustomersCustomerSourcesBody): Promise<T.GetCustomersCustomerSourcesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/sources", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/sources", query, true));
   }
 
   async PostCustomersCustomerSources(customer: string, body?: T.PostCustomersCustomerSourcesBody): Promise<T.PostCustomersCustomerSourcesResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/sources", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/sources", body, 'stripe');
   }
 
   async GetCustomersCustomerSourcesId(customer: string, id: string, query?: Query & T.GetCustomersCustomerSourcesIdBody): Promise<T.GetCustomersCustomerSourcesIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/sources/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/sources/" + encodePathPart(id), query, true));
   }
 
   async PostCustomersCustomerSourcesId(customer: string, id: string, body?: T.PostCustomersCustomerSourcesIdBody): Promise<T.PostCustomersCustomerSourcesIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/sources/" + encodeURIComponent(id), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/sources/" + encodePathPart(id), body, 'stripe');
   }
 
   async DeleteCustomersCustomerSourcesId(customer: string, id: string, query?: Query & T.DeleteCustomersCustomerSourcesIdBody): Promise<T.DeleteCustomersCustomerSourcesIdResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/sources/" + encodeURIComponent(id), query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/sources/" + encodePathPart(id), query, true));
   }
 
   async PostCustomersCustomerSourcesIdVerify(customer: string, id: string, body?: T.PostCustomersCustomerSourcesIdVerifyBody): Promise<T.PostCustomersCustomerSourcesIdVerifyResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/sources/" + encodeURIComponent(id) + "/verify", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/sources/" + encodePathPart(id) + "/verify", body, 'stripe');
   }
 
   async GetCustomersCustomerSubscriptions(customer: string, query?: Query & T.GetCustomersCustomerSubscriptionsBody): Promise<T.GetCustomersCustomerSubscriptionsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/subscriptions", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/subscriptions", query, true));
   }
 
   async PostCustomersCustomerSubscriptions(customer: string, body?: T.PostCustomersCustomerSubscriptionsBody): Promise<T.PostCustomersCustomerSubscriptionsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/subscriptions", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/subscriptions", body, 'stripe');
   }
 
   async GetCustomersCustomerSubscriptionsSubscriptionExposedId(customer: string, subscription_exposed_id: string, query?: Query & T.GetCustomersCustomerSubscriptionsSubscriptionExposedIdBody): Promise<T.GetCustomersCustomerSubscriptionsSubscriptionExposedIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/subscriptions/" + encodeURIComponent(subscription_exposed_id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/subscriptions/" + encodePathPart(subscription_exposed_id), query, true));
   }
 
   async PostCustomersCustomerSubscriptionsSubscriptionExposedId(customer: string, subscription_exposed_id: string, body?: T.PostCustomersCustomerSubscriptionsSubscriptionExposedIdBody): Promise<T.PostCustomersCustomerSubscriptionsSubscriptionExposedIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/subscriptions/" + encodeURIComponent(subscription_exposed_id), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/subscriptions/" + encodePathPart(subscription_exposed_id), body, 'stripe');
   }
 
   async DeleteCustomersCustomerSubscriptionsSubscriptionExposedId(customer: string, subscription_exposed_id: string, query?: Query & T.DeleteCustomersCustomerSubscriptionsSubscriptionExposedIdBody): Promise<T.DeleteCustomersCustomerSubscriptionsSubscriptionExposedIdResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/subscriptions/" + encodeURIComponent(subscription_exposed_id), query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/subscriptions/" + encodePathPart(subscription_exposed_id), query, true));
   }
 
   async GetCustomersCustomerSubscriptionsSubscriptionExposedIdDiscount(customer: string, subscription_exposed_id: string, query?: Query & T.GetCustomersCustomerSubscriptionsSubscriptionExposedIdDiscountBody): Promise<T.GetCustomersCustomerSubscriptionsSubscriptionExposedIdDiscountResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/subscriptions/" + encodeURIComponent(subscription_exposed_id) + "/discount", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/subscriptions/" + encodePathPart(subscription_exposed_id) + "/discount", query, true));
   }
 
   async DeleteCustomersCustomerSubscriptionsSubscriptionExposedIdDiscount(customer: string, subscription_exposed_id: string, query?: Query & T.DeleteCustomersCustomerSubscriptionsSubscriptionExposedIdDiscountBody): Promise<T.DeleteCustomersCustomerSubscriptionsSubscriptionExposedIdDiscountResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/subscriptions/" + encodeURIComponent(subscription_exposed_id) + "/discount", query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/subscriptions/" + encodePathPart(subscription_exposed_id) + "/discount", query, true));
   }
 
   async GetCustomersCustomerTaxIds(customer: string, query?: Query & T.GetCustomersCustomerTaxIdsBody): Promise<T.GetCustomersCustomerTaxIdsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/tax_ids", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/tax_ids", query, true));
   }
 
   async PostCustomersCustomerTaxIds(customer: string, body?: T.PostCustomersCustomerTaxIdsBody): Promise<T.PostCustomersCustomerTaxIdsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/tax_ids", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/tax_ids", body, 'stripe');
   }
 
   async GetCustomersCustomerTaxIdsId(customer: string, id: string, query?: Query & T.GetCustomersCustomerTaxIdsIdBody): Promise<T.GetCustomersCustomerTaxIdsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/tax_ids/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/tax_ids/" + encodePathPart(id), query, true));
   }
 
   async DeleteCustomersCustomerTaxIdsId(customer: string, id: string, query?: Query & T.DeleteCustomersCustomerTaxIdsIdBody): Promise<T.DeleteCustomersCustomerTaxIdsIdResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/customers/" + encodeURIComponent(customer) + "/tax_ids/" + encodeURIComponent(id), query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/customers/" + encodePathPart(customer) + "/tax_ids/" + encodePathPart(id), query, true));
   }
 
   async GetDisputes(query?: Query & T.GetDisputesBody): Promise<T.GetDisputesResponse> {
@@ -796,15 +805,15 @@ export class StripeClient {
   }
 
   async GetDisputesDispute(dispute: string, query?: Query & T.GetDisputesDisputeBody): Promise<T.GetDisputesDisputeResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/disputes/" + encodeURIComponent(dispute), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/disputes/" + encodePathPart(dispute), query, true));
   }
 
   async PostDisputesDispute(dispute: string, body?: T.PostDisputesDisputeBody): Promise<T.PostDisputesDisputeResponse> {
-    return this.request('POST', this.baseUrl + "/v1/disputes/" + encodeURIComponent(dispute), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/disputes/" + encodePathPart(dispute), body, 'stripe');
   }
 
   async PostDisputesDisputeClose(dispute: string, body?: T.PostDisputesDisputeCloseBody): Promise<T.PostDisputesDisputeCloseResponse> {
-    return this.request('POST', this.baseUrl + "/v1/disputes/" + encodeURIComponent(dispute) + "/close", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/disputes/" + encodePathPart(dispute) + "/close", body, 'stripe');
   }
 
   async GetEntitlementsActiveEntitlements(query?: Query & T.GetEntitlementsActiveEntitlementsBody): Promise<T.GetEntitlementsActiveEntitlementsResponse> {
@@ -812,7 +821,7 @@ export class StripeClient {
   }
 
   async GetEntitlementsActiveEntitlementsId(id: string, query?: Query & T.GetEntitlementsActiveEntitlementsIdBody): Promise<T.GetEntitlementsActiveEntitlementsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/entitlements/active_entitlements/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/entitlements/active_entitlements/" + encodePathPart(id), query, true));
   }
 
   async GetEntitlementsFeatures(query?: Query & T.GetEntitlementsFeaturesBody): Promise<T.GetEntitlementsFeaturesResponse> {
@@ -824,11 +833,11 @@ export class StripeClient {
   }
 
   async GetEntitlementsFeaturesId(id: string, query?: Query & T.GetEntitlementsFeaturesIdBody): Promise<T.GetEntitlementsFeaturesIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/entitlements/features/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/entitlements/features/" + encodePathPart(id), query, true));
   }
 
   async PostEntitlementsFeaturesId(id: string, body?: T.PostEntitlementsFeaturesIdBody): Promise<T.PostEntitlementsFeaturesIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/entitlements/features/" + encodeURIComponent(id), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/entitlements/features/" + encodePathPart(id), body, 'stripe');
   }
 
   async PostEphemeralKeys(body?: T.PostEphemeralKeysBody): Promise<T.PostEphemeralKeysResponse> {
@@ -836,7 +845,7 @@ export class StripeClient {
   }
 
   async DeleteEphemeralKeysKey(key: string, query?: Query & T.DeleteEphemeralKeysKeyBody): Promise<T.DeleteEphemeralKeysKeyResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/ephemeral_keys/" + encodeURIComponent(key), query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/ephemeral_keys/" + encodePathPart(key), query, true));
   }
 
   async GetEvents(query?: Query & T.GetEventsBody): Promise<T.GetEventsResponse> {
@@ -844,7 +853,7 @@ export class StripeClient {
   }
 
   async GetEventsId(id: string, query?: Query & T.GetEventsIdBody): Promise<T.GetEventsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/events/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/events/" + encodePathPart(id), query, true));
   }
 
   async GetExchangeRates(query?: Query & T.GetExchangeRatesBody): Promise<T.GetExchangeRatesResponse> {
@@ -852,11 +861,11 @@ export class StripeClient {
   }
 
   async GetExchangeRatesRateId(rate_id: string, query?: Query & T.GetExchangeRatesRateIdBody): Promise<T.GetExchangeRatesRateIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/exchange_rates/" + encodeURIComponent(rate_id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/exchange_rates/" + encodePathPart(rate_id), query, true));
   }
 
   async PostExternalAccountsId(id: string, body?: T.PostExternalAccountsIdBody): Promise<T.PostExternalAccountsIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/external_accounts/" + encodeURIComponent(id), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/external_accounts/" + encodePathPart(id), body, 'stripe');
   }
 
   async GetFileLinks(query?: Query & T.GetFileLinksBody): Promise<T.GetFileLinksResponse> {
@@ -868,11 +877,11 @@ export class StripeClient {
   }
 
   async GetFileLinksLink(link: string, query?: Query & T.GetFileLinksLinkBody): Promise<T.GetFileLinksLinkResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/file_links/" + encodeURIComponent(link), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/file_links/" + encodePathPart(link), query, true));
   }
 
   async PostFileLinksLink(link: string, body?: T.PostFileLinksLinkBody): Promise<T.PostFileLinksLinkResponse> {
-    return this.request('POST', this.baseUrl + "/v1/file_links/" + encodeURIComponent(link), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/file_links/" + encodePathPart(link), body, 'stripe');
   }
 
   async GetFiles(query?: Query & T.GetFilesBody): Promise<T.GetFilesResponse> {
@@ -884,7 +893,7 @@ export class StripeClient {
   }
 
   async GetFilesFile(file: string, query?: Query & T.GetFilesFileBody): Promise<T.GetFilesFileResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/files/" + encodeURIComponent(file), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/files/" + encodePathPart(file), query, true));
   }
 
   async GetFinancialConnectionsAccounts(query?: Query & T.GetFinancialConnectionsAccountsBody): Promise<T.GetFinancialConnectionsAccountsResponse> {
@@ -892,27 +901,27 @@ export class StripeClient {
   }
 
   async GetFinancialConnectionsAccountsAccount(account: string, query?: Query & T.GetFinancialConnectionsAccountsAccountBody): Promise<T.GetFinancialConnectionsAccountsAccountResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/financial_connections/accounts/" + encodeURIComponent(account), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/financial_connections/accounts/" + encodePathPart(account), query, true));
   }
 
   async PostFinancialConnectionsAccountsAccountDisconnect(account: string, body?: T.PostFinancialConnectionsAccountsAccountDisconnectBody): Promise<T.PostFinancialConnectionsAccountsAccountDisconnectResponse> {
-    return this.request('POST', this.baseUrl + "/v1/financial_connections/accounts/" + encodeURIComponent(account) + "/disconnect", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/financial_connections/accounts/" + encodePathPart(account) + "/disconnect", body, 'stripe');
   }
 
   async GetFinancialConnectionsAccountsAccountOwners(account: string, query?: Query & T.GetFinancialConnectionsAccountsAccountOwnersBody): Promise<T.GetFinancialConnectionsAccountsAccountOwnersResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/financial_connections/accounts/" + encodeURIComponent(account) + "/owners", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/financial_connections/accounts/" + encodePathPart(account) + "/owners", query, true));
   }
 
   async PostFinancialConnectionsAccountsAccountRefresh(account: string, body?: T.PostFinancialConnectionsAccountsAccountRefreshBody): Promise<T.PostFinancialConnectionsAccountsAccountRefreshResponse> {
-    return this.request('POST', this.baseUrl + "/v1/financial_connections/accounts/" + encodeURIComponent(account) + "/refresh", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/financial_connections/accounts/" + encodePathPart(account) + "/refresh", body, 'stripe');
   }
 
   async PostFinancialConnectionsAccountsAccountSubscribe(account: string, body?: T.PostFinancialConnectionsAccountsAccountSubscribeBody): Promise<T.PostFinancialConnectionsAccountsAccountSubscribeResponse> {
-    return this.request('POST', this.baseUrl + "/v1/financial_connections/accounts/" + encodeURIComponent(account) + "/subscribe", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/financial_connections/accounts/" + encodePathPart(account) + "/subscribe", body, 'stripe');
   }
 
   async PostFinancialConnectionsAccountsAccountUnsubscribe(account: string, body?: T.PostFinancialConnectionsAccountsAccountUnsubscribeBody): Promise<T.PostFinancialConnectionsAccountsAccountUnsubscribeResponse> {
-    return this.request('POST', this.baseUrl + "/v1/financial_connections/accounts/" + encodeURIComponent(account) + "/unsubscribe", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/financial_connections/accounts/" + encodePathPart(account) + "/unsubscribe", body, 'stripe');
   }
 
   async PostFinancialConnectionsSessions(body?: T.PostFinancialConnectionsSessionsBody): Promise<T.PostFinancialConnectionsSessionsResponse> {
@@ -920,7 +929,7 @@ export class StripeClient {
   }
 
   async GetFinancialConnectionsSessionsSession(session: string, query?: Query & T.GetFinancialConnectionsSessionsSessionBody): Promise<T.GetFinancialConnectionsSessionsSessionResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/financial_connections/sessions/" + encodeURIComponent(session), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/financial_connections/sessions/" + encodePathPart(session), query, true));
   }
 
   async GetFinancialConnectionsTransactions(query?: Query & T.GetFinancialConnectionsTransactionsBody): Promise<T.GetFinancialConnectionsTransactionsResponse> {
@@ -928,7 +937,7 @@ export class StripeClient {
   }
 
   async GetFinancialConnectionsTransactionsTransaction(transaction: string, query?: Query & T.GetFinancialConnectionsTransactionsTransactionBody): Promise<T.GetFinancialConnectionsTransactionsTransactionResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/financial_connections/transactions/" + encodeURIComponent(transaction), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/financial_connections/transactions/" + encodePathPart(transaction), query, true));
   }
 
   async GetForwardingRequests(query?: Query & T.GetForwardingRequestsBody): Promise<T.GetForwardingRequestsResponse> {
@@ -940,7 +949,7 @@ export class StripeClient {
   }
 
   async GetForwardingRequestsId(id: string, query?: Query & T.GetForwardingRequestsIdBody): Promise<T.GetForwardingRequestsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/forwarding/requests/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/forwarding/requests/" + encodePathPart(id), query, true));
   }
 
   async GetIdentityVerificationReports(query?: Query & T.GetIdentityVerificationReportsBody): Promise<T.GetIdentityVerificationReportsResponse> {
@@ -948,7 +957,7 @@ export class StripeClient {
   }
 
   async GetIdentityVerificationReportsReport(report: string, query?: Query & T.GetIdentityVerificationReportsReportBody): Promise<T.GetIdentityVerificationReportsReportResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/identity/verification_reports/" + encodeURIComponent(report), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/identity/verification_reports/" + encodePathPart(report), query, true));
   }
 
   async GetIdentityVerificationSessions(query?: Query & T.GetIdentityVerificationSessionsBody): Promise<T.GetIdentityVerificationSessionsResponse> {
@@ -960,19 +969,19 @@ export class StripeClient {
   }
 
   async GetIdentityVerificationSessionsSession(session: string, query?: Query & T.GetIdentityVerificationSessionsSessionBody): Promise<T.GetIdentityVerificationSessionsSessionResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/identity/verification_sessions/" + encodeURIComponent(session), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/identity/verification_sessions/" + encodePathPart(session), query, true));
   }
 
   async PostIdentityVerificationSessionsSession(session: string, body?: T.PostIdentityVerificationSessionsSessionBody): Promise<T.PostIdentityVerificationSessionsSessionResponse> {
-    return this.request('POST', this.baseUrl + "/v1/identity/verification_sessions/" + encodeURIComponent(session), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/identity/verification_sessions/" + encodePathPart(session), body, 'stripe');
   }
 
   async PostIdentityVerificationSessionsSessionCancel(session: string, body?: T.PostIdentityVerificationSessionsSessionCancelBody): Promise<T.PostIdentityVerificationSessionsSessionCancelResponse> {
-    return this.request('POST', this.baseUrl + "/v1/identity/verification_sessions/" + encodeURIComponent(session) + "/cancel", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/identity/verification_sessions/" + encodePathPart(session) + "/cancel", body, 'stripe');
   }
 
   async PostIdentityVerificationSessionsSessionRedact(session: string, body?: T.PostIdentityVerificationSessionsSessionRedactBody): Promise<T.PostIdentityVerificationSessionsSessionRedactResponse> {
-    return this.request('POST', this.baseUrl + "/v1/identity/verification_sessions/" + encodeURIComponent(session) + "/redact", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/identity/verification_sessions/" + encodePathPart(session) + "/redact", body, 'stripe');
   }
 
   async GetInvoicePayments(query?: Query & T.GetInvoicePaymentsBody): Promise<T.GetInvoicePaymentsResponse> {
@@ -980,7 +989,7 @@ export class StripeClient {
   }
 
   async GetInvoicePaymentsInvoicePayment(invoice_payment: string, query?: Query & T.GetInvoicePaymentsInvoicePaymentBody): Promise<T.GetInvoicePaymentsInvoicePaymentResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/invoice_payments/" + encodeURIComponent(invoice_payment), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/invoice_payments/" + encodePathPart(invoice_payment), query, true));
   }
 
   async GetInvoiceRenderingTemplates(query?: Query & T.GetInvoiceRenderingTemplatesBody): Promise<T.GetInvoiceRenderingTemplatesResponse> {
@@ -988,15 +997,15 @@ export class StripeClient {
   }
 
   async GetInvoiceRenderingTemplatesTemplate(template: string, query?: Query & T.GetInvoiceRenderingTemplatesTemplateBody): Promise<T.GetInvoiceRenderingTemplatesTemplateResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/invoice_rendering_templates/" + encodeURIComponent(template), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/invoice_rendering_templates/" + encodePathPart(template), query, true));
   }
 
   async PostInvoiceRenderingTemplatesTemplateArchive(template: string, body?: T.PostInvoiceRenderingTemplatesTemplateArchiveBody): Promise<T.PostInvoiceRenderingTemplatesTemplateArchiveResponse> {
-    return this.request('POST', this.baseUrl + "/v1/invoice_rendering_templates/" + encodeURIComponent(template) + "/archive", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/invoice_rendering_templates/" + encodePathPart(template) + "/archive", body, 'stripe');
   }
 
   async PostInvoiceRenderingTemplatesTemplateUnarchive(template: string, body?: T.PostInvoiceRenderingTemplatesTemplateUnarchiveBody): Promise<T.PostInvoiceRenderingTemplatesTemplateUnarchiveResponse> {
-    return this.request('POST', this.baseUrl + "/v1/invoice_rendering_templates/" + encodeURIComponent(template) + "/unarchive", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/invoice_rendering_templates/" + encodePathPart(template) + "/unarchive", body, 'stripe');
   }
 
   async GetInvoiceitems(query?: Query & T.GetInvoiceitemsBody): Promise<T.GetInvoiceitemsResponse> {
@@ -1008,15 +1017,15 @@ export class StripeClient {
   }
 
   async GetInvoiceitemsInvoiceitem(invoiceitem: string, query?: Query & T.GetInvoiceitemsInvoiceitemBody): Promise<T.GetInvoiceitemsInvoiceitemResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/invoiceitems/" + encodeURIComponent(invoiceitem), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/invoiceitems/" + encodePathPart(invoiceitem), query, true));
   }
 
   async PostInvoiceitemsInvoiceitem(invoiceitem: string, body?: T.PostInvoiceitemsInvoiceitemBody): Promise<T.PostInvoiceitemsInvoiceitemResponse> {
-    return this.request('POST', this.baseUrl + "/v1/invoiceitems/" + encodeURIComponent(invoiceitem), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/invoiceitems/" + encodePathPart(invoiceitem), body, 'stripe');
   }
 
   async DeleteInvoiceitemsInvoiceitem(invoiceitem: string, query?: Query & T.DeleteInvoiceitemsInvoiceitemBody): Promise<T.DeleteInvoiceitemsInvoiceitemResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/invoiceitems/" + encodeURIComponent(invoiceitem), query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/invoiceitems/" + encodePathPart(invoiceitem), query, true));
   }
 
   async GetInvoices(query?: Query & T.GetInvoicesBody): Promise<T.GetInvoicesResponse> {
@@ -1036,59 +1045,59 @@ export class StripeClient {
   }
 
   async GetInvoicesInvoice(invoice: string, query?: Query & T.GetInvoicesInvoiceBody): Promise<T.GetInvoicesInvoiceResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/invoices/" + encodePathPart(invoice), query, true));
   }
 
   async PostInvoicesInvoice(invoice: string, body?: T.PostInvoicesInvoiceBody): Promise<T.PostInvoicesInvoiceResponse> {
-    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodePathPart(invoice), body, 'stripe');
   }
 
   async DeleteInvoicesInvoice(invoice: string, query?: Query & T.DeleteInvoicesInvoiceBody): Promise<T.DeleteInvoicesInvoiceResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice), query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/invoices/" + encodePathPart(invoice), query, true));
   }
 
   async PostInvoicesInvoiceAddLines(invoice: string, body?: T.PostInvoicesInvoiceAddLinesBody): Promise<T.PostInvoicesInvoiceAddLinesResponse> {
-    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/add_lines", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodePathPart(invoice) + "/add_lines", body, 'stripe');
   }
 
   async PostInvoicesInvoiceAttachPayment(invoice: string, body?: T.PostInvoicesInvoiceAttachPaymentBody): Promise<T.PostInvoicesInvoiceAttachPaymentResponse> {
-    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/attach_payment", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodePathPart(invoice) + "/attach_payment", body, 'stripe');
   }
 
   async PostInvoicesInvoiceFinalize(invoice: string, body?: T.PostInvoicesInvoiceFinalizeBody): Promise<T.PostInvoicesInvoiceFinalizeResponse> {
-    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/finalize", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodePathPart(invoice) + "/finalize", body, 'stripe');
   }
 
   async GetInvoicesInvoiceLines(invoice: string, query?: Query & T.GetInvoicesInvoiceLinesBody): Promise<T.GetInvoicesInvoiceLinesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/lines", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/invoices/" + encodePathPart(invoice) + "/lines", query, true));
   }
 
   async PostInvoicesInvoiceLinesLineItemId(invoice: string, line_item_id: string, body?: T.PostInvoicesInvoiceLinesLineItemIdBody): Promise<T.PostInvoicesInvoiceLinesLineItemIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/lines/" + encodeURIComponent(line_item_id), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodePathPart(invoice) + "/lines/" + encodePathPart(line_item_id), body, 'stripe');
   }
 
   async PostInvoicesInvoiceMarkUncollectible(invoice: string, body?: T.PostInvoicesInvoiceMarkUncollectibleBody): Promise<T.PostInvoicesInvoiceMarkUncollectibleResponse> {
-    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/mark_uncollectible", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodePathPart(invoice) + "/mark_uncollectible", body, 'stripe');
   }
 
   async PostInvoicesInvoicePay(invoice: string, body?: T.PostInvoicesInvoicePayBody): Promise<T.PostInvoicesInvoicePayResponse> {
-    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/pay", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodePathPart(invoice) + "/pay", body, 'stripe');
   }
 
   async PostInvoicesInvoiceRemoveLines(invoice: string, body?: T.PostInvoicesInvoiceRemoveLinesBody): Promise<T.PostInvoicesInvoiceRemoveLinesResponse> {
-    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/remove_lines", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodePathPart(invoice) + "/remove_lines", body, 'stripe');
   }
 
   async PostInvoicesInvoiceSend(invoice: string, body?: T.PostInvoicesInvoiceSendBody): Promise<T.PostInvoicesInvoiceSendResponse> {
-    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/send", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodePathPart(invoice) + "/send", body, 'stripe');
   }
 
   async PostInvoicesInvoiceUpdateLines(invoice: string, body?: T.PostInvoicesInvoiceUpdateLinesBody): Promise<T.PostInvoicesInvoiceUpdateLinesResponse> {
-    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/update_lines", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodePathPart(invoice) + "/update_lines", body, 'stripe');
   }
 
   async PostInvoicesInvoiceVoid(invoice: string, body?: T.PostInvoicesInvoiceVoidBody): Promise<T.PostInvoicesInvoiceVoidResponse> {
-    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodeURIComponent(invoice) + "/void", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/invoices/" + encodePathPart(invoice) + "/void", body, 'stripe');
   }
 
   async GetIssuingAuthorizations(query?: Query & T.GetIssuingAuthorizationsBody): Promise<T.GetIssuingAuthorizationsResponse> {
@@ -1096,19 +1105,19 @@ export class StripeClient {
   }
 
   async GetIssuingAuthorizationsAuthorization(authorization: string, query?: Query & T.GetIssuingAuthorizationsAuthorizationBody): Promise<T.GetIssuingAuthorizationsAuthorizationResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/authorizations/" + encodeURIComponent(authorization), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/authorizations/" + encodePathPart(authorization), query, true));
   }
 
   async PostIssuingAuthorizationsAuthorization(authorization: string, body?: T.PostIssuingAuthorizationsAuthorizationBody): Promise<T.PostIssuingAuthorizationsAuthorizationResponse> {
-    return this.request('POST', this.baseUrl + "/v1/issuing/authorizations/" + encodeURIComponent(authorization), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/issuing/authorizations/" + encodePathPart(authorization), body, 'stripe');
   }
 
   async PostIssuingAuthorizationsAuthorizationApprove(authorization: string, body?: T.PostIssuingAuthorizationsAuthorizationApproveBody): Promise<T.PostIssuingAuthorizationsAuthorizationApproveResponse> {
-    return this.request('POST', this.baseUrl + "/v1/issuing/authorizations/" + encodeURIComponent(authorization) + "/approve", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/issuing/authorizations/" + encodePathPart(authorization) + "/approve", body, 'stripe');
   }
 
   async PostIssuingAuthorizationsAuthorizationDecline(authorization: string, body?: T.PostIssuingAuthorizationsAuthorizationDeclineBody): Promise<T.PostIssuingAuthorizationsAuthorizationDeclineResponse> {
-    return this.request('POST', this.baseUrl + "/v1/issuing/authorizations/" + encodeURIComponent(authorization) + "/decline", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/issuing/authorizations/" + encodePathPart(authorization) + "/decline", body, 'stripe');
   }
 
   async GetIssuingCardholders(query?: Query & T.GetIssuingCardholdersBody): Promise<T.GetIssuingCardholdersResponse> {
@@ -1120,11 +1129,11 @@ export class StripeClient {
   }
 
   async GetIssuingCardholdersCardholder(cardholder: string, query?: Query & T.GetIssuingCardholdersCardholderBody): Promise<T.GetIssuingCardholdersCardholderResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/cardholders/" + encodeURIComponent(cardholder), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/cardholders/" + encodePathPart(cardholder), query, true));
   }
 
   async PostIssuingCardholdersCardholder(cardholder: string, body?: T.PostIssuingCardholdersCardholderBody): Promise<T.PostIssuingCardholdersCardholderResponse> {
-    return this.request('POST', this.baseUrl + "/v1/issuing/cardholders/" + encodeURIComponent(cardholder), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/issuing/cardholders/" + encodePathPart(cardholder), body, 'stripe');
   }
 
   async GetIssuingCards(query?: Query & T.GetIssuingCardsBody): Promise<T.GetIssuingCardsResponse> {
@@ -1136,11 +1145,11 @@ export class StripeClient {
   }
 
   async GetIssuingCardsCard(card: string, query?: Query & T.GetIssuingCardsCardBody): Promise<T.GetIssuingCardsCardResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/cards/" + encodeURIComponent(card), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/cards/" + encodePathPart(card), query, true));
   }
 
   async PostIssuingCardsCard(card: string, body?: T.PostIssuingCardsCardBody): Promise<T.PostIssuingCardsCardResponse> {
-    return this.request('POST', this.baseUrl + "/v1/issuing/cards/" + encodeURIComponent(card), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/issuing/cards/" + encodePathPart(card), body, 'stripe');
   }
 
   async GetIssuingDisputes(query?: Query & T.GetIssuingDisputesBody): Promise<T.GetIssuingDisputesResponse> {
@@ -1152,15 +1161,15 @@ export class StripeClient {
   }
 
   async GetIssuingDisputesDispute(dispute: string, query?: Query & T.GetIssuingDisputesDisputeBody): Promise<T.GetIssuingDisputesDisputeResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/disputes/" + encodeURIComponent(dispute), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/disputes/" + encodePathPart(dispute), query, true));
   }
 
   async PostIssuingDisputesDispute(dispute: string, body?: T.PostIssuingDisputesDisputeBody): Promise<T.PostIssuingDisputesDisputeResponse> {
-    return this.request('POST', this.baseUrl + "/v1/issuing/disputes/" + encodeURIComponent(dispute), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/issuing/disputes/" + encodePathPart(dispute), body, 'stripe');
   }
 
   async PostIssuingDisputesDisputeSubmit(dispute: string, body?: T.PostIssuingDisputesDisputeSubmitBody): Promise<T.PostIssuingDisputesDisputeSubmitResponse> {
-    return this.request('POST', this.baseUrl + "/v1/issuing/disputes/" + encodeURIComponent(dispute) + "/submit", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/issuing/disputes/" + encodePathPart(dispute) + "/submit", body, 'stripe');
   }
 
   async GetIssuingPersonalizationDesigns(query?: Query & T.GetIssuingPersonalizationDesignsBody): Promise<T.GetIssuingPersonalizationDesignsResponse> {
@@ -1172,11 +1181,11 @@ export class StripeClient {
   }
 
   async GetIssuingPersonalizationDesignsPersonalizationDesign(personalization_design: string, query?: Query & T.GetIssuingPersonalizationDesignsPersonalizationDesignBody): Promise<T.GetIssuingPersonalizationDesignsPersonalizationDesignResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/personalization_designs/" + encodeURIComponent(personalization_design), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/personalization_designs/" + encodePathPart(personalization_design), query, true));
   }
 
   async PostIssuingPersonalizationDesignsPersonalizationDesign(personalization_design: string, body?: T.PostIssuingPersonalizationDesignsPersonalizationDesignBody): Promise<T.PostIssuingPersonalizationDesignsPersonalizationDesignResponse> {
-    return this.request('POST', this.baseUrl + "/v1/issuing/personalization_designs/" + encodeURIComponent(personalization_design), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/issuing/personalization_designs/" + encodePathPart(personalization_design), body, 'stripe');
   }
 
   async GetIssuingPhysicalBundles(query?: Query & T.GetIssuingPhysicalBundlesBody): Promise<T.GetIssuingPhysicalBundlesResponse> {
@@ -1184,15 +1193,15 @@ export class StripeClient {
   }
 
   async GetIssuingPhysicalBundlesPhysicalBundle(physical_bundle: string, query?: Query & T.GetIssuingPhysicalBundlesPhysicalBundleBody): Promise<T.GetIssuingPhysicalBundlesPhysicalBundleResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/physical_bundles/" + encodeURIComponent(physical_bundle), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/physical_bundles/" + encodePathPart(physical_bundle), query, true));
   }
 
   async GetIssuingSettlementsSettlement(settlement: string, query?: Query & T.GetIssuingSettlementsSettlementBody): Promise<T.GetIssuingSettlementsSettlementResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/settlements/" + encodeURIComponent(settlement), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/settlements/" + encodePathPart(settlement), query, true));
   }
 
   async PostIssuingSettlementsSettlement(settlement: string, body?: T.PostIssuingSettlementsSettlementBody): Promise<T.PostIssuingSettlementsSettlementResponse> {
-    return this.request('POST', this.baseUrl + "/v1/issuing/settlements/" + encodeURIComponent(settlement), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/issuing/settlements/" + encodePathPart(settlement), body, 'stripe');
   }
 
   async GetIssuingTokens(query?: Query & T.GetIssuingTokensBody): Promise<T.GetIssuingTokensResponse> {
@@ -1200,11 +1209,11 @@ export class StripeClient {
   }
 
   async GetIssuingTokensToken(token: string, query?: Query & T.GetIssuingTokensTokenBody): Promise<T.GetIssuingTokensTokenResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/tokens/" + encodeURIComponent(token), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/tokens/" + encodePathPart(token), query, true));
   }
 
   async PostIssuingTokensToken(token: string, body?: T.PostIssuingTokensTokenBody): Promise<T.PostIssuingTokensTokenResponse> {
-    return this.request('POST', this.baseUrl + "/v1/issuing/tokens/" + encodeURIComponent(token), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/issuing/tokens/" + encodePathPart(token), body, 'stripe');
   }
 
   async GetIssuingTransactions(query?: Query & T.GetIssuingTransactionsBody): Promise<T.GetIssuingTransactionsResponse> {
@@ -1212,11 +1221,11 @@ export class StripeClient {
   }
 
   async GetIssuingTransactionsTransaction(transaction: string, query?: Query & T.GetIssuingTransactionsTransactionBody): Promise<T.GetIssuingTransactionsTransactionResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/transactions/" + encodeURIComponent(transaction), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/issuing/transactions/" + encodePathPart(transaction), query, true));
   }
 
   async PostIssuingTransactionsTransaction(transaction: string, body?: T.PostIssuingTransactionsTransactionBody): Promise<T.PostIssuingTransactionsTransactionResponse> {
-    return this.request('POST', this.baseUrl + "/v1/issuing/transactions/" + encodeURIComponent(transaction), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/issuing/transactions/" + encodePathPart(transaction), body, 'stripe');
   }
 
   async PostLinkAccountSessions(body?: T.PostLinkAccountSessionsBody): Promise<T.PostLinkAccountSessionsResponse> {
@@ -1224,7 +1233,7 @@ export class StripeClient {
   }
 
   async GetLinkAccountSessionsSession(session: string, query?: Query & T.GetLinkAccountSessionsSessionBody): Promise<T.GetLinkAccountSessionsSessionResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/link_account_sessions/" + encodeURIComponent(session), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/link_account_sessions/" + encodePathPart(session), query, true));
   }
 
   async GetLinkedAccounts(query?: Query & T.GetLinkedAccountsBody): Promise<T.GetLinkedAccountsResponse> {
@@ -1232,23 +1241,23 @@ export class StripeClient {
   }
 
   async GetLinkedAccountsAccount(account: string, query?: Query & T.GetLinkedAccountsAccountBody): Promise<T.GetLinkedAccountsAccountResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/linked_accounts/" + encodeURIComponent(account), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/linked_accounts/" + encodePathPart(account), query, true));
   }
 
   async PostLinkedAccountsAccountDisconnect(account: string, body?: T.PostLinkedAccountsAccountDisconnectBody): Promise<T.PostLinkedAccountsAccountDisconnectResponse> {
-    return this.request('POST', this.baseUrl + "/v1/linked_accounts/" + encodeURIComponent(account) + "/disconnect", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/linked_accounts/" + encodePathPart(account) + "/disconnect", body, 'stripe');
   }
 
   async GetLinkedAccountsAccountOwners(account: string, query?: Query & T.GetLinkedAccountsAccountOwnersBody): Promise<T.GetLinkedAccountsAccountOwnersResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/linked_accounts/" + encodeURIComponent(account) + "/owners", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/linked_accounts/" + encodePathPart(account) + "/owners", query, true));
   }
 
   async PostLinkedAccountsAccountRefresh(account: string, body?: T.PostLinkedAccountsAccountRefreshBody): Promise<T.PostLinkedAccountsAccountRefreshResponse> {
-    return this.request('POST', this.baseUrl + "/v1/linked_accounts/" + encodeURIComponent(account) + "/refresh", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/linked_accounts/" + encodePathPart(account) + "/refresh", body, 'stripe');
   }
 
   async GetMandatesMandate(mandate: string, query?: Query & T.GetMandatesMandateBody): Promise<T.GetMandatesMandateResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/mandates/" + encodeURIComponent(mandate), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/mandates/" + encodePathPart(mandate), query, true));
   }
 
   async GetPaymentAttemptRecords(query?: Query & T.GetPaymentAttemptRecordsBody): Promise<T.GetPaymentAttemptRecordsResponse> {
@@ -1256,7 +1265,7 @@ export class StripeClient {
   }
 
   async GetPaymentAttemptRecordsId(id: string, query?: Query & T.GetPaymentAttemptRecordsIdBody): Promise<T.GetPaymentAttemptRecordsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_attempt_records/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_attempt_records/" + encodePathPart(id), query, true));
   }
 
   async GetPaymentIntents(query?: Query & T.GetPaymentIntentsBody): Promise<T.GetPaymentIntentsResponse> {
@@ -1272,39 +1281,39 @@ export class StripeClient {
   }
 
   async GetPaymentIntentsIntent(intent: string, query?: Query & T.GetPaymentIntentsIntentBody): Promise<T.GetPaymentIntentsIntentResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_intents/" + encodeURIComponent(intent), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_intents/" + encodePathPart(intent), query, true));
   }
 
   async PostPaymentIntentsIntent(intent: string, body?: T.PostPaymentIntentsIntentBody): Promise<T.PostPaymentIntentsIntentResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_intents/" + encodeURIComponent(intent), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/payment_intents/" + encodePathPart(intent), body, 'stripe');
   }
 
   async GetPaymentIntentsIntentAmountDetailsLineItems(intent: string, query?: Query & T.GetPaymentIntentsIntentAmountDetailsLineItemsBody): Promise<T.GetPaymentIntentsIntentAmountDetailsLineItemsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_intents/" + encodeURIComponent(intent) + "/amount_details_line_items", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_intents/" + encodePathPart(intent) + "/amount_details_line_items", query, true));
   }
 
   async PostPaymentIntentsIntentApplyCustomerBalance(intent: string, body?: T.PostPaymentIntentsIntentApplyCustomerBalanceBody): Promise<T.PostPaymentIntentsIntentApplyCustomerBalanceResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_intents/" + encodeURIComponent(intent) + "/apply_customer_balance", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/payment_intents/" + encodePathPart(intent) + "/apply_customer_balance", body, 'stripe');
   }
 
   async PostPaymentIntentsIntentCancel(intent: string, body?: T.PostPaymentIntentsIntentCancelBody): Promise<T.PostPaymentIntentsIntentCancelResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_intents/" + encodeURIComponent(intent) + "/cancel", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/payment_intents/" + encodePathPart(intent) + "/cancel", body, 'stripe');
   }
 
   async PostPaymentIntentsIntentCapture(intent: string, body?: T.PostPaymentIntentsIntentCaptureBody): Promise<T.PostPaymentIntentsIntentCaptureResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_intents/" + encodeURIComponent(intent) + "/capture", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/payment_intents/" + encodePathPart(intent) + "/capture", body, 'stripe');
   }
 
   async PostPaymentIntentsIntentConfirm(intent: string, body?: T.PostPaymentIntentsIntentConfirmBody): Promise<T.PostPaymentIntentsIntentConfirmResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_intents/" + encodeURIComponent(intent) + "/confirm", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/payment_intents/" + encodePathPart(intent) + "/confirm", body, 'stripe');
   }
 
   async PostPaymentIntentsIntentIncrementAuthorization(intent: string, body?: T.PostPaymentIntentsIntentIncrementAuthorizationBody): Promise<T.PostPaymentIntentsIntentIncrementAuthorizationResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_intents/" + encodeURIComponent(intent) + "/increment_authorization", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/payment_intents/" + encodePathPart(intent) + "/increment_authorization", body, 'stripe');
   }
 
   async PostPaymentIntentsIntentVerifyMicrodeposits(intent: string, body?: T.PostPaymentIntentsIntentVerifyMicrodepositsBody): Promise<T.PostPaymentIntentsIntentVerifyMicrodepositsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_intents/" + encodeURIComponent(intent) + "/verify_microdeposits", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/payment_intents/" + encodePathPart(intent) + "/verify_microdeposits", body, 'stripe');
   }
 
   async GetPaymentLinks(query?: Query & T.GetPaymentLinksBody): Promise<T.GetPaymentLinksResponse> {
@@ -1316,15 +1325,15 @@ export class StripeClient {
   }
 
   async GetPaymentLinksPaymentLink(payment_link: string, query?: Query & T.GetPaymentLinksPaymentLinkBody): Promise<T.GetPaymentLinksPaymentLinkResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_links/" + encodeURIComponent(payment_link), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_links/" + encodePathPart(payment_link), query, true));
   }
 
   async PostPaymentLinksPaymentLink(payment_link: string, body?: T.PostPaymentLinksPaymentLinkBody): Promise<T.PostPaymentLinksPaymentLinkResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_links/" + encodeURIComponent(payment_link), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/payment_links/" + encodePathPart(payment_link), body, 'stripe');
   }
 
   async GetPaymentLinksPaymentLinkLineItems(payment_link: string, query?: Query & T.GetPaymentLinksPaymentLinkLineItemsBody): Promise<T.GetPaymentLinksPaymentLinkLineItemsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_links/" + encodeURIComponent(payment_link) + "/line_items", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_links/" + encodePathPart(payment_link) + "/line_items", query, true));
   }
 
   async GetPaymentMethodConfigurations(query?: Query & T.GetPaymentMethodConfigurationsBody): Promise<T.GetPaymentMethodConfigurationsResponse> {
@@ -1336,11 +1345,11 @@ export class StripeClient {
   }
 
   async GetPaymentMethodConfigurationsConfiguration(configuration: string, query?: Query & T.GetPaymentMethodConfigurationsConfigurationBody): Promise<T.GetPaymentMethodConfigurationsConfigurationResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_method_configurations/" + encodeURIComponent(configuration), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_method_configurations/" + encodePathPart(configuration), query, true));
   }
 
   async PostPaymentMethodConfigurationsConfiguration(configuration: string, body?: T.PostPaymentMethodConfigurationsConfigurationBody): Promise<T.PostPaymentMethodConfigurationsConfigurationResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_method_configurations/" + encodeURIComponent(configuration), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/payment_method_configurations/" + encodePathPart(configuration), body, 'stripe');
   }
 
   async GetPaymentMethodDomains(query?: Query & T.GetPaymentMethodDomainsBody): Promise<T.GetPaymentMethodDomainsResponse> {
@@ -1352,15 +1361,15 @@ export class StripeClient {
   }
 
   async GetPaymentMethodDomainsPaymentMethodDomain(payment_method_domain: string, query?: Query & T.GetPaymentMethodDomainsPaymentMethodDomainBody): Promise<T.GetPaymentMethodDomainsPaymentMethodDomainResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_method_domains/" + encodeURIComponent(payment_method_domain), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_method_domains/" + encodePathPart(payment_method_domain), query, true));
   }
 
   async PostPaymentMethodDomainsPaymentMethodDomain(payment_method_domain: string, body?: T.PostPaymentMethodDomainsPaymentMethodDomainBody): Promise<T.PostPaymentMethodDomainsPaymentMethodDomainResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_method_domains/" + encodeURIComponent(payment_method_domain), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/payment_method_domains/" + encodePathPart(payment_method_domain), body, 'stripe');
   }
 
   async PostPaymentMethodDomainsPaymentMethodDomainValidate(payment_method_domain: string, body?: T.PostPaymentMethodDomainsPaymentMethodDomainValidateBody): Promise<T.PostPaymentMethodDomainsPaymentMethodDomainValidateResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_method_domains/" + encodeURIComponent(payment_method_domain) + "/validate", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/payment_method_domains/" + encodePathPart(payment_method_domain) + "/validate", body, 'stripe');
   }
 
   async GetPaymentMethods(query?: Query & T.GetPaymentMethodsBody): Promise<T.GetPaymentMethodsResponse> {
@@ -1372,19 +1381,19 @@ export class StripeClient {
   }
 
   async GetPaymentMethodsPaymentMethod(payment_method: string, query?: Query & T.GetPaymentMethodsPaymentMethodBody): Promise<T.GetPaymentMethodsPaymentMethodResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_methods/" + encodeURIComponent(payment_method), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_methods/" + encodePathPart(payment_method), query, true));
   }
 
   async PostPaymentMethodsPaymentMethod(payment_method: string, body?: T.PostPaymentMethodsPaymentMethodBody): Promise<T.PostPaymentMethodsPaymentMethodResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_methods/" + encodeURIComponent(payment_method), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/payment_methods/" + encodePathPart(payment_method), body, 'stripe');
   }
 
   async PostPaymentMethodsPaymentMethodAttach(payment_method: string, body?: T.PostPaymentMethodsPaymentMethodAttachBody): Promise<T.PostPaymentMethodsPaymentMethodAttachResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_methods/" + encodeURIComponent(payment_method) + "/attach", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/payment_methods/" + encodePathPart(payment_method) + "/attach", body, 'stripe');
   }
 
   async PostPaymentMethodsPaymentMethodDetach(payment_method: string, body?: T.PostPaymentMethodsPaymentMethodDetachBody): Promise<T.PostPaymentMethodsPaymentMethodDetachResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_methods/" + encodeURIComponent(payment_method) + "/detach", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/payment_methods/" + encodePathPart(payment_method) + "/detach", body, 'stripe');
   }
 
   async PostPaymentRecordsReportPayment(body?: T.PostPaymentRecordsReportPaymentBody): Promise<T.PostPaymentRecordsReportPaymentResponse> {
@@ -1392,31 +1401,31 @@ export class StripeClient {
   }
 
   async GetPaymentRecordsId(id: string, query?: Query & T.GetPaymentRecordsIdBody): Promise<T.GetPaymentRecordsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_records/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/payment_records/" + encodePathPart(id), query, true));
   }
 
   async PostPaymentRecordsIdReportPaymentAttempt(id: string, body?: T.PostPaymentRecordsIdReportPaymentAttemptBody): Promise<T.PostPaymentRecordsIdReportPaymentAttemptResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_records/" + encodeURIComponent(id) + "/report_payment_attempt", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/payment_records/" + encodePathPart(id) + "/report_payment_attempt", body, 'stripe');
   }
 
   async PostPaymentRecordsIdReportPaymentAttemptCanceled(id: string, body?: T.PostPaymentRecordsIdReportPaymentAttemptCanceledBody): Promise<T.PostPaymentRecordsIdReportPaymentAttemptCanceledResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_records/" + encodeURIComponent(id) + "/report_payment_attempt_canceled", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/payment_records/" + encodePathPart(id) + "/report_payment_attempt_canceled", body, 'stripe');
   }
 
   async PostPaymentRecordsIdReportPaymentAttemptFailed(id: string, body?: T.PostPaymentRecordsIdReportPaymentAttemptFailedBody): Promise<T.PostPaymentRecordsIdReportPaymentAttemptFailedResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_records/" + encodeURIComponent(id) + "/report_payment_attempt_failed", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/payment_records/" + encodePathPart(id) + "/report_payment_attempt_failed", body, 'stripe');
   }
 
   async PostPaymentRecordsIdReportPaymentAttemptGuaranteed(id: string, body?: T.PostPaymentRecordsIdReportPaymentAttemptGuaranteedBody): Promise<T.PostPaymentRecordsIdReportPaymentAttemptGuaranteedResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_records/" + encodeURIComponent(id) + "/report_payment_attempt_guaranteed", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/payment_records/" + encodePathPart(id) + "/report_payment_attempt_guaranteed", body, 'stripe');
   }
 
   async PostPaymentRecordsIdReportPaymentAttemptInformational(id: string, body?: T.PostPaymentRecordsIdReportPaymentAttemptInformationalBody): Promise<T.PostPaymentRecordsIdReportPaymentAttemptInformationalResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_records/" + encodeURIComponent(id) + "/report_payment_attempt_informational", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/payment_records/" + encodePathPart(id) + "/report_payment_attempt_informational", body, 'stripe');
   }
 
   async PostPaymentRecordsIdReportRefund(id: string, body?: T.PostPaymentRecordsIdReportRefundBody): Promise<T.PostPaymentRecordsIdReportRefundResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payment_records/" + encodeURIComponent(id) + "/report_refund", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/payment_records/" + encodePathPart(id) + "/report_refund", body, 'stripe');
   }
 
   async GetPayouts(query?: Query & T.GetPayoutsBody): Promise<T.GetPayoutsResponse> {
@@ -1428,19 +1437,19 @@ export class StripeClient {
   }
 
   async GetPayoutsPayout(payout: string, query?: Query & T.GetPayoutsPayoutBody): Promise<T.GetPayoutsPayoutResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/payouts/" + encodeURIComponent(payout), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/payouts/" + encodePathPart(payout), query, true));
   }
 
   async PostPayoutsPayout(payout: string, body?: T.PostPayoutsPayoutBody): Promise<T.PostPayoutsPayoutResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payouts/" + encodeURIComponent(payout), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/payouts/" + encodePathPart(payout), body, 'stripe');
   }
 
   async PostPayoutsPayoutCancel(payout: string, body?: T.PostPayoutsPayoutCancelBody): Promise<T.PostPayoutsPayoutCancelResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payouts/" + encodeURIComponent(payout) + "/cancel", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/payouts/" + encodePathPart(payout) + "/cancel", body, 'stripe');
   }
 
   async PostPayoutsPayoutReverse(payout: string, body?: T.PostPayoutsPayoutReverseBody): Promise<T.PostPayoutsPayoutReverseResponse> {
-    return this.request('POST', this.baseUrl + "/v1/payouts/" + encodeURIComponent(payout) + "/reverse", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/payouts/" + encodePathPart(payout) + "/reverse", body, 'stripe');
   }
 
   async GetPlans(query?: Query & T.GetPlansBody): Promise<T.GetPlansResponse> {
@@ -1452,15 +1461,15 @@ export class StripeClient {
   }
 
   async GetPlansPlan(plan: string, query?: Query & T.GetPlansPlanBody): Promise<T.GetPlansPlanResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/plans/" + encodeURIComponent(plan), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/plans/" + encodePathPart(plan), query, true));
   }
 
   async PostPlansPlan(plan: string, body?: T.PostPlansPlanBody): Promise<T.PostPlansPlanResponse> {
-    return this.request('POST', this.baseUrl + "/v1/plans/" + encodeURIComponent(plan), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/plans/" + encodePathPart(plan), body, 'stripe');
   }
 
   async DeletePlansPlan(plan: string, query?: Query & T.DeletePlansPlanBody): Promise<T.DeletePlansPlanResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/plans/" + encodeURIComponent(plan), query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/plans/" + encodePathPart(plan), query, true));
   }
 
   async GetPrices(query?: Query & T.GetPricesBody): Promise<T.GetPricesResponse> {
@@ -1476,11 +1485,11 @@ export class StripeClient {
   }
 
   async GetPricesPrice(price: string, query?: Query & T.GetPricesPriceBody): Promise<T.GetPricesPriceResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/prices/" + encodeURIComponent(price), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/prices/" + encodePathPart(price), query, true));
   }
 
   async PostPricesPrice(price: string, body?: T.PostPricesPriceBody): Promise<T.PostPricesPriceResponse> {
-    return this.request('POST', this.baseUrl + "/v1/prices/" + encodeURIComponent(price), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/prices/" + encodePathPart(price), body, 'stripe');
   }
 
   async GetProducts(query?: Query & T.GetProductsBody): Promise<T.GetProductsResponse> {
@@ -1496,31 +1505,31 @@ export class StripeClient {
   }
 
   async GetProductsId(id: string, query?: Query & T.GetProductsIdBody): Promise<T.GetProductsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/products/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/products/" + encodePathPart(id), query, true));
   }
 
   async PostProductsId(id: string, body?: T.PostProductsIdBody): Promise<T.PostProductsIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/products/" + encodeURIComponent(id), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/products/" + encodePathPart(id), body, 'stripe');
   }
 
   async DeleteProductsId(id: string, query?: Query & T.DeleteProductsIdBody): Promise<T.DeleteProductsIdResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/products/" + encodeURIComponent(id), query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/products/" + encodePathPart(id), query, true));
   }
 
   async GetProductsProductFeatures(product: string, query?: Query & T.GetProductsProductFeaturesBody): Promise<T.GetProductsProductFeaturesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/products/" + encodeURIComponent(product) + "/features", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/products/" + encodePathPart(product) + "/features", query, true));
   }
 
   async PostProductsProductFeatures(product: string, body?: T.PostProductsProductFeaturesBody): Promise<T.PostProductsProductFeaturesResponse> {
-    return this.request('POST', this.baseUrl + "/v1/products/" + encodeURIComponent(product) + "/features", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/products/" + encodePathPart(product) + "/features", body, 'stripe');
   }
 
   async GetProductsProductFeaturesId(id: string, product: string, query?: Query & T.GetProductsProductFeaturesIdBody): Promise<T.GetProductsProductFeaturesIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/products/" + encodeURIComponent(product) + "/features/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/products/" + encodePathPart(product) + "/features/" + encodePathPart(id), query, true));
   }
 
   async DeleteProductsProductFeaturesId(id: string, product: string, query?: Query & T.DeleteProductsProductFeaturesIdBody): Promise<T.DeleteProductsProductFeaturesIdResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/products/" + encodeURIComponent(product) + "/features/" + encodeURIComponent(id), query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/products/" + encodePathPart(product) + "/features/" + encodePathPart(id), query, true));
   }
 
   async GetPromotionCodes(query?: Query & T.GetPromotionCodesBody): Promise<T.GetPromotionCodesResponse> {
@@ -1532,11 +1541,11 @@ export class StripeClient {
   }
 
   async GetPromotionCodesPromotionCode(promotion_code: string, query?: Query & T.GetPromotionCodesPromotionCodeBody): Promise<T.GetPromotionCodesPromotionCodeResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/promotion_codes/" + encodeURIComponent(promotion_code), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/promotion_codes/" + encodePathPart(promotion_code), query, true));
   }
 
   async PostPromotionCodesPromotionCode(promotion_code: string, body?: T.PostPromotionCodesPromotionCodeBody): Promise<T.PostPromotionCodesPromotionCodeResponse> {
-    return this.request('POST', this.baseUrl + "/v1/promotion_codes/" + encodeURIComponent(promotion_code), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/promotion_codes/" + encodePathPart(promotion_code), body, 'stripe');
   }
 
   async GetQuotes(query?: Query & T.GetQuotesBody): Promise<T.GetQuotesResponse> {
@@ -1548,35 +1557,35 @@ export class StripeClient {
   }
 
   async GetQuotesQuote(quote: string, query?: Query & T.GetQuotesQuoteBody): Promise<T.GetQuotesQuoteResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/quotes/" + encodeURIComponent(quote), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/quotes/" + encodePathPart(quote), query, true));
   }
 
   async PostQuotesQuote(quote: string, body?: T.PostQuotesQuoteBody): Promise<T.PostQuotesQuoteResponse> {
-    return this.request('POST', this.baseUrl + "/v1/quotes/" + encodeURIComponent(quote), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/quotes/" + encodePathPart(quote), body, 'stripe');
   }
 
   async PostQuotesQuoteAccept(quote: string, body?: T.PostQuotesQuoteAcceptBody): Promise<T.PostQuotesQuoteAcceptResponse> {
-    return this.request('POST', this.baseUrl + "/v1/quotes/" + encodeURIComponent(quote) + "/accept", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/quotes/" + encodePathPart(quote) + "/accept", body, 'stripe');
   }
 
   async PostQuotesQuoteCancel(quote: string, body?: T.PostQuotesQuoteCancelBody): Promise<T.PostQuotesQuoteCancelResponse> {
-    return this.request('POST', this.baseUrl + "/v1/quotes/" + encodeURIComponent(quote) + "/cancel", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/quotes/" + encodePathPart(quote) + "/cancel", body, 'stripe');
   }
 
   async GetQuotesQuoteComputedUpfrontLineItems(quote: string, query?: Query & T.GetQuotesQuoteComputedUpfrontLineItemsBody): Promise<T.GetQuotesQuoteComputedUpfrontLineItemsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/quotes/" + encodeURIComponent(quote) + "/computed_upfront_line_items", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/quotes/" + encodePathPart(quote) + "/computed_upfront_line_items", query, true));
   }
 
   async PostQuotesQuoteFinalize(quote: string, body?: T.PostQuotesQuoteFinalizeBody): Promise<T.PostQuotesQuoteFinalizeResponse> {
-    return this.request('POST', this.baseUrl + "/v1/quotes/" + encodeURIComponent(quote) + "/finalize", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/quotes/" + encodePathPart(quote) + "/finalize", body, 'stripe');
   }
 
   async GetQuotesQuoteLineItems(quote: string, query?: Query & T.GetQuotesQuoteLineItemsBody): Promise<T.GetQuotesQuoteLineItemsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/quotes/" + encodeURIComponent(quote) + "/line_items", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/quotes/" + encodePathPart(quote) + "/line_items", query, true));
   }
 
   async GetQuotesQuotePdf(quote: string, query?: Query & T.GetQuotesQuotePdfBody): Promise<T.GetQuotesQuotePdfResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/quotes/" + encodeURIComponent(quote) + "/pdf", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/quotes/" + encodePathPart(quote) + "/pdf", query, true));
   }
 
   async GetRadarEarlyFraudWarnings(query?: Query & T.GetRadarEarlyFraudWarningsBody): Promise<T.GetRadarEarlyFraudWarningsResponse> {
@@ -1584,7 +1593,7 @@ export class StripeClient {
   }
 
   async GetRadarEarlyFraudWarningsEarlyFraudWarning(early_fraud_warning: string, query?: Query & T.GetRadarEarlyFraudWarningsEarlyFraudWarningBody): Promise<T.GetRadarEarlyFraudWarningsEarlyFraudWarningResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/radar/early_fraud_warnings/" + encodeURIComponent(early_fraud_warning), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/radar/early_fraud_warnings/" + encodePathPart(early_fraud_warning), query, true));
   }
 
   async PostRadarPaymentEvaluations(body?: T.PostRadarPaymentEvaluationsBody): Promise<T.PostRadarPaymentEvaluationsResponse> {
@@ -1600,11 +1609,11 @@ export class StripeClient {
   }
 
   async GetRadarValueListItemsItem(item: string, query?: Query & T.GetRadarValueListItemsItemBody): Promise<T.GetRadarValueListItemsItemResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/radar/value_list_items/" + encodeURIComponent(item), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/radar/value_list_items/" + encodePathPart(item), query, true));
   }
 
   async DeleteRadarValueListItemsItem(item: string, query?: Query & T.DeleteRadarValueListItemsItemBody): Promise<T.DeleteRadarValueListItemsItemResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/radar/value_list_items/" + encodeURIComponent(item), query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/radar/value_list_items/" + encodePathPart(item), query, true));
   }
 
   async GetRadarValueLists(query?: Query & T.GetRadarValueListsBody): Promise<T.GetRadarValueListsResponse> {
@@ -1616,15 +1625,15 @@ export class StripeClient {
   }
 
   async GetRadarValueListsValueList(value_list: string, query?: Query & T.GetRadarValueListsValueListBody): Promise<T.GetRadarValueListsValueListResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/radar/value_lists/" + encodeURIComponent(value_list), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/radar/value_lists/" + encodePathPart(value_list), query, true));
   }
 
   async PostRadarValueListsValueList(value_list: string, body?: T.PostRadarValueListsValueListBody): Promise<T.PostRadarValueListsValueListResponse> {
-    return this.request('POST', this.baseUrl + "/v1/radar/value_lists/" + encodeURIComponent(value_list), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/radar/value_lists/" + encodePathPart(value_list), body, 'stripe');
   }
 
   async DeleteRadarValueListsValueList(value_list: string, query?: Query & T.DeleteRadarValueListsValueListBody): Promise<T.DeleteRadarValueListsValueListResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/radar/value_lists/" + encodeURIComponent(value_list), query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/radar/value_lists/" + encodePathPart(value_list), query, true));
   }
 
   async GetRefunds(query?: Query & T.GetRefundsBody): Promise<T.GetRefundsResponse> {
@@ -1636,15 +1645,15 @@ export class StripeClient {
   }
 
   async GetRefundsRefund(refund: string, query?: Query & T.GetRefundsRefundBody): Promise<T.GetRefundsRefundResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/refunds/" + encodeURIComponent(refund), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/refunds/" + encodePathPart(refund), query, true));
   }
 
   async PostRefundsRefund(refund: string, body?: T.PostRefundsRefundBody): Promise<T.PostRefundsRefundResponse> {
-    return this.request('POST', this.baseUrl + "/v1/refunds/" + encodeURIComponent(refund), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/refunds/" + encodePathPart(refund), body, 'stripe');
   }
 
   async PostRefundsRefundCancel(refund: string, body?: T.PostRefundsRefundCancelBody): Promise<T.PostRefundsRefundCancelResponse> {
-    return this.request('POST', this.baseUrl + "/v1/refunds/" + encodeURIComponent(refund) + "/cancel", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/refunds/" + encodePathPart(refund) + "/cancel", body, 'stripe');
   }
 
   async GetReportingReportRuns(query?: Query & T.GetReportingReportRunsBody): Promise<T.GetReportingReportRunsResponse> {
@@ -1656,7 +1665,7 @@ export class StripeClient {
   }
 
   async GetReportingReportRunsReportRun(report_run: string, query?: Query & T.GetReportingReportRunsReportRunBody): Promise<T.GetReportingReportRunsReportRunResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/reporting/report_runs/" + encodeURIComponent(report_run), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/reporting/report_runs/" + encodePathPart(report_run), query, true));
   }
 
   async GetReportingReportTypes(query?: Query & T.GetReportingReportTypesBody): Promise<T.GetReportingReportTypesResponse> {
@@ -1664,7 +1673,7 @@ export class StripeClient {
   }
 
   async GetReportingReportTypesReportType(report_type: string, query?: Query & T.GetReportingReportTypesReportTypeBody): Promise<T.GetReportingReportTypesReportTypeResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/reporting/report_types/" + encodeURIComponent(report_type), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/reporting/report_types/" + encodePathPart(report_type), query, true));
   }
 
   async GetReviews(query?: Query & T.GetReviewsBody): Promise<T.GetReviewsResponse> {
@@ -1672,11 +1681,11 @@ export class StripeClient {
   }
 
   async GetReviewsReview(review: string, query?: Query & T.GetReviewsReviewBody): Promise<T.GetReviewsReviewResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/reviews/" + encodeURIComponent(review), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/reviews/" + encodePathPart(review), query, true));
   }
 
   async PostReviewsReviewApprove(review: string, body?: T.PostReviewsReviewApproveBody): Promise<T.PostReviewsReviewApproveResponse> {
-    return this.request('POST', this.baseUrl + "/v1/reviews/" + encodeURIComponent(review) + "/approve", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/reviews/" + encodePathPart(review) + "/approve", body, 'stripe');
   }
 
   async GetSetupAttempts(query?: Query & T.GetSetupAttemptsBody): Promise<T.GetSetupAttemptsResponse> {
@@ -1692,23 +1701,23 @@ export class StripeClient {
   }
 
   async GetSetupIntentsIntent(intent: string, query?: Query & T.GetSetupIntentsIntentBody): Promise<T.GetSetupIntentsIntentResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/setup_intents/" + encodeURIComponent(intent), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/setup_intents/" + encodePathPart(intent), query, true));
   }
 
   async PostSetupIntentsIntent(intent: string, body?: T.PostSetupIntentsIntentBody): Promise<T.PostSetupIntentsIntentResponse> {
-    return this.request('POST', this.baseUrl + "/v1/setup_intents/" + encodeURIComponent(intent), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/setup_intents/" + encodePathPart(intent), body, 'stripe');
   }
 
   async PostSetupIntentsIntentCancel(intent: string, body?: T.PostSetupIntentsIntentCancelBody): Promise<T.PostSetupIntentsIntentCancelResponse> {
-    return this.request('POST', this.baseUrl + "/v1/setup_intents/" + encodeURIComponent(intent) + "/cancel", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/setup_intents/" + encodePathPart(intent) + "/cancel", body, 'stripe');
   }
 
   async PostSetupIntentsIntentConfirm(intent: string, body?: T.PostSetupIntentsIntentConfirmBody): Promise<T.PostSetupIntentsIntentConfirmResponse> {
-    return this.request('POST', this.baseUrl + "/v1/setup_intents/" + encodeURIComponent(intent) + "/confirm", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/setup_intents/" + encodePathPart(intent) + "/confirm", body, 'stripe');
   }
 
   async PostSetupIntentsIntentVerifyMicrodeposits(intent: string, body?: T.PostSetupIntentsIntentVerifyMicrodepositsBody): Promise<T.PostSetupIntentsIntentVerifyMicrodepositsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/setup_intents/" + encodeURIComponent(intent) + "/verify_microdeposits", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/setup_intents/" + encodePathPart(intent) + "/verify_microdeposits", body, 'stripe');
   }
 
   async GetShippingRates(query?: Query & T.GetShippingRatesBody): Promise<T.GetShippingRatesResponse> {
@@ -1720,15 +1729,15 @@ export class StripeClient {
   }
 
   async GetShippingRatesShippingRateToken(shipping_rate_token: string, query?: Query & T.GetShippingRatesShippingRateTokenBody): Promise<T.GetShippingRatesShippingRateTokenResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/shipping_rates/" + encodeURIComponent(shipping_rate_token), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/shipping_rates/" + encodePathPart(shipping_rate_token), query, true));
   }
 
   async PostShippingRatesShippingRateToken(shipping_rate_token: string, body?: T.PostShippingRatesShippingRateTokenBody): Promise<T.PostShippingRatesShippingRateTokenResponse> {
-    return this.request('POST', this.baseUrl + "/v1/shipping_rates/" + encodeURIComponent(shipping_rate_token), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/shipping_rates/" + encodePathPart(shipping_rate_token), body, 'stripe');
   }
 
   async PostSigmaSavedQueriesId(id: string, body?: T.PostSigmaSavedQueriesIdBody): Promise<T.PostSigmaSavedQueriesIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/sigma/saved_queries/" + encodeURIComponent(id), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/sigma/saved_queries/" + encodePathPart(id), body, 'stripe');
   }
 
   async GetSigmaScheduledQueryRuns(query?: Query & T.GetSigmaScheduledQueryRunsBody): Promise<T.GetSigmaScheduledQueryRunsResponse> {
@@ -1736,7 +1745,7 @@ export class StripeClient {
   }
 
   async GetSigmaScheduledQueryRunsScheduledQueryRun(scheduled_query_run: string, query?: Query & T.GetSigmaScheduledQueryRunsScheduledQueryRunBody): Promise<T.GetSigmaScheduledQueryRunsScheduledQueryRunResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/sigma/scheduled_query_runs/" + encodeURIComponent(scheduled_query_run), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/sigma/scheduled_query_runs/" + encodePathPart(scheduled_query_run), query, true));
   }
 
   async PostSources(body?: T.PostSourcesBody): Promise<T.PostSourcesResponse> {
@@ -1744,27 +1753,27 @@ export class StripeClient {
   }
 
   async GetSourcesSource(source: string, query?: Query & T.GetSourcesSourceBody): Promise<T.GetSourcesSourceResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/sources/" + encodeURIComponent(source), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/sources/" + encodePathPart(source), query, true));
   }
 
   async PostSourcesSource(source: string, body?: T.PostSourcesSourceBody): Promise<T.PostSourcesSourceResponse> {
-    return this.request('POST', this.baseUrl + "/v1/sources/" + encodeURIComponent(source), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/sources/" + encodePathPart(source), body, 'stripe');
   }
 
   async GetSourcesSourceMandateNotificationsMandateNotification(mandate_notification: string, source: string, query?: Query & T.GetSourcesSourceMandateNotificationsMandateNotificationBody): Promise<T.GetSourcesSourceMandateNotificationsMandateNotificationResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/sources/" + encodeURIComponent(source) + "/mandate_notifications/" + encodeURIComponent(mandate_notification), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/sources/" + encodePathPart(source) + "/mandate_notifications/" + encodePathPart(mandate_notification), query, true));
   }
 
   async GetSourcesSourceSourceTransactions(source: string, query?: Query & T.GetSourcesSourceSourceTransactionsBody): Promise<T.GetSourcesSourceSourceTransactionsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/sources/" + encodeURIComponent(source) + "/source_transactions", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/sources/" + encodePathPart(source) + "/source_transactions", query, true));
   }
 
   async GetSourcesSourceSourceTransactionsSourceTransaction(source: string, source_transaction: string, query?: Query & T.GetSourcesSourceSourceTransactionsSourceTransactionBody): Promise<T.GetSourcesSourceSourceTransactionsSourceTransactionResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/sources/" + encodeURIComponent(source) + "/source_transactions/" + encodeURIComponent(source_transaction), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/sources/" + encodePathPart(source) + "/source_transactions/" + encodePathPart(source_transaction), query, true));
   }
 
   async PostSourcesSourceVerify(source: string, body?: T.PostSourcesSourceVerifyBody): Promise<T.PostSourcesSourceVerifyResponse> {
-    return this.request('POST', this.baseUrl + "/v1/sources/" + encodeURIComponent(source) + "/verify", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/sources/" + encodePathPart(source) + "/verify", body, 'stripe');
   }
 
   async GetSubscriptionItems(query?: Query & T.GetSubscriptionItemsBody): Promise<T.GetSubscriptionItemsResponse> {
@@ -1776,15 +1785,15 @@ export class StripeClient {
   }
 
   async GetSubscriptionItemsItem(item: string, query?: Query & T.GetSubscriptionItemsItemBody): Promise<T.GetSubscriptionItemsItemResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/subscription_items/" + encodeURIComponent(item), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/subscription_items/" + encodePathPart(item), query, true));
   }
 
   async PostSubscriptionItemsItem(item: string, body?: T.PostSubscriptionItemsItemBody): Promise<T.PostSubscriptionItemsItemResponse> {
-    return this.request('POST', this.baseUrl + "/v1/subscription_items/" + encodeURIComponent(item), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/subscription_items/" + encodePathPart(item), body, 'stripe');
   }
 
   async DeleteSubscriptionItemsItem(item: string, query?: Query & T.DeleteSubscriptionItemsItemBody): Promise<T.DeleteSubscriptionItemsItemResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/subscription_items/" + encodeURIComponent(item), query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/subscription_items/" + encodePathPart(item), query, true));
   }
 
   async GetSubscriptionSchedules(query?: Query & T.GetSubscriptionSchedulesBody): Promise<T.GetSubscriptionSchedulesResponse> {
@@ -1796,19 +1805,19 @@ export class StripeClient {
   }
 
   async GetSubscriptionSchedulesSchedule(schedule: string, query?: Query & T.GetSubscriptionSchedulesScheduleBody): Promise<T.GetSubscriptionSchedulesScheduleResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/subscription_schedules/" + encodeURIComponent(schedule), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/subscription_schedules/" + encodePathPart(schedule), query, true));
   }
 
   async PostSubscriptionSchedulesSchedule(schedule: string, body?: T.PostSubscriptionSchedulesScheduleBody): Promise<T.PostSubscriptionSchedulesScheduleResponse> {
-    return this.request('POST', this.baseUrl + "/v1/subscription_schedules/" + encodeURIComponent(schedule), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/subscription_schedules/" + encodePathPart(schedule), body, 'stripe');
   }
 
   async PostSubscriptionSchedulesScheduleCancel(schedule: string, body?: T.PostSubscriptionSchedulesScheduleCancelBody): Promise<T.PostSubscriptionSchedulesScheduleCancelResponse> {
-    return this.request('POST', this.baseUrl + "/v1/subscription_schedules/" + encodeURIComponent(schedule) + "/cancel", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/subscription_schedules/" + encodePathPart(schedule) + "/cancel", body, 'stripe');
   }
 
   async PostSubscriptionSchedulesScheduleRelease(schedule: string, body?: T.PostSubscriptionSchedulesScheduleReleaseBody): Promise<T.PostSubscriptionSchedulesScheduleReleaseResponse> {
-    return this.request('POST', this.baseUrl + "/v1/subscription_schedules/" + encodeURIComponent(schedule) + "/release", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/subscription_schedules/" + encodePathPart(schedule) + "/release", body, 'stripe');
   }
 
   async GetSubscriptions(query?: Query & T.GetSubscriptionsBody): Promise<T.GetSubscriptionsResponse> {
@@ -1824,27 +1833,27 @@ export class StripeClient {
   }
 
   async GetSubscriptionsSubscriptionExposedId(subscription_exposed_id: string, query?: Query & T.GetSubscriptionsSubscriptionExposedIdBody): Promise<T.GetSubscriptionsSubscriptionExposedIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/subscriptions/" + encodeURIComponent(subscription_exposed_id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/subscriptions/" + encodePathPart(subscription_exposed_id), query, true));
   }
 
   async PostSubscriptionsSubscriptionExposedId(subscription_exposed_id: string, body?: T.PostSubscriptionsSubscriptionExposedIdBody): Promise<T.PostSubscriptionsSubscriptionExposedIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/subscriptions/" + encodeURIComponent(subscription_exposed_id), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/subscriptions/" + encodePathPart(subscription_exposed_id), body, 'stripe');
   }
 
   async DeleteSubscriptionsSubscriptionExposedId(subscription_exposed_id: string, query?: Query & T.DeleteSubscriptionsSubscriptionExposedIdBody): Promise<T.DeleteSubscriptionsSubscriptionExposedIdResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/subscriptions/" + encodeURIComponent(subscription_exposed_id), query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/subscriptions/" + encodePathPart(subscription_exposed_id), query, true));
   }
 
   async DeleteSubscriptionsSubscriptionExposedIdDiscount(subscription_exposed_id: string, query?: Query & T.DeleteSubscriptionsSubscriptionExposedIdDiscountBody): Promise<T.DeleteSubscriptionsSubscriptionExposedIdDiscountResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/subscriptions/" + encodeURIComponent(subscription_exposed_id) + "/discount", query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/subscriptions/" + encodePathPart(subscription_exposed_id) + "/discount", query, true));
   }
 
   async PostSubscriptionsSubscriptionMigrate(subscription: string, body?: T.PostSubscriptionsSubscriptionMigrateBody): Promise<T.PostSubscriptionsSubscriptionMigrateResponse> {
-    return this.request('POST', this.baseUrl + "/v1/subscriptions/" + encodeURIComponent(subscription) + "/migrate", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/subscriptions/" + encodePathPart(subscription) + "/migrate", body, 'stripe');
   }
 
   async PostSubscriptionsSubscriptionResume(subscription: string, body?: T.PostSubscriptionsSubscriptionResumeBody): Promise<T.PostSubscriptionsSubscriptionResumeResponse> {
-    return this.request('POST', this.baseUrl + "/v1/subscriptions/" + encodeURIComponent(subscription) + "/resume", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/subscriptions/" + encodePathPart(subscription) + "/resume", body, 'stripe');
   }
 
   async GetTaxAssociationsFind(query?: Query & T.GetTaxAssociationsFindBody): Promise<T.GetTaxAssociationsFindResponse> {
@@ -1856,11 +1865,11 @@ export class StripeClient {
   }
 
   async GetTaxCalculationsCalculation(calculation: string, query?: Query & T.GetTaxCalculationsCalculationBody): Promise<T.GetTaxCalculationsCalculationResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax/calculations/" + encodeURIComponent(calculation), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax/calculations/" + encodePathPart(calculation), query, true));
   }
 
   async GetTaxCalculationsCalculationLineItems(calculation: string, query?: Query & T.GetTaxCalculationsCalculationLineItemsBody): Promise<T.GetTaxCalculationsCalculationLineItemsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax/calculations/" + encodeURIComponent(calculation) + "/line_items", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax/calculations/" + encodePathPart(calculation) + "/line_items", query, true));
   }
 
   async GetTaxRegistrations(query?: Query & T.GetTaxRegistrationsBody): Promise<T.GetTaxRegistrationsResponse> {
@@ -1872,11 +1881,11 @@ export class StripeClient {
   }
 
   async GetTaxRegistrationsId(id: string, query?: Query & T.GetTaxRegistrationsIdBody): Promise<T.GetTaxRegistrationsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax/registrations/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax/registrations/" + encodePathPart(id), query, true));
   }
 
   async PostTaxRegistrationsId(id: string, body?: T.PostTaxRegistrationsIdBody): Promise<T.PostTaxRegistrationsIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/tax/registrations/" + encodeURIComponent(id), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/tax/registrations/" + encodePathPart(id), body, 'stripe');
   }
 
   async GetTaxSettings(query?: Query & T.GetTaxSettingsBody): Promise<T.GetTaxSettingsResponse> {
@@ -1896,11 +1905,11 @@ export class StripeClient {
   }
 
   async GetTaxTransactionsTransaction(transaction: string, query?: Query & T.GetTaxTransactionsTransactionBody): Promise<T.GetTaxTransactionsTransactionResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax/transactions/" + encodeURIComponent(transaction), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax/transactions/" + encodePathPart(transaction), query, true));
   }
 
   async GetTaxTransactionsTransactionLineItems(transaction: string, query?: Query & T.GetTaxTransactionsTransactionLineItemsBody): Promise<T.GetTaxTransactionsTransactionLineItemsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax/transactions/" + encodeURIComponent(transaction) + "/line_items", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax/transactions/" + encodePathPart(transaction) + "/line_items", query, true));
   }
 
   async GetTaxCodes(query?: Query & T.GetTaxCodesBody): Promise<T.GetTaxCodesResponse> {
@@ -1908,7 +1917,7 @@ export class StripeClient {
   }
 
   async GetTaxCodesId(id: string, query?: Query & T.GetTaxCodesIdBody): Promise<T.GetTaxCodesIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax_codes/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax_codes/" + encodePathPart(id), query, true));
   }
 
   async GetTaxIds(query?: Query & T.GetTaxIdsBody): Promise<T.GetTaxIdsResponse> {
@@ -1920,11 +1929,11 @@ export class StripeClient {
   }
 
   async GetTaxIdsId(id: string, query?: Query & T.GetTaxIdsIdBody): Promise<T.GetTaxIdsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax_ids/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax_ids/" + encodePathPart(id), query, true));
   }
 
   async DeleteTaxIdsId(id: string, query?: Query & T.DeleteTaxIdsIdBody): Promise<T.DeleteTaxIdsIdResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/tax_ids/" + encodeURIComponent(id), query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/tax_ids/" + encodePathPart(id), query, true));
   }
 
   async GetTaxRates(query?: Query & T.GetTaxRatesBody): Promise<T.GetTaxRatesResponse> {
@@ -1936,11 +1945,11 @@ export class StripeClient {
   }
 
   async GetTaxRatesTaxRate(tax_rate: string, query?: Query & T.GetTaxRatesTaxRateBody): Promise<T.GetTaxRatesTaxRateResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax_rates/" + encodeURIComponent(tax_rate), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/tax_rates/" + encodePathPart(tax_rate), query, true));
   }
 
   async PostTaxRatesTaxRate(tax_rate: string, body?: T.PostTaxRatesTaxRateBody): Promise<T.PostTaxRatesTaxRateResponse> {
-    return this.request('POST', this.baseUrl + "/v1/tax_rates/" + encodeURIComponent(tax_rate), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/tax_rates/" + encodePathPart(tax_rate), body, 'stripe');
   }
 
   async GetTerminalConfigurations(query?: Query & T.GetTerminalConfigurationsBody): Promise<T.GetTerminalConfigurationsResponse> {
@@ -1952,15 +1961,15 @@ export class StripeClient {
   }
 
   async GetTerminalConfigurationsConfiguration(configuration: string, query?: Query & T.GetTerminalConfigurationsConfigurationBody): Promise<T.GetTerminalConfigurationsConfigurationResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/terminal/configurations/" + encodeURIComponent(configuration), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/terminal/configurations/" + encodePathPart(configuration), query, true));
   }
 
   async PostTerminalConfigurationsConfiguration(configuration: string, body?: T.PostTerminalConfigurationsConfigurationBody): Promise<T.PostTerminalConfigurationsConfigurationResponse> {
-    return this.request('POST', this.baseUrl + "/v1/terminal/configurations/" + encodeURIComponent(configuration), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/terminal/configurations/" + encodePathPart(configuration), body, 'stripe');
   }
 
   async DeleteTerminalConfigurationsConfiguration(configuration: string, query?: Query & T.DeleteTerminalConfigurationsConfigurationBody): Promise<T.DeleteTerminalConfigurationsConfigurationResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/terminal/configurations/" + encodeURIComponent(configuration), query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/terminal/configurations/" + encodePathPart(configuration), query, true));
   }
 
   async PostTerminalConnectionTokens(body?: T.PostTerminalConnectionTokensBody): Promise<T.PostTerminalConnectionTokensResponse> {
@@ -1976,15 +1985,15 @@ export class StripeClient {
   }
 
   async GetTerminalLocationsLocation(location: string, query?: Query & T.GetTerminalLocationsLocationBody): Promise<T.GetTerminalLocationsLocationResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/terminal/locations/" + encodeURIComponent(location), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/terminal/locations/" + encodePathPart(location), query, true));
   }
 
   async PostTerminalLocationsLocation(location: string, body?: T.PostTerminalLocationsLocationBody): Promise<T.PostTerminalLocationsLocationResponse> {
-    return this.request('POST', this.baseUrl + "/v1/terminal/locations/" + encodeURIComponent(location), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/terminal/locations/" + encodePathPart(location), body, 'stripe');
   }
 
   async DeleteTerminalLocationsLocation(location: string, query?: Query & T.DeleteTerminalLocationsLocationBody): Promise<T.DeleteTerminalLocationsLocationResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/terminal/locations/" + encodeURIComponent(location), query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/terminal/locations/" + encodePathPart(location), query, true));
   }
 
   async PostTerminalOnboardingLinks(body?: T.PostTerminalOnboardingLinksBody): Promise<T.PostTerminalOnboardingLinksResponse> {
@@ -2000,47 +2009,47 @@ export class StripeClient {
   }
 
   async GetTerminalReadersReader(reader: string, query?: Query & T.GetTerminalReadersReaderBody): Promise<T.GetTerminalReadersReaderResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/terminal/readers/" + encodePathPart(reader), query, true));
   }
 
   async PostTerminalReadersReader(reader: string, body?: T.PostTerminalReadersReaderBody): Promise<T.PostTerminalReadersReaderResponse> {
-    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodePathPart(reader), body, 'stripe');
   }
 
   async DeleteTerminalReadersReader(reader: string, query?: Query & T.DeleteTerminalReadersReaderBody): Promise<T.DeleteTerminalReadersReaderResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader), query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/terminal/readers/" + encodePathPart(reader), query, true));
   }
 
   async PostTerminalReadersReaderCancelAction(reader: string, body?: T.PostTerminalReadersReaderCancelActionBody): Promise<T.PostTerminalReadersReaderCancelActionResponse> {
-    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader) + "/cancel_action", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodePathPart(reader) + "/cancel_action", body, 'stripe');
   }
 
   async PostTerminalReadersReaderCollectInputs(reader: string, body?: T.PostTerminalReadersReaderCollectInputsBody): Promise<T.PostTerminalReadersReaderCollectInputsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader) + "/collect_inputs", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodePathPart(reader) + "/collect_inputs", body, 'stripe');
   }
 
   async PostTerminalReadersReaderCollectPaymentMethod(reader: string, body?: T.PostTerminalReadersReaderCollectPaymentMethodBody): Promise<T.PostTerminalReadersReaderCollectPaymentMethodResponse> {
-    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader) + "/collect_payment_method", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodePathPart(reader) + "/collect_payment_method", body, 'stripe');
   }
 
   async PostTerminalReadersReaderConfirmPaymentIntent(reader: string, body?: T.PostTerminalReadersReaderConfirmPaymentIntentBody): Promise<T.PostTerminalReadersReaderConfirmPaymentIntentResponse> {
-    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader) + "/confirm_payment_intent", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodePathPart(reader) + "/confirm_payment_intent", body, 'stripe');
   }
 
   async PostTerminalReadersReaderProcessPaymentIntent(reader: string, body?: T.PostTerminalReadersReaderProcessPaymentIntentBody): Promise<T.PostTerminalReadersReaderProcessPaymentIntentResponse> {
-    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader) + "/process_payment_intent", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodePathPart(reader) + "/process_payment_intent", body, 'stripe');
   }
 
   async PostTerminalReadersReaderProcessSetupIntent(reader: string, body?: T.PostTerminalReadersReaderProcessSetupIntentBody): Promise<T.PostTerminalReadersReaderProcessSetupIntentResponse> {
-    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader) + "/process_setup_intent", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodePathPart(reader) + "/process_setup_intent", body, 'stripe');
   }
 
   async PostTerminalReadersReaderRefundPayment(reader: string, body?: T.PostTerminalReadersReaderRefundPaymentBody): Promise<T.PostTerminalReadersReaderRefundPaymentResponse> {
-    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader) + "/refund_payment", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodePathPart(reader) + "/refund_payment", body, 'stripe');
   }
 
   async PostTerminalReadersReaderSetReaderDisplay(reader: string, body?: T.PostTerminalReadersReaderSetReaderDisplayBody): Promise<T.PostTerminalReadersReaderSetReaderDisplayResponse> {
-    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodeURIComponent(reader) + "/set_reader_display", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/terminal/readers/" + encodePathPart(reader) + "/set_reader_display", body, 'stripe');
   }
 
   async PostTerminalRefunds(body?: T.PostTerminalRefundsBody): Promise<T.PostTerminalRefundsResponse> {
@@ -2052,7 +2061,7 @@ export class StripeClient {
   }
 
   async PostTestHelpersCustomersCustomerFundCashBalance(customer: string, body?: T.PostTestHelpersCustomersCustomerFundCashBalanceBody): Promise<T.PostTestHelpersCustomersCustomerFundCashBalanceResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/customers/" + encodeURIComponent(customer) + "/fund_cash_balance", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/customers/" + encodePathPart(customer) + "/fund_cash_balance", body, 'stripe');
   }
 
   async PostTestHelpersIssuingAuthorizations(body?: T.PostTestHelpersIssuingAuthorizationsBody): Promise<T.PostTestHelpersIssuingAuthorizationsResponse> {
@@ -2060,59 +2069,59 @@ export class StripeClient {
   }
 
   async PostTestHelpersIssuingAuthorizationsAuthorizationCapture(authorization: string, body?: T.PostTestHelpersIssuingAuthorizationsAuthorizationCaptureBody): Promise<T.PostTestHelpersIssuingAuthorizationsAuthorizationCaptureResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/authorizations/" + encodeURIComponent(authorization) + "/capture", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/authorizations/" + encodePathPart(authorization) + "/capture", body, 'stripe');
   }
 
   async PostTestHelpersIssuingAuthorizationsAuthorizationExpire(authorization: string, body?: T.PostTestHelpersIssuingAuthorizationsAuthorizationExpireBody): Promise<T.PostTestHelpersIssuingAuthorizationsAuthorizationExpireResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/authorizations/" + encodeURIComponent(authorization) + "/expire", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/authorizations/" + encodePathPart(authorization) + "/expire", body, 'stripe');
   }
 
   async PostTestHelpersIssuingAuthorizationsAuthorizationFinalizeAmount(authorization: string, body?: T.PostTestHelpersIssuingAuthorizationsAuthorizationFinalizeAmountBody): Promise<T.PostTestHelpersIssuingAuthorizationsAuthorizationFinalizeAmountResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/authorizations/" + encodeURIComponent(authorization) + "/finalize_amount", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/authorizations/" + encodePathPart(authorization) + "/finalize_amount", body, 'stripe');
   }
 
   async PostTestHelpersIssuingAuthorizationsAuthorizationFraudChallengesRespond(authorization: string, body?: T.PostTestHelpersIssuingAuthorizationsAuthorizationFraudChallengesRespondBody): Promise<T.PostTestHelpersIssuingAuthorizationsAuthorizationFraudChallengesRespondResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/authorizations/" + encodeURIComponent(authorization) + "/fraud_challenges/respond", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/authorizations/" + encodePathPart(authorization) + "/fraud_challenges/respond", body, 'stripe');
   }
 
   async PostTestHelpersIssuingAuthorizationsAuthorizationIncrement(authorization: string, body?: T.PostTestHelpersIssuingAuthorizationsAuthorizationIncrementBody): Promise<T.PostTestHelpersIssuingAuthorizationsAuthorizationIncrementResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/authorizations/" + encodeURIComponent(authorization) + "/increment", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/authorizations/" + encodePathPart(authorization) + "/increment", body, 'stripe');
   }
 
   async PostTestHelpersIssuingAuthorizationsAuthorizationReverse(authorization: string, body?: T.PostTestHelpersIssuingAuthorizationsAuthorizationReverseBody): Promise<T.PostTestHelpersIssuingAuthorizationsAuthorizationReverseResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/authorizations/" + encodeURIComponent(authorization) + "/reverse", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/authorizations/" + encodePathPart(authorization) + "/reverse", body, 'stripe');
   }
 
   async PostTestHelpersIssuingCardsCardShippingDeliver(card: string, body?: T.PostTestHelpersIssuingCardsCardShippingDeliverBody): Promise<T.PostTestHelpersIssuingCardsCardShippingDeliverResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/cards/" + encodeURIComponent(card) + "/shipping/deliver", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/cards/" + encodePathPart(card) + "/shipping/deliver", body, 'stripe');
   }
 
   async PostTestHelpersIssuingCardsCardShippingFail(card: string, body?: T.PostTestHelpersIssuingCardsCardShippingFailBody): Promise<T.PostTestHelpersIssuingCardsCardShippingFailResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/cards/" + encodeURIComponent(card) + "/shipping/fail", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/cards/" + encodePathPart(card) + "/shipping/fail", body, 'stripe');
   }
 
   async PostTestHelpersIssuingCardsCardShippingReturn(card: string, body?: T.PostTestHelpersIssuingCardsCardShippingReturnBody): Promise<T.PostTestHelpersIssuingCardsCardShippingReturnResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/cards/" + encodeURIComponent(card) + "/shipping/return", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/cards/" + encodePathPart(card) + "/shipping/return", body, 'stripe');
   }
 
   async PostTestHelpersIssuingCardsCardShippingShip(card: string, body?: T.PostTestHelpersIssuingCardsCardShippingShipBody): Promise<T.PostTestHelpersIssuingCardsCardShippingShipResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/cards/" + encodeURIComponent(card) + "/shipping/ship", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/cards/" + encodePathPart(card) + "/shipping/ship", body, 'stripe');
   }
 
   async PostTestHelpersIssuingCardsCardShippingSubmit(card: string, body?: T.PostTestHelpersIssuingCardsCardShippingSubmitBody): Promise<T.PostTestHelpersIssuingCardsCardShippingSubmitResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/cards/" + encodeURIComponent(card) + "/shipping/submit", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/cards/" + encodePathPart(card) + "/shipping/submit", body, 'stripe');
   }
 
   async PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignActivate(personalization_design: string, body?: T.PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignActivateBody): Promise<T.PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignActivateResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/personalization_designs/" + encodeURIComponent(personalization_design) + "/activate", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/personalization_designs/" + encodePathPart(personalization_design) + "/activate", body, 'stripe');
   }
 
   async PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignDeactivate(personalization_design: string, body?: T.PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignDeactivateBody): Promise<T.PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignDeactivateResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/personalization_designs/" + encodeURIComponent(personalization_design) + "/deactivate", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/personalization_designs/" + encodePathPart(personalization_design) + "/deactivate", body, 'stripe');
   }
 
   async PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignReject(personalization_design: string, body?: T.PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignRejectBody): Promise<T.PostTestHelpersIssuingPersonalizationDesignsPersonalizationDesignRejectResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/personalization_designs/" + encodeURIComponent(personalization_design) + "/reject", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/personalization_designs/" + encodePathPart(personalization_design) + "/reject", body, 'stripe');
   }
 
   async PostTestHelpersIssuingSettlements(body?: T.PostTestHelpersIssuingSettlementsBody): Promise<T.PostTestHelpersIssuingSettlementsResponse> {
@@ -2120,7 +2129,7 @@ export class StripeClient {
   }
 
   async PostTestHelpersIssuingSettlementsSettlementComplete(settlement: string, body?: T.PostTestHelpersIssuingSettlementsSettlementCompleteBody): Promise<T.PostTestHelpersIssuingSettlementsSettlementCompleteResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/settlements/" + encodeURIComponent(settlement) + "/complete", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/settlements/" + encodePathPart(settlement) + "/complete", body, 'stripe');
   }
 
   async PostTestHelpersIssuingTransactionsCreateForceCapture(body?: T.PostTestHelpersIssuingTransactionsCreateForceCaptureBody): Promise<T.PostTestHelpersIssuingTransactionsCreateForceCaptureResponse> {
@@ -2132,23 +2141,23 @@ export class StripeClient {
   }
 
   async PostTestHelpersIssuingTransactionsTransactionRefund(transaction: string, body?: T.PostTestHelpersIssuingTransactionsTransactionRefundBody): Promise<T.PostTestHelpersIssuingTransactionsTransactionRefundResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/transactions/" + encodeURIComponent(transaction) + "/refund", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/issuing/transactions/" + encodePathPart(transaction) + "/refund", body, 'stripe');
   }
 
   async PostTestHelpersRefundsRefundExpire(refund: string, body?: T.PostTestHelpersRefundsRefundExpireBody): Promise<T.PostTestHelpersRefundsRefundExpireResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/refunds/" + encodeURIComponent(refund) + "/expire", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/refunds/" + encodePathPart(refund) + "/expire", body, 'stripe');
   }
 
   async PostTestHelpersTerminalReadersReaderPresentPaymentMethod(reader: string, body?: T.PostTestHelpersTerminalReadersReaderPresentPaymentMethodBody): Promise<T.PostTestHelpersTerminalReadersReaderPresentPaymentMethodResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/terminal/readers/" + encodeURIComponent(reader) + "/present_payment_method", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/terminal/readers/" + encodePathPart(reader) + "/present_payment_method", body, 'stripe');
   }
 
   async PostTestHelpersTerminalReadersReaderSucceedInputCollection(reader: string, body?: T.PostTestHelpersTerminalReadersReaderSucceedInputCollectionBody): Promise<T.PostTestHelpersTerminalReadersReaderSucceedInputCollectionResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/terminal/readers/" + encodeURIComponent(reader) + "/succeed_input_collection", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/terminal/readers/" + encodePathPart(reader) + "/succeed_input_collection", body, 'stripe');
   }
 
   async PostTestHelpersTerminalReadersReaderTimeoutInputCollection(reader: string, body?: T.PostTestHelpersTerminalReadersReaderTimeoutInputCollectionBody): Promise<T.PostTestHelpersTerminalReadersReaderTimeoutInputCollectionResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/terminal/readers/" + encodeURIComponent(reader) + "/timeout_input_collection", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/terminal/readers/" + encodePathPart(reader) + "/timeout_input_collection", body, 'stripe');
   }
 
   async GetTestHelpersTestClocks(query?: Query & T.GetTestHelpersTestClocksBody): Promise<T.GetTestHelpersTestClocksResponse> {
@@ -2160,59 +2169,59 @@ export class StripeClient {
   }
 
   async GetTestHelpersTestClocksTestClock(test_clock: string, query?: Query & T.GetTestHelpersTestClocksTestClockBody): Promise<T.GetTestHelpersTestClocksTestClockResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/test_helpers/test_clocks/" + encodeURIComponent(test_clock), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/test_helpers/test_clocks/" + encodePathPart(test_clock), query, true));
   }
 
   async DeleteTestHelpersTestClocksTestClock(test_clock: string, query?: Query & T.DeleteTestHelpersTestClocksTestClockBody): Promise<T.DeleteTestHelpersTestClocksTestClockResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/test_helpers/test_clocks/" + encodeURIComponent(test_clock), query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/test_helpers/test_clocks/" + encodePathPart(test_clock), query, true));
   }
 
   async PostTestHelpersTestClocksTestClockAdvance(test_clock: string, body?: T.PostTestHelpersTestClocksTestClockAdvanceBody): Promise<T.PostTestHelpersTestClocksTestClockAdvanceResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/test_clocks/" + encodeURIComponent(test_clock) + "/advance", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/test_clocks/" + encodePathPart(test_clock) + "/advance", body, 'stripe');
   }
 
   async PostTestHelpersTreasuryInboundTransfersIdFail(id: string, body?: T.PostTestHelpersTreasuryInboundTransfersIdFailBody): Promise<T.PostTestHelpersTreasuryInboundTransfersIdFailResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/inbound_transfers/" + encodeURIComponent(id) + "/fail", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/inbound_transfers/" + encodePathPart(id) + "/fail", body, 'stripe');
   }
 
   async PostTestHelpersTreasuryInboundTransfersIdReturn(id: string, body?: T.PostTestHelpersTreasuryInboundTransfersIdReturnBody): Promise<T.PostTestHelpersTreasuryInboundTransfersIdReturnResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/inbound_transfers/" + encodeURIComponent(id) + "/return", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/inbound_transfers/" + encodePathPart(id) + "/return", body, 'stripe');
   }
 
   async PostTestHelpersTreasuryInboundTransfersIdSucceed(id: string, body?: T.PostTestHelpersTreasuryInboundTransfersIdSucceedBody): Promise<T.PostTestHelpersTreasuryInboundTransfersIdSucceedResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/inbound_transfers/" + encodeURIComponent(id) + "/succeed", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/inbound_transfers/" + encodePathPart(id) + "/succeed", body, 'stripe');
   }
 
   async PostTestHelpersTreasuryOutboundPaymentsId(id: string, body?: T.PostTestHelpersTreasuryOutboundPaymentsIdBody): Promise<T.PostTestHelpersTreasuryOutboundPaymentsIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_payments/" + encodeURIComponent(id), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_payments/" + encodePathPart(id), body, 'stripe');
   }
 
   async PostTestHelpersTreasuryOutboundPaymentsIdFail(id: string, body?: T.PostTestHelpersTreasuryOutboundPaymentsIdFailBody): Promise<T.PostTestHelpersTreasuryOutboundPaymentsIdFailResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_payments/" + encodeURIComponent(id) + "/fail", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_payments/" + encodePathPart(id) + "/fail", body, 'stripe');
   }
 
   async PostTestHelpersTreasuryOutboundPaymentsIdPost(id: string, body?: T.PostTestHelpersTreasuryOutboundPaymentsIdPostBody): Promise<T.PostTestHelpersTreasuryOutboundPaymentsIdPostResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_payments/" + encodeURIComponent(id) + "/post", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_payments/" + encodePathPart(id) + "/post", body, 'stripe');
   }
 
   async PostTestHelpersTreasuryOutboundPaymentsIdReturn(id: string, body?: T.PostTestHelpersTreasuryOutboundPaymentsIdReturnBody): Promise<T.PostTestHelpersTreasuryOutboundPaymentsIdReturnResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_payments/" + encodeURIComponent(id) + "/return", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_payments/" + encodePathPart(id) + "/return", body, 'stripe');
   }
 
   async PostTestHelpersTreasuryOutboundTransfersOutboundTransfer(outbound_transfer: string, body?: T.PostTestHelpersTreasuryOutboundTransfersOutboundTransferBody): Promise<T.PostTestHelpersTreasuryOutboundTransfersOutboundTransferResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_transfers/" + encodeURIComponent(outbound_transfer), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_transfers/" + encodePathPart(outbound_transfer), body, 'stripe');
   }
 
   async PostTestHelpersTreasuryOutboundTransfersOutboundTransferFail(outbound_transfer: string, body?: T.PostTestHelpersTreasuryOutboundTransfersOutboundTransferFailBody): Promise<T.PostTestHelpersTreasuryOutboundTransfersOutboundTransferFailResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_transfers/" + encodeURIComponent(outbound_transfer) + "/fail", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_transfers/" + encodePathPart(outbound_transfer) + "/fail", body, 'stripe');
   }
 
   async PostTestHelpersTreasuryOutboundTransfersOutboundTransferPost(outbound_transfer: string, body?: T.PostTestHelpersTreasuryOutboundTransfersOutboundTransferPostBody): Promise<T.PostTestHelpersTreasuryOutboundTransfersOutboundTransferPostResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_transfers/" + encodeURIComponent(outbound_transfer) + "/post", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_transfers/" + encodePathPart(outbound_transfer) + "/post", body, 'stripe');
   }
 
   async PostTestHelpersTreasuryOutboundTransfersOutboundTransferReturn(outbound_transfer: string, body?: T.PostTestHelpersTreasuryOutboundTransfersOutboundTransferReturnBody): Promise<T.PostTestHelpersTreasuryOutboundTransfersOutboundTransferReturnResponse> {
-    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_transfers/" + encodeURIComponent(outbound_transfer) + "/return", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/test_helpers/treasury/outbound_transfers/" + encodePathPart(outbound_transfer) + "/return", body, 'stripe');
   }
 
   async PostTestHelpersTreasuryReceivedCredits(body?: T.PostTestHelpersTreasuryReceivedCreditsBody): Promise<T.PostTestHelpersTreasuryReceivedCreditsResponse> {
@@ -2228,7 +2237,7 @@ export class StripeClient {
   }
 
   async GetTokensToken(token: string, query?: Query & T.GetTokensTokenBody): Promise<T.GetTokensTokenResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/tokens/" + encodeURIComponent(token), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/tokens/" + encodePathPart(token), query, true));
   }
 
   async GetTopups(query?: Query & T.GetTopupsBody): Promise<T.GetTopupsResponse> {
@@ -2240,15 +2249,15 @@ export class StripeClient {
   }
 
   async GetTopupsTopup(topup: string, query?: Query & T.GetTopupsTopupBody): Promise<T.GetTopupsTopupResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/topups/" + encodeURIComponent(topup), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/topups/" + encodePathPart(topup), query, true));
   }
 
   async PostTopupsTopup(topup: string, body?: T.PostTopupsTopupBody): Promise<T.PostTopupsTopupResponse> {
-    return this.request('POST', this.baseUrl + "/v1/topups/" + encodeURIComponent(topup), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/topups/" + encodePathPart(topup), body, 'stripe');
   }
 
   async PostTopupsTopupCancel(topup: string, body?: T.PostTopupsTopupCancelBody): Promise<T.PostTopupsTopupCancelResponse> {
-    return this.request('POST', this.baseUrl + "/v1/topups/" + encodeURIComponent(topup) + "/cancel", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/topups/" + encodePathPart(topup) + "/cancel", body, 'stripe');
   }
 
   async GetTransfers(query?: Query & T.GetTransfersBody): Promise<T.GetTransfersResponse> {
@@ -2260,27 +2269,27 @@ export class StripeClient {
   }
 
   async GetTransfersIdReversals(id: string, query?: Query & T.GetTransfersIdReversalsBody): Promise<T.GetTransfersIdReversalsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/transfers/" + encodeURIComponent(id) + "/reversals", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/transfers/" + encodePathPart(id) + "/reversals", query, true));
   }
 
   async PostTransfersIdReversals(id: string, body?: T.PostTransfersIdReversalsBody): Promise<T.PostTransfersIdReversalsResponse> {
-    return this.request('POST', this.baseUrl + "/v1/transfers/" + encodeURIComponent(id) + "/reversals", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/transfers/" + encodePathPart(id) + "/reversals", body, 'stripe');
   }
 
   async GetTransfersTransfer(transfer: string, query?: Query & T.GetTransfersTransferBody): Promise<T.GetTransfersTransferResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/transfers/" + encodeURIComponent(transfer), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/transfers/" + encodePathPart(transfer), query, true));
   }
 
   async PostTransfersTransfer(transfer: string, body?: T.PostTransfersTransferBody): Promise<T.PostTransfersTransferResponse> {
-    return this.request('POST', this.baseUrl + "/v1/transfers/" + encodeURIComponent(transfer), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/transfers/" + encodePathPart(transfer), body, 'stripe');
   }
 
   async GetTransfersTransferReversalsId(id: string, transfer: string, query?: Query & T.GetTransfersTransferReversalsIdBody): Promise<T.GetTransfersTransferReversalsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/transfers/" + encodeURIComponent(transfer) + "/reversals/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/transfers/" + encodePathPart(transfer) + "/reversals/" + encodePathPart(id), query, true));
   }
 
   async PostTransfersTransferReversalsId(id: string, transfer: string, body?: T.PostTransfersTransferReversalsIdBody): Promise<T.PostTransfersTransferReversalsIdResponse> {
-    return this.request('POST', this.baseUrl + "/v1/transfers/" + encodeURIComponent(transfer) + "/reversals/" + encodeURIComponent(id), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/transfers/" + encodePathPart(transfer) + "/reversals/" + encodePathPart(id), body, 'stripe');
   }
 
   async GetTreasuryCreditReversals(query?: Query & T.GetTreasuryCreditReversalsBody): Promise<T.GetTreasuryCreditReversalsResponse> {
@@ -2292,7 +2301,7 @@ export class StripeClient {
   }
 
   async GetTreasuryCreditReversalsCreditReversal(credit_reversal: string, query?: Query & T.GetTreasuryCreditReversalsCreditReversalBody): Promise<T.GetTreasuryCreditReversalsCreditReversalResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/credit_reversals/" + encodeURIComponent(credit_reversal), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/credit_reversals/" + encodePathPart(credit_reversal), query, true));
   }
 
   async GetTreasuryDebitReversals(query?: Query & T.GetTreasuryDebitReversalsBody): Promise<T.GetTreasuryDebitReversalsResponse> {
@@ -2304,7 +2313,7 @@ export class StripeClient {
   }
 
   async GetTreasuryDebitReversalsDebitReversal(debit_reversal: string, query?: Query & T.GetTreasuryDebitReversalsDebitReversalBody): Promise<T.GetTreasuryDebitReversalsDebitReversalResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/debit_reversals/" + encodeURIComponent(debit_reversal), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/debit_reversals/" + encodePathPart(debit_reversal), query, true));
   }
 
   async GetTreasuryFinancialAccounts(query?: Query & T.GetTreasuryFinancialAccountsBody): Promise<T.GetTreasuryFinancialAccountsResponse> {
@@ -2316,23 +2325,23 @@ export class StripeClient {
   }
 
   async GetTreasuryFinancialAccountsFinancialAccount(financial_account: string, query?: Query & T.GetTreasuryFinancialAccountsFinancialAccountBody): Promise<T.GetTreasuryFinancialAccountsFinancialAccountResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/financial_accounts/" + encodeURIComponent(financial_account), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/financial_accounts/" + encodePathPart(financial_account), query, true));
   }
 
   async PostTreasuryFinancialAccountsFinancialAccount(financial_account: string, body?: T.PostTreasuryFinancialAccountsFinancialAccountBody): Promise<T.PostTreasuryFinancialAccountsFinancialAccountResponse> {
-    return this.request('POST', this.baseUrl + "/v1/treasury/financial_accounts/" + encodeURIComponent(financial_account), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/treasury/financial_accounts/" + encodePathPart(financial_account), body, 'stripe');
   }
 
   async PostTreasuryFinancialAccountsFinancialAccountClose(financial_account: string, body?: T.PostTreasuryFinancialAccountsFinancialAccountCloseBody): Promise<T.PostTreasuryFinancialAccountsFinancialAccountCloseResponse> {
-    return this.request('POST', this.baseUrl + "/v1/treasury/financial_accounts/" + encodeURIComponent(financial_account) + "/close", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/treasury/financial_accounts/" + encodePathPart(financial_account) + "/close", body, 'stripe');
   }
 
   async GetTreasuryFinancialAccountsFinancialAccountFeatures(financial_account: string, query?: Query & T.GetTreasuryFinancialAccountsFinancialAccountFeaturesBody): Promise<T.GetTreasuryFinancialAccountsFinancialAccountFeaturesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/financial_accounts/" + encodeURIComponent(financial_account) + "/features", query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/financial_accounts/" + encodePathPart(financial_account) + "/features", query, true));
   }
 
   async PostTreasuryFinancialAccountsFinancialAccountFeatures(financial_account: string, body?: T.PostTreasuryFinancialAccountsFinancialAccountFeaturesBody): Promise<T.PostTreasuryFinancialAccountsFinancialAccountFeaturesResponse> {
-    return this.request('POST', this.baseUrl + "/v1/treasury/financial_accounts/" + encodeURIComponent(financial_account) + "/features", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/treasury/financial_accounts/" + encodePathPart(financial_account) + "/features", body, 'stripe');
   }
 
   async GetTreasuryInboundTransfers(query?: Query & T.GetTreasuryInboundTransfersBody): Promise<T.GetTreasuryInboundTransfersResponse> {
@@ -2344,11 +2353,11 @@ export class StripeClient {
   }
 
   async GetTreasuryInboundTransfersId(id: string, query?: Query & T.GetTreasuryInboundTransfersIdBody): Promise<T.GetTreasuryInboundTransfersIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/inbound_transfers/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/inbound_transfers/" + encodePathPart(id), query, true));
   }
 
   async PostTreasuryInboundTransfersInboundTransferCancel(inbound_transfer: string, body?: T.PostTreasuryInboundTransfersInboundTransferCancelBody): Promise<T.PostTreasuryInboundTransfersInboundTransferCancelResponse> {
-    return this.request('POST', this.baseUrl + "/v1/treasury/inbound_transfers/" + encodeURIComponent(inbound_transfer) + "/cancel", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/treasury/inbound_transfers/" + encodePathPart(inbound_transfer) + "/cancel", body, 'stripe');
   }
 
   async GetTreasuryOutboundPayments(query?: Query & T.GetTreasuryOutboundPaymentsBody): Promise<T.GetTreasuryOutboundPaymentsResponse> {
@@ -2360,11 +2369,11 @@ export class StripeClient {
   }
 
   async GetTreasuryOutboundPaymentsId(id: string, query?: Query & T.GetTreasuryOutboundPaymentsIdBody): Promise<T.GetTreasuryOutboundPaymentsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/outbound_payments/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/outbound_payments/" + encodePathPart(id), query, true));
   }
 
   async PostTreasuryOutboundPaymentsIdCancel(id: string, body?: T.PostTreasuryOutboundPaymentsIdCancelBody): Promise<T.PostTreasuryOutboundPaymentsIdCancelResponse> {
-    return this.request('POST', this.baseUrl + "/v1/treasury/outbound_payments/" + encodeURIComponent(id) + "/cancel", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/treasury/outbound_payments/" + encodePathPart(id) + "/cancel", body, 'stripe');
   }
 
   async GetTreasuryOutboundTransfers(query?: Query & T.GetTreasuryOutboundTransfersBody): Promise<T.GetTreasuryOutboundTransfersResponse> {
@@ -2376,11 +2385,11 @@ export class StripeClient {
   }
 
   async GetTreasuryOutboundTransfersOutboundTransfer(outbound_transfer: string, query?: Query & T.GetTreasuryOutboundTransfersOutboundTransferBody): Promise<T.GetTreasuryOutboundTransfersOutboundTransferResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/outbound_transfers/" + encodeURIComponent(outbound_transfer), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/outbound_transfers/" + encodePathPart(outbound_transfer), query, true));
   }
 
   async PostTreasuryOutboundTransfersOutboundTransferCancel(outbound_transfer: string, body?: T.PostTreasuryOutboundTransfersOutboundTransferCancelBody): Promise<T.PostTreasuryOutboundTransfersOutboundTransferCancelResponse> {
-    return this.request('POST', this.baseUrl + "/v1/treasury/outbound_transfers/" + encodeURIComponent(outbound_transfer) + "/cancel", body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/treasury/outbound_transfers/" + encodePathPart(outbound_transfer) + "/cancel", body, 'stripe');
   }
 
   async GetTreasuryReceivedCredits(query?: Query & T.GetTreasuryReceivedCreditsBody): Promise<T.GetTreasuryReceivedCreditsResponse> {
@@ -2388,7 +2397,7 @@ export class StripeClient {
   }
 
   async GetTreasuryReceivedCreditsId(id: string, query?: Query & T.GetTreasuryReceivedCreditsIdBody): Promise<T.GetTreasuryReceivedCreditsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/received_credits/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/received_credits/" + encodePathPart(id), query, true));
   }
 
   async GetTreasuryReceivedDebits(query?: Query & T.GetTreasuryReceivedDebitsBody): Promise<T.GetTreasuryReceivedDebitsResponse> {
@@ -2396,7 +2405,7 @@ export class StripeClient {
   }
 
   async GetTreasuryReceivedDebitsId(id: string, query?: Query & T.GetTreasuryReceivedDebitsIdBody): Promise<T.GetTreasuryReceivedDebitsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/received_debits/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/received_debits/" + encodePathPart(id), query, true));
   }
 
   async GetTreasuryTransactionEntries(query?: Query & T.GetTreasuryTransactionEntriesBody): Promise<T.GetTreasuryTransactionEntriesResponse> {
@@ -2404,7 +2413,7 @@ export class StripeClient {
   }
 
   async GetTreasuryTransactionEntriesId(id: string, query?: Query & T.GetTreasuryTransactionEntriesIdBody): Promise<T.GetTreasuryTransactionEntriesIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/transaction_entries/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/transaction_entries/" + encodePathPart(id), query, true));
   }
 
   async GetTreasuryTransactions(query?: Query & T.GetTreasuryTransactionsBody): Promise<T.GetTreasuryTransactionsResponse> {
@@ -2412,7 +2421,7 @@ export class StripeClient {
   }
 
   async GetTreasuryTransactionsId(id: string, query?: Query & T.GetTreasuryTransactionsIdBody): Promise<T.GetTreasuryTransactionsIdResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/transactions/" + encodeURIComponent(id), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/treasury/transactions/" + encodePathPart(id), query, true));
   }
 
   async GetWebhookEndpoints(query?: Query & T.GetWebhookEndpointsBody): Promise<T.GetWebhookEndpointsResponse> {
@@ -2424,15 +2433,15 @@ export class StripeClient {
   }
 
   async GetWebhookEndpointsWebhookEndpoint(webhook_endpoint: string, query?: Query & T.GetWebhookEndpointsWebhookEndpointBody): Promise<T.GetWebhookEndpointsWebhookEndpointResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/webhook_endpoints/" + encodeURIComponent(webhook_endpoint), query, true));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/webhook_endpoints/" + encodePathPart(webhook_endpoint), query, true));
   }
 
   async PostWebhookEndpointsWebhookEndpoint(webhook_endpoint: string, body?: T.PostWebhookEndpointsWebhookEndpointBody): Promise<T.PostWebhookEndpointsWebhookEndpointResponse> {
-    return this.request('POST', this.baseUrl + "/v1/webhook_endpoints/" + encodeURIComponent(webhook_endpoint), body, 'stripe');
+    return this.request('POST', this.baseUrl + "/v1/webhook_endpoints/" + encodePathPart(webhook_endpoint), body, 'stripe');
   }
 
   async DeleteWebhookEndpointsWebhookEndpoint(webhook_endpoint: string, query?: Query & T.DeleteWebhookEndpointsWebhookEndpointBody): Promise<T.DeleteWebhookEndpointsWebhookEndpointResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/webhook_endpoints/" + encodeURIComponent(webhook_endpoint), query, true));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v1/webhook_endpoints/" + encodePathPart(webhook_endpoint), query, true));
   }
 
 }

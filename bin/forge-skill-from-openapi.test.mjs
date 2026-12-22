@@ -45,6 +45,7 @@ test('forge compiles local references, aliases and paths and respects base URL o
         },
       },
       '/items': { get: { operationId: 'items/list', responses: { 204: { description: 'empty' } } } },
+      '/named/{encodePathPart}': { get: { operationId: 'named', responses: {} } },
       '/more': { get: { operationId: 'items-list', responses: {} } },
       '/extra': { get: { responses: { 206: json({ type: ['integer', 'null'] }) } } },
     },
@@ -66,6 +67,10 @@ test('forge compiles local references, aliases and paths and respects base URL o
   });
   await client.save('a/b', 'two words', { class: 'x+y' }, false);
   assert.deepEqual(calls, [['https://example.invalid/v1/demo/a%2Fb/two%20words?class=x%2By', 'false']]);
+  await assert.rejects(client.named('..'), /Invalid path parameter/);
+  assert.equal(calls.length, 1);
+  await client.named('a/b');
+  assert.equal(calls[1][0], 'https://example.invalid/v1/named/a%2Fb');
   assert.equal(await client.items_list(), undefined);
   assert.equal(await client.items_list_2(), undefined);
 });
@@ -127,15 +132,17 @@ test('every published alias resolves and every client operation preserves its HT
     const index = [...docs.matchAll(/^- `(\w+)` · `([A-Z]+) ([^`]+)`/gm)];
     assert.equal(index.length, count, name + ' incomplete method guide');
     const routes = [];
-    for (const [, key, args, verb, call] of source.matchAll(/^  async (\w+)\((.*)\): Promise<.+> \{\n(?:    if \(\[.*?\]\.some\(part => .*?\)\) throw new TypeError\('Invalid path parameter\.'\);\n)?    return this.request\('(\w+)', (.*)\);/gm)) {
+    for (const [, key, args, verb, call] of source.matchAll(/^  async (\w+)\((.*)\): Promise<.+> \{\n    return this.request\('(\w+)', (.*)\);/gm)) {
       const label = name + '.' + key;
       const path = call.split(', body, ')[0].split(', undefined, ')[0].replace(/^appendQuery\(/, '').replace(/, query(?:, true)?\)$/, '');
       const params = [...args.split(/\b(?:body|query)\??: /, 1)[0].matchAll(/(\w+): string\b/g)].map(m => m[1]);
-      const templatePath = [...path.matchAll(/"([^"]+)"|encodeURIComponent\((\w+)\)/g)]
+      // Keep the original route digest independent of the internal encoder name.
+      const canonicalPath = path.replace(/\bencodePathPart\((\w+)\)/g, 'encodeURIComponent($1)');
+      const templatePath = [...canonicalPath.matchAll(/"([^"]+)"|encodeURIComponent\((\w+)\)/g)]
         .map(([, literal, param]) => literal ?? '{' + param + '}').join('');
       assert.deepEqual(index[routes.length].slice(1), [key, verb, templatePath], label + ' guide drift');
-      routes.push([key, verb, params.join(','), path].join('|'));
-      const inputs = params.map((_, i) => 'p' + i + '/a +?#');
+      routes.push([key, verb, params.join(','), canonicalPath].join('|'));
+      const inputs = params.map((_, i) => 'p' + i + '/a +?#🌍');
       const query = /\bquery\??: Query/.test(args);
       const body = /\bbody\??: /.test(args);
       if (query) inputs.push({ tag: ['a+b', 'x & y'], limit: 0, active: false });
@@ -147,6 +154,14 @@ test('every published alias resolves and every client operation preserves its HT
         else assert.ok(body, label);
       }
       const before = calls;
+      for (let i = 0; i < params.length; i++) {
+        for (const invalid of [undefined, null, '', ' ', '.', '..', ' .. ', '\ud800']) {
+          const rejected = inputs.slice();
+          rejected[i] = invalid;
+          await assert.rejects(client[key](...rejected), /Invalid path parameter/, label + '.' + params[i]);
+        }
+      }
+      assert.equal(calls, before, label + ' sent an invalid request');
       const result = await client[key](...inputs);
       assert.equal(calls, before + 1, label);
       if (!twilio && routes.length === 1) {

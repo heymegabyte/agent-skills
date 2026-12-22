@@ -2,7 +2,6 @@
 // API: square
 // Source: Square v2.0
 // DO NOT EDIT — re-run forge to regenerate
-
 /** ACH-specific details about `BANK_ACCOUNT` type payments with the `transfer_type` of `ACH`. */
 export type ACHDetails = {
   "routing_number"?: (string) | null;

@@ -8,6 +8,15 @@ type QueryValue = string | number | boolean;
 type Query = Record<string, QueryValue | readonly QueryValue[] | undefined>;
 type Encoding = 'json' | 'form' | 'stripe' | 'multipart';
 
+// URL parsing normalizes dot segments even after percent encoding.
+function encodePathPart(value: string): string {
+  const part = value == null ? '' : String(value);
+  if (['', '.', '..'].includes(part.trim()) || /\p{Surrogate}/u.test(part)) {
+    throw new TypeError('Invalid path parameter.');
+  }
+  return encodeURIComponent(part);
+}
+
 function fields(input: unknown, indexed = false): URLSearchParams {
   const values = new URLSearchParams();
   function add(key: string, value: unknown): void {
@@ -96,19 +105,19 @@ export class GithubClient {
   }
 
   async security_advisories_get_global_advisory(ghsa_id: string): Promise<T.security_advisories_get_global_advisoryResponse> {
-    return this.request('GET', this.baseUrl + "/advisories/" + encodeURIComponent(ghsa_id));
+    return this.request('GET', this.baseUrl + "/advisories/" + encodePathPart(ghsa_id));
   }
 
   async agent_tasks_list_tasks_for_repo(owner: string, repo: string, query?: Query): Promise<T.agent_tasks_list_tasks_for_repoResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/agents/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/tasks", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/agents/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/tasks", query));
   }
 
   async agent_tasks_create_task_in_repo(owner: string, repo: string, body?: T.agent_tasks_create_task_in_repoBody): Promise<T.agent_tasks_create_task_in_repoResponse> {
-    return this.request('POST', this.baseUrl + "/agents/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/tasks", body, 'json');
+    return this.request('POST', this.baseUrl + "/agents/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/tasks", body, 'json');
   }
 
   async agent_tasks_get_task_by_repo_and_id(owner: string, repo: string, task_id: string): Promise<T.agent_tasks_get_task_by_repo_and_idResponse> {
-    return this.request('GET', this.baseUrl + "/agents/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/tasks/" + encodeURIComponent(task_id));
+    return this.request('GET', this.baseUrl + "/agents/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/tasks/" + encodePathPart(task_id));
   }
 
   async agent_tasks_list_tasks(query?: Query): Promise<T.agent_tasks_list_tasksResponse> {
@@ -116,7 +125,7 @@ export class GithubClient {
   }
 
   async agent_tasks_get_task_by_id(task_id: string): Promise<T.agent_tasks_get_task_by_idResponse> {
-    return this.request('GET', this.baseUrl + "/agents/tasks/" + encodeURIComponent(task_id));
+    return this.request('GET', this.baseUrl + "/agents/tasks/" + encodePathPart(task_id));
   }
 
   async apps_get_authenticated(): Promise<T.apps_get_authenticatedResponse> {
@@ -124,7 +133,7 @@ export class GithubClient {
   }
 
   async apps_create_from_manifest(code: string, body?: Record<string, unknown>): Promise<T.apps_create_from_manifestResponse> {
-    return this.request('POST', this.baseUrl + "/app-manifests/" + encodeURIComponent(code) + "/conversions", body, 'json');
+    return this.request('POST', this.baseUrl + "/app-manifests/" + encodePathPart(code) + "/conversions", body, 'json');
   }
 
   async apps_get_webhook_config_for_app(): Promise<T.apps_get_webhook_config_for_appResponse> {
@@ -140,11 +149,11 @@ export class GithubClient {
   }
 
   async apps_get_webhook_delivery(delivery_id: string): Promise<T.apps_get_webhook_deliveryResponse> {
-    return this.request('GET', this.baseUrl + "/app/hook/deliveries/" + encodeURIComponent(delivery_id));
+    return this.request('GET', this.baseUrl + "/app/hook/deliveries/" + encodePathPart(delivery_id));
   }
 
   async apps_redeliver_webhook_delivery(delivery_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/app/hook/deliveries/" + encodeURIComponent(delivery_id) + "/attempts", body, 'json');
+    return this.request('POST', this.baseUrl + "/app/hook/deliveries/" + encodePathPart(delivery_id) + "/attempts", body, 'json');
   }
 
   async apps_list_installation_requests_for_authenticated_app(): Promise<T.apps_list_installation_requests_for_authenticated_appResponse> {
@@ -156,59 +165,59 @@ export class GithubClient {
   }
 
   async apps_get_installation(installation_id: string): Promise<T.apps_get_installationResponse> {
-    return this.request('GET', this.baseUrl + "/app/installations/" + encodeURIComponent(installation_id));
+    return this.request('GET', this.baseUrl + "/app/installations/" + encodePathPart(installation_id));
   }
 
   async apps_delete_installation(installation_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/app/installations/" + encodeURIComponent(installation_id));
+    return this.request('DELETE', this.baseUrl + "/app/installations/" + encodePathPart(installation_id));
   }
 
   async apps_create_installation_access_token(installation_id: string, body?: T.apps_create_installation_access_tokenBody): Promise<T.apps_create_installation_access_tokenResponse> {
-    return this.request('POST', this.baseUrl + "/app/installations/" + encodeURIComponent(installation_id) + "/access_tokens", body, 'json');
+    return this.request('POST', this.baseUrl + "/app/installations/" + encodePathPart(installation_id) + "/access_tokens", body, 'json');
   }
 
   async apps_suspend_installation(installation_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/app/installations/" + encodeURIComponent(installation_id) + "/suspended", body, 'json');
+    return this.request('PUT', this.baseUrl + "/app/installations/" + encodePathPart(installation_id) + "/suspended", body, 'json');
   }
 
   async apps_unsuspend_installation(installation_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/app/installations/" + encodeURIComponent(installation_id) + "/suspended");
+    return this.request('DELETE', this.baseUrl + "/app/installations/" + encodePathPart(installation_id) + "/suspended");
   }
 
   async apps_delete_authorization(client_id: string, body?: T.apps_delete_authorizationBody): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/applications/" + encodeURIComponent(client_id) + "/grant", body, 'json');
+    return this.request('DELETE', this.baseUrl + "/applications/" + encodePathPart(client_id) + "/grant", body, 'json');
   }
 
   async apps_check_token(client_id: string, body?: T.apps_check_tokenBody): Promise<T.apps_check_tokenResponse> {
-    return this.request('POST', this.baseUrl + "/applications/" + encodeURIComponent(client_id) + "/token", body, 'json');
+    return this.request('POST', this.baseUrl + "/applications/" + encodePathPart(client_id) + "/token", body, 'json');
   }
 
   async apps_reset_token(client_id: string, body?: T.apps_reset_tokenBody): Promise<T.apps_reset_tokenResponse> {
-    return this.request('PATCH', this.baseUrl + "/applications/" + encodeURIComponent(client_id) + "/token", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/applications/" + encodePathPart(client_id) + "/token", body, 'json');
   }
 
   async apps_delete_token(client_id: string, body?: T.apps_delete_tokenBody): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/applications/" + encodeURIComponent(client_id) + "/token", body, 'json');
+    return this.request('DELETE', this.baseUrl + "/applications/" + encodePathPart(client_id) + "/token", body, 'json');
   }
 
   async apps_scope_token(client_id: string, body?: T.apps_scope_tokenBody): Promise<T.apps_scope_tokenResponse> {
-    return this.request('POST', this.baseUrl + "/applications/" + encodeURIComponent(client_id) + "/token/scoped", body, 'json');
+    return this.request('POST', this.baseUrl + "/applications/" + encodePathPart(client_id) + "/token/scoped", body, 'json');
   }
 
   async apps_get_by_slug(app_slug: string): Promise<T.apps_get_by_slugResponse> {
-    return this.request('GET', this.baseUrl + "/apps/" + encodeURIComponent(app_slug));
+    return this.request('GET', this.baseUrl + "/apps/" + encodePathPart(app_slug));
   }
 
   async classroom_get_an_assignment(assignment_id: string): Promise<T.classroom_get_an_assignmentResponse> {
-    return this.request('GET', this.baseUrl + "/assignments/" + encodeURIComponent(assignment_id));
+    return this.request('GET', this.baseUrl + "/assignments/" + encodePathPart(assignment_id));
   }
 
   async classroom_list_accepted_assignments_for_an_assignment(assignment_id: string): Promise<T.classroom_list_accepted_assignments_for_an_assignmentResponse> {
-    return this.request('GET', this.baseUrl + "/assignments/" + encodeURIComponent(assignment_id) + "/accepted_assignments");
+    return this.request('GET', this.baseUrl + "/assignments/" + encodePathPart(assignment_id) + "/accepted_assignments");
   }
 
   async classroom_get_assignment_grades(assignment_id: string): Promise<T.classroom_get_assignment_gradesResponse> {
-    return this.request('GET', this.baseUrl + "/assignments/" + encodeURIComponent(assignment_id) + "/grades");
+    return this.request('GET', this.baseUrl + "/assignments/" + encodePathPart(assignment_id) + "/grades");
   }
 
   async classroom_list_classrooms(): Promise<T.classroom_list_classroomsResponse> {
@@ -216,11 +225,11 @@ export class GithubClient {
   }
 
   async classroom_get_a_classroom(classroom_id: string): Promise<T.classroom_get_a_classroomResponse> {
-    return this.request('GET', this.baseUrl + "/classrooms/" + encodeURIComponent(classroom_id));
+    return this.request('GET', this.baseUrl + "/classrooms/" + encodePathPart(classroom_id));
   }
 
   async classroom_list_assignments_for_a_classroom(classroom_id: string): Promise<T.classroom_list_assignments_for_a_classroomResponse> {
-    return this.request('GET', this.baseUrl + "/classrooms/" + encodeURIComponent(classroom_id) + "/assignments");
+    return this.request('GET', this.baseUrl + "/classrooms/" + encodePathPart(classroom_id) + "/assignments");
   }
 
   async codes_of_conduct_get_all_codes_of_conduct(): Promise<T.codes_of_conduct_get_all_codes_of_conductResponse> {
@@ -228,7 +237,7 @@ export class GithubClient {
   }
 
   async codes_of_conduct_get_conduct_code(key: string): Promise<T.codes_of_conduct_get_conduct_codeResponse> {
-    return this.request('GET', this.baseUrl + "/codes_of_conduct/" + encodeURIComponent(key));
+    return this.request('GET', this.baseUrl + "/codes_of_conduct/" + encodePathPart(key));
   }
 
   async credentials_revoke(body?: T.credentials_revokeBody): Promise<unknown> {
@@ -240,183 +249,183 @@ export class GithubClient {
   }
 
   async actions_get_actions_cache_retention_limit_for_enterprise(enterprise: string): Promise<T.actions_get_actions_cache_retention_limit_for_enterpriseResponse> {
-    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/actions/cache/retention-limit");
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/actions/cache/retention-limit");
   }
 
   async actions_set_actions_cache_retention_limit_for_enterprise(enterprise: string, body?: T.actions_set_actions_cache_retention_limit_for_enterpriseBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/actions/cache/retention-limit", body, 'json');
+    return this.request('PUT', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/actions/cache/retention-limit", body, 'json');
   }
 
   async actions_get_actions_cache_storage_limit_for_enterprise(enterprise: string): Promise<T.actions_get_actions_cache_storage_limit_for_enterpriseResponse> {
-    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/actions/cache/storage-limit");
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/actions/cache/storage-limit");
   }
 
   async actions_set_actions_cache_storage_limit_for_enterprise(enterprise: string, body?: T.actions_set_actions_cache_storage_limit_for_enterpriseBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/actions/cache/storage-limit", body, 'json');
+    return this.request('PUT', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/actions/cache/storage-limit", body, 'json');
   }
 
   async oidc_list_oidc_custom_property_inclusions_for_enterprise(enterprise: string): Promise<T.oidc_list_oidc_custom_property_inclusions_for_enterpriseResponse> {
-    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/actions/oidc/customization/properties/repo");
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/actions/oidc/customization/properties/repo");
   }
 
   async oidc_create_oidc_custom_property_inclusion_for_enterprise(enterprise: string, body?: T.oidc_create_oidc_custom_property_inclusion_for_enterpriseBody): Promise<T.oidc_create_oidc_custom_property_inclusion_for_enterpriseResponse> {
-    return this.request('POST', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/actions/oidc/customization/properties/repo", body, 'json');
+    return this.request('POST', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/actions/oidc/customization/properties/repo", body, 'json');
   }
 
   async oidc_delete_oidc_custom_property_inclusion_for_enterprise(custom_property_name: string, enterprise: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/actions/oidc/customization/properties/repo/" + encodeURIComponent(custom_property_name));
+    return this.request('DELETE', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/actions/oidc/customization/properties/repo/" + encodePathPart(custom_property_name));
   }
 
   async code_security_get_configurations_for_enterprise(enterprise: string, query?: Query): Promise<T.code_security_get_configurations_for_enterpriseResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/code-security/configurations", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/code-security/configurations", query));
   }
 
   async code_security_create_configuration_for_enterprise(enterprise: string, body?: T.code_security_create_configuration_for_enterpriseBody): Promise<T.code_security_create_configuration_for_enterpriseResponse> {
-    return this.request('POST', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/code-security/configurations", body, 'json');
+    return this.request('POST', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/code-security/configurations", body, 'json');
   }
 
   async code_security_get_default_configurations_for_enterprise(enterprise: string): Promise<T.code_security_get_default_configurations_for_enterpriseResponse> {
-    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/code-security/configurations/defaults");
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/code-security/configurations/defaults");
   }
 
   async code_security_get_single_configuration_for_enterprise(enterprise: string, configuration_id: string): Promise<T.code_security_get_single_configuration_for_enterpriseResponse> {
-    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/code-security/configurations/" + encodeURIComponent(configuration_id));
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/code-security/configurations/" + encodePathPart(configuration_id));
   }
 
   async code_security_update_enterprise_configuration(enterprise: string, configuration_id: string, body?: T.code_security_update_enterprise_configurationBody): Promise<T.code_security_update_enterprise_configurationResponse> {
-    return this.request('PATCH', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/code-security/configurations/" + encodeURIComponent(configuration_id), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/code-security/configurations/" + encodePathPart(configuration_id), body, 'json');
   }
 
   async code_security_delete_configuration_for_enterprise(enterprise: string, configuration_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/code-security/configurations/" + encodeURIComponent(configuration_id));
+    return this.request('DELETE', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/code-security/configurations/" + encodePathPart(configuration_id));
   }
 
   async code_security_attach_enterprise_configuration(enterprise: string, configuration_id: string, body?: T.code_security_attach_enterprise_configurationBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/code-security/configurations/" + encodeURIComponent(configuration_id) + "/attach", body, 'json');
+    return this.request('POST', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/code-security/configurations/" + encodePathPart(configuration_id) + "/attach", body, 'json');
   }
 
   async code_security_set_configuration_as_default_for_enterprise(enterprise: string, configuration_id: string, body?: T.code_security_set_configuration_as_default_for_enterpriseBody): Promise<T.code_security_set_configuration_as_default_for_enterpriseResponse> {
-    return this.request('PUT', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/code-security/configurations/" + encodeURIComponent(configuration_id) + "/defaults", body, 'json');
+    return this.request('PUT', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/code-security/configurations/" + encodePathPart(configuration_id) + "/defaults", body, 'json');
   }
 
   async code_security_get_repositories_for_enterprise_configuration(enterprise: string, configuration_id: string, query?: Query): Promise<T.code_security_get_repositories_for_enterprise_configurationResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/code-security/configurations/" + encodeURIComponent(configuration_id) + "/repositories", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/code-security/configurations/" + encodePathPart(configuration_id) + "/repositories", query));
   }
 
   async copilot_copilot_enterprise_one_day_usage_metrics(enterprise: string): Promise<T.copilot_copilot_enterprise_one_day_usage_metricsResponse> {
-    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/copilot/metrics/reports/enterprise-1-day");
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/copilot/metrics/reports/enterprise-1-day");
   }
 
   async copilot_copilot_enterprise_usage_metrics(enterprise: string): Promise<T.copilot_copilot_enterprise_usage_metricsResponse> {
-    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/copilot/metrics/reports/enterprise-28-day/latest");
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/copilot/metrics/reports/enterprise-28-day/latest");
   }
 
   async copilot_copilot_enterprise_user_teams_one_day_report(enterprise: string): Promise<T.copilot_copilot_enterprise_user_teams_one_day_reportResponse> {
-    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/copilot/metrics/reports/user-teams-1-day");
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/copilot/metrics/reports/user-teams-1-day");
   }
 
   async copilot_copilot_users_one_day_usage_metrics(enterprise: string): Promise<T.copilot_copilot_users_one_day_usage_metricsResponse> {
-    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/copilot/metrics/reports/users-1-day");
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/copilot/metrics/reports/users-1-day");
   }
 
   async copilot_copilot_users_usage_metrics(enterprise: string): Promise<T.copilot_copilot_users_usage_metricsResponse> {
-    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/copilot/metrics/reports/users-28-day/latest");
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/copilot/metrics/reports/users-28-day/latest");
   }
 
   async copilot_set_enterprise_coding_agent_policy(enterprise: string, body?: T.copilot_set_enterprise_coding_agent_policyBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/copilot/policies/coding_agent", body, 'json');
+    return this.request('PUT', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/copilot/policies/coding_agent", body, 'json');
   }
 
   async copilot_add_organizations_to_enterprise_coding_agent_policy(enterprise: string, body?: T.copilot_add_organizations_to_enterprise_coding_agent_policyBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/copilot/policies/coding_agent/organizations", body, 'json');
+    return this.request('POST', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/copilot/policies/coding_agent/organizations", body, 'json');
   }
 
   async copilot_remove_organizations_from_enterprise_coding_agent_policy(enterprise: string, body?: T.copilot_remove_organizations_from_enterprise_coding_agent_policyBody): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/copilot/policies/coding_agent/organizations", body, 'json');
+    return this.request('DELETE', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/copilot/policies/coding_agent/organizations", body, 'json');
   }
 
   async dependabot_list_alerts_for_enterprise(enterprise: string): Promise<T.dependabot_list_alerts_for_enterpriseResponse> {
-    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/dependabot/alerts");
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/dependabot/alerts");
   }
 
   async dependabot_repository_access_for_enterprise(enterprise: string, query?: Query): Promise<T.dependabot_repository_access_for_enterpriseResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/dependabot/repository-access", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/dependabot/repository-access", query));
   }
 
   async dependabot_update_repository_access_for_enterprise(enterprise: string, body?: T.dependabot_update_repository_access_for_enterpriseBody): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/dependabot/repository-access", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/dependabot/repository-access", body, 'json');
   }
 
   async dependabot_set_repository_access_default_level_for_enterprise(enterprise: string, body?: T.dependabot_set_repository_access_default_level_for_enterpriseBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/dependabot/repository-access/default-level", body, 'json');
+    return this.request('PUT', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/dependabot/repository-access/default-level", body, 'json');
   }
 
   async enterprise_teams_list(enterprise: string): Promise<T.enterprise_teams_listResponse> {
-    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams");
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/teams");
   }
 
   async enterprise_teams_create(enterprise: string, body?: T.enterprise_teams_createBody): Promise<T.enterprise_teams_createResponse> {
-    return this.request('POST', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams", body, 'json');
+    return this.request('POST', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/teams", body, 'json');
   }
 
   async enterprise_team_memberships_list(enterprise: string, enterprise_team: string): Promise<T.enterprise_team_memberships_listResponse> {
-    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams/" + encodeURIComponent(enterprise_team) + "/memberships");
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/teams/" + encodePathPart(enterprise_team) + "/memberships");
   }
 
   async enterprise_team_memberships_bulk_add(enterprise: string, enterprise_team: string, body?: T.enterprise_team_memberships_bulk_addBody): Promise<T.enterprise_team_memberships_bulk_addResponse> {
-    return this.request('POST', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams/" + encodeURIComponent(enterprise_team) + "/memberships/add", body, 'json');
+    return this.request('POST', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/teams/" + encodePathPart(enterprise_team) + "/memberships/add", body, 'json');
   }
 
   async enterprise_team_memberships_bulk_remove(enterprise: string, enterprise_team: string, body?: T.enterprise_team_memberships_bulk_removeBody): Promise<T.enterprise_team_memberships_bulk_removeResponse> {
-    return this.request('POST', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams/" + encodeURIComponent(enterprise_team) + "/memberships/remove", body, 'json');
+    return this.request('POST', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/teams/" + encodePathPart(enterprise_team) + "/memberships/remove", body, 'json');
   }
 
   async enterprise_team_memberships_get(enterprise: string, enterprise_team: string, username: string): Promise<T.enterprise_team_memberships_getResponse> {
-    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams/" + encodeURIComponent(enterprise_team) + "/memberships/" + encodeURIComponent(username));
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/teams/" + encodePathPart(enterprise_team) + "/memberships/" + encodePathPart(username));
   }
 
   async enterprise_team_memberships_add(enterprise: string, enterprise_team: string, username: string, body?: Record<string, unknown>): Promise<T.enterprise_team_memberships_addResponse> {
-    return this.request('PUT', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams/" + encodeURIComponent(enterprise_team) + "/memberships/" + encodeURIComponent(username), body, 'json');
+    return this.request('PUT', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/teams/" + encodePathPart(enterprise_team) + "/memberships/" + encodePathPart(username), body, 'json');
   }
 
   async enterprise_team_memberships_remove(enterprise: string, enterprise_team: string, username: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams/" + encodeURIComponent(enterprise_team) + "/memberships/" + encodeURIComponent(username));
+    return this.request('DELETE', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/teams/" + encodePathPart(enterprise_team) + "/memberships/" + encodePathPart(username));
   }
 
   async enterprise_team_organizations_get_assignments(enterprise: string, enterprise_team: string): Promise<T.enterprise_team_organizations_get_assignmentsResponse> {
-    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams/" + encodeURIComponent(enterprise_team) + "/organizations");
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/teams/" + encodePathPart(enterprise_team) + "/organizations");
   }
 
   async enterprise_team_organizations_bulk_add(enterprise: string, enterprise_team: string, body?: T.enterprise_team_organizations_bulk_addBody): Promise<T.enterprise_team_organizations_bulk_addResponse> {
-    return this.request('POST', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams/" + encodeURIComponent(enterprise_team) + "/organizations/add", body, 'json');
+    return this.request('POST', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/teams/" + encodePathPart(enterprise_team) + "/organizations/add", body, 'json');
   }
 
   async enterprise_team_organizations_bulk_remove(enterprise: string, enterprise_team: string, body?: T.enterprise_team_organizations_bulk_removeBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams/" + encodeURIComponent(enterprise_team) + "/organizations/remove", body, 'json');
+    return this.request('POST', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/teams/" + encodePathPart(enterprise_team) + "/organizations/remove", body, 'json');
   }
 
   async enterprise_team_organizations_get_assignment(enterprise: string, enterprise_team: string, org: string): Promise<T.enterprise_team_organizations_get_assignmentResponse> {
-    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams/" + encodeURIComponent(enterprise_team) + "/organizations/" + encodeURIComponent(org));
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/teams/" + encodePathPart(enterprise_team) + "/organizations/" + encodePathPart(org));
   }
 
   async enterprise_team_organizations_add(enterprise: string, enterprise_team: string, org: string, body?: Record<string, unknown>): Promise<T.enterprise_team_organizations_addResponse> {
-    return this.request('PUT', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams/" + encodeURIComponent(enterprise_team) + "/organizations/" + encodeURIComponent(org), body, 'json');
+    return this.request('PUT', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/teams/" + encodePathPart(enterprise_team) + "/organizations/" + encodePathPart(org), body, 'json');
   }
 
   async enterprise_team_organizations_delete(enterprise: string, enterprise_team: string, org: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams/" + encodeURIComponent(enterprise_team) + "/organizations/" + encodeURIComponent(org));
+    return this.request('DELETE', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/teams/" + encodePathPart(enterprise_team) + "/organizations/" + encodePathPart(org));
   }
 
   async enterprise_teams_get(enterprise: string, team_slug: string): Promise<T.enterprise_teams_getResponse> {
-    return this.request('GET', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams/" + encodeURIComponent(team_slug));
+    return this.request('GET', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/teams/" + encodePathPart(team_slug));
   }
 
   async enterprise_teams_update(enterprise: string, team_slug: string, body?: T.enterprise_teams_updateBody): Promise<T.enterprise_teams_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams/" + encodeURIComponent(team_slug), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/teams/" + encodePathPart(team_slug), body, 'json');
   }
 
   async enterprise_teams_delete(enterprise: string, team_slug: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/enterprises/" + encodeURIComponent(enterprise) + "/teams/" + encodeURIComponent(team_slug));
+    return this.request('DELETE', this.baseUrl + "/enterprises/" + encodePathPart(enterprise) + "/teams/" + encodePathPart(team_slug));
   }
 
   async activity_list_public_events(): Promise<T.activity_list_public_eventsResponse> {
@@ -444,63 +453,63 @@ export class GithubClient {
   }
 
   async gists_get(gist_id: string): Promise<T.gists_getResponse> {
-    return this.request('GET', this.baseUrl + "/gists/" + encodeURIComponent(gist_id));
+    return this.request('GET', this.baseUrl + "/gists/" + encodePathPart(gist_id));
   }
 
   async gists_update(gist_id: string, body?: T.gists_updateBody): Promise<T.gists_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/gists/" + encodeURIComponent(gist_id), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/gists/" + encodePathPart(gist_id), body, 'json');
   }
 
   async gists_delete(gist_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/gists/" + encodeURIComponent(gist_id));
+    return this.request('DELETE', this.baseUrl + "/gists/" + encodePathPart(gist_id));
   }
 
   async gists_list_comments(gist_id: string): Promise<T.gists_list_commentsResponse> {
-    return this.request('GET', this.baseUrl + "/gists/" + encodeURIComponent(gist_id) + "/comments");
+    return this.request('GET', this.baseUrl + "/gists/" + encodePathPart(gist_id) + "/comments");
   }
 
   async gists_create_comment(gist_id: string, body?: T.gists_create_commentBody): Promise<T.gists_create_commentResponse> {
-    return this.request('POST', this.baseUrl + "/gists/" + encodeURIComponent(gist_id) + "/comments", body, 'json');
+    return this.request('POST', this.baseUrl + "/gists/" + encodePathPart(gist_id) + "/comments", body, 'json');
   }
 
   async gists_get_comment(gist_id: string, comment_id: string): Promise<T.gists_get_commentResponse> {
-    return this.request('GET', this.baseUrl + "/gists/" + encodeURIComponent(gist_id) + "/comments/" + encodeURIComponent(comment_id));
+    return this.request('GET', this.baseUrl + "/gists/" + encodePathPart(gist_id) + "/comments/" + encodePathPart(comment_id));
   }
 
   async gists_update_comment(gist_id: string, comment_id: string, body?: T.gists_update_commentBody): Promise<T.gists_update_commentResponse> {
-    return this.request('PATCH', this.baseUrl + "/gists/" + encodeURIComponent(gist_id) + "/comments/" + encodeURIComponent(comment_id), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/gists/" + encodePathPart(gist_id) + "/comments/" + encodePathPart(comment_id), body, 'json');
   }
 
   async gists_delete_comment(gist_id: string, comment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/gists/" + encodeURIComponent(gist_id) + "/comments/" + encodeURIComponent(comment_id));
+    return this.request('DELETE', this.baseUrl + "/gists/" + encodePathPart(gist_id) + "/comments/" + encodePathPart(comment_id));
   }
 
   async gists_list_commits(gist_id: string): Promise<T.gists_list_commitsResponse> {
-    return this.request('GET', this.baseUrl + "/gists/" + encodeURIComponent(gist_id) + "/commits");
+    return this.request('GET', this.baseUrl + "/gists/" + encodePathPart(gist_id) + "/commits");
   }
 
   async gists_list_forks(gist_id: string): Promise<T.gists_list_forksResponse> {
-    return this.request('GET', this.baseUrl + "/gists/" + encodeURIComponent(gist_id) + "/forks");
+    return this.request('GET', this.baseUrl + "/gists/" + encodePathPart(gist_id) + "/forks");
   }
 
   async gists_fork(gist_id: string, body?: Record<string, unknown>): Promise<T.gists_forkResponse> {
-    return this.request('POST', this.baseUrl + "/gists/" + encodeURIComponent(gist_id) + "/forks", body, 'json');
+    return this.request('POST', this.baseUrl + "/gists/" + encodePathPart(gist_id) + "/forks", body, 'json');
   }
 
   async gists_check_is_starred(gist_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/gists/" + encodeURIComponent(gist_id) + "/star");
+    return this.request('GET', this.baseUrl + "/gists/" + encodePathPart(gist_id) + "/star");
   }
 
   async gists_star(gist_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/gists/" + encodeURIComponent(gist_id) + "/star", body, 'json');
+    return this.request('PUT', this.baseUrl + "/gists/" + encodePathPart(gist_id) + "/star", body, 'json');
   }
 
   async gists_unstar(gist_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/gists/" + encodeURIComponent(gist_id) + "/star");
+    return this.request('DELETE', this.baseUrl + "/gists/" + encodePathPart(gist_id) + "/star");
   }
 
   async gists_get_revision(sha: string, gist_id: string): Promise<T.gists_get_revisionResponse> {
-    return this.request('GET', this.baseUrl + "/gists/" + encodeURIComponent(gist_id) + "/" + encodeURIComponent(sha));
+    return this.request('GET', this.baseUrl + "/gists/" + encodePathPart(gist_id) + "/" + encodePathPart(sha));
   }
 
   async gitignore_get_all_templates(): Promise<T.gitignore_get_all_templatesResponse> {
@@ -508,7 +517,7 @@ export class GithubClient {
   }
 
   async gitignore_get_template(name: string): Promise<T.gitignore_get_templateResponse> {
-    return this.request('GET', this.baseUrl + "/gitignore/templates/" + encodeURIComponent(name));
+    return this.request('GET', this.baseUrl + "/gitignore/templates/" + encodePathPart(name));
   }
 
   async apps_list_repos_accessible_to_installation(): Promise<T.apps_list_repos_accessible_to_installationResponse> {
@@ -528,7 +537,7 @@ export class GithubClient {
   }
 
   async licenses_get(license: string): Promise<T.licenses_getResponse> {
-    return this.request('GET', this.baseUrl + "/licenses/" + encodeURIComponent(license));
+    return this.request('GET', this.baseUrl + "/licenses/" + encodePathPart(license));
   }
 
   async markdown_render(body?: T.markdown_renderBody): Promise<T.markdown_renderResponse> {
@@ -540,7 +549,7 @@ export class GithubClient {
   }
 
   async apps_get_subscription_plan_for_account(account_id: string): Promise<T.apps_get_subscription_plan_for_accountResponse> {
-    return this.request('GET', this.baseUrl + "/marketplace_listing/accounts/" + encodeURIComponent(account_id));
+    return this.request('GET', this.baseUrl + "/marketplace_listing/accounts/" + encodePathPart(account_id));
   }
 
   async apps_list_plans(): Promise<T.apps_list_plansResponse> {
@@ -548,11 +557,11 @@ export class GithubClient {
   }
 
   async apps_list_accounts_for_plan(plan_id: string, query?: Query): Promise<T.apps_list_accounts_for_planResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/marketplace_listing/plans/" + encodeURIComponent(plan_id) + "/accounts", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/marketplace_listing/plans/" + encodePathPart(plan_id) + "/accounts", query));
   }
 
   async apps_get_subscription_plan_for_account_stubbed(account_id: string): Promise<T.apps_get_subscription_plan_for_account_stubbedResponse> {
-    return this.request('GET', this.baseUrl + "/marketplace_listing/stubbed/accounts/" + encodeURIComponent(account_id));
+    return this.request('GET', this.baseUrl + "/marketplace_listing/stubbed/accounts/" + encodePathPart(account_id));
   }
 
   async apps_list_plans_stubbed(): Promise<T.apps_list_plans_stubbedResponse> {
@@ -560,7 +569,7 @@ export class GithubClient {
   }
 
   async apps_list_accounts_for_plan_stubbed(plan_id: string, query?: Query): Promise<T.apps_list_accounts_for_plan_stubbedResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/marketplace_listing/stubbed/plans/" + encodeURIComponent(plan_id) + "/accounts", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/marketplace_listing/stubbed/plans/" + encodePathPart(plan_id) + "/accounts", query));
   }
 
   async meta_get(): Promise<T.meta_getResponse> {
@@ -568,7 +577,7 @@ export class GithubClient {
   }
 
   async activity_list_public_events_for_repo_network(owner: string, repo: string): Promise<T.activity_list_public_events_for_repo_networkResponse> {
-    return this.request('GET', this.baseUrl + "/networks/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/events");
+    return this.request('GET', this.baseUrl + "/networks/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/events");
   }
 
   async activity_list_notifications_for_authenticated_user(query?: Query): Promise<T.activity_list_notifications_for_authenticated_userResponse> {
@@ -580,27 +589,27 @@ export class GithubClient {
   }
 
   async activity_get_thread(thread_id: string): Promise<T.activity_get_threadResponse> {
-    return this.request('GET', this.baseUrl + "/notifications/threads/" + encodeURIComponent(thread_id));
+    return this.request('GET', this.baseUrl + "/notifications/threads/" + encodePathPart(thread_id));
   }
 
   async activity_mark_thread_as_read(thread_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/notifications/threads/" + encodeURIComponent(thread_id), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/notifications/threads/" + encodePathPart(thread_id), body, 'json');
   }
 
   async activity_mark_thread_as_done(thread_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/notifications/threads/" + encodeURIComponent(thread_id));
+    return this.request('DELETE', this.baseUrl + "/notifications/threads/" + encodePathPart(thread_id));
   }
 
   async activity_get_thread_subscription_for_authenticated_user(thread_id: string): Promise<T.activity_get_thread_subscription_for_authenticated_userResponse> {
-    return this.request('GET', this.baseUrl + "/notifications/threads/" + encodeURIComponent(thread_id) + "/subscription");
+    return this.request('GET', this.baseUrl + "/notifications/threads/" + encodePathPart(thread_id) + "/subscription");
   }
 
   async activity_set_thread_subscription(thread_id: string, body?: T.activity_set_thread_subscriptionBody): Promise<T.activity_set_thread_subscriptionResponse> {
-    return this.request('PUT', this.baseUrl + "/notifications/threads/" + encodeURIComponent(thread_id) + "/subscription", body, 'json');
+    return this.request('PUT', this.baseUrl + "/notifications/threads/" + encodePathPart(thread_id) + "/subscription", body, 'json');
   }
 
   async activity_delete_thread_subscription(thread_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/notifications/threads/" + encodeURIComponent(thread_id) + "/subscription");
+    return this.request('DELETE', this.baseUrl + "/notifications/threads/" + encodePathPart(thread_id) + "/subscription");
   }
 
   async meta_get_octocat(query?: Query): Promise<T.meta_get_octocatResponse> {
@@ -612,1515 +621,1515 @@ export class GithubClient {
   }
 
   async actions_get_actions_cache_retention_limit_for_organization(org: string): Promise<T.actions_get_actions_cache_retention_limit_for_organizationResponse> {
-    return this.request('GET', this.baseUrl + "/organizations/" + encodeURIComponent(org) + "/actions/cache/retention-limit");
+    return this.request('GET', this.baseUrl + "/organizations/" + encodePathPart(org) + "/actions/cache/retention-limit");
   }
 
   async actions_set_actions_cache_retention_limit_for_organization(org: string, body?: T.actions_set_actions_cache_retention_limit_for_organizationBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/organizations/" + encodeURIComponent(org) + "/actions/cache/retention-limit", body, 'json');
+    return this.request('PUT', this.baseUrl + "/organizations/" + encodePathPart(org) + "/actions/cache/retention-limit", body, 'json');
   }
 
   async actions_get_actions_cache_storage_limit_for_organization(org: string): Promise<T.actions_get_actions_cache_storage_limit_for_organizationResponse> {
-    return this.request('GET', this.baseUrl + "/organizations/" + encodeURIComponent(org) + "/actions/cache/storage-limit");
+    return this.request('GET', this.baseUrl + "/organizations/" + encodePathPart(org) + "/actions/cache/storage-limit");
   }
 
   async actions_set_actions_cache_storage_limit_for_organization(org: string, body?: T.actions_set_actions_cache_storage_limit_for_organizationBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/organizations/" + encodeURIComponent(org) + "/actions/cache/storage-limit", body, 'json');
+    return this.request('PUT', this.baseUrl + "/organizations/" + encodePathPart(org) + "/actions/cache/storage-limit", body, 'json');
   }
 
   async billing_get_github_billing_ai_credit_usage_report_org(org: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/organizations/" + encodeURIComponent(org) + "/settings/billing/ai_credit/usage");
+    return this.request('GET', this.baseUrl + "/organizations/" + encodePathPart(org) + "/settings/billing/ai_credit/usage");
   }
 
   async billing_get_all_budgets_org(org: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/organizations/" + encodeURIComponent(org) + "/settings/billing/budgets", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/organizations/" + encodePathPart(org) + "/settings/billing/budgets", query));
   }
 
   async billing_create_organization_budget(org: string, body?: T.billing_create_organization_budgetBody): Promise<T.billing_create_organization_budgetResponse> {
-    return this.request('POST', this.baseUrl + "/organizations/" + encodeURIComponent(org) + "/settings/billing/budgets", body, 'json');
+    return this.request('POST', this.baseUrl + "/organizations/" + encodePathPart(org) + "/settings/billing/budgets", body, 'json');
   }
 
   async billing_get_budget_org(org: string, budget_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/organizations/" + encodeURIComponent(org) + "/settings/billing/budgets/" + encodeURIComponent(budget_id));
+    return this.request('GET', this.baseUrl + "/organizations/" + encodePathPart(org) + "/settings/billing/budgets/" + encodePathPart(budget_id));
   }
 
   async billing_update_budget_org(org: string, budget_id: string, body?: T.billing_update_budget_orgBody): Promise<T.billing_update_budget_orgResponse> {
-    return this.request('PATCH', this.baseUrl + "/organizations/" + encodeURIComponent(org) + "/settings/billing/budgets/" + encodeURIComponent(budget_id), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/organizations/" + encodePathPart(org) + "/settings/billing/budgets/" + encodePathPart(budget_id), body, 'json');
   }
 
   async billing_delete_budget_org(org: string, budget_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/organizations/" + encodeURIComponent(org) + "/settings/billing/budgets/" + encodeURIComponent(budget_id));
+    return this.request('DELETE', this.baseUrl + "/organizations/" + encodePathPart(org) + "/settings/billing/budgets/" + encodePathPart(budget_id));
   }
 
   async billing_get_github_billing_premium_request_usage_report_org(org: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/organizations/" + encodeURIComponent(org) + "/settings/billing/premium_request/usage");
+    return this.request('GET', this.baseUrl + "/organizations/" + encodePathPart(org) + "/settings/billing/premium_request/usage");
   }
 
   async billing_get_github_billing_usage_report_org(org: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/organizations/" + encodeURIComponent(org) + "/settings/billing/usage");
+    return this.request('GET', this.baseUrl + "/organizations/" + encodePathPart(org) + "/settings/billing/usage");
   }
 
   async billing_get_github_billing_usage_summary_report_org(org: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/organizations/" + encodeURIComponent(org) + "/settings/billing/usage/summary");
+    return this.request('GET', this.baseUrl + "/organizations/" + encodePathPart(org) + "/settings/billing/usage/summary");
   }
 
   async orgs_get(org: string): Promise<T.orgs_getResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org));
   }
 
   async orgs_update(org: string, body?: T.orgs_updateBody): Promise<T.orgs_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodePathPart(org), body, 'json');
   }
 
   async orgs_delete(org: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org));
   }
 
   async actions_get_actions_cache_usage_for_org(org: string): Promise<T.actions_get_actions_cache_usage_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/cache/usage");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/cache/usage");
   }
 
   async actions_get_actions_cache_usage_by_repo_for_org(org: string): Promise<T.actions_get_actions_cache_usage_by_repo_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/cache/usage-by-repository");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/cache/usage-by-repository");
   }
 
   async actions_list_hosted_runners_for_org(org: string): Promise<T.actions_list_hosted_runners_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/hosted-runners");
   }
 
   async actions_create_hosted_runner_for_org(org: string, body?: T.actions_create_hosted_runner_for_orgBody): Promise<T.actions_create_hosted_runner_for_orgResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/hosted-runners", body, 'json');
   }
 
   async actions_list_custom_images_for_org(org: string): Promise<T.actions_list_custom_images_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners/images/custom");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/hosted-runners/images/custom");
   }
 
   async actions_get_custom_image_for_org(org: string, image_definition_id: string): Promise<T.actions_get_custom_image_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners/images/custom/" + encodeURIComponent(image_definition_id));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/hosted-runners/images/custom/" + encodePathPart(image_definition_id));
   }
 
   async actions_delete_custom_image_from_org(org: string, image_definition_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners/images/custom/" + encodeURIComponent(image_definition_id));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/hosted-runners/images/custom/" + encodePathPart(image_definition_id));
   }
 
   async actions_list_custom_image_versions_for_org(org: string, image_definition_id: string): Promise<T.actions_list_custom_image_versions_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners/images/custom/" + encodeURIComponent(image_definition_id) + "/versions");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/hosted-runners/images/custom/" + encodePathPart(image_definition_id) + "/versions");
   }
 
   async actions_get_custom_image_version_for_org(org: string, image_definition_id: string, version: string): Promise<T.actions_get_custom_image_version_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners/images/custom/" + encodeURIComponent(image_definition_id) + "/versions/" + encodeURIComponent(version));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/hosted-runners/images/custom/" + encodePathPart(image_definition_id) + "/versions/" + encodePathPart(version));
   }
 
   async actions_delete_custom_image_version_from_org(org: string, image_definition_id: string, version: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners/images/custom/" + encodeURIComponent(image_definition_id) + "/versions/" + encodeURIComponent(version));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/hosted-runners/images/custom/" + encodePathPart(image_definition_id) + "/versions/" + encodePathPart(version));
   }
 
   async actions_get_hosted_runners_github_owned_images_for_org(org: string): Promise<T.actions_get_hosted_runners_github_owned_images_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners/images/github-owned");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/hosted-runners/images/github-owned");
   }
 
   async actions_get_hosted_runners_partner_images_for_org(org: string): Promise<T.actions_get_hosted_runners_partner_images_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners/images/partner");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/hosted-runners/images/partner");
   }
 
   async actions_get_hosted_runners_limits_for_org(org: string): Promise<T.actions_get_hosted_runners_limits_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners/limits");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/hosted-runners/limits");
   }
 
   async actions_get_hosted_runners_machine_specs_for_org(org: string): Promise<T.actions_get_hosted_runners_machine_specs_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners/machine-sizes");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/hosted-runners/machine-sizes");
   }
 
   async actions_get_hosted_runners_platforms_for_org(org: string): Promise<T.actions_get_hosted_runners_platforms_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners/platforms");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/hosted-runners/platforms");
   }
 
   async actions_get_hosted_runner_for_org(org: string, hosted_runner_id: string): Promise<T.actions_get_hosted_runner_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners/" + encodeURIComponent(hosted_runner_id));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/hosted-runners/" + encodePathPart(hosted_runner_id));
   }
 
   async actions_update_hosted_runner_for_org(org: string, hosted_runner_id: string, body?: T.actions_update_hosted_runner_for_orgBody): Promise<T.actions_update_hosted_runner_for_orgResponse> {
-    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners/" + encodeURIComponent(hosted_runner_id), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/hosted-runners/" + encodePathPart(hosted_runner_id), body, 'json');
   }
 
   async actions_delete_hosted_runner_for_org(org: string, hosted_runner_id: string): Promise<T.actions_delete_hosted_runner_for_orgResponse> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/hosted-runners/" + encodeURIComponent(hosted_runner_id));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/hosted-runners/" + encodePathPart(hosted_runner_id));
   }
 
   async oidc_list_oidc_custom_property_inclusions_for_org(org: string): Promise<T.oidc_list_oidc_custom_property_inclusions_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/oidc/customization/properties/repo");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/oidc/customization/properties/repo");
   }
 
   async oidc_create_oidc_custom_property_inclusion_for_org(org: string, body?: T.oidc_create_oidc_custom_property_inclusion_for_orgBody): Promise<T.oidc_create_oidc_custom_property_inclusion_for_orgResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/oidc/customization/properties/repo", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/oidc/customization/properties/repo", body, 'json');
   }
 
   async oidc_delete_oidc_custom_property_inclusion_for_org(custom_property_name: string, org: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/oidc/customization/properties/repo/" + encodeURIComponent(custom_property_name));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/oidc/customization/properties/repo/" + encodePathPart(custom_property_name));
   }
 
   async oidc_get_oidc_custom_sub_template_for_org(org: string): Promise<T.oidc_get_oidc_custom_sub_template_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/oidc/customization/sub");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/oidc/customization/sub");
   }
 
   async oidc_update_oidc_custom_sub_template_for_org(org: string, body?: T.oidc_update_oidc_custom_sub_template_for_orgBody): Promise<T.oidc_update_oidc_custom_sub_template_for_orgResponse> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/oidc/customization/sub", body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/oidc/customization/sub", body, 'json');
   }
 
   async actions_get_github_actions_permissions_organization(org: string): Promise<T.actions_get_github_actions_permissions_organizationResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/permissions");
   }
 
   async actions_set_github_actions_permissions_organization(org: string, body?: T.actions_set_github_actions_permissions_organizationBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions", body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/permissions", body, 'json');
   }
 
   async actions_get_artifact_and_log_retention_settings_organization(org: string): Promise<T.actions_get_artifact_and_log_retention_settings_organizationResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/artifact-and-log-retention");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/permissions/artifact-and-log-retention");
   }
 
   async actions_set_artifact_and_log_retention_settings_organization(org: string, body?: T.actions_set_artifact_and_log_retention_settings_organizationBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/artifact-and-log-retention", body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/permissions/artifact-and-log-retention", body, 'json');
   }
 
   async actions_get_fork_pr_contributor_approval_permissions_organization(org: string): Promise<T.actions_get_fork_pr_contributor_approval_permissions_organizationResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/fork-pr-contributor-approval");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/permissions/fork-pr-contributor-approval");
   }
 
   async actions_set_fork_pr_contributor_approval_permissions_organization(org: string, body?: T.actions_set_fork_pr_contributor_approval_permissions_organizationBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/fork-pr-contributor-approval", body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/permissions/fork-pr-contributor-approval", body, 'json');
   }
 
   async actions_get_private_repo_fork_pr_workflows_settings_organization(org: string): Promise<T.actions_get_private_repo_fork_pr_workflows_settings_organizationResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/fork-pr-workflows-private-repos");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/permissions/fork-pr-workflows-private-repos");
   }
 
   async actions_set_private_repo_fork_pr_workflows_settings_organization(org: string, body?: T.actions_set_private_repo_fork_pr_workflows_settings_organizationBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/fork-pr-workflows-private-repos", body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/permissions/fork-pr-workflows-private-repos", body, 'json');
   }
 
   async actions_list_selected_repositories_enabled_github_actions_organization(org: string): Promise<T.actions_list_selected_repositories_enabled_github_actions_organizationResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/repositories");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/permissions/repositories");
   }
 
   async actions_set_selected_repositories_enabled_github_actions_organization(org: string, body?: T.actions_set_selected_repositories_enabled_github_actions_organizationBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/repositories", body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/permissions/repositories", body, 'json');
   }
 
   async actions_enable_selected_repository_github_actions_organization(org: string, repository_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/repositories/" + encodeURIComponent(repository_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/permissions/repositories/" + encodePathPart(repository_id), body, 'json');
   }
 
   async actions_disable_selected_repository_github_actions_organization(org: string, repository_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/repositories/" + encodeURIComponent(repository_id));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/permissions/repositories/" + encodePathPart(repository_id));
   }
 
   async actions_get_allowed_actions_organization(org: string): Promise<T.actions_get_allowed_actions_organizationResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/selected-actions");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/permissions/selected-actions");
   }
 
   async actions_set_allowed_actions_organization(org: string, body?: T.actions_set_allowed_actions_organizationBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/selected-actions", body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/permissions/selected-actions", body, 'json');
   }
 
   async actions_get_self_hosted_runners_permissions_organization(org: string): Promise<T.actions_get_self_hosted_runners_permissions_organizationResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/self-hosted-runners");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/permissions/self-hosted-runners");
   }
 
   async actions_set_self_hosted_runners_permissions_organization(org: string, body?: T.actions_set_self_hosted_runners_permissions_organizationBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/self-hosted-runners", body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/permissions/self-hosted-runners", body, 'json');
   }
 
   async actions_list_selected_repositories_self_hosted_runners_organization(org: string): Promise<T.actions_list_selected_repositories_self_hosted_runners_organizationResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/self-hosted-runners/repositories");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/permissions/self-hosted-runners/repositories");
   }
 
   async actions_set_selected_repositories_self_hosted_runners_organization(org: string, body?: T.actions_set_selected_repositories_self_hosted_runners_organizationBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/self-hosted-runners/repositories", body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/permissions/self-hosted-runners/repositories", body, 'json');
   }
 
   async actions_enable_selected_repository_self_hosted_runners_organization(org: string, repository_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/self-hosted-runners/repositories/" + encodeURIComponent(repository_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/permissions/self-hosted-runners/repositories/" + encodePathPart(repository_id), body, 'json');
   }
 
   async actions_disable_selected_repository_self_hosted_runners_organization(org: string, repository_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/self-hosted-runners/repositories/" + encodeURIComponent(repository_id));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/permissions/self-hosted-runners/repositories/" + encodePathPart(repository_id));
   }
 
   async actions_get_github_actions_default_workflow_permissions_organization(org: string): Promise<T.actions_get_github_actions_default_workflow_permissions_organizationResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/workflow");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/permissions/workflow");
   }
 
   async actions_set_github_actions_default_workflow_permissions_organization(org: string, body?: T.actions_set_github_actions_default_workflow_permissions_organizationBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/permissions/workflow", body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/permissions/workflow", body, 'json');
   }
 
   async actions_list_self_hosted_runner_groups_for_org(org: string): Promise<T.actions_list_self_hosted_runner_groups_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runner-groups");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/runner-groups");
   }
 
   async actions_create_self_hosted_runner_group_for_org(org: string, body?: T.actions_create_self_hosted_runner_group_for_orgBody): Promise<T.actions_create_self_hosted_runner_group_for_orgResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runner-groups", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/runner-groups", body, 'json');
   }
 
   async actions_get_self_hosted_runner_group_for_org(org: string, runner_group_id: string): Promise<T.actions_get_self_hosted_runner_group_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runner-groups/" + encodeURIComponent(runner_group_id));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/runner-groups/" + encodePathPart(runner_group_id));
   }
 
   async actions_update_self_hosted_runner_group_for_org(org: string, runner_group_id: string, body?: T.actions_update_self_hosted_runner_group_for_orgBody): Promise<T.actions_update_self_hosted_runner_group_for_orgResponse> {
-    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runner-groups/" + encodeURIComponent(runner_group_id), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/runner-groups/" + encodePathPart(runner_group_id), body, 'json');
   }
 
   async actions_delete_self_hosted_runner_group_from_org(org: string, runner_group_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runner-groups/" + encodeURIComponent(runner_group_id));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/runner-groups/" + encodePathPart(runner_group_id));
   }
 
   async actions_list_github_hosted_runners_in_group_for_org(org: string, runner_group_id: string): Promise<T.actions_list_github_hosted_runners_in_group_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runner-groups/" + encodeURIComponent(runner_group_id) + "/hosted-runners");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/runner-groups/" + encodePathPart(runner_group_id) + "/hosted-runners");
   }
 
   async actions_list_repo_access_to_self_hosted_runner_group_in_org(org: string, runner_group_id: string): Promise<T.actions_list_repo_access_to_self_hosted_runner_group_in_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runner-groups/" + encodeURIComponent(runner_group_id) + "/repositories");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/runner-groups/" + encodePathPart(runner_group_id) + "/repositories");
   }
 
   async actions_set_repo_access_to_self_hosted_runner_group_in_org(org: string, runner_group_id: string, body?: T.actions_set_repo_access_to_self_hosted_runner_group_in_orgBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runner-groups/" + encodeURIComponent(runner_group_id) + "/repositories", body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/runner-groups/" + encodePathPart(runner_group_id) + "/repositories", body, 'json');
   }
 
   async actions_add_repo_access_to_self_hosted_runner_group_in_org(org: string, runner_group_id: string, repository_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runner-groups/" + encodeURIComponent(runner_group_id) + "/repositories/" + encodeURIComponent(repository_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/runner-groups/" + encodePathPart(runner_group_id) + "/repositories/" + encodePathPart(repository_id), body, 'json');
   }
 
   async actions_remove_repo_access_to_self_hosted_runner_group_in_org(org: string, runner_group_id: string, repository_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runner-groups/" + encodeURIComponent(runner_group_id) + "/repositories/" + encodeURIComponent(repository_id));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/runner-groups/" + encodePathPart(runner_group_id) + "/repositories/" + encodePathPart(repository_id));
   }
 
   async actions_list_self_hosted_runners_in_group_for_org(org: string, runner_group_id: string): Promise<T.actions_list_self_hosted_runners_in_group_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runner-groups/" + encodeURIComponent(runner_group_id) + "/runners");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/runner-groups/" + encodePathPart(runner_group_id) + "/runners");
   }
 
   async actions_set_self_hosted_runners_in_group_for_org(org: string, runner_group_id: string, body?: T.actions_set_self_hosted_runners_in_group_for_orgBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runner-groups/" + encodeURIComponent(runner_group_id) + "/runners", body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/runner-groups/" + encodePathPart(runner_group_id) + "/runners", body, 'json');
   }
 
   async actions_add_self_hosted_runner_to_group_for_org(org: string, runner_group_id: string, runner_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runner-groups/" + encodeURIComponent(runner_group_id) + "/runners/" + encodeURIComponent(runner_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/runner-groups/" + encodePathPart(runner_group_id) + "/runners/" + encodePathPart(runner_id), body, 'json');
   }
 
   async actions_remove_self_hosted_runner_from_group_for_org(org: string, runner_group_id: string, runner_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runner-groups/" + encodeURIComponent(runner_group_id) + "/runners/" + encodeURIComponent(runner_id));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/runner-groups/" + encodePathPart(runner_group_id) + "/runners/" + encodePathPart(runner_id));
   }
 
   async actions_list_self_hosted_runners_for_org(org: string, query?: Query): Promise<T.actions_list_self_hosted_runners_for_orgResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runners", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/runners", query));
   }
 
   async actions_list_runner_applications_for_org(org: string): Promise<T.actions_list_runner_applications_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runners/downloads");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/runners/downloads");
   }
 
   async actions_generate_runner_jitconfig_for_org(org: string, body?: T.actions_generate_runner_jitconfig_for_orgBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runners/generate-jitconfig", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/runners/generate-jitconfig", body, 'json');
   }
 
   async actions_create_registration_token_for_org(org: string, body?: Record<string, unknown>): Promise<T.actions_create_registration_token_for_orgResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runners/registration-token", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/runners/registration-token", body, 'json');
   }
 
   async actions_create_remove_token_for_org(org: string, body?: Record<string, unknown>): Promise<T.actions_create_remove_token_for_orgResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runners/remove-token", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/runners/remove-token", body, 'json');
   }
 
   async actions_get_self_hosted_runner_for_org(org: string, runner_id: string): Promise<T.actions_get_self_hosted_runner_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runners/" + encodeURIComponent(runner_id));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/runners/" + encodePathPart(runner_id));
   }
 
   async actions_delete_self_hosted_runner_from_org(org: string, runner_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runners/" + encodeURIComponent(runner_id));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/runners/" + encodePathPart(runner_id));
   }
 
   async actions_list_labels_for_self_hosted_runner_for_org(org: string, runner_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runners/" + encodeURIComponent(runner_id) + "/labels");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/runners/" + encodePathPart(runner_id) + "/labels");
   }
 
   async actions_add_custom_labels_to_self_hosted_runner_for_org(org: string, runner_id: string, body?: T.actions_add_custom_labels_to_self_hosted_runner_for_orgBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runners/" + encodeURIComponent(runner_id) + "/labels", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/runners/" + encodePathPart(runner_id) + "/labels", body, 'json');
   }
 
   async actions_set_custom_labels_for_self_hosted_runner_for_org(org: string, runner_id: string, body?: T.actions_set_custom_labels_for_self_hosted_runner_for_orgBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runners/" + encodeURIComponent(runner_id) + "/labels", body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/runners/" + encodePathPart(runner_id) + "/labels", body, 'json');
   }
 
   async actions_remove_all_custom_labels_from_self_hosted_runner_for_org(org: string, runner_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runners/" + encodeURIComponent(runner_id) + "/labels");
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/runners/" + encodePathPart(runner_id) + "/labels");
   }
 
   async actions_remove_custom_label_from_self_hosted_runner_for_org(org: string, runner_id: string, name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/runners/" + encodeURIComponent(runner_id) + "/labels/" + encodeURIComponent(name));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/runners/" + encodePathPart(runner_id) + "/labels/" + encodePathPart(name));
   }
 
   async actions_list_org_secrets(org: string): Promise<T.actions_list_org_secretsResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/secrets");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/secrets");
   }
 
   async actions_get_org_public_key(org: string): Promise<T.actions_get_org_public_keyResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/secrets/public-key");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/secrets/public-key");
   }
 
   async actions_get_org_secret(org: string, secret_name: string): Promise<T.actions_get_org_secretResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/secrets/" + encodeURIComponent(secret_name));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/secrets/" + encodePathPart(secret_name));
   }
 
   async actions_create_or_update_org_secret(org: string, secret_name: string, body?: T.actions_create_or_update_org_secretBody): Promise<T.actions_create_or_update_org_secretResponse> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/secrets/" + encodeURIComponent(secret_name), body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/secrets/" + encodePathPart(secret_name), body, 'json');
   }
 
   async actions_delete_org_secret(org: string, secret_name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/secrets/" + encodeURIComponent(secret_name));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/secrets/" + encodePathPart(secret_name));
   }
 
   async actions_list_selected_repos_for_org_secret(org: string, secret_name: string): Promise<T.actions_list_selected_repos_for_org_secretResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/secrets/" + encodeURIComponent(secret_name) + "/repositories");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/secrets/" + encodePathPart(secret_name) + "/repositories");
   }
 
   async actions_set_selected_repos_for_org_secret(org: string, secret_name: string, body?: T.actions_set_selected_repos_for_org_secretBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/secrets/" + encodeURIComponent(secret_name) + "/repositories", body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/secrets/" + encodePathPart(secret_name) + "/repositories", body, 'json');
   }
 
   async actions_add_selected_repo_to_org_secret(repository_id: string, org: string, secret_name: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/secrets/" + encodeURIComponent(secret_name) + "/repositories/" + encodeURIComponent(repository_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/secrets/" + encodePathPart(secret_name) + "/repositories/" + encodePathPart(repository_id), body, 'json');
   }
 
   async actions_remove_selected_repo_from_org_secret(repository_id: string, org: string, secret_name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/secrets/" + encodeURIComponent(secret_name) + "/repositories/" + encodeURIComponent(repository_id));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/secrets/" + encodePathPart(secret_name) + "/repositories/" + encodePathPart(repository_id));
   }
 
   async actions_list_org_variables(org: string): Promise<T.actions_list_org_variablesResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/variables");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/variables");
   }
 
   async actions_create_org_variable(org: string, body?: T.actions_create_org_variableBody): Promise<T.actions_create_org_variableResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/variables", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/variables", body, 'json');
   }
 
   async actions_get_org_variable(org: string, name: string): Promise<T.actions_get_org_variableResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/variables/" + encodeURIComponent(name));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/variables/" + encodePathPart(name));
   }
 
   async actions_update_org_variable(org: string, name: string, body?: T.actions_update_org_variableBody): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/variables/" + encodeURIComponent(name), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/variables/" + encodePathPart(name), body, 'json');
   }
 
   async actions_delete_org_variable(org: string, name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/variables/" + encodeURIComponent(name));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/variables/" + encodePathPart(name));
   }
 
   async actions_list_selected_repos_for_org_variable(org: string, name: string): Promise<T.actions_list_selected_repos_for_org_variableResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/variables/" + encodeURIComponent(name) + "/repositories");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/variables/" + encodePathPart(name) + "/repositories");
   }
 
   async actions_set_selected_repos_for_org_variable(org: string, name: string, body?: T.actions_set_selected_repos_for_org_variableBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/variables/" + encodeURIComponent(name) + "/repositories", body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/variables/" + encodePathPart(name) + "/repositories", body, 'json');
   }
 
   async actions_add_selected_repo_to_org_variable(repository_id: string, org: string, name: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/variables/" + encodeURIComponent(name) + "/repositories/" + encodeURIComponent(repository_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/variables/" + encodePathPart(name) + "/repositories/" + encodePathPart(repository_id), body, 'json');
   }
 
   async actions_remove_selected_repo_from_org_variable(repository_id: string, org: string, name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/actions/variables/" + encodeURIComponent(name) + "/repositories/" + encodeURIComponent(repository_id));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/actions/variables/" + encodePathPart(name) + "/repositories/" + encodePathPart(repository_id));
   }
 
   async agents_list_org_secrets(org: string): Promise<T.agents_list_org_secretsResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/secrets");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/agents/secrets");
   }
 
   async agents_get_org_public_key(org: string): Promise<T.agents_get_org_public_keyResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/secrets/public-key");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/agents/secrets/public-key");
   }
 
   async agents_get_org_secret(org: string, secret_name: string): Promise<T.agents_get_org_secretResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/secrets/" + encodeURIComponent(secret_name));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/agents/secrets/" + encodePathPart(secret_name));
   }
 
   async agents_create_or_update_org_secret(org: string, secret_name: string, body?: T.agents_create_or_update_org_secretBody): Promise<T.agents_create_or_update_org_secretResponse> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/secrets/" + encodeURIComponent(secret_name), body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/agents/secrets/" + encodePathPart(secret_name), body, 'json');
   }
 
   async agents_delete_org_secret(org: string, secret_name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/secrets/" + encodeURIComponent(secret_name));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/agents/secrets/" + encodePathPart(secret_name));
   }
 
   async agents_list_selected_repos_for_org_secret(org: string, secret_name: string): Promise<T.agents_list_selected_repos_for_org_secretResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/secrets/" + encodeURIComponent(secret_name) + "/repositories");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/agents/secrets/" + encodePathPart(secret_name) + "/repositories");
   }
 
   async agents_set_selected_repos_for_org_secret(org: string, secret_name: string, body?: T.agents_set_selected_repos_for_org_secretBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/secrets/" + encodeURIComponent(secret_name) + "/repositories", body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/agents/secrets/" + encodePathPart(secret_name) + "/repositories", body, 'json');
   }
 
   async agents_add_selected_repo_to_org_secret(repository_id: string, org: string, secret_name: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/secrets/" + encodeURIComponent(secret_name) + "/repositories/" + encodeURIComponent(repository_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/agents/secrets/" + encodePathPart(secret_name) + "/repositories/" + encodePathPart(repository_id), body, 'json');
   }
 
   async agents_remove_selected_repo_from_org_secret(repository_id: string, org: string, secret_name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/secrets/" + encodeURIComponent(secret_name) + "/repositories/" + encodeURIComponent(repository_id));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/agents/secrets/" + encodePathPart(secret_name) + "/repositories/" + encodePathPart(repository_id));
   }
 
   async agents_list_org_variables(org: string): Promise<T.agents_list_org_variablesResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/variables");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/agents/variables");
   }
 
   async agents_create_org_variable(org: string, body?: T.agents_create_org_variableBody): Promise<T.agents_create_org_variableResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/variables", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/agents/variables", body, 'json');
   }
 
   async agents_get_org_variable(org: string, name: string): Promise<T.agents_get_org_variableResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/variables/" + encodeURIComponent(name));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/agents/variables/" + encodePathPart(name));
   }
 
   async agents_update_org_variable(org: string, name: string, body?: T.agents_update_org_variableBody): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/variables/" + encodeURIComponent(name), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodePathPart(org) + "/agents/variables/" + encodePathPart(name), body, 'json');
   }
 
   async agents_delete_org_variable(org: string, name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/variables/" + encodeURIComponent(name));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/agents/variables/" + encodePathPart(name));
   }
 
   async agents_list_selected_repos_for_org_variable(org: string, name: string): Promise<T.agents_list_selected_repos_for_org_variableResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/variables/" + encodeURIComponent(name) + "/repositories");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/agents/variables/" + encodePathPart(name) + "/repositories");
   }
 
   async agents_set_selected_repos_for_org_variable(org: string, name: string, body?: T.agents_set_selected_repos_for_org_variableBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/variables/" + encodeURIComponent(name) + "/repositories", body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/agents/variables/" + encodePathPart(name) + "/repositories", body, 'json');
   }
 
   async agents_add_selected_repo_to_org_variable(repository_id: string, org: string, name: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/variables/" + encodeURIComponent(name) + "/repositories/" + encodeURIComponent(repository_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/agents/variables/" + encodePathPart(name) + "/repositories/" + encodePathPart(repository_id), body, 'json');
   }
 
   async agents_remove_selected_repo_from_org_variable(repository_id: string, org: string, name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/agents/variables/" + encodeURIComponent(name) + "/repositories/" + encodeURIComponent(repository_id));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/agents/variables/" + encodePathPart(name) + "/repositories/" + encodePathPart(repository_id));
   }
 
   async orgs_create_artifact_deployment_record(org: string, body?: T.orgs_create_artifact_deployment_recordBody): Promise<T.orgs_create_artifact_deployment_recordResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/artifacts/metadata/deployment-record", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/artifacts/metadata/deployment-record", body, 'json');
   }
 
   async orgs_set_cluster_deployment_records(cluster: string, org: string, body?: T.orgs_set_cluster_deployment_recordsBody): Promise<T.orgs_set_cluster_deployment_recordsResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/artifacts/metadata/deployment-record/cluster/" + encodeURIComponent(cluster), body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/artifacts/metadata/deployment-record/cluster/" + encodePathPart(cluster), body, 'json');
   }
 
   async orgs_create_artifact_storage_record(org: string, body?: T.orgs_create_artifact_storage_recordBody): Promise<T.orgs_create_artifact_storage_recordResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/artifacts/metadata/storage-record", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/artifacts/metadata/storage-record", body, 'json');
   }
 
   async orgs_list_artifact_deployment_records(org: string, subject_digest: string): Promise<T.orgs_list_artifact_deployment_recordsResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/artifacts/" + encodeURIComponent(subject_digest) + "/metadata/deployment-records");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/artifacts/" + encodePathPart(subject_digest) + "/metadata/deployment-records");
   }
 
   async orgs_list_artifact_storage_records(subject_digest: string, org: string): Promise<T.orgs_list_artifact_storage_recordsResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/artifacts/" + encodeURIComponent(subject_digest) + "/metadata/storage-records");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/artifacts/" + encodePathPart(subject_digest) + "/metadata/storage-records");
   }
 
   async orgs_list_attestations_bulk(org: string, body?: T.orgs_list_attestations_bulkBody): Promise<T.orgs_list_attestations_bulkResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/attestations/bulk-list", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/attestations/bulk-list", body, 'json');
   }
 
   async orgs_delete_attestations_bulk(org: string, body?: T.orgs_delete_attestations_bulkBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/attestations/delete-request", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/attestations/delete-request", body, 'json');
   }
 
   async orgs_delete_attestations_by_subject_digest(subject_digest: string, org: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/attestations/digest/" + encodeURIComponent(subject_digest));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/attestations/digest/" + encodePathPart(subject_digest));
   }
 
   async orgs_list_attestation_repositories(org: string, query?: Query): Promise<T.orgs_list_attestation_repositoriesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/attestations/repositories", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodePathPart(org) + "/attestations/repositories", query));
   }
 
   async orgs_delete_attestations_by_id(attestation_id: string, org: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/attestations/" + encodeURIComponent(attestation_id));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/attestations/" + encodePathPart(attestation_id));
   }
 
   async orgs_list_attestations(subject_digest: string, org: string, query?: Query): Promise<T.orgs_list_attestationsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/attestations/" + encodeURIComponent(subject_digest), query));
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodePathPart(org) + "/attestations/" + encodePathPart(subject_digest), query));
   }
 
   async orgs_list_blocked_users(org: string): Promise<T.orgs_list_blocked_usersResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/blocks");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/blocks");
   }
 
   async orgs_check_blocked_user(org: string, username: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/blocks/" + encodeURIComponent(username));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/blocks/" + encodePathPart(username));
   }
 
   async orgs_block_user(org: string, username: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/blocks/" + encodeURIComponent(username), body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/blocks/" + encodePathPart(username), body, 'json');
   }
 
   async orgs_unblock_user(org: string, username: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/blocks/" + encodeURIComponent(username));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/blocks/" + encodePathPart(username));
   }
 
   async campaigns_list_org_campaigns(org: string, query?: Query): Promise<T.campaigns_list_org_campaignsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/campaigns", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodePathPart(org) + "/campaigns", query));
   }
 
   async campaigns_create_campaign(org: string, body?: T.campaigns_create_campaignBody): Promise<T.campaigns_create_campaignResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/campaigns", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/campaigns", body, 'json');
   }
 
   async campaigns_get_campaign_summary(campaign_number: string, org: string): Promise<T.campaigns_get_campaign_summaryResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/campaigns/" + encodeURIComponent(campaign_number));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/campaigns/" + encodePathPart(campaign_number));
   }
 
   async campaigns_update_campaign(campaign_number: string, org: string, body?: T.campaigns_update_campaignBody): Promise<T.campaigns_update_campaignResponse> {
-    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/campaigns/" + encodeURIComponent(campaign_number), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodePathPart(org) + "/campaigns/" + encodePathPart(campaign_number), body, 'json');
   }
 
   async campaigns_delete_campaign(campaign_number: string, org: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/campaigns/" + encodeURIComponent(campaign_number));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/campaigns/" + encodePathPart(campaign_number));
   }
 
   async code_scanning_list_alerts_for_org(org: string, query?: Query): Promise<T.code_scanning_list_alerts_for_orgResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/code-scanning/alerts", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodePathPart(org) + "/code-scanning/alerts", query));
   }
 
   async code_security_get_configurations_for_org(org: string, query?: Query): Promise<T.code_security_get_configurations_for_orgResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/code-security/configurations", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodePathPart(org) + "/code-security/configurations", query));
   }
 
   async code_security_create_configuration(org: string, body?: T.code_security_create_configurationBody): Promise<T.code_security_create_configurationResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/code-security/configurations", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/code-security/configurations", body, 'json');
   }
 
   async code_security_get_default_configurations(org: string): Promise<T.code_security_get_default_configurationsResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/code-security/configurations/defaults");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/code-security/configurations/defaults");
   }
 
   async code_security_detach_configuration(org: string, body?: T.code_security_detach_configurationBody): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/code-security/configurations/detach", body, 'json');
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/code-security/configurations/detach", body, 'json');
   }
 
   async code_security_get_configuration(org: string, configuration_id: string): Promise<T.code_security_get_configurationResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/code-security/configurations/" + encodeURIComponent(configuration_id));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/code-security/configurations/" + encodePathPart(configuration_id));
   }
 
   async code_security_update_configuration(org: string, configuration_id: string, body?: T.code_security_update_configurationBody): Promise<T.code_security_update_configurationResponse> {
-    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/code-security/configurations/" + encodeURIComponent(configuration_id), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodePathPart(org) + "/code-security/configurations/" + encodePathPart(configuration_id), body, 'json');
   }
 
   async code_security_delete_configuration(org: string, configuration_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/code-security/configurations/" + encodeURIComponent(configuration_id));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/code-security/configurations/" + encodePathPart(configuration_id));
   }
 
   async code_security_attach_configuration(org: string, configuration_id: string, body?: T.code_security_attach_configurationBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/code-security/configurations/" + encodeURIComponent(configuration_id) + "/attach", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/code-security/configurations/" + encodePathPart(configuration_id) + "/attach", body, 'json');
   }
 
   async code_security_set_configuration_as_default(org: string, configuration_id: string, body?: T.code_security_set_configuration_as_defaultBody): Promise<T.code_security_set_configuration_as_defaultResponse> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/code-security/configurations/" + encodeURIComponent(configuration_id) + "/defaults", body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/code-security/configurations/" + encodePathPart(configuration_id) + "/defaults", body, 'json');
   }
 
   async code_security_get_repositories_for_configuration(org: string, configuration_id: string, query?: Query): Promise<T.code_security_get_repositories_for_configurationResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/code-security/configurations/" + encodeURIComponent(configuration_id) + "/repositories", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodePathPart(org) + "/code-security/configurations/" + encodePathPart(configuration_id) + "/repositories", query));
   }
 
   async codespaces_list_in_organization(org: string): Promise<T.codespaces_list_in_organizationResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/codespaces");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/codespaces");
   }
 
   async codespaces_set_codespaces_access(org: string, body?: T.codespaces_set_codespaces_accessBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/codespaces/access", body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/codespaces/access", body, 'json');
   }
 
   async codespaces_set_codespaces_access_users(org: string, body?: T.codespaces_set_codespaces_access_usersBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/codespaces/access/selected_users", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/codespaces/access/selected_users", body, 'json');
   }
 
   async codespaces_delete_codespaces_access_users(org: string, body?: T.codespaces_delete_codespaces_access_usersBody): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/codespaces/access/selected_users", body, 'json');
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/codespaces/access/selected_users", body, 'json');
   }
 
   async codespaces_list_org_secrets(org: string): Promise<T.codespaces_list_org_secretsResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/codespaces/secrets");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/codespaces/secrets");
   }
 
   async codespaces_get_org_public_key(org: string): Promise<T.codespaces_get_org_public_keyResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/codespaces/secrets/public-key");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/codespaces/secrets/public-key");
   }
 
   async codespaces_get_org_secret(org: string, secret_name: string): Promise<T.codespaces_get_org_secretResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/codespaces/secrets/" + encodeURIComponent(secret_name));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/codespaces/secrets/" + encodePathPart(secret_name));
   }
 
   async codespaces_create_or_update_org_secret(org: string, secret_name: string, body?: T.codespaces_create_or_update_org_secretBody): Promise<T.codespaces_create_or_update_org_secretResponse> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/codespaces/secrets/" + encodeURIComponent(secret_name), body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/codespaces/secrets/" + encodePathPart(secret_name), body, 'json');
   }
 
   async codespaces_delete_org_secret(org: string, secret_name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/codespaces/secrets/" + encodeURIComponent(secret_name));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/codespaces/secrets/" + encodePathPart(secret_name));
   }
 
   async codespaces_list_selected_repos_for_org_secret(org: string, secret_name: string): Promise<T.codespaces_list_selected_repos_for_org_secretResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/codespaces/secrets/" + encodeURIComponent(secret_name) + "/repositories");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/codespaces/secrets/" + encodePathPart(secret_name) + "/repositories");
   }
 
   async codespaces_set_selected_repos_for_org_secret(org: string, secret_name: string, body?: T.codespaces_set_selected_repos_for_org_secretBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/codespaces/secrets/" + encodeURIComponent(secret_name) + "/repositories", body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/codespaces/secrets/" + encodePathPart(secret_name) + "/repositories", body, 'json');
   }
 
   async codespaces_add_selected_repo_to_org_secret(repository_id: string, org: string, secret_name: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/codespaces/secrets/" + encodeURIComponent(secret_name) + "/repositories/" + encodeURIComponent(repository_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/codespaces/secrets/" + encodePathPart(secret_name) + "/repositories/" + encodePathPart(repository_id), body, 'json');
   }
 
   async codespaces_remove_selected_repo_from_org_secret(repository_id: string, org: string, secret_name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/codespaces/secrets/" + encodeURIComponent(secret_name) + "/repositories/" + encodeURIComponent(repository_id));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/codespaces/secrets/" + encodePathPart(secret_name) + "/repositories/" + encodePathPart(repository_id));
   }
 
   async copilot_spaces_list_for_org(org: string, query?: Query): Promise<T.copilot_spaces_list_for_orgResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot-spaces", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot-spaces", query));
   }
 
   async copilot_spaces_create_for_org(org: string, body?: T.copilot_spaces_create_for_orgBody): Promise<T.copilot_spaces_create_for_orgResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot-spaces", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot-spaces", body, 'json');
   }
 
   async copilot_spaces_get_for_org(space_number: string, org: string): Promise<T.copilot_spaces_get_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot-spaces/" + encodeURIComponent(space_number));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot-spaces/" + encodePathPart(space_number));
   }
 
   async copilot_spaces_update_for_org(space_number: string, org: string, body?: T.copilot_spaces_update_for_orgBody): Promise<T.copilot_spaces_update_for_orgResponse> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot-spaces/" + encodeURIComponent(space_number), body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot-spaces/" + encodePathPart(space_number), body, 'json');
   }
 
   async copilot_spaces_delete_for_org(space_number: string, org: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot-spaces/" + encodeURIComponent(space_number));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot-spaces/" + encodePathPart(space_number));
   }
 
   async copilot_spaces_list_collaborators_for_org(space_number: string, org: string): Promise<T.copilot_spaces_list_collaborators_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/collaborators");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot-spaces/" + encodePathPart(space_number) + "/collaborators");
   }
 
   async copilot_spaces_add_collaborator_for_org(space_number: string, org: string, body?: T.copilot_spaces_add_collaborator_for_orgBody): Promise<T.copilot_spaces_add_collaborator_for_orgResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/collaborators", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot-spaces/" + encodePathPart(space_number) + "/collaborators", body, 'json');
   }
 
   async copilot_spaces_update_collaborator_for_org(space_number: string, actor_type: string, actor_identifier: string, org: string, body?: T.copilot_spaces_update_collaborator_for_orgBody): Promise<T.copilot_spaces_update_collaborator_for_orgResponse> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/collaborators/" + encodeURIComponent(actor_type) + "/" + encodeURIComponent(actor_identifier), body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot-spaces/" + encodePathPart(space_number) + "/collaborators/" + encodePathPart(actor_type) + "/" + encodePathPart(actor_identifier), body, 'json');
   }
 
   async copilot_spaces_remove_collaborator_for_org(space_number: string, actor_type: string, actor_identifier: string, org: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/collaborators/" + encodeURIComponent(actor_type) + "/" + encodeURIComponent(actor_identifier));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot-spaces/" + encodePathPart(space_number) + "/collaborators/" + encodePathPart(actor_type) + "/" + encodePathPart(actor_identifier));
   }
 
   async copilot_spaces_list_resources_for_org(space_number: string, org: string): Promise<T.copilot_spaces_list_resources_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/resources");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot-spaces/" + encodePathPart(space_number) + "/resources");
   }
 
   async copilot_spaces_create_resource_for_org(space_number: string, org: string, body?: T.copilot_spaces_create_resource_for_orgBody): Promise<T.copilot_spaces_create_resource_for_orgResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/resources", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot-spaces/" + encodePathPart(space_number) + "/resources", body, 'json');
   }
 
   async copilot_spaces_get_resource_for_org(space_number: string, space_resource_id: string, org: string): Promise<T.copilot_spaces_get_resource_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/resources/" + encodeURIComponent(space_resource_id));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot-spaces/" + encodePathPart(space_number) + "/resources/" + encodePathPart(space_resource_id));
   }
 
   async copilot_spaces_update_resource_for_org(space_number: string, space_resource_id: string, org: string, body?: T.copilot_spaces_update_resource_for_orgBody): Promise<T.copilot_spaces_update_resource_for_orgResponse> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/resources/" + encodeURIComponent(space_resource_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot-spaces/" + encodePathPart(space_number) + "/resources/" + encodePathPart(space_resource_id), body, 'json');
   }
 
   async copilot_spaces_delete_resource_for_org(space_number: string, space_resource_id: string, org: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/resources/" + encodeURIComponent(space_resource_id));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot-spaces/" + encodePathPart(space_number) + "/resources/" + encodePathPart(space_resource_id));
   }
 
   async copilot_get_copilot_organization_details(org: string): Promise<T.copilot_get_copilot_organization_detailsResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/billing");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot/billing");
   }
 
   async copilot_list_copilot_seats(org: string, query?: Query): Promise<T.copilot_list_copilot_seatsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/billing/seats", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot/billing/seats", query));
   }
 
   async copilot_add_copilot_seats_for_teams(org: string, body?: T.copilot_add_copilot_seats_for_teamsBody): Promise<T.copilot_add_copilot_seats_for_teamsResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/billing/selected_teams", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot/billing/selected_teams", body, 'json');
   }
 
   async copilot_cancel_copilot_seat_assignment_for_teams(org: string, body?: T.copilot_cancel_copilot_seat_assignment_for_teamsBody): Promise<T.copilot_cancel_copilot_seat_assignment_for_teamsResponse> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/billing/selected_teams", body, 'json');
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot/billing/selected_teams", body, 'json');
   }
 
   async copilot_add_copilot_seats_for_users(org: string, body?: T.copilot_add_copilot_seats_for_usersBody): Promise<T.copilot_add_copilot_seats_for_usersResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/billing/selected_users", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot/billing/selected_users", body, 'json');
   }
 
   async copilot_cancel_copilot_seat_assignment_for_users(org: string, body?: T.copilot_cancel_copilot_seat_assignment_for_usersBody): Promise<T.copilot_cancel_copilot_seat_assignment_for_usersResponse> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/billing/selected_users", body, 'json');
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot/billing/selected_users", body, 'json');
   }
 
   async copilot_get_copilot_coding_agent_permissions_organization(org: string): Promise<T.copilot_get_copilot_coding_agent_permissions_organizationResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/coding-agent/permissions");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot/coding-agent/permissions");
   }
 
   async copilot_set_copilot_coding_agent_permissions_organization(org: string, body?: T.copilot_set_copilot_coding_agent_permissions_organizationBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/coding-agent/permissions", body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot/coding-agent/permissions", body, 'json');
   }
 
   async copilot_list_copilot_coding_agent_selected_repositories_for_organization(org: string): Promise<T.copilot_list_copilot_coding_agent_selected_repositories_for_organizationResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/coding-agent/permissions/repositories");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot/coding-agent/permissions/repositories");
   }
 
   async copilot_set_copilot_coding_agent_selected_repositories_for_organization(org: string, body?: T.copilot_set_copilot_coding_agent_selected_repositories_for_organizationBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/coding-agent/permissions/repositories", body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot/coding-agent/permissions/repositories", body, 'json');
   }
 
   async copilot_enable_copilot_coding_agent_for_repository_in_organization(org: string, repository_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/coding-agent/permissions/repositories/" + encodeURIComponent(repository_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot/coding-agent/permissions/repositories/" + encodePathPart(repository_id), body, 'json');
   }
 
   async copilot_disable_copilot_coding_agent_for_repository_in_organization(org: string, repository_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/coding-agent/permissions/repositories/" + encodeURIComponent(repository_id));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot/coding-agent/permissions/repositories/" + encodePathPart(repository_id));
   }
 
   async copilot_copilot_content_exclusion_for_organization(org: string): Promise<T.copilot_copilot_content_exclusion_for_organizationResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/content_exclusion");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot/content_exclusion");
   }
 
   async copilot_set_copilot_content_exclusion_for_organization(org: string, body?: T.copilot_set_copilot_content_exclusion_for_organizationBody): Promise<T.copilot_set_copilot_content_exclusion_for_organizationResponse> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/content_exclusion", body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot/content_exclusion", body, 'json');
   }
 
   async copilot_copilot_metrics_for_organization(org: string, query?: Query): Promise<T.copilot_copilot_metrics_for_organizationResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/metrics", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot/metrics", query));
   }
 
   async copilot_copilot_organization_one_day_usage_metrics(org: string): Promise<T.copilot_copilot_organization_one_day_usage_metricsResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/metrics/reports/organization-1-day");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot/metrics/reports/organization-1-day");
   }
 
   async copilot_copilot_organization_usage_metrics(org: string): Promise<T.copilot_copilot_organization_usage_metricsResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/metrics/reports/organization-28-day/latest");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot/metrics/reports/organization-28-day/latest");
   }
 
   async copilot_copilot_organization_user_teams_one_day_report(org: string): Promise<T.copilot_copilot_organization_user_teams_one_day_reportResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/metrics/reports/user-teams-1-day");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot/metrics/reports/user-teams-1-day");
   }
 
   async copilot_copilot_organization_users_one_day_usage_metrics(org: string): Promise<T.copilot_copilot_organization_users_one_day_usage_metricsResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/metrics/reports/users-1-day");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot/metrics/reports/users-1-day");
   }
 
   async copilot_copilot_organization_users_usage_metrics(org: string): Promise<T.copilot_copilot_organization_users_usage_metricsResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/copilot/metrics/reports/users-28-day/latest");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/copilot/metrics/reports/users-28-day/latest");
   }
 
   async dependabot_list_alerts_for_org(org: string): Promise<T.dependabot_list_alerts_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/dependabot/alerts");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/dependabot/alerts");
   }
 
   async dependabot_repository_access_for_org(org: string, query?: Query): Promise<T.dependabot_repository_access_for_orgResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/dependabot/repository-access", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodePathPart(org) + "/dependabot/repository-access", query));
   }
 
   async dependabot_update_repository_access_for_org(org: string, body?: T.dependabot_update_repository_access_for_orgBody): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/dependabot/repository-access", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodePathPart(org) + "/dependabot/repository-access", body, 'json');
   }
 
   async dependabot_set_repository_access_default_level(org: string, body?: T.dependabot_set_repository_access_default_levelBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/dependabot/repository-access/default-level", body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/dependabot/repository-access/default-level", body, 'json');
   }
 
   async dependabot_list_org_secrets(org: string): Promise<T.dependabot_list_org_secretsResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/dependabot/secrets");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/dependabot/secrets");
   }
 
   async dependabot_get_org_public_key(org: string): Promise<T.dependabot_get_org_public_keyResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/dependabot/secrets/public-key");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/dependabot/secrets/public-key");
   }
 
   async dependabot_get_org_secret(org: string, secret_name: string): Promise<T.dependabot_get_org_secretResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/dependabot/secrets/" + encodeURIComponent(secret_name));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/dependabot/secrets/" + encodePathPart(secret_name));
   }
 
   async dependabot_create_or_update_org_secret(org: string, secret_name: string, body?: T.dependabot_create_or_update_org_secretBody): Promise<T.dependabot_create_or_update_org_secretResponse> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/dependabot/secrets/" + encodeURIComponent(secret_name), body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/dependabot/secrets/" + encodePathPart(secret_name), body, 'json');
   }
 
   async dependabot_delete_org_secret(org: string, secret_name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/dependabot/secrets/" + encodeURIComponent(secret_name));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/dependabot/secrets/" + encodePathPart(secret_name));
   }
 
   async dependabot_list_selected_repos_for_org_secret(org: string, secret_name: string): Promise<T.dependabot_list_selected_repos_for_org_secretResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/dependabot/secrets/" + encodeURIComponent(secret_name) + "/repositories");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/dependabot/secrets/" + encodePathPart(secret_name) + "/repositories");
   }
 
   async dependabot_set_selected_repos_for_org_secret(org: string, secret_name: string, body?: T.dependabot_set_selected_repos_for_org_secretBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/dependabot/secrets/" + encodeURIComponent(secret_name) + "/repositories", body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/dependabot/secrets/" + encodePathPart(secret_name) + "/repositories", body, 'json');
   }
 
   async dependabot_add_selected_repo_to_org_secret(repository_id: string, org: string, secret_name: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/dependabot/secrets/" + encodeURIComponent(secret_name) + "/repositories/" + encodeURIComponent(repository_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/dependabot/secrets/" + encodePathPart(secret_name) + "/repositories/" + encodePathPart(repository_id), body, 'json');
   }
 
   async dependabot_remove_selected_repo_from_org_secret(repository_id: string, org: string, secret_name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/dependabot/secrets/" + encodeURIComponent(secret_name) + "/repositories/" + encodeURIComponent(repository_id));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/dependabot/secrets/" + encodePathPart(secret_name) + "/repositories/" + encodePathPart(repository_id));
   }
 
   async packages_list_docker_migration_conflicting_packages_for_organization(org: string): Promise<T.packages_list_docker_migration_conflicting_packages_for_organizationResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/docker/conflicts");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/docker/conflicts");
   }
 
   async activity_list_public_org_events(org: string): Promise<T.activity_list_public_org_eventsResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/events");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/events");
   }
 
   async orgs_list_failed_invitations(org: string): Promise<T.orgs_list_failed_invitationsResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/failed_invitations");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/failed_invitations");
   }
 
   async orgs_list_webhooks(org: string): Promise<T.orgs_list_webhooksResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/hooks");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/hooks");
   }
 
   async orgs_create_webhook(org: string, body?: T.orgs_create_webhookBody): Promise<T.orgs_create_webhookResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/hooks", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/hooks", body, 'json');
   }
 
   async orgs_get_webhook(org: string, hook_id: string): Promise<T.orgs_get_webhookResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/hooks/" + encodeURIComponent(hook_id));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/hooks/" + encodePathPart(hook_id));
   }
 
   async orgs_update_webhook(org: string, hook_id: string, body?: T.orgs_update_webhookBody): Promise<T.orgs_update_webhookResponse> {
-    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/hooks/" + encodeURIComponent(hook_id), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodePathPart(org) + "/hooks/" + encodePathPart(hook_id), body, 'json');
   }
 
   async orgs_delete_webhook(org: string, hook_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/hooks/" + encodeURIComponent(hook_id));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/hooks/" + encodePathPart(hook_id));
   }
 
   async orgs_get_webhook_config_for_org(org: string, hook_id: string): Promise<T.orgs_get_webhook_config_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/hooks/" + encodeURIComponent(hook_id) + "/config");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/hooks/" + encodePathPart(hook_id) + "/config");
   }
 
   async orgs_update_webhook_config_for_org(org: string, hook_id: string, body?: T.orgs_update_webhook_config_for_orgBody): Promise<T.orgs_update_webhook_config_for_orgResponse> {
-    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/hooks/" + encodeURIComponent(hook_id) + "/config", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodePathPart(org) + "/hooks/" + encodePathPart(hook_id) + "/config", body, 'json');
   }
 
   async orgs_list_webhook_deliveries(org: string, hook_id: string): Promise<T.orgs_list_webhook_deliveriesResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/hooks/" + encodeURIComponent(hook_id) + "/deliveries");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/hooks/" + encodePathPart(hook_id) + "/deliveries");
   }
 
   async orgs_get_webhook_delivery(org: string, hook_id: string, delivery_id: string): Promise<T.orgs_get_webhook_deliveryResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/hooks/" + encodeURIComponent(hook_id) + "/deliveries/" + encodeURIComponent(delivery_id));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/hooks/" + encodePathPart(hook_id) + "/deliveries/" + encodePathPart(delivery_id));
   }
 
   async orgs_redeliver_webhook_delivery(org: string, hook_id: string, delivery_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/hooks/" + encodeURIComponent(hook_id) + "/deliveries/" + encodeURIComponent(delivery_id) + "/attempts", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/hooks/" + encodePathPart(hook_id) + "/deliveries/" + encodePathPart(delivery_id) + "/attempts", body, 'json');
   }
 
   async orgs_ping_webhook(org: string, hook_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/hooks/" + encodeURIComponent(hook_id) + "/pings", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/hooks/" + encodePathPart(hook_id) + "/pings", body, 'json');
   }
 
   async api_insights_get_route_stats_by_actor(org: string, actor_type: string, actor_id: string): Promise<T.api_insights_get_route_stats_by_actorResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/insights/api/route-stats/" + encodeURIComponent(actor_type) + "/" + encodeURIComponent(actor_id));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/insights/api/route-stats/" + encodePathPart(actor_type) + "/" + encodePathPart(actor_id));
   }
 
   async api_insights_get_subject_stats(org: string): Promise<T.api_insights_get_subject_statsResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/insights/api/subject-stats");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/insights/api/subject-stats");
   }
 
   async api_insights_get_summary_stats(org: string): Promise<T.api_insights_get_summary_statsResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/insights/api/summary-stats");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/insights/api/summary-stats");
   }
 
   async api_insights_get_summary_stats_by_user(org: string, user_id: string): Promise<T.api_insights_get_summary_stats_by_userResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/insights/api/summary-stats/users/" + encodeURIComponent(user_id));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/insights/api/summary-stats/users/" + encodePathPart(user_id));
   }
 
   async api_insights_get_summary_stats_by_actor(org: string, actor_type: string, actor_id: string): Promise<T.api_insights_get_summary_stats_by_actorResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/insights/api/summary-stats/" + encodeURIComponent(actor_type) + "/" + encodeURIComponent(actor_id));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/insights/api/summary-stats/" + encodePathPart(actor_type) + "/" + encodePathPart(actor_id));
   }
 
   async api_insights_get_time_stats(org: string): Promise<T.api_insights_get_time_statsResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/insights/api/time-stats");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/insights/api/time-stats");
   }
 
   async api_insights_get_time_stats_by_user(org: string, user_id: string): Promise<T.api_insights_get_time_stats_by_userResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/insights/api/time-stats/users/" + encodeURIComponent(user_id));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/insights/api/time-stats/users/" + encodePathPart(user_id));
   }
 
   async api_insights_get_time_stats_by_actor(org: string, actor_type: string, actor_id: string): Promise<T.api_insights_get_time_stats_by_actorResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/insights/api/time-stats/" + encodeURIComponent(actor_type) + "/" + encodeURIComponent(actor_id));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/insights/api/time-stats/" + encodePathPart(actor_type) + "/" + encodePathPart(actor_id));
   }
 
   async api_insights_get_user_stats(org: string, user_id: string): Promise<T.api_insights_get_user_statsResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/insights/api/user-stats/" + encodeURIComponent(user_id));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/insights/api/user-stats/" + encodePathPart(user_id));
   }
 
   async apps_get_org_installation(org: string): Promise<T.apps_get_org_installationResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/installation");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/installation");
   }
 
   async orgs_list_app_installations(org: string): Promise<T.orgs_list_app_installationsResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/installations");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/installations");
   }
 
   async interactions_get_restrictions_for_org(org: string): Promise<T.interactions_get_restrictions_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/interaction-limits");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/interaction-limits");
   }
 
   async interactions_set_restrictions_for_org(org: string, body?: T.interactions_set_restrictions_for_orgBody): Promise<T.interactions_set_restrictions_for_orgResponse> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/interaction-limits", body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/interaction-limits", body, 'json');
   }
 
   async interactions_remove_restrictions_for_org(org: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/interaction-limits");
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/interaction-limits");
   }
 
   async orgs_list_pending_invitations(org: string, query?: Query): Promise<T.orgs_list_pending_invitationsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/invitations", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodePathPart(org) + "/invitations", query));
   }
 
   async orgs_create_invitation(org: string, body?: T.orgs_create_invitationBody): Promise<T.orgs_create_invitationResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/invitations", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/invitations", body, 'json');
   }
 
   async orgs_cancel_invitation(org: string, invitation_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/invitations/" + encodeURIComponent(invitation_id));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/invitations/" + encodePathPart(invitation_id));
   }
 
   async orgs_list_invitation_teams(org: string, invitation_id: string): Promise<T.orgs_list_invitation_teamsResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/invitations/" + encodeURIComponent(invitation_id) + "/teams");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/invitations/" + encodePathPart(invitation_id) + "/teams");
   }
 
   async orgs_list_issue_fields(org: string): Promise<T.orgs_list_issue_fieldsResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/issue-fields");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/issue-fields");
   }
 
   async orgs_create_issue_field(org: string, body?: T.orgs_create_issue_fieldBody): Promise<T.orgs_create_issue_fieldResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/issue-fields", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/issue-fields", body, 'json');
   }
 
   async orgs_update_issue_field(org: string, issue_field_id: string, body?: T.orgs_update_issue_fieldBody): Promise<T.orgs_update_issue_fieldResponse> {
-    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/issue-fields/" + encodeURIComponent(issue_field_id), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodePathPart(org) + "/issue-fields/" + encodePathPart(issue_field_id), body, 'json');
   }
 
   async orgs_delete_issue_field(org: string, issue_field_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/issue-fields/" + encodeURIComponent(issue_field_id));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/issue-fields/" + encodePathPart(issue_field_id));
   }
 
   async orgs_list_issue_types(org: string): Promise<T.orgs_list_issue_typesResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/issue-types");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/issue-types");
   }
 
   async orgs_create_issue_type(org: string, body?: T.orgs_create_issue_typeBody): Promise<T.orgs_create_issue_typeResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/issue-types", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/issue-types", body, 'json');
   }
 
   async orgs_update_issue_type(org: string, issue_type_id: string, body?: T.orgs_update_issue_typeBody): Promise<T.orgs_update_issue_typeResponse> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/issue-types/" + encodeURIComponent(issue_type_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/issue-types/" + encodePathPart(issue_type_id), body, 'json');
   }
 
   async orgs_delete_issue_type(org: string, issue_type_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/issue-types/" + encodeURIComponent(issue_type_id));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/issue-types/" + encodePathPart(issue_type_id));
   }
 
   async issues_list_for_org(org: string, query?: Query): Promise<T.issues_list_for_orgResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/issues", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodePathPart(org) + "/issues", query));
   }
 
   async orgs_list_members(org: string, query?: Query): Promise<T.orgs_list_membersResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/members", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodePathPart(org) + "/members", query));
   }
 
   async orgs_check_membership_for_user(org: string, username: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/members/" + encodeURIComponent(username));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/members/" + encodePathPart(username));
   }
 
   async orgs_remove_member(org: string, username: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/members/" + encodeURIComponent(username));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/members/" + encodePathPart(username));
   }
 
   async codespaces_get_codespaces_for_user_in_org(org: string, username: string): Promise<T.codespaces_get_codespaces_for_user_in_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/members/" + encodeURIComponent(username) + "/codespaces");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/members/" + encodePathPart(username) + "/codespaces");
   }
 
   async codespaces_delete_from_organization(org: string, username: string, codespace_name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/members/" + encodeURIComponent(username) + "/codespaces/" + encodeURIComponent(codespace_name));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/members/" + encodePathPart(username) + "/codespaces/" + encodePathPart(codespace_name));
   }
 
   async codespaces_stop_in_organization(org: string, username: string, codespace_name: string, body?: Record<string, unknown>): Promise<T.codespaces_stop_in_organizationResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/members/" + encodeURIComponent(username) + "/codespaces/" + encodeURIComponent(codespace_name) + "/stop", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/members/" + encodePathPart(username) + "/codespaces/" + encodePathPart(codespace_name) + "/stop", body, 'json');
   }
 
   async copilot_get_copilot_seat_details_for_user(org: string, username: string): Promise<T.copilot_get_copilot_seat_details_for_userResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/members/" + encodeURIComponent(username) + "/copilot");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/members/" + encodePathPart(username) + "/copilot");
   }
 
   async orgs_get_membership_for_user(org: string, username: string): Promise<T.orgs_get_membership_for_userResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/memberships/" + encodeURIComponent(username));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/memberships/" + encodePathPart(username));
   }
 
   async orgs_set_membership_for_user(org: string, username: string, body?: T.orgs_set_membership_for_userBody): Promise<T.orgs_set_membership_for_userResponse> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/memberships/" + encodeURIComponent(username), body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/memberships/" + encodePathPart(username), body, 'json');
   }
 
   async orgs_remove_membership_for_user(org: string, username: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/memberships/" + encodeURIComponent(username));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/memberships/" + encodePathPart(username));
   }
 
   async migrations_list_for_org(org: string, query?: Query): Promise<T.migrations_list_for_orgResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/migrations", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodePathPart(org) + "/migrations", query));
   }
 
   async migrations_start_for_org(org: string, body?: T.migrations_start_for_orgBody): Promise<T.migrations_start_for_orgResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/migrations", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/migrations", body, 'json');
   }
 
   async migrations_get_status_for_org(org: string, migration_id: string, query?: Query): Promise<T.migrations_get_status_for_orgResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/migrations/" + encodeURIComponent(migration_id), query));
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodePathPart(org) + "/migrations/" + encodePathPart(migration_id), query));
   }
 
   async migrations_download_archive_for_org(org: string, migration_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/migrations/" + encodeURIComponent(migration_id) + "/archive");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/migrations/" + encodePathPart(migration_id) + "/archive");
   }
 
   async migrations_delete_archive_for_org(org: string, migration_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/migrations/" + encodeURIComponent(migration_id) + "/archive");
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/migrations/" + encodePathPart(migration_id) + "/archive");
   }
 
   async migrations_unlock_repo_for_org(org: string, migration_id: string, repo_name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/migrations/" + encodeURIComponent(migration_id) + "/repos/" + encodeURIComponent(repo_name) + "/lock");
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/migrations/" + encodePathPart(migration_id) + "/repos/" + encodePathPart(repo_name) + "/lock");
   }
 
   async migrations_list_repos_for_org(org: string, migration_id: string): Promise<T.migrations_list_repos_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/migrations/" + encodeURIComponent(migration_id) + "/repositories");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/migrations/" + encodePathPart(migration_id) + "/repositories");
   }
 
   async orgs_list_org_roles(org: string): Promise<T.orgs_list_org_rolesResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/organization-roles");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/organization-roles");
   }
 
   async orgs_revoke_all_org_roles_team(org: string, team_slug: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/organization-roles/teams/" + encodeURIComponent(team_slug));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/organization-roles/teams/" + encodePathPart(team_slug));
   }
 
   async orgs_assign_team_to_org_role(org: string, team_slug: string, role_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/organization-roles/teams/" + encodeURIComponent(team_slug) + "/" + encodeURIComponent(role_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/organization-roles/teams/" + encodePathPart(team_slug) + "/" + encodePathPart(role_id), body, 'json');
   }
 
   async orgs_revoke_org_role_team(org: string, team_slug: string, role_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/organization-roles/teams/" + encodeURIComponent(team_slug) + "/" + encodeURIComponent(role_id));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/organization-roles/teams/" + encodePathPart(team_slug) + "/" + encodePathPart(role_id));
   }
 
   async orgs_revoke_all_org_roles_user(org: string, username: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/organization-roles/users/" + encodeURIComponent(username));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/organization-roles/users/" + encodePathPart(username));
   }
 
   async orgs_assign_user_to_org_role(org: string, username: string, role_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/organization-roles/users/" + encodeURIComponent(username) + "/" + encodeURIComponent(role_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/organization-roles/users/" + encodePathPart(username) + "/" + encodePathPart(role_id), body, 'json');
   }
 
   async orgs_revoke_org_role_user(org: string, username: string, role_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/organization-roles/users/" + encodeURIComponent(username) + "/" + encodeURIComponent(role_id));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/organization-roles/users/" + encodePathPart(username) + "/" + encodePathPart(role_id));
   }
 
   async orgs_get_org_role(org: string, role_id: string): Promise<T.orgs_get_org_roleResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/organization-roles/" + encodeURIComponent(role_id));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/organization-roles/" + encodePathPart(role_id));
   }
 
   async orgs_list_org_role_teams(org: string, role_id: string): Promise<T.orgs_list_org_role_teamsResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/organization-roles/" + encodeURIComponent(role_id) + "/teams");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/organization-roles/" + encodePathPart(role_id) + "/teams");
   }
 
   async orgs_list_org_role_users(org: string, role_id: string): Promise<T.orgs_list_org_role_usersResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/organization-roles/" + encodeURIComponent(role_id) + "/users");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/organization-roles/" + encodePathPart(role_id) + "/users");
   }
 
   async orgs_list_outside_collaborators(org: string, query?: Query): Promise<T.orgs_list_outside_collaboratorsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/outside_collaborators", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodePathPart(org) + "/outside_collaborators", query));
   }
 
   async orgs_convert_member_to_outside_collaborator(org: string, username: string, body?: T.orgs_convert_member_to_outside_collaboratorBody): Promise<T.orgs_convert_member_to_outside_collaboratorResponse> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/outside_collaborators/" + encodeURIComponent(username), body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/outside_collaborators/" + encodePathPart(username), body, 'json');
   }
 
   async orgs_remove_outside_collaborator(org: string, username: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/outside_collaborators/" + encodeURIComponent(username));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/outside_collaborators/" + encodePathPart(username));
   }
 
   async packages_list_packages_for_organization(org: string, query?: Query): Promise<T.packages_list_packages_for_organizationResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/packages", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodePathPart(org) + "/packages", query));
   }
 
   async packages_get_package_for_organization(org: string, package_type: string, package_name: string): Promise<T.packages_get_package_for_organizationResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/packages/" + encodePathPart(package_type) + "/" + encodePathPart(package_name));
   }
 
   async packages_delete_package_for_org(org: string, package_type: string, package_name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/packages/" + encodePathPart(package_type) + "/" + encodePathPart(package_name));
   }
 
   async packages_restore_package_for_org(org: string, package_type: string, package_name: string, query?: Query, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name) + "/restore", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/orgs/" + encodePathPart(org) + "/packages/" + encodePathPart(package_type) + "/" + encodePathPart(package_name) + "/restore", query), body, 'json');
   }
 
   async packages_get_all_package_versions_for_package_owned_by_org(org: string, package_type: string, package_name: string, query?: Query): Promise<T.packages_get_all_package_versions_for_package_owned_by_orgResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name) + "/versions", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodePathPart(org) + "/packages/" + encodePathPart(package_type) + "/" + encodePathPart(package_name) + "/versions", query));
   }
 
   async packages_get_package_version_for_organization(org: string, package_type: string, package_name: string, package_version_id: string): Promise<T.packages_get_package_version_for_organizationResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name) + "/versions/" + encodeURIComponent(package_version_id));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/packages/" + encodePathPart(package_type) + "/" + encodePathPart(package_name) + "/versions/" + encodePathPart(package_version_id));
   }
 
   async packages_delete_package_version_for_org(org: string, package_type: string, package_name: string, package_version_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name) + "/versions/" + encodeURIComponent(package_version_id));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/packages/" + encodePathPart(package_type) + "/" + encodePathPart(package_name) + "/versions/" + encodePathPart(package_version_id));
   }
 
   async packages_restore_package_version_for_org(org: string, package_type: string, package_name: string, package_version_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name) + "/versions/" + encodeURIComponent(package_version_id) + "/restore", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/packages/" + encodePathPart(package_type) + "/" + encodePathPart(package_name) + "/versions/" + encodePathPart(package_version_id) + "/restore", body, 'json');
   }
 
   async orgs_list_pat_grant_requests(org: string): Promise<T.orgs_list_pat_grant_requestsResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/personal-access-token-requests");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/personal-access-token-requests");
   }
 
   async orgs_review_pat_grant_requests_in_bulk(org: string, body?: T.orgs_review_pat_grant_requests_in_bulkBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/personal-access-token-requests", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/personal-access-token-requests", body, 'json');
   }
 
   async orgs_review_pat_grant_request(pat_request_id: string, org: string, body?: T.orgs_review_pat_grant_requestBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/personal-access-token-requests/" + encodeURIComponent(pat_request_id), body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/personal-access-token-requests/" + encodePathPart(pat_request_id), body, 'json');
   }
 
   async orgs_list_pat_grant_request_repositories(pat_request_id: string, org: string): Promise<T.orgs_list_pat_grant_request_repositoriesResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/personal-access-token-requests/" + encodeURIComponent(pat_request_id) + "/repositories");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/personal-access-token-requests/" + encodePathPart(pat_request_id) + "/repositories");
   }
 
   async orgs_list_pat_grants(org: string): Promise<T.orgs_list_pat_grantsResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/personal-access-tokens");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/personal-access-tokens");
   }
 
   async orgs_update_pat_accesses(org: string, body?: T.orgs_update_pat_accessesBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/personal-access-tokens", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/personal-access-tokens", body, 'json');
   }
 
   async orgs_update_pat_access(org: string, pat_id: string, body?: T.orgs_update_pat_accessBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/personal-access-tokens/" + encodeURIComponent(pat_id), body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/personal-access-tokens/" + encodePathPart(pat_id), body, 'json');
   }
 
   async orgs_list_pat_grant_repositories(pat_id: string, org: string): Promise<T.orgs_list_pat_grant_repositoriesResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/personal-access-tokens/" + encodeURIComponent(pat_id) + "/repositories");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/personal-access-tokens/" + encodePathPart(pat_id) + "/repositories");
   }
 
   async private_registries_list_org_private_registries(org: string): Promise<T.private_registries_list_org_private_registriesResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/private-registries");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/private-registries");
   }
 
   async private_registries_create_org_private_registry(org: string, body?: T.private_registries_create_org_private_registryBody): Promise<T.private_registries_create_org_private_registryResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/private-registries", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/private-registries", body, 'json');
   }
 
   async private_registries_get_org_public_key(org: string): Promise<T.private_registries_get_org_public_keyResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/private-registries/public-key");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/private-registries/public-key");
   }
 
   async private_registries_get_org_private_registry(org: string, secret_name: string): Promise<T.private_registries_get_org_private_registryResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/private-registries/" + encodeURIComponent(secret_name));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/private-registries/" + encodePathPart(secret_name));
   }
 
   async private_registries_update_org_private_registry(org: string, secret_name: string, body?: T.private_registries_update_org_private_registryBody): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/private-registries/" + encodeURIComponent(secret_name), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodePathPart(org) + "/private-registries/" + encodePathPart(secret_name), body, 'json');
   }
 
   async private_registries_delete_org_private_registry(org: string, secret_name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/private-registries/" + encodeURIComponent(secret_name));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/private-registries/" + encodePathPart(secret_name));
   }
 
   async projects_list_for_org(org: string, query?: Query): Promise<T.projects_list_for_orgResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/projectsV2", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodePathPart(org) + "/projectsV2", query));
   }
 
   async projects_get_for_org(org: string, project_number: string): Promise<T.projects_get_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/projectsV2/" + encodeURIComponent(project_number));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/projectsV2/" + encodePathPart(project_number));
   }
 
   async projects_create_draft_item_for_org(org: string, project_number: string, body?: T.projects_create_draft_item_for_orgBody): Promise<T.projects_create_draft_item_for_orgResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/projectsV2/" + encodeURIComponent(project_number) + "/drafts", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/projectsV2/" + encodePathPart(project_number) + "/drafts", body, 'json');
   }
 
   async projects_list_fields_for_org(org: string, project_number: string): Promise<T.projects_list_fields_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/projectsV2/" + encodeURIComponent(project_number) + "/fields");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/projectsV2/" + encodePathPart(project_number) + "/fields");
   }
 
   async projects_add_field_for_org(org: string, project_number: string, body?: T.projects_add_field_for_orgBody): Promise<T.projects_add_field_for_orgResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/projectsV2/" + encodeURIComponent(project_number) + "/fields", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/projectsV2/" + encodePathPart(project_number) + "/fields", body, 'json');
   }
 
   async projects_get_field_for_org(org: string, project_number: string, field_id: string): Promise<T.projects_get_field_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/projectsV2/" + encodeURIComponent(project_number) + "/fields/" + encodeURIComponent(field_id));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/projectsV2/" + encodePathPart(project_number) + "/fields/" + encodePathPart(field_id));
   }
 
   async projects_list_items_for_org(org: string, project_number: string, query?: Query): Promise<T.projects_list_items_for_orgResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/projectsV2/" + encodeURIComponent(project_number) + "/items", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodePathPart(org) + "/projectsV2/" + encodePathPart(project_number) + "/items", query));
   }
 
   async projects_add_item_for_org(org: string, project_number: string, body?: T.projects_add_item_for_orgBody): Promise<T.projects_add_item_for_orgResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/projectsV2/" + encodeURIComponent(project_number) + "/items", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/projectsV2/" + encodePathPart(project_number) + "/items", body, 'json');
   }
 
   async projects_get_org_item(org: string, project_number: string, item_id: string, query?: Query): Promise<T.projects_get_org_itemResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/projectsV2/" + encodeURIComponent(project_number) + "/items/" + encodeURIComponent(item_id), query));
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodePathPart(org) + "/projectsV2/" + encodePathPart(project_number) + "/items/" + encodePathPart(item_id), query));
   }
 
   async projects_update_item_for_org(org: string, project_number: string, item_id: string, body?: T.projects_update_item_for_orgBody): Promise<T.projects_update_item_for_orgResponse> {
-    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/projectsV2/" + encodeURIComponent(project_number) + "/items/" + encodeURIComponent(item_id), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodePathPart(org) + "/projectsV2/" + encodePathPart(project_number) + "/items/" + encodePathPart(item_id), body, 'json');
   }
 
   async projects_delete_item_for_org(org: string, project_number: string, item_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/projectsV2/" + encodeURIComponent(project_number) + "/items/" + encodeURIComponent(item_id));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/projectsV2/" + encodePathPart(project_number) + "/items/" + encodePathPart(item_id));
   }
 
   async projects_create_view_for_org(org: string, project_number: string, body?: T.projects_create_view_for_orgBody): Promise<T.projects_create_view_for_orgResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/projectsV2/" + encodeURIComponent(project_number) + "/views", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/projectsV2/" + encodePathPart(project_number) + "/views", body, 'json');
   }
 
   async projects_list_view_items_for_org(org: string, project_number: string, view_number: string, query?: Query): Promise<T.projects_list_view_items_for_orgResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/projectsV2/" + encodeURIComponent(project_number) + "/views/" + encodeURIComponent(view_number) + "/items", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodePathPart(org) + "/projectsV2/" + encodePathPart(project_number) + "/views/" + encodePathPart(view_number) + "/items", query));
   }
 
   async orgs_custom_properties_for_repos_get_organization_definitions(org: string): Promise<T.orgs_custom_properties_for_repos_get_organization_definitionsResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/properties/schema");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/properties/schema");
   }
 
   async orgs_custom_properties_for_repos_create_or_update_organization_definitions(org: string, body?: T.orgs_custom_properties_for_repos_create_or_update_organization_definitionsBody): Promise<T.orgs_custom_properties_for_repos_create_or_update_organization_definitionsResponse> {
-    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/properties/schema", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodePathPart(org) + "/properties/schema", body, 'json');
   }
 
   async orgs_custom_properties_for_repos_get_organization_definition(org: string, custom_property_name: string): Promise<T.orgs_custom_properties_for_repos_get_organization_definitionResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/properties/schema/" + encodeURIComponent(custom_property_name));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/properties/schema/" + encodePathPart(custom_property_name));
   }
 
   async orgs_custom_properties_for_repos_create_or_update_organization_definition(org: string, custom_property_name: string, body?: T.orgs_custom_properties_for_repos_create_or_update_organization_definitionBody): Promise<T.orgs_custom_properties_for_repos_create_or_update_organization_definitionResponse> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/properties/schema/" + encodeURIComponent(custom_property_name), body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/properties/schema/" + encodePathPart(custom_property_name), body, 'json');
   }
 
   async orgs_custom_properties_for_repos_delete_organization_definition(org: string, custom_property_name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/properties/schema/" + encodeURIComponent(custom_property_name));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/properties/schema/" + encodePathPart(custom_property_name));
   }
 
   async orgs_custom_properties_for_repos_get_organization_values(org: string, query?: Query): Promise<T.orgs_custom_properties_for_repos_get_organization_valuesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/properties/values", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodePathPart(org) + "/properties/values", query));
   }
 
   async orgs_custom_properties_for_repos_create_or_update_organization_values(org: string, body?: T.orgs_custom_properties_for_repos_create_or_update_organization_valuesBody): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/properties/values", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodePathPart(org) + "/properties/values", body, 'json');
   }
 
   async orgs_list_public_members(org: string): Promise<T.orgs_list_public_membersResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/public_members");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/public_members");
   }
 
   async orgs_check_public_membership_for_user(org: string, username: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/public_members/" + encodeURIComponent(username));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/public_members/" + encodePathPart(username));
   }
 
   async orgs_set_public_membership_for_authenticated_user(org: string, username: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/public_members/" + encodeURIComponent(username), body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/public_members/" + encodePathPart(username), body, 'json');
   }
 
   async orgs_remove_public_membership_for_authenticated_user(org: string, username: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/public_members/" + encodeURIComponent(username));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/public_members/" + encodePathPart(username));
   }
 
   async repos_list_for_org(org: string, query?: Query): Promise<T.repos_list_for_orgResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/repos", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodePathPart(org) + "/repos", query));
   }
 
   async repos_create_in_org(org: string, body?: T.repos_create_in_orgBody): Promise<T.repos_create_in_orgResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/repos", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/repos", body, 'json');
   }
 
   async repos_get_org_rulesets(org: string): Promise<T.repos_get_org_rulesetsResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/rulesets");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/rulesets");
   }
 
   async repos_create_org_ruleset(org: string, body?: T.repos_create_org_rulesetBody): Promise<T.repos_create_org_rulesetResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/rulesets", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/rulesets", body, 'json');
   }
 
   async repos_get_org_rule_suites(org: string): Promise<T.repos_get_org_rule_suitesResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/rulesets/rule-suites");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/rulesets/rule-suites");
   }
 
   async repos_get_org_rule_suite(org: string, rule_suite_id: string): Promise<T.repos_get_org_rule_suiteResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/rulesets/rule-suites/" + encodeURIComponent(rule_suite_id));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/rulesets/rule-suites/" + encodePathPart(rule_suite_id));
   }
 
   async repos_get_org_ruleset(ruleset_id: string, org: string): Promise<T.repos_get_org_rulesetResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/rulesets/" + encodeURIComponent(ruleset_id));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/rulesets/" + encodePathPart(ruleset_id));
   }
 
   async repos_update_org_ruleset(ruleset_id: string, org: string, body?: T.repos_update_org_rulesetBody): Promise<T.repos_update_org_rulesetResponse> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/rulesets/" + encodeURIComponent(ruleset_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/rulesets/" + encodePathPart(ruleset_id), body, 'json');
   }
 
   async repos_delete_org_ruleset(ruleset_id: string, org: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/rulesets/" + encodeURIComponent(ruleset_id));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/rulesets/" + encodePathPart(ruleset_id));
   }
 
   async orgs_get_org_ruleset_history(ruleset_id: string, org: string): Promise<T.orgs_get_org_ruleset_historyResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/rulesets/" + encodeURIComponent(ruleset_id) + "/history");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/rulesets/" + encodePathPart(ruleset_id) + "/history");
   }
 
   async orgs_get_org_ruleset_version(ruleset_id: string, version_id: string, org: string): Promise<T.orgs_get_org_ruleset_versionResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/rulesets/" + encodeURIComponent(ruleset_id) + "/history/" + encodeURIComponent(version_id));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/rulesets/" + encodePathPart(ruleset_id) + "/history/" + encodePathPart(version_id));
   }
 
   async secret_scanning_list_alerts_for_org(org: string): Promise<T.secret_scanning_list_alerts_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/secret-scanning/alerts");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/secret-scanning/alerts");
   }
 
   async secret_scanning_list_org_pattern_configs(org: string): Promise<T.secret_scanning_list_org_pattern_configsResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/secret-scanning/pattern-configurations");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/secret-scanning/pattern-configurations");
   }
 
   async secret_scanning_update_org_pattern_configs(org: string, body?: T.secret_scanning_update_org_pattern_configsBody): Promise<T.secret_scanning_update_org_pattern_configsResponse> {
-    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/secret-scanning/pattern-configurations", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodePathPart(org) + "/secret-scanning/pattern-configurations", body, 'json');
   }
 
   async security_advisories_list_org_repository_advisories(org: string, query?: Query): Promise<T.security_advisories_list_org_repository_advisoriesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/security-advisories", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodePathPart(org) + "/security-advisories", query));
   }
 
   async orgs_list_security_manager_teams(org: string): Promise<T.orgs_list_security_manager_teamsResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/security-managers");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/security-managers");
   }
 
   async orgs_add_security_manager_team(org: string, team_slug: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/security-managers/teams/" + encodeURIComponent(team_slug), body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/security-managers/teams/" + encodePathPart(team_slug), body, 'json');
   }
 
   async orgs_remove_security_manager_team(org: string, team_slug: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/security-managers/teams/" + encodeURIComponent(team_slug));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/security-managers/teams/" + encodePathPart(team_slug));
   }
 
   async orgs_get_immutable_releases_settings(org: string): Promise<T.orgs_get_immutable_releases_settingsResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/settings/immutable-releases");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/settings/immutable-releases");
   }
 
   async orgs_set_immutable_releases_settings(org: string, body?: T.orgs_set_immutable_releases_settingsBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/settings/immutable-releases", body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/settings/immutable-releases", body, 'json');
   }
 
   async orgs_get_immutable_releases_settings_repositories(org: string): Promise<T.orgs_get_immutable_releases_settings_repositoriesResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/settings/immutable-releases/repositories");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/settings/immutable-releases/repositories");
   }
 
   async orgs_set_immutable_releases_settings_repositories(org: string, body?: T.orgs_set_immutable_releases_settings_repositoriesBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/settings/immutable-releases/repositories", body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/settings/immutable-releases/repositories", body, 'json');
   }
 
   async orgs_enable_selected_repository_immutable_releases_organization(org: string, repository_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/settings/immutable-releases/repositories/" + encodeURIComponent(repository_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/settings/immutable-releases/repositories/" + encodePathPart(repository_id), body, 'json');
   }
 
   async orgs_disable_selected_repository_immutable_releases_organization(org: string, repository_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/settings/immutable-releases/repositories/" + encodeURIComponent(repository_id));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/settings/immutable-releases/repositories/" + encodePathPart(repository_id));
   }
 
   async hosted_compute_list_network_configurations_for_org(org: string): Promise<T.hosted_compute_list_network_configurations_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/settings/network-configurations");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/settings/network-configurations");
   }
 
   async hosted_compute_create_network_configuration_for_org(org: string, body?: T.hosted_compute_create_network_configuration_for_orgBody): Promise<T.hosted_compute_create_network_configuration_for_orgResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/settings/network-configurations", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/settings/network-configurations", body, 'json');
   }
 
   async hosted_compute_get_network_configuration_for_org(org: string, network_configuration_id: string): Promise<T.hosted_compute_get_network_configuration_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/settings/network-configurations/" + encodeURIComponent(network_configuration_id));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/settings/network-configurations/" + encodePathPart(network_configuration_id));
   }
 
   async hosted_compute_update_network_configuration_for_org(org: string, network_configuration_id: string, body?: T.hosted_compute_update_network_configuration_for_orgBody): Promise<T.hosted_compute_update_network_configuration_for_orgResponse> {
-    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/settings/network-configurations/" + encodeURIComponent(network_configuration_id), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodePathPart(org) + "/settings/network-configurations/" + encodePathPart(network_configuration_id), body, 'json');
   }
 
   async hosted_compute_delete_network_configuration_from_org(org: string, network_configuration_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/settings/network-configurations/" + encodeURIComponent(network_configuration_id));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/settings/network-configurations/" + encodePathPart(network_configuration_id));
   }
 
   async hosted_compute_get_network_settings_for_org(org: string, network_settings_id: string): Promise<T.hosted_compute_get_network_settings_for_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/settings/network-settings/" + encodeURIComponent(network_settings_id));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/settings/network-settings/" + encodePathPart(network_settings_id));
   }
 
   async copilot_copilot_metrics_for_team(org: string, team_slug: string, query?: Query): Promise<T.copilot_copilot_metrics_for_teamResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/team/" + encodeURIComponent(team_slug) + "/copilot/metrics", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodePathPart(org) + "/team/" + encodePathPart(team_slug) + "/copilot/metrics", query));
   }
 
   async teams_list(org: string): Promise<T.teams_listResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/teams");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/teams");
   }
 
   async teams_create(org: string, body?: T.teams_createBody): Promise<T.teams_createResponse> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/teams", body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/teams", body, 'json');
   }
 
   async teams_get_by_name(org: string, team_slug: string): Promise<T.teams_get_by_nameResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/teams/" + encodeURIComponent(team_slug));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/teams/" + encodePathPart(team_slug));
   }
 
   async teams_update_in_org(org: string, team_slug: string, body?: T.teams_update_in_orgBody): Promise<T.teams_update_in_orgResponse> {
-    return this.request('PATCH', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/teams/" + encodeURIComponent(team_slug), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/orgs/" + encodePathPart(org) + "/teams/" + encodePathPart(team_slug), body, 'json');
   }
 
   async teams_delete_in_org(org: string, team_slug: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/teams/" + encodeURIComponent(team_slug));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/teams/" + encodePathPart(team_slug));
   }
 
   async teams_list_pending_invitations_in_org(org: string, team_slug: string): Promise<T.teams_list_pending_invitations_in_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/teams/" + encodeURIComponent(team_slug) + "/invitations");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/teams/" + encodePathPart(team_slug) + "/invitations");
   }
 
   async teams_list_members_in_org(org: string, team_slug: string, query?: Query): Promise<T.teams_list_members_in_orgResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/teams/" + encodeURIComponent(team_slug) + "/members", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/orgs/" + encodePathPart(org) + "/teams/" + encodePathPart(team_slug) + "/members", query));
   }
 
   async teams_get_membership_for_user_in_org(org: string, team_slug: string, username: string): Promise<T.teams_get_membership_for_user_in_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/teams/" + encodeURIComponent(team_slug) + "/memberships/" + encodeURIComponent(username));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/teams/" + encodePathPart(team_slug) + "/memberships/" + encodePathPart(username));
   }
 
   async teams_add_or_update_membership_for_user_in_org(org: string, team_slug: string, username: string, body?: T.teams_add_or_update_membership_for_user_in_orgBody): Promise<T.teams_add_or_update_membership_for_user_in_orgResponse> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/teams/" + encodeURIComponent(team_slug) + "/memberships/" + encodeURIComponent(username), body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/teams/" + encodePathPart(team_slug) + "/memberships/" + encodePathPart(username), body, 'json');
   }
 
   async teams_remove_membership_for_user_in_org(org: string, team_slug: string, username: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/teams/" + encodeURIComponent(team_slug) + "/memberships/" + encodeURIComponent(username));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/teams/" + encodePathPart(team_slug) + "/memberships/" + encodePathPart(username));
   }
 
   async teams_list_repos_in_org(org: string, team_slug: string): Promise<T.teams_list_repos_in_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/teams/" + encodeURIComponent(team_slug) + "/repos");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/teams/" + encodePathPart(team_slug) + "/repos");
   }
 
   async teams_check_permissions_for_repo_in_org(org: string, team_slug: string, owner: string, repo: string): Promise<T.teams_check_permissions_for_repo_in_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/teams/" + encodeURIComponent(team_slug) + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo));
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/teams/" + encodePathPart(team_slug) + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo));
   }
 
   async teams_add_or_update_repo_permissions_in_org(org: string, team_slug: string, owner: string, repo: string, body?: T.teams_add_or_update_repo_permissions_in_orgBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/teams/" + encodeURIComponent(team_slug) + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo), body, 'json');
+    return this.request('PUT', this.baseUrl + "/orgs/" + encodePathPart(org) + "/teams/" + encodePathPart(team_slug) + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo), body, 'json');
   }
 
   async teams_remove_repo_in_org(org: string, team_slug: string, owner: string, repo: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/teams/" + encodeURIComponent(team_slug) + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo));
+    return this.request('DELETE', this.baseUrl + "/orgs/" + encodePathPart(org) + "/teams/" + encodePathPart(team_slug) + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo));
   }
 
   async teams_list_child_in_org(org: string, team_slug: string): Promise<T.teams_list_child_in_orgResponse> {
-    return this.request('GET', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/teams/" + encodeURIComponent(team_slug) + "/teams");
+    return this.request('GET', this.baseUrl + "/orgs/" + encodePathPart(org) + "/teams/" + encodePathPart(team_slug) + "/teams");
   }
 
   async orgs_enable_or_disable_security_product_on_all_org_repos(org: string, security_product: string, enablement: string, body?: T.orgs_enable_or_disable_security_product_on_all_org_reposBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/orgs/" + encodeURIComponent(org) + "/" + encodeURIComponent(security_product) + "/" + encodeURIComponent(enablement), body, 'json');
+    return this.request('POST', this.baseUrl + "/orgs/" + encodePathPart(org) + "/" + encodePathPart(security_product) + "/" + encodePathPart(enablement), body, 'json');
   }
 
   async rate_limit_get(): Promise<T.rate_limit_getResponse> {
@@ -2128,1987 +2137,1987 @@ export class GithubClient {
   }
 
   async repos_get(owner: string, repo: string): Promise<T.repos_getResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo));
   }
 
   async repos_update(owner: string, repo: string, body?: T.repos_updateBody): Promise<T.repos_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo), body, 'json');
   }
 
   async repos_delete(owner: string, repo: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo));
   }
 
   async actions_list_artifacts_for_repo(owner: string, repo: string): Promise<T.actions_list_artifacts_for_repoResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/artifacts");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/artifacts");
   }
 
   async actions_get_artifact(owner: string, repo: string, artifact_id: string): Promise<T.actions_get_artifactResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/artifacts/" + encodeURIComponent(artifact_id));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/artifacts/" + encodePathPart(artifact_id));
   }
 
   async actions_delete_artifact(owner: string, repo: string, artifact_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/artifacts/" + encodeURIComponent(artifact_id));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/artifacts/" + encodePathPart(artifact_id));
   }
 
   async actions_download_artifact(archive_format: string, owner: string, repo: string, artifact_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/artifacts/" + encodeURIComponent(artifact_id) + "/" + encodeURIComponent(archive_format));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/artifacts/" + encodePathPart(artifact_id) + "/" + encodePathPart(archive_format));
   }
 
   async actions_get_actions_cache_retention_limit_for_repository(owner: string, repo: string): Promise<T.actions_get_actions_cache_retention_limit_for_repositoryResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/cache/retention-limit");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/cache/retention-limit");
   }
 
   async actions_set_actions_cache_retention_limit_for_repository(owner: string, repo: string, body?: T.actions_set_actions_cache_retention_limit_for_repositoryBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/cache/retention-limit", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/cache/retention-limit", body, 'json');
   }
 
   async actions_get_actions_cache_storage_limit_for_repository(owner: string, repo: string): Promise<T.actions_get_actions_cache_storage_limit_for_repositoryResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/cache/storage-limit");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/cache/storage-limit");
   }
 
   async actions_set_actions_cache_storage_limit_for_repository(owner: string, repo: string, body?: T.actions_set_actions_cache_storage_limit_for_repositoryBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/cache/storage-limit", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/cache/storage-limit", body, 'json');
   }
 
   async actions_get_actions_cache_usage(owner: string, repo: string): Promise<T.actions_get_actions_cache_usageResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/cache/usage");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/cache/usage");
   }
 
   async actions_get_actions_cache_list(owner: string, repo: string): Promise<T.actions_get_actions_cache_listResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/caches");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/caches");
   }
 
   async actions_delete_actions_cache_by_key(owner: string, repo: string): Promise<T.actions_delete_actions_cache_by_keyResponse> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/caches");
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/caches");
   }
 
   async actions_delete_actions_cache_by_id(owner: string, repo: string, cache_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/caches/" + encodeURIComponent(cache_id));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/caches/" + encodePathPart(cache_id));
   }
 
   async actions_list_concurrency_groups_for_repository(owner: string, repo: string): Promise<T.actions_list_concurrency_groups_for_repositoryResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/concurrency_groups");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/concurrency_groups");
   }
 
   async actions_get_concurrency_group_for_repository(owner: string, repo: string, concurrency_group_name: string, query?: Query): Promise<T.actions_get_concurrency_group_for_repositoryResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/concurrency_groups/" + encodeURIComponent(concurrency_group_name), query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/concurrency_groups/" + encodePathPart(concurrency_group_name), query));
   }
 
   async actions_get_job_for_workflow_run(owner: string, repo: string, job_id: string): Promise<T.actions_get_job_for_workflow_runResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/jobs/" + encodeURIComponent(job_id));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/jobs/" + encodePathPart(job_id));
   }
 
   async actions_download_job_logs_for_workflow_run(owner: string, repo: string, job_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/jobs/" + encodeURIComponent(job_id) + "/logs");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/jobs/" + encodePathPart(job_id) + "/logs");
   }
 
   async actions_re_run_job_for_workflow_run(owner: string, repo: string, job_id: string, body?: T.actions_re_run_job_for_workflow_runBody): Promise<T.actions_re_run_job_for_workflow_runResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/jobs/" + encodeURIComponent(job_id) + "/rerun", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/jobs/" + encodePathPart(job_id) + "/rerun", body, 'json');
   }
 
   async actions_get_custom_oidc_sub_claim_for_repo(owner: string, repo: string): Promise<T.actions_get_custom_oidc_sub_claim_for_repoResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/oidc/customization/sub");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/oidc/customization/sub");
   }
 
   async actions_set_custom_oidc_sub_claim_for_repo(owner: string, repo: string, body?: T.actions_set_custom_oidc_sub_claim_for_repoBody): Promise<T.actions_set_custom_oidc_sub_claim_for_repoResponse> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/oidc/customization/sub", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/oidc/customization/sub", body, 'json');
   }
 
   async actions_list_repo_organization_secrets(owner: string, repo: string): Promise<T.actions_list_repo_organization_secretsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/organization-secrets");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/organization-secrets");
   }
 
   async actions_list_repo_organization_variables(owner: string, repo: string): Promise<T.actions_list_repo_organization_variablesResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/organization-variables");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/organization-variables");
   }
 
   async actions_get_github_actions_permissions_repository(owner: string, repo: string): Promise<T.actions_get_github_actions_permissions_repositoryResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/permissions");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/permissions");
   }
 
   async actions_set_github_actions_permissions_repository(owner: string, repo: string, body?: T.actions_set_github_actions_permissions_repositoryBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/permissions", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/permissions", body, 'json');
   }
 
   async actions_get_workflow_access_to_repository(owner: string, repo: string): Promise<T.actions_get_workflow_access_to_repositoryResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/permissions/access");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/permissions/access");
   }
 
   async actions_set_workflow_access_to_repository(owner: string, repo: string, body?: T.actions_set_workflow_access_to_repositoryBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/permissions/access", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/permissions/access", body, 'json');
   }
 
   async actions_get_artifact_and_log_retention_settings_repository(owner: string, repo: string): Promise<T.actions_get_artifact_and_log_retention_settings_repositoryResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/permissions/artifact-and-log-retention");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/permissions/artifact-and-log-retention");
   }
 
   async actions_set_artifact_and_log_retention_settings_repository(owner: string, repo: string, body?: T.actions_set_artifact_and_log_retention_settings_repositoryBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/permissions/artifact-and-log-retention", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/permissions/artifact-and-log-retention", body, 'json');
   }
 
   async actions_get_fork_pr_contributor_approval_permissions_repository(owner: string, repo: string): Promise<T.actions_get_fork_pr_contributor_approval_permissions_repositoryResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/permissions/fork-pr-contributor-approval");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/permissions/fork-pr-contributor-approval");
   }
 
   async actions_set_fork_pr_contributor_approval_permissions_repository(owner: string, repo: string, body?: T.actions_set_fork_pr_contributor_approval_permissions_repositoryBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/permissions/fork-pr-contributor-approval", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/permissions/fork-pr-contributor-approval", body, 'json');
   }
 
   async actions_get_private_repo_fork_pr_workflows_settings_repository(owner: string, repo: string): Promise<T.actions_get_private_repo_fork_pr_workflows_settings_repositoryResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/permissions/fork-pr-workflows-private-repos");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/permissions/fork-pr-workflows-private-repos");
   }
 
   async actions_set_private_repo_fork_pr_workflows_settings_repository(owner: string, repo: string, body?: T.actions_set_private_repo_fork_pr_workflows_settings_repositoryBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/permissions/fork-pr-workflows-private-repos", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/permissions/fork-pr-workflows-private-repos", body, 'json');
   }
 
   async actions_get_allowed_actions_repository(owner: string, repo: string): Promise<T.actions_get_allowed_actions_repositoryResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/permissions/selected-actions");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/permissions/selected-actions");
   }
 
   async actions_set_allowed_actions_repository(owner: string, repo: string, body?: T.actions_set_allowed_actions_repositoryBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/permissions/selected-actions", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/permissions/selected-actions", body, 'json');
   }
 
   async actions_get_github_actions_default_workflow_permissions_repository(owner: string, repo: string): Promise<T.actions_get_github_actions_default_workflow_permissions_repositoryResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/permissions/workflow");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/permissions/workflow");
   }
 
   async actions_set_github_actions_default_workflow_permissions_repository(owner: string, repo: string, body?: T.actions_set_github_actions_default_workflow_permissions_repositoryBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/permissions/workflow", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/permissions/workflow", body, 'json');
   }
 
   async actions_list_self_hosted_runners_for_repo(owner: string, repo: string, query?: Query): Promise<T.actions_list_self_hosted_runners_for_repoResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runners", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runners", query));
   }
 
   async actions_list_runner_applications_for_repo(owner: string, repo: string): Promise<T.actions_list_runner_applications_for_repoResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runners/downloads");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runners/downloads");
   }
 
   async actions_generate_runner_jitconfig_for_repo(owner: string, repo: string, body?: T.actions_generate_runner_jitconfig_for_repoBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runners/generate-jitconfig", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runners/generate-jitconfig", body, 'json');
   }
 
   async actions_create_registration_token_for_repo(owner: string, repo: string, body?: Record<string, unknown>): Promise<T.actions_create_registration_token_for_repoResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runners/registration-token", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runners/registration-token", body, 'json');
   }
 
   async actions_create_remove_token_for_repo(owner: string, repo: string, body?: Record<string, unknown>): Promise<T.actions_create_remove_token_for_repoResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runners/remove-token", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runners/remove-token", body, 'json');
   }
 
   async actions_get_self_hosted_runner_for_repo(owner: string, repo: string, runner_id: string): Promise<T.actions_get_self_hosted_runner_for_repoResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runners/" + encodeURIComponent(runner_id));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runners/" + encodePathPart(runner_id));
   }
 
   async actions_delete_self_hosted_runner_from_repo(owner: string, repo: string, runner_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runners/" + encodeURIComponent(runner_id));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runners/" + encodePathPart(runner_id));
   }
 
   async actions_list_labels_for_self_hosted_runner_for_repo(owner: string, repo: string, runner_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runners/" + encodeURIComponent(runner_id) + "/labels");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runners/" + encodePathPart(runner_id) + "/labels");
   }
 
   async actions_add_custom_labels_to_self_hosted_runner_for_repo(owner: string, repo: string, runner_id: string, body?: T.actions_add_custom_labels_to_self_hosted_runner_for_repoBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runners/" + encodeURIComponent(runner_id) + "/labels", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runners/" + encodePathPart(runner_id) + "/labels", body, 'json');
   }
 
   async actions_set_custom_labels_for_self_hosted_runner_for_repo(owner: string, repo: string, runner_id: string, body?: T.actions_set_custom_labels_for_self_hosted_runner_for_repoBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runners/" + encodeURIComponent(runner_id) + "/labels", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runners/" + encodePathPart(runner_id) + "/labels", body, 'json');
   }
 
   async actions_remove_all_custom_labels_from_self_hosted_runner_for_repo(owner: string, repo: string, runner_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runners/" + encodeURIComponent(runner_id) + "/labels");
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runners/" + encodePathPart(runner_id) + "/labels");
   }
 
   async actions_remove_custom_label_from_self_hosted_runner_for_repo(owner: string, repo: string, runner_id: string, name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runners/" + encodeURIComponent(runner_id) + "/labels/" + encodeURIComponent(name));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runners/" + encodePathPart(runner_id) + "/labels/" + encodePathPart(name));
   }
 
   async actions_list_workflow_runs_for_repo(owner: string, repo: string): Promise<T.actions_list_workflow_runs_for_repoResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runs");
   }
 
   async actions_get_workflow_run(owner: string, repo: string, run_id: string): Promise<T.actions_get_workflow_runResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runs/" + encodePathPart(run_id));
   }
 
   async actions_delete_workflow_run(owner: string, repo: string, run_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runs/" + encodePathPart(run_id));
   }
 
   async actions_get_reviews_for_run(owner: string, repo: string, run_id: string): Promise<T.actions_get_reviews_for_runResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/approvals");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runs/" + encodePathPart(run_id) + "/approvals");
   }
 
   async actions_approve_workflow_run(owner: string, repo: string, run_id: string, body?: Record<string, unknown>): Promise<T.actions_approve_workflow_runResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/approve", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runs/" + encodePathPart(run_id) + "/approve", body, 'json');
   }
 
   async actions_list_workflow_run_artifacts(owner: string, repo: string, run_id: string): Promise<T.actions_list_workflow_run_artifactsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/artifacts");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runs/" + encodePathPart(run_id) + "/artifacts");
   }
 
   async actions_get_workflow_run_attempt(owner: string, repo: string, run_id: string, attempt_number: string): Promise<T.actions_get_workflow_run_attemptResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/attempts/" + encodeURIComponent(attempt_number));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runs/" + encodePathPart(run_id) + "/attempts/" + encodePathPart(attempt_number));
   }
 
   async actions_list_jobs_for_workflow_run_attempt(owner: string, repo: string, run_id: string, attempt_number: string): Promise<T.actions_list_jobs_for_workflow_run_attemptResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/attempts/" + encodeURIComponent(attempt_number) + "/jobs");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runs/" + encodePathPart(run_id) + "/attempts/" + encodePathPart(attempt_number) + "/jobs");
   }
 
   async actions_download_workflow_run_attempt_logs(owner: string, repo: string, run_id: string, attempt_number: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/attempts/" + encodeURIComponent(attempt_number) + "/logs");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runs/" + encodePathPart(run_id) + "/attempts/" + encodePathPart(attempt_number) + "/logs");
   }
 
   async actions_cancel_workflow_run(owner: string, repo: string, run_id: string, body?: Record<string, unknown>): Promise<T.actions_cancel_workflow_runResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/cancel", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runs/" + encodePathPart(run_id) + "/cancel", body, 'json');
   }
 
   async actions_list_concurrency_groups_for_workflow_run(owner: string, repo: string, run_id: string): Promise<T.actions_list_concurrency_groups_for_workflow_runResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/concurrency_groups");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runs/" + encodePathPart(run_id) + "/concurrency_groups");
   }
 
   async actions_review_custom_gates_for_run(owner: string, repo: string, run_id: string, body?: T.actions_review_custom_gates_for_runBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/deployment_protection_rule", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runs/" + encodePathPart(run_id) + "/deployment_protection_rule", body, 'json');
   }
 
   async actions_force_cancel_workflow_run(owner: string, repo: string, run_id: string, body?: Record<string, unknown>): Promise<T.actions_force_cancel_workflow_runResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/force-cancel", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runs/" + encodePathPart(run_id) + "/force-cancel", body, 'json');
   }
 
   async actions_list_jobs_for_workflow_run(owner: string, repo: string, run_id: string, query?: Query): Promise<T.actions_list_jobs_for_workflow_runResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/jobs", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runs/" + encodePathPart(run_id) + "/jobs", query));
   }
 
   async actions_download_workflow_run_logs(owner: string, repo: string, run_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/logs");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runs/" + encodePathPart(run_id) + "/logs");
   }
 
   async actions_delete_workflow_run_logs(owner: string, repo: string, run_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/logs");
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runs/" + encodePathPart(run_id) + "/logs");
   }
 
   async actions_get_pending_deployments_for_run(owner: string, repo: string, run_id: string): Promise<T.actions_get_pending_deployments_for_runResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/pending_deployments");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runs/" + encodePathPart(run_id) + "/pending_deployments");
   }
 
   async actions_review_pending_deployments_for_run(owner: string, repo: string, run_id: string, body?: T.actions_review_pending_deployments_for_runBody): Promise<T.actions_review_pending_deployments_for_runResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/pending_deployments", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runs/" + encodePathPart(run_id) + "/pending_deployments", body, 'json');
   }
 
   async actions_re_run_workflow(owner: string, repo: string, run_id: string, body?: T.actions_re_run_workflowBody): Promise<T.actions_re_run_workflowResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/rerun", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runs/" + encodePathPart(run_id) + "/rerun", body, 'json');
   }
 
   async actions_re_run_workflow_failed_jobs(owner: string, repo: string, run_id: string, body?: T.actions_re_run_workflow_failed_jobsBody): Promise<T.actions_re_run_workflow_failed_jobsResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/rerun-failed-jobs", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runs/" + encodePathPart(run_id) + "/rerun-failed-jobs", body, 'json');
   }
 
   async actions_get_workflow_run_usage(owner: string, repo: string, run_id: string): Promise<T.actions_get_workflow_run_usageResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/runs/" + encodeURIComponent(run_id) + "/timing");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/runs/" + encodePathPart(run_id) + "/timing");
   }
 
   async actions_list_repo_secrets(owner: string, repo: string): Promise<T.actions_list_repo_secretsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/secrets");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/secrets");
   }
 
   async actions_get_repo_public_key(owner: string, repo: string): Promise<T.actions_get_repo_public_keyResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/secrets/public-key");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/secrets/public-key");
   }
 
   async actions_get_repo_secret(owner: string, repo: string, secret_name: string): Promise<T.actions_get_repo_secretResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/secrets/" + encodeURIComponent(secret_name));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/secrets/" + encodePathPart(secret_name));
   }
 
   async actions_create_or_update_repo_secret(owner: string, repo: string, secret_name: string, body?: T.actions_create_or_update_repo_secretBody): Promise<T.actions_create_or_update_repo_secretResponse> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/secrets/" + encodeURIComponent(secret_name), body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/secrets/" + encodePathPart(secret_name), body, 'json');
   }
 
   async actions_delete_repo_secret(owner: string, repo: string, secret_name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/secrets/" + encodeURIComponent(secret_name));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/secrets/" + encodePathPart(secret_name));
   }
 
   async actions_list_repo_variables(owner: string, repo: string): Promise<T.actions_list_repo_variablesResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/variables");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/variables");
   }
 
   async actions_create_repo_variable(owner: string, repo: string, body?: T.actions_create_repo_variableBody): Promise<T.actions_create_repo_variableResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/variables", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/variables", body, 'json');
   }
 
   async actions_get_repo_variable(owner: string, repo: string, name: string): Promise<T.actions_get_repo_variableResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/variables/" + encodeURIComponent(name));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/variables/" + encodePathPart(name));
   }
 
   async actions_update_repo_variable(owner: string, repo: string, name: string, body?: T.actions_update_repo_variableBody): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/variables/" + encodeURIComponent(name), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/variables/" + encodePathPart(name), body, 'json');
   }
 
   async actions_delete_repo_variable(owner: string, repo: string, name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/variables/" + encodeURIComponent(name));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/variables/" + encodePathPart(name));
   }
 
   async actions_list_repo_workflows(owner: string, repo: string): Promise<T.actions_list_repo_workflowsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/workflows");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/workflows");
   }
 
   async actions_get_workflow(owner: string, repo: string, workflow_id: string): Promise<T.actions_get_workflowResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/workflows/" + encodeURIComponent(workflow_id));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/workflows/" + encodePathPart(workflow_id));
   }
 
   async actions_disable_workflow(owner: string, repo: string, workflow_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/workflows/" + encodeURIComponent(workflow_id) + "/disable", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/workflows/" + encodePathPart(workflow_id) + "/disable", body, 'json');
   }
 
   async actions_create_workflow_dispatch(owner: string, repo: string, workflow_id: string, body?: T.actions_create_workflow_dispatchBody): Promise<T.actions_create_workflow_dispatchResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/workflows/" + encodeURIComponent(workflow_id) + "/dispatches", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/workflows/" + encodePathPart(workflow_id) + "/dispatches", body, 'json');
   }
 
   async actions_enable_workflow(owner: string, repo: string, workflow_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/workflows/" + encodeURIComponent(workflow_id) + "/enable", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/workflows/" + encodePathPart(workflow_id) + "/enable", body, 'json');
   }
 
   async actions_list_workflow_runs(owner: string, repo: string, workflow_id: string): Promise<T.actions_list_workflow_runsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/workflows/" + encodeURIComponent(workflow_id) + "/runs");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/workflows/" + encodePathPart(workflow_id) + "/runs");
   }
 
   async actions_get_workflow_usage(owner: string, repo: string, workflow_id: string): Promise<T.actions_get_workflow_usageResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/actions/workflows/" + encodeURIComponent(workflow_id) + "/timing");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/actions/workflows/" + encodePathPart(workflow_id) + "/timing");
   }
 
   async repos_list_activities(owner: string, repo: string, query?: Query): Promise<T.repos_list_activitiesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/activity", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/activity", query));
   }
 
   async agents_list_repo_organization_secrets(owner: string, repo: string): Promise<T.agents_list_repo_organization_secretsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/agents/organization-secrets");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/agents/organization-secrets");
   }
 
   async agents_list_repo_organization_variables(owner: string, repo: string): Promise<T.agents_list_repo_organization_variablesResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/agents/organization-variables");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/agents/organization-variables");
   }
 
   async agents_list_repo_secrets(owner: string, repo: string): Promise<T.agents_list_repo_secretsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/agents/secrets");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/agents/secrets");
   }
 
   async agents_get_repo_public_key(owner: string, repo: string): Promise<T.agents_get_repo_public_keyResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/agents/secrets/public-key");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/agents/secrets/public-key");
   }
 
   async agents_get_repo_secret(owner: string, repo: string, secret_name: string): Promise<T.agents_get_repo_secretResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/agents/secrets/" + encodeURIComponent(secret_name));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/agents/secrets/" + encodePathPart(secret_name));
   }
 
   async agents_create_or_update_repo_secret(owner: string, repo: string, secret_name: string, body?: T.agents_create_or_update_repo_secretBody): Promise<T.agents_create_or_update_repo_secretResponse> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/agents/secrets/" + encodeURIComponent(secret_name), body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/agents/secrets/" + encodePathPart(secret_name), body, 'json');
   }
 
   async agents_delete_repo_secret(owner: string, repo: string, secret_name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/agents/secrets/" + encodeURIComponent(secret_name));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/agents/secrets/" + encodePathPart(secret_name));
   }
 
   async agents_list_repo_variables(owner: string, repo: string): Promise<T.agents_list_repo_variablesResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/agents/variables");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/agents/variables");
   }
 
   async agents_create_repo_variable(owner: string, repo: string, body?: T.agents_create_repo_variableBody): Promise<T.agents_create_repo_variableResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/agents/variables", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/agents/variables", body, 'json');
   }
 
   async agents_get_repo_variable(owner: string, repo: string, name: string): Promise<T.agents_get_repo_variableResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/agents/variables/" + encodeURIComponent(name));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/agents/variables/" + encodePathPart(name));
   }
 
   async agents_update_repo_variable(owner: string, repo: string, name: string, body?: T.agents_update_repo_variableBody): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/agents/variables/" + encodeURIComponent(name), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/agents/variables/" + encodePathPart(name), body, 'json');
   }
 
   async agents_delete_repo_variable(owner: string, repo: string, name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/agents/variables/" + encodeURIComponent(name));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/agents/variables/" + encodePathPart(name));
   }
 
   async issues_list_assignees(owner: string, repo: string): Promise<T.issues_list_assigneesResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/assignees");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/assignees");
   }
 
   async issues_check_user_can_be_assigned(assignee: string, owner: string, repo: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/assignees/" + encodeURIComponent(assignee));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/assignees/" + encodePathPart(assignee));
   }
 
   async repos_create_attestation(owner: string, repo: string, body?: T.repos_create_attestationBody): Promise<T.repos_create_attestationResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/attestations", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/attestations", body, 'json');
   }
 
   async repos_list_attestations(subject_digest: string, owner: string, repo: string, query?: Query): Promise<T.repos_list_attestationsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/attestations/" + encodeURIComponent(subject_digest), query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/attestations/" + encodePathPart(subject_digest), query));
   }
 
   async repos_list_autolinks(owner: string, repo: string): Promise<T.repos_list_autolinksResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/autolinks");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/autolinks");
   }
 
   async repos_create_autolink(owner: string, repo: string, body?: T.repos_create_autolinkBody): Promise<T.repos_create_autolinkResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/autolinks", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/autolinks", body, 'json');
   }
 
   async repos_get_autolink(owner: string, repo: string, autolink_id: string): Promise<T.repos_get_autolinkResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/autolinks/" + encodeURIComponent(autolink_id));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/autolinks/" + encodePathPart(autolink_id));
   }
 
   async repos_delete_autolink(owner: string, repo: string, autolink_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/autolinks/" + encodeURIComponent(autolink_id));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/autolinks/" + encodePathPart(autolink_id));
   }
 
   async repos_check_automated_security_fixes(owner: string, repo: string): Promise<T.repos_check_automated_security_fixesResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/automated-security-fixes");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/automated-security-fixes");
   }
 
   async repos_enable_automated_security_fixes(owner: string, repo: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/automated-security-fixes", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/automated-security-fixes", body, 'json');
   }
 
   async repos_disable_automated_security_fixes(owner: string, repo: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/automated-security-fixes");
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/automated-security-fixes");
   }
 
   async repos_list_branches(owner: string, repo: string, query?: Query): Promise<T.repos_list_branchesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches", query));
   }
 
   async repos_get_branch(owner: string, repo: string, branch: string): Promise<T.repos_get_branchResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch));
   }
 
   async repos_get_branch_protection(owner: string, repo: string, branch: string): Promise<T.repos_get_branch_protectionResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection");
   }
 
   async repos_update_branch_protection(owner: string, repo: string, branch: string, body?: T.repos_update_branch_protectionBody): Promise<T.repos_update_branch_protectionResponse> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection", body, 'json');
   }
 
   async repos_delete_branch_protection(owner: string, repo: string, branch: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection");
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection");
   }
 
   async repos_get_admin_branch_protection(owner: string, repo: string, branch: string): Promise<T.repos_get_admin_branch_protectionResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/enforce_admins");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection/enforce_admins");
   }
 
   async repos_set_admin_branch_protection(owner: string, repo: string, branch: string, body?: Record<string, unknown>): Promise<T.repos_set_admin_branch_protectionResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/enforce_admins", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection/enforce_admins", body, 'json');
   }
 
   async repos_delete_admin_branch_protection(owner: string, repo: string, branch: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/enforce_admins");
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection/enforce_admins");
   }
 
   async repos_get_pull_request_review_protection(owner: string, repo: string, branch: string): Promise<T.repos_get_pull_request_review_protectionResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/required_pull_request_reviews");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection/required_pull_request_reviews");
   }
 
   async repos_update_pull_request_review_protection(owner: string, repo: string, branch: string, body?: T.repos_update_pull_request_review_protectionBody): Promise<T.repos_update_pull_request_review_protectionResponse> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/required_pull_request_reviews", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection/required_pull_request_reviews", body, 'json');
   }
 
   async repos_delete_pull_request_review_protection(owner: string, repo: string, branch: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/required_pull_request_reviews");
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection/required_pull_request_reviews");
   }
 
   async repos_get_commit_signature_protection(owner: string, repo: string, branch: string): Promise<T.repos_get_commit_signature_protectionResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/required_signatures");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection/required_signatures");
   }
 
   async repos_create_commit_signature_protection(owner: string, repo: string, branch: string, body?: Record<string, unknown>): Promise<T.repos_create_commit_signature_protectionResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/required_signatures", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection/required_signatures", body, 'json');
   }
 
   async repos_delete_commit_signature_protection(owner: string, repo: string, branch: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/required_signatures");
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection/required_signatures");
   }
 
   async repos_get_status_checks_protection(owner: string, repo: string, branch: string): Promise<T.repos_get_status_checks_protectionResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/required_status_checks");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection/required_status_checks");
   }
 
   async repos_update_status_check_protection(owner: string, repo: string, branch: string, body?: T.repos_update_status_check_protectionBody): Promise<T.repos_update_status_check_protectionResponse> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/required_status_checks", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection/required_status_checks", body, 'json');
   }
 
   async repos_remove_status_check_protection(owner: string, repo: string, branch: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/required_status_checks");
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection/required_status_checks");
   }
 
   async repos_get_all_status_check_contexts(owner: string, repo: string, branch: string): Promise<T.repos_get_all_status_check_contextsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/required_status_checks/contexts");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection/required_status_checks/contexts");
   }
 
   async repos_add_status_check_contexts(owner: string, repo: string, branch: string, body?: T.repos_add_status_check_contextsBody): Promise<T.repos_add_status_check_contextsResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/required_status_checks/contexts", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection/required_status_checks/contexts", body, 'json');
   }
 
   async repos_set_status_check_contexts(owner: string, repo: string, branch: string, body?: T.repos_set_status_check_contextsBody): Promise<T.repos_set_status_check_contextsResponse> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/required_status_checks/contexts", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection/required_status_checks/contexts", body, 'json');
   }
 
   async repos_remove_status_check_contexts(owner: string, repo: string, branch: string, body?: T.repos_remove_status_check_contextsBody): Promise<T.repos_remove_status_check_contextsResponse> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/required_status_checks/contexts", body, 'json');
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection/required_status_checks/contexts", body, 'json');
   }
 
   async repos_get_access_restrictions(owner: string, repo: string, branch: string): Promise<T.repos_get_access_restrictionsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/restrictions");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection/restrictions");
   }
 
   async repos_delete_access_restrictions(owner: string, repo: string, branch: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/restrictions");
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection/restrictions");
   }
 
   async repos_get_apps_with_access_to_protected_branch(owner: string, repo: string, branch: string): Promise<T.repos_get_apps_with_access_to_protected_branchResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/restrictions/apps");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection/restrictions/apps");
   }
 
   async repos_add_app_access_restrictions(owner: string, repo: string, branch: string, body?: T.repos_add_app_access_restrictionsBody): Promise<T.repos_add_app_access_restrictionsResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/restrictions/apps", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection/restrictions/apps", body, 'json');
   }
 
   async repos_set_app_access_restrictions(owner: string, repo: string, branch: string, body?: T.repos_set_app_access_restrictionsBody): Promise<T.repos_set_app_access_restrictionsResponse> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/restrictions/apps", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection/restrictions/apps", body, 'json');
   }
 
   async repos_remove_app_access_restrictions(owner: string, repo: string, branch: string, body?: T.repos_remove_app_access_restrictionsBody): Promise<T.repos_remove_app_access_restrictionsResponse> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/restrictions/apps", body, 'json');
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection/restrictions/apps", body, 'json');
   }
 
   async repos_get_teams_with_access_to_protected_branch(owner: string, repo: string, branch: string): Promise<T.repos_get_teams_with_access_to_protected_branchResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/restrictions/teams");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection/restrictions/teams");
   }
 
   async repos_add_team_access_restrictions(owner: string, repo: string, branch: string, body?: T.repos_add_team_access_restrictionsBody): Promise<T.repos_add_team_access_restrictionsResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/restrictions/teams", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection/restrictions/teams", body, 'json');
   }
 
   async repos_set_team_access_restrictions(owner: string, repo: string, branch: string, body?: T.repos_set_team_access_restrictionsBody): Promise<T.repos_set_team_access_restrictionsResponse> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/restrictions/teams", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection/restrictions/teams", body, 'json');
   }
 
   async repos_remove_team_access_restrictions(owner: string, repo: string, branch: string, body?: T.repos_remove_team_access_restrictionsBody): Promise<T.repos_remove_team_access_restrictionsResponse> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/restrictions/teams", body, 'json');
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection/restrictions/teams", body, 'json');
   }
 
   async repos_get_users_with_access_to_protected_branch(owner: string, repo: string, branch: string): Promise<T.repos_get_users_with_access_to_protected_branchResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/restrictions/users");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection/restrictions/users");
   }
 
   async repos_add_user_access_restrictions(owner: string, repo: string, branch: string, body?: T.repos_add_user_access_restrictionsBody): Promise<T.repos_add_user_access_restrictionsResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/restrictions/users", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection/restrictions/users", body, 'json');
   }
 
   async repos_set_user_access_restrictions(owner: string, repo: string, branch: string, body?: T.repos_set_user_access_restrictionsBody): Promise<T.repos_set_user_access_restrictionsResponse> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/restrictions/users", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection/restrictions/users", body, 'json');
   }
 
   async repos_remove_user_access_restrictions(owner: string, repo: string, branch: string, body?: T.repos_remove_user_access_restrictionsBody): Promise<T.repos_remove_user_access_restrictionsResponse> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/protection/restrictions/users", body, 'json');
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/protection/restrictions/users", body, 'json');
   }
 
   async repos_rename_branch(owner: string, repo: string, branch: string, body?: T.repos_rename_branchBody): Promise<T.repos_rename_branchResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/branches/" + encodeURIComponent(branch) + "/rename", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/branches/" + encodePathPart(branch) + "/rename", body, 'json');
   }
 
   async checks_create(owner: string, repo: string, body?: T.checks_createBody): Promise<T.checks_createResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/check-runs", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/check-runs", body, 'json');
   }
 
   async checks_get(owner: string, repo: string, check_run_id: string): Promise<T.checks_getResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/check-runs/" + encodeURIComponent(check_run_id));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/check-runs/" + encodePathPart(check_run_id));
   }
 
   async checks_update(owner: string, repo: string, check_run_id: string, body?: T.checks_updateBody): Promise<T.checks_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/check-runs/" + encodeURIComponent(check_run_id), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/check-runs/" + encodePathPart(check_run_id), body, 'json');
   }
 
   async checks_list_annotations(owner: string, repo: string, check_run_id: string): Promise<T.checks_list_annotationsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/check-runs/" + encodeURIComponent(check_run_id) + "/annotations");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/check-runs/" + encodePathPart(check_run_id) + "/annotations");
   }
 
   async checks_rerequest_run(owner: string, repo: string, check_run_id: string, body?: Record<string, unknown>): Promise<T.checks_rerequest_runResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/check-runs/" + encodeURIComponent(check_run_id) + "/rerequest", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/check-runs/" + encodePathPart(check_run_id) + "/rerequest", body, 'json');
   }
 
   async checks_create_suite(owner: string, repo: string, body?: T.checks_create_suiteBody): Promise<T.checks_create_suiteResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/check-suites", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/check-suites", body, 'json');
   }
 
   async checks_set_suites_preferences(owner: string, repo: string, body?: T.checks_set_suites_preferencesBody): Promise<T.checks_set_suites_preferencesResponse> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/check-suites/preferences", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/check-suites/preferences", body, 'json');
   }
 
   async checks_get_suite(owner: string, repo: string, check_suite_id: string): Promise<T.checks_get_suiteResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/check-suites/" + encodeURIComponent(check_suite_id));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/check-suites/" + encodePathPart(check_suite_id));
   }
 
   async checks_list_for_suite(owner: string, repo: string, check_suite_id: string, query?: Query): Promise<T.checks_list_for_suiteResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/check-suites/" + encodeURIComponent(check_suite_id) + "/check-runs", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/check-suites/" + encodePathPart(check_suite_id) + "/check-runs", query));
   }
 
   async checks_rerequest_suite(owner: string, repo: string, check_suite_id: string, body?: Record<string, unknown>): Promise<T.checks_rerequest_suiteResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/check-suites/" + encodeURIComponent(check_suite_id) + "/rerequest", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/check-suites/" + encodePathPart(check_suite_id) + "/rerequest", body, 'json');
   }
 
   async code_quality_get_setup(owner: string, repo: string): Promise<T.code_quality_get_setupResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-quality/setup");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/code-quality/setup");
   }
 
   async code_quality_update_setup(owner: string, repo: string, body?: T.code_quality_update_setupBody): Promise<T.code_quality_update_setupResponse> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-quality/setup", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/code-quality/setup", body, 'json');
   }
 
   async code_scanning_list_alerts_for_repo(owner: string, repo: string, query?: Query): Promise<T.code_scanning_list_alerts_for_repoResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/alerts", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/code-scanning/alerts", query));
   }
 
   async code_scanning_get_alert(owner: string, repo: string, alert_number: string): Promise<T.code_scanning_get_alertResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/alerts/" + encodeURIComponent(alert_number));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/code-scanning/alerts/" + encodePathPart(alert_number));
   }
 
   async code_scanning_update_alert(owner: string, repo: string, alert_number: string, body?: T.code_scanning_update_alertBody): Promise<T.code_scanning_update_alertResponse> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/alerts/" + encodeURIComponent(alert_number), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/code-scanning/alerts/" + encodePathPart(alert_number), body, 'json');
   }
 
   async code_scanning_get_autofix(owner: string, repo: string, alert_number: string): Promise<T.code_scanning_get_autofixResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/alerts/" + encodeURIComponent(alert_number) + "/autofix");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/code-scanning/alerts/" + encodePathPart(alert_number) + "/autofix");
   }
 
   async code_scanning_create_autofix(owner: string, repo: string, alert_number: string, body?: Record<string, unknown>): Promise<T.code_scanning_create_autofixResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/alerts/" + encodeURIComponent(alert_number) + "/autofix", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/code-scanning/alerts/" + encodePathPart(alert_number) + "/autofix", body, 'json');
   }
 
   async code_scanning_commit_autofix(owner: string, repo: string, alert_number: string, body?: T.code_scanning_commit_autofixBody): Promise<T.code_scanning_commit_autofixResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/alerts/" + encodeURIComponent(alert_number) + "/autofix/commits", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/code-scanning/alerts/" + encodePathPart(alert_number) + "/autofix/commits", body, 'json');
   }
 
   async code_scanning_list_alert_instances(owner: string, repo: string, alert_number: string): Promise<T.code_scanning_list_alert_instancesResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/alerts/" + encodeURIComponent(alert_number) + "/instances");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/code-scanning/alerts/" + encodePathPart(alert_number) + "/instances");
   }
 
   async code_scanning_list_recent_analyses(owner: string, repo: string, query?: Query): Promise<T.code_scanning_list_recent_analysesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/analyses", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/code-scanning/analyses", query));
   }
 
   async code_scanning_get_analysis(analysis_id: string, owner: string, repo: string): Promise<T.code_scanning_get_analysisResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/analyses/" + encodeURIComponent(analysis_id));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/code-scanning/analyses/" + encodePathPart(analysis_id));
   }
 
   async code_scanning_delete_analysis(analysis_id: string, owner: string, repo: string, query?: Query): Promise<T.code_scanning_delete_analysisResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/analyses/" + encodeURIComponent(analysis_id), query));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/code-scanning/analyses/" + encodePathPart(analysis_id), query));
   }
 
   async code_scanning_list_codeql_databases(owner: string, repo: string): Promise<T.code_scanning_list_codeql_databasesResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/codeql/databases");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/code-scanning/codeql/databases");
   }
 
   async code_scanning_get_codeql_database(language: string, owner: string, repo: string): Promise<T.code_scanning_get_codeql_databaseResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/codeql/databases/" + encodeURIComponent(language));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/code-scanning/codeql/databases/" + encodePathPart(language));
   }
 
   async code_scanning_delete_codeql_database(language: string, owner: string, repo: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/codeql/databases/" + encodeURIComponent(language));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/code-scanning/codeql/databases/" + encodePathPart(language));
   }
 
   async code_scanning_create_variant_analysis(owner: string, repo: string, body?: T.code_scanning_create_variant_analysisBody): Promise<T.code_scanning_create_variant_analysisResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/codeql/variant-analyses", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/code-scanning/codeql/variant-analyses", body, 'json');
   }
 
   async code_scanning_get_variant_analysis(codeql_variant_analysis_id: string, owner: string, repo: string): Promise<T.code_scanning_get_variant_analysisResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/codeql/variant-analyses/" + encodeURIComponent(codeql_variant_analysis_id));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/code-scanning/codeql/variant-analyses/" + encodePathPart(codeql_variant_analysis_id));
   }
 
   async code_scanning_get_variant_analysis_repo_task(repo: string, codeql_variant_analysis_id: string, repo_owner: string, repo_name: string, owner: string): Promise<T.code_scanning_get_variant_analysis_repo_taskResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/codeql/variant-analyses/" + encodeURIComponent(codeql_variant_analysis_id) + "/repos/" + encodeURIComponent(repo_owner) + "/" + encodeURIComponent(repo_name));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/code-scanning/codeql/variant-analyses/" + encodePathPart(codeql_variant_analysis_id) + "/repos/" + encodePathPart(repo_owner) + "/" + encodePathPart(repo_name));
   }
 
   async code_scanning_get_default_setup(owner: string, repo: string): Promise<T.code_scanning_get_default_setupResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/default-setup");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/code-scanning/default-setup");
   }
 
   async code_scanning_update_default_setup(owner: string, repo: string, body?: T.code_scanning_update_default_setupBody): Promise<T.code_scanning_update_default_setupResponse> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/default-setup", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/code-scanning/default-setup", body, 'json');
   }
 
   async code_scanning_upload_sarif(owner: string, repo: string, body?: T.code_scanning_upload_sarifBody): Promise<T.code_scanning_upload_sarifResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/sarifs", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/code-scanning/sarifs", body, 'json');
   }
 
   async code_scanning_get_sarif(sarif_id: string, owner: string, repo: string): Promise<T.code_scanning_get_sarifResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-scanning/sarifs/" + encodeURIComponent(sarif_id));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/code-scanning/sarifs/" + encodePathPart(sarif_id));
   }
 
   async code_security_get_configuration_for_repository(owner: string, repo: string): Promise<T.code_security_get_configuration_for_repositoryResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/code-security-configuration");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/code-security-configuration");
   }
 
   async repos_codeowners_errors(owner: string, repo: string, query?: Query): Promise<T.repos_codeowners_errorsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/codeowners/errors", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/codeowners/errors", query));
   }
 
   async codespaces_list_in_repository_for_authenticated_user(owner: string, repo: string): Promise<T.codespaces_list_in_repository_for_authenticated_userResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/codespaces");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/codespaces");
   }
 
   async codespaces_create_with_repo_for_authenticated_user(owner: string, repo: string, body?: T.codespaces_create_with_repo_for_authenticated_userBody): Promise<T.codespaces_create_with_repo_for_authenticated_userResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/codespaces", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/codespaces", body, 'json');
   }
 
   async codespaces_list_devcontainers_in_repository_for_authenticated_user(owner: string, repo: string): Promise<T.codespaces_list_devcontainers_in_repository_for_authenticated_userResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/codespaces/devcontainers");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/codespaces/devcontainers");
   }
 
   async codespaces_repo_machines_for_authenticated_user(owner: string, repo: string, query?: Query): Promise<T.codespaces_repo_machines_for_authenticated_userResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/codespaces/machines", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/codespaces/machines", query));
   }
 
   async codespaces_pre_flight_with_repo_for_authenticated_user(owner: string, repo: string, query?: Query): Promise<T.codespaces_pre_flight_with_repo_for_authenticated_userResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/codespaces/new", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/codespaces/new", query));
   }
 
   async codespaces_check_permissions_for_devcontainer(owner: string, repo: string, query?: Query): Promise<T.codespaces_check_permissions_for_devcontainerResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/codespaces/permissions_check", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/codespaces/permissions_check", query));
   }
 
   async codespaces_list_repo_secrets(owner: string, repo: string): Promise<T.codespaces_list_repo_secretsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/codespaces/secrets");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/codespaces/secrets");
   }
 
   async codespaces_get_repo_public_key(owner: string, repo: string): Promise<T.codespaces_get_repo_public_keyResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/codespaces/secrets/public-key");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/codespaces/secrets/public-key");
   }
 
   async codespaces_get_repo_secret(owner: string, repo: string, secret_name: string): Promise<T.codespaces_get_repo_secretResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/codespaces/secrets/" + encodeURIComponent(secret_name));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/codespaces/secrets/" + encodePathPart(secret_name));
   }
 
   async codespaces_create_or_update_repo_secret(owner: string, repo: string, secret_name: string, body?: T.codespaces_create_or_update_repo_secretBody): Promise<T.codespaces_create_or_update_repo_secretResponse> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/codespaces/secrets/" + encodeURIComponent(secret_name), body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/codespaces/secrets/" + encodePathPart(secret_name), body, 'json');
   }
 
   async codespaces_delete_repo_secret(owner: string, repo: string, secret_name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/codespaces/secrets/" + encodeURIComponent(secret_name));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/codespaces/secrets/" + encodePathPart(secret_name));
   }
 
   async repos_list_collaborators(owner: string, repo: string, query?: Query): Promise<T.repos_list_collaboratorsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/collaborators", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/collaborators", query));
   }
 
   async repos_check_collaborator(owner: string, repo: string, username: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/collaborators/" + encodeURIComponent(username));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/collaborators/" + encodePathPart(username));
   }
 
   async repos_add_collaborator(owner: string, repo: string, username: string, body?: T.repos_add_collaboratorBody): Promise<T.repos_add_collaboratorResponse> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/collaborators/" + encodeURIComponent(username), body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/collaborators/" + encodePathPart(username), body, 'json');
   }
 
   async repos_remove_collaborator(owner: string, repo: string, username: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/collaborators/" + encodeURIComponent(username));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/collaborators/" + encodePathPart(username));
   }
 
   async repos_get_collaborator_permission_level(owner: string, repo: string, username: string): Promise<T.repos_get_collaborator_permission_levelResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/collaborators/" + encodeURIComponent(username) + "/permission");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/collaborators/" + encodePathPart(username) + "/permission");
   }
 
   async repos_list_commit_comments_for_repo(owner: string, repo: string): Promise<T.repos_list_commit_comments_for_repoResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/comments");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/comments");
   }
 
   async repos_get_commit_comment(owner: string, repo: string, comment_id: string): Promise<T.repos_get_commit_commentResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/comments/" + encodeURIComponent(comment_id));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/comments/" + encodePathPart(comment_id));
   }
 
   async repos_update_commit_comment(owner: string, repo: string, comment_id: string, body?: T.repos_update_commit_commentBody): Promise<T.repos_update_commit_commentResponse> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/comments/" + encodeURIComponent(comment_id), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/comments/" + encodePathPart(comment_id), body, 'json');
   }
 
   async repos_delete_commit_comment(owner: string, repo: string, comment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/comments/" + encodeURIComponent(comment_id));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/comments/" + encodePathPart(comment_id));
   }
 
   async reactions_list_for_commit_comment(owner: string, repo: string, comment_id: string, query?: Query): Promise<T.reactions_list_for_commit_commentResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/comments/" + encodeURIComponent(comment_id) + "/reactions", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/comments/" + encodePathPart(comment_id) + "/reactions", query));
   }
 
   async reactions_create_for_commit_comment(owner: string, repo: string, comment_id: string, body?: T.reactions_create_for_commit_commentBody): Promise<T.reactions_create_for_commit_commentResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/comments/" + encodeURIComponent(comment_id) + "/reactions", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/comments/" + encodePathPart(comment_id) + "/reactions", body, 'json');
   }
 
   async reactions_delete_for_commit_comment(owner: string, repo: string, comment_id: string, reaction_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/comments/" + encodeURIComponent(comment_id) + "/reactions/" + encodeURIComponent(reaction_id));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/comments/" + encodePathPart(comment_id) + "/reactions/" + encodePathPart(reaction_id));
   }
 
   async repos_list_commits(owner: string, repo: string, query?: Query): Promise<T.repos_list_commitsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/commits", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/commits", query));
   }
 
   async repos_list_branches_for_head_commit(owner: string, repo: string, commit_sha: string): Promise<T.repos_list_branches_for_head_commitResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/commits/" + encodeURIComponent(commit_sha) + "/branches-where-head");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/commits/" + encodePathPart(commit_sha) + "/branches-where-head");
   }
 
   async repos_list_comments_for_commit(owner: string, repo: string, commit_sha: string): Promise<T.repos_list_comments_for_commitResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/commits/" + encodeURIComponent(commit_sha) + "/comments");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/commits/" + encodePathPart(commit_sha) + "/comments");
   }
 
   async repos_create_commit_comment(owner: string, repo: string, commit_sha: string, body?: T.repos_create_commit_commentBody): Promise<T.repos_create_commit_commentResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/commits/" + encodeURIComponent(commit_sha) + "/comments", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/commits/" + encodePathPart(commit_sha) + "/comments", body, 'json');
   }
 
   async repos_list_pull_requests_associated_with_commit(owner: string, repo: string, commit_sha: string): Promise<T.repos_list_pull_requests_associated_with_commitResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/commits/" + encodeURIComponent(commit_sha) + "/pulls");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/commits/" + encodePathPart(commit_sha) + "/pulls");
   }
 
   async repos_get_commit(owner: string, repo: string, ref: string): Promise<T.repos_get_commitResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/commits/" + encodeURIComponent(ref));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/commits/" + encodePathPart(ref));
   }
 
   async checks_list_for_ref(owner: string, repo: string, ref: string, query?: Query): Promise<T.checks_list_for_refResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/commits/" + encodeURIComponent(ref) + "/check-runs", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/commits/" + encodePathPart(ref) + "/check-runs", query));
   }
 
   async checks_list_suites_for_ref(owner: string, repo: string, ref: string, query?: Query): Promise<T.checks_list_suites_for_refResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/commits/" + encodeURIComponent(ref) + "/check-suites", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/commits/" + encodePathPart(ref) + "/check-suites", query));
   }
 
   async repos_get_combined_status_for_ref(owner: string, repo: string, ref: string): Promise<T.repos_get_combined_status_for_refResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/commits/" + encodeURIComponent(ref) + "/status");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/commits/" + encodePathPart(ref) + "/status");
   }
 
   async repos_list_commit_statuses_for_ref(owner: string, repo: string, ref: string): Promise<T.repos_list_commit_statuses_for_refResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/commits/" + encodeURIComponent(ref) + "/statuses");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/commits/" + encodePathPart(ref) + "/statuses");
   }
 
   async repos_get_community_profile_metrics(owner: string, repo: string): Promise<T.repos_get_community_profile_metricsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/community/profile");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/community/profile");
   }
 
   async repos_compare_commits(basehead: string, owner: string, repo: string): Promise<T.repos_compare_commitsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/compare/" + encodeURIComponent(basehead));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/compare/" + encodePathPart(basehead));
   }
 
   async repos_get_content(path: string, owner: string, repo: string, query?: Query): Promise<T.repos_get_contentResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/contents/" + encodeURIComponent(path), query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/contents/" + encodePathPart(path), query));
   }
 
   async repos_create_or_update_file_contents(path: string, owner: string, repo: string, body?: T.repos_create_or_update_file_contentsBody): Promise<T.repos_create_or_update_file_contentsResponse> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/contents/" + encodeURIComponent(path), body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/contents/" + encodePathPart(path), body, 'json');
   }
 
   async repos_delete_file(path: string, owner: string, repo: string, body: T.repos_delete_fileBody): Promise<T.repos_delete_fileResponse> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/contents/" + encodeURIComponent(path), body, 'json');
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/contents/" + encodePathPart(path), body, 'json');
   }
 
   async repos_list_contributors(owner: string, repo: string, query?: Query): Promise<T.repos_list_contributorsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/contributors", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/contributors", query));
   }
 
   async copilot_get_copilot_cloud_agent_configuration(owner: string, repo: string): Promise<T.copilot_get_copilot_cloud_agent_configurationResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/copilot/cloud-agent/configuration");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/copilot/cloud-agent/configuration");
   }
 
   async dependabot_list_alerts_for_repo(owner: string, repo: string): Promise<T.dependabot_list_alerts_for_repoResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/dependabot/alerts");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/dependabot/alerts");
   }
 
   async dependabot_get_alert(owner: string, repo: string, alert_number: string): Promise<T.dependabot_get_alertResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/dependabot/alerts/" + encodeURIComponent(alert_number));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/dependabot/alerts/" + encodePathPart(alert_number));
   }
 
   async dependabot_update_alert(owner: string, repo: string, alert_number: string, body?: T.dependabot_update_alertBody): Promise<T.dependabot_update_alertResponse> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/dependabot/alerts/" + encodeURIComponent(alert_number), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/dependabot/alerts/" + encodePathPart(alert_number), body, 'json');
   }
 
   async dependabot_list_repo_secrets(owner: string, repo: string): Promise<T.dependabot_list_repo_secretsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/dependabot/secrets");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/dependabot/secrets");
   }
 
   async dependabot_get_repo_public_key(owner: string, repo: string): Promise<T.dependabot_get_repo_public_keyResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/dependabot/secrets/public-key");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/dependabot/secrets/public-key");
   }
 
   async dependabot_get_repo_secret(owner: string, repo: string, secret_name: string): Promise<T.dependabot_get_repo_secretResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/dependabot/secrets/" + encodeURIComponent(secret_name));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/dependabot/secrets/" + encodePathPart(secret_name));
   }
 
   async dependabot_create_or_update_repo_secret(owner: string, repo: string, secret_name: string, body?: T.dependabot_create_or_update_repo_secretBody): Promise<T.dependabot_create_or_update_repo_secretResponse> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/dependabot/secrets/" + encodeURIComponent(secret_name), body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/dependabot/secrets/" + encodePathPart(secret_name), body, 'json');
   }
 
   async dependabot_delete_repo_secret(owner: string, repo: string, secret_name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/dependabot/secrets/" + encodeURIComponent(secret_name));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/dependabot/secrets/" + encodePathPart(secret_name));
   }
 
   async dependency_graph_diff_range(basehead: string, owner: string, repo: string): Promise<T.dependency_graph_diff_rangeResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/dependency-graph/compare/" + encodeURIComponent(basehead));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/dependency-graph/compare/" + encodePathPart(basehead));
   }
 
   async dependency_graph_export_sbom(owner: string, repo: string): Promise<T.dependency_graph_export_sbomResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/dependency-graph/sbom");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/dependency-graph/sbom");
   }
 
   async dependency_graph_fetch_sbom_report(sbom_uuid: string, owner: string, repo: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/dependency-graph/sbom/fetch-report/" + encodeURIComponent(sbom_uuid));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/dependency-graph/sbom/fetch-report/" + encodePathPart(sbom_uuid));
   }
 
   async dependency_graph_generate_sbom_report(owner: string, repo: string): Promise<T.dependency_graph_generate_sbom_reportResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/dependency-graph/sbom/generate-report");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/dependency-graph/sbom/generate-report");
   }
 
   async dependency_graph_create_repository_snapshot(owner: string, repo: string, body?: T.dependency_graph_create_repository_snapshotBody): Promise<T.dependency_graph_create_repository_snapshotResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/dependency-graph/snapshots", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/dependency-graph/snapshots", body, 'json');
   }
 
   async repos_list_deployments(owner: string, repo: string, query?: Query): Promise<T.repos_list_deploymentsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/deployments", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/deployments", query));
   }
 
   async repos_create_deployment(owner: string, repo: string, body?: T.repos_create_deploymentBody): Promise<T.repos_create_deploymentResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/deployments", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/deployments", body, 'json');
   }
 
   async repos_get_deployment(owner: string, repo: string, deployment_id: string): Promise<T.repos_get_deploymentResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/deployments/" + encodeURIComponent(deployment_id));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/deployments/" + encodePathPart(deployment_id));
   }
 
   async repos_delete_deployment(owner: string, repo: string, deployment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/deployments/" + encodeURIComponent(deployment_id));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/deployments/" + encodePathPart(deployment_id));
   }
 
   async repos_list_deployment_statuses(owner: string, repo: string, deployment_id: string): Promise<T.repos_list_deployment_statusesResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/deployments/" + encodeURIComponent(deployment_id) + "/statuses");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/deployments/" + encodePathPart(deployment_id) + "/statuses");
   }
 
   async repos_create_deployment_status(owner: string, repo: string, deployment_id: string, body?: T.repos_create_deployment_statusBody): Promise<T.repos_create_deployment_statusResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/deployments/" + encodeURIComponent(deployment_id) + "/statuses", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/deployments/" + encodePathPart(deployment_id) + "/statuses", body, 'json');
   }
 
   async repos_get_deployment_status(status_id: string, owner: string, repo: string, deployment_id: string): Promise<T.repos_get_deployment_statusResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/deployments/" + encodeURIComponent(deployment_id) + "/statuses/" + encodeURIComponent(status_id));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/deployments/" + encodePathPart(deployment_id) + "/statuses/" + encodePathPart(status_id));
   }
 
   async repos_create_dispatch_event(owner: string, repo: string, body?: T.repos_create_dispatch_eventBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/dispatches", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/dispatches", body, 'json');
   }
 
   async repos_get_all_environments(owner: string, repo: string): Promise<T.repos_get_all_environmentsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/environments");
   }
 
   async repos_get_environment(owner: string, repo: string, environment_name: string): Promise<T.repos_get_environmentResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/environments/" + encodePathPart(environment_name));
   }
 
   async repos_create_or_update_environment(owner: string, repo: string, environment_name: string, body?: T.repos_create_or_update_environmentBody): Promise<T.repos_create_or_update_environmentResponse> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name), body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/environments/" + encodePathPart(environment_name), body, 'json');
   }
 
   async repos_delete_an_environment(owner: string, repo: string, environment_name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/environments/" + encodePathPart(environment_name));
   }
 
   async repos_list_deployment_branch_policies(owner: string, repo: string, environment_name: string): Promise<T.repos_list_deployment_branch_policiesResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/deployment-branch-policies");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/environments/" + encodePathPart(environment_name) + "/deployment-branch-policies");
   }
 
   async repos_create_deployment_branch_policy(owner: string, repo: string, environment_name: string, body?: T.repos_create_deployment_branch_policyBody): Promise<T.repos_create_deployment_branch_policyResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/deployment-branch-policies", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/environments/" + encodePathPart(environment_name) + "/deployment-branch-policies", body, 'json');
   }
 
   async repos_get_deployment_branch_policy(owner: string, repo: string, environment_name: string, branch_policy_id: string): Promise<T.repos_get_deployment_branch_policyResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/deployment-branch-policies/" + encodeURIComponent(branch_policy_id));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/environments/" + encodePathPart(environment_name) + "/deployment-branch-policies/" + encodePathPart(branch_policy_id));
   }
 
   async repos_update_deployment_branch_policy(owner: string, repo: string, environment_name: string, branch_policy_id: string, body?: T.repos_update_deployment_branch_policyBody): Promise<T.repos_update_deployment_branch_policyResponse> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/deployment-branch-policies/" + encodeURIComponent(branch_policy_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/environments/" + encodePathPart(environment_name) + "/deployment-branch-policies/" + encodePathPart(branch_policy_id), body, 'json');
   }
 
   async repos_delete_deployment_branch_policy(owner: string, repo: string, environment_name: string, branch_policy_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/deployment-branch-policies/" + encodeURIComponent(branch_policy_id));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/environments/" + encodePathPart(environment_name) + "/deployment-branch-policies/" + encodePathPart(branch_policy_id));
   }
 
   async repos_get_all_deployment_protection_rules(owner: string, repo: string, environment_name: string): Promise<T.repos_get_all_deployment_protection_rulesResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/deployment_protection_rules");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/environments/" + encodePathPart(environment_name) + "/deployment_protection_rules");
   }
 
   async repos_create_deployment_protection_rule(owner: string, repo: string, environment_name: string, body?: T.repos_create_deployment_protection_ruleBody): Promise<T.repos_create_deployment_protection_ruleResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/deployment_protection_rules", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/environments/" + encodePathPart(environment_name) + "/deployment_protection_rules", body, 'json');
   }
 
   async repos_list_custom_deployment_rule_integrations(owner: string, repo: string, environment_name: string): Promise<T.repos_list_custom_deployment_rule_integrationsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/deployment_protection_rules/apps");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/environments/" + encodePathPart(environment_name) + "/deployment_protection_rules/apps");
   }
 
   async repos_get_custom_deployment_protection_rule(owner: string, repo: string, environment_name: string, protection_rule_id: string): Promise<T.repos_get_custom_deployment_protection_ruleResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/deployment_protection_rules/" + encodeURIComponent(protection_rule_id));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/environments/" + encodePathPart(environment_name) + "/deployment_protection_rules/" + encodePathPart(protection_rule_id));
   }
 
   async repos_disable_deployment_protection_rule(owner: string, repo: string, environment_name: string, protection_rule_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/deployment_protection_rules/" + encodeURIComponent(protection_rule_id));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/environments/" + encodePathPart(environment_name) + "/deployment_protection_rules/" + encodePathPart(protection_rule_id));
   }
 
   async actions_list_environment_secrets(owner: string, repo: string, environment_name: string): Promise<T.actions_list_environment_secretsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/secrets");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/environments/" + encodePathPart(environment_name) + "/secrets");
   }
 
   async actions_get_environment_public_key(owner: string, repo: string, environment_name: string): Promise<T.actions_get_environment_public_keyResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/secrets/public-key");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/environments/" + encodePathPart(environment_name) + "/secrets/public-key");
   }
 
   async actions_get_environment_secret(owner: string, repo: string, environment_name: string, secret_name: string): Promise<T.actions_get_environment_secretResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/secrets/" + encodeURIComponent(secret_name));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/environments/" + encodePathPart(environment_name) + "/secrets/" + encodePathPart(secret_name));
   }
 
   async actions_create_or_update_environment_secret(owner: string, repo: string, environment_name: string, secret_name: string, body?: T.actions_create_or_update_environment_secretBody): Promise<T.actions_create_or_update_environment_secretResponse> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/secrets/" + encodeURIComponent(secret_name), body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/environments/" + encodePathPart(environment_name) + "/secrets/" + encodePathPart(secret_name), body, 'json');
   }
 
   async actions_delete_environment_secret(owner: string, repo: string, environment_name: string, secret_name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/secrets/" + encodeURIComponent(secret_name));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/environments/" + encodePathPart(environment_name) + "/secrets/" + encodePathPart(secret_name));
   }
 
   async actions_list_environment_variables(owner: string, repo: string, environment_name: string): Promise<T.actions_list_environment_variablesResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/variables");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/environments/" + encodePathPart(environment_name) + "/variables");
   }
 
   async actions_create_environment_variable(owner: string, repo: string, environment_name: string, body?: T.actions_create_environment_variableBody): Promise<T.actions_create_environment_variableResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/variables", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/environments/" + encodePathPart(environment_name) + "/variables", body, 'json');
   }
 
   async actions_get_environment_variable(owner: string, repo: string, environment_name: string, name: string): Promise<T.actions_get_environment_variableResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/variables/" + encodeURIComponent(name));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/environments/" + encodePathPart(environment_name) + "/variables/" + encodePathPart(name));
   }
 
   async actions_update_environment_variable(owner: string, repo: string, environment_name: string, name: string, body?: T.actions_update_environment_variableBody): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/variables/" + encodeURIComponent(name), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/environments/" + encodePathPart(environment_name) + "/variables/" + encodePathPart(name), body, 'json');
   }
 
   async actions_delete_environment_variable(owner: string, repo: string, environment_name: string, name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/environments/" + encodeURIComponent(environment_name) + "/variables/" + encodeURIComponent(name));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/environments/" + encodePathPart(environment_name) + "/variables/" + encodePathPart(name));
   }
 
   async activity_list_repo_events(owner: string, repo: string): Promise<T.activity_list_repo_eventsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/events");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/events");
   }
 
   async repos_list_forks(owner: string, repo: string, query?: Query): Promise<T.repos_list_forksResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/forks", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/forks", query));
   }
 
   async repos_create_fork(owner: string, repo: string, body?: T.repos_create_forkBody): Promise<T.repos_create_forkResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/forks", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/forks", body, 'json');
   }
 
   async git_create_blob(owner: string, repo: string, body?: T.git_create_blobBody): Promise<T.git_create_blobResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/git/blobs", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/git/blobs", body, 'json');
   }
 
   async git_get_blob(file_sha: string, owner: string, repo: string): Promise<T.git_get_blobResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/git/blobs/" + encodeURIComponent(file_sha));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/git/blobs/" + encodePathPart(file_sha));
   }
 
   async git_create_commit(owner: string, repo: string, body?: T.git_create_commitBody): Promise<T.git_create_commitResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/git/commits", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/git/commits", body, 'json');
   }
 
   async git_get_commit(owner: string, repo: string, commit_sha: string): Promise<T.git_get_commitResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/git/commits/" + encodeURIComponent(commit_sha));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/git/commits/" + encodePathPart(commit_sha));
   }
 
   async git_list_matching_refs(owner: string, repo: string, ref: string): Promise<T.git_list_matching_refsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/git/matching-refs/" + encodeURIComponent(ref));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/git/matching-refs/" + encodePathPart(ref));
   }
 
   async git_get_ref(owner: string, repo: string, ref: string): Promise<T.git_get_refResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/git/ref/" + encodeURIComponent(ref));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/git/ref/" + encodePathPart(ref));
   }
 
   async git_create_ref(owner: string, repo: string, body?: T.git_create_refBody): Promise<T.git_create_refResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/git/refs", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/git/refs", body, 'json');
   }
 
   async git_update_ref(owner: string, repo: string, ref: string, body?: T.git_update_refBody): Promise<T.git_update_refResponse> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/git/refs/" + encodeURIComponent(ref), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/git/refs/" + encodePathPart(ref), body, 'json');
   }
 
   async git_delete_ref(owner: string, repo: string, ref: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/git/refs/" + encodeURIComponent(ref));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/git/refs/" + encodePathPart(ref));
   }
 
   async git_create_tag(owner: string, repo: string, body?: T.git_create_tagBody): Promise<T.git_create_tagResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/git/tags", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/git/tags", body, 'json');
   }
 
   async git_get_tag(tag_sha: string, owner: string, repo: string): Promise<T.git_get_tagResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/git/tags/" + encodeURIComponent(tag_sha));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/git/tags/" + encodePathPart(tag_sha));
   }
 
   async git_create_tree(owner: string, repo: string, body?: T.git_create_treeBody): Promise<T.git_create_treeResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/git/trees", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/git/trees", body, 'json');
   }
 
   async git_get_tree(tree_sha: string, owner: string, repo: string, query?: Query): Promise<T.git_get_treeResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/git/trees/" + encodeURIComponent(tree_sha), query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/git/trees/" + encodePathPart(tree_sha), query));
   }
 
   async repos_get_hash_algorithm(owner: string, repo: string): Promise<T.repos_get_hash_algorithmResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/hash-algorithm");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/hash-algorithm");
   }
 
   async repos_list_webhooks(owner: string, repo: string): Promise<T.repos_list_webhooksResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/hooks");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/hooks");
   }
 
   async repos_create_webhook(owner: string, repo: string, body?: T.repos_create_webhookBody): Promise<T.repos_create_webhookResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/hooks", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/hooks", body, 'json');
   }
 
   async repos_get_webhook(owner: string, repo: string, hook_id: string): Promise<T.repos_get_webhookResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/hooks/" + encodeURIComponent(hook_id));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/hooks/" + encodePathPart(hook_id));
   }
 
   async repos_update_webhook(owner: string, repo: string, hook_id: string, body?: T.repos_update_webhookBody): Promise<T.repos_update_webhookResponse> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/hooks/" + encodeURIComponent(hook_id), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/hooks/" + encodePathPart(hook_id), body, 'json');
   }
 
   async repos_delete_webhook(owner: string, repo: string, hook_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/hooks/" + encodeURIComponent(hook_id));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/hooks/" + encodePathPart(hook_id));
   }
 
   async repos_get_webhook_config_for_repo(owner: string, repo: string, hook_id: string): Promise<T.repos_get_webhook_config_for_repoResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/hooks/" + encodeURIComponent(hook_id) + "/config");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/hooks/" + encodePathPart(hook_id) + "/config");
   }
 
   async repos_update_webhook_config_for_repo(owner: string, repo: string, hook_id: string, body?: T.repos_update_webhook_config_for_repoBody): Promise<T.repos_update_webhook_config_for_repoResponse> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/hooks/" + encodeURIComponent(hook_id) + "/config", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/hooks/" + encodePathPart(hook_id) + "/config", body, 'json');
   }
 
   async repos_list_webhook_deliveries(owner: string, repo: string, hook_id: string): Promise<T.repos_list_webhook_deliveriesResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/hooks/" + encodeURIComponent(hook_id) + "/deliveries");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/hooks/" + encodePathPart(hook_id) + "/deliveries");
   }
 
   async repos_get_webhook_delivery(owner: string, repo: string, hook_id: string, delivery_id: string): Promise<T.repos_get_webhook_deliveryResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/hooks/" + encodeURIComponent(hook_id) + "/deliveries/" + encodeURIComponent(delivery_id));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/hooks/" + encodePathPart(hook_id) + "/deliveries/" + encodePathPart(delivery_id));
   }
 
   async repos_redeliver_webhook_delivery(owner: string, repo: string, hook_id: string, delivery_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/hooks/" + encodeURIComponent(hook_id) + "/deliveries/" + encodeURIComponent(delivery_id) + "/attempts", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/hooks/" + encodePathPart(hook_id) + "/deliveries/" + encodePathPart(delivery_id) + "/attempts", body, 'json');
   }
 
   async repos_ping_webhook(owner: string, repo: string, hook_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/hooks/" + encodeURIComponent(hook_id) + "/pings", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/hooks/" + encodePathPart(hook_id) + "/pings", body, 'json');
   }
 
   async repos_test_push_webhook(owner: string, repo: string, hook_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/hooks/" + encodeURIComponent(hook_id) + "/tests", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/hooks/" + encodePathPart(hook_id) + "/tests", body, 'json');
   }
 
   async repos_check_immutable_releases(owner: string, repo: string): Promise<T.repos_check_immutable_releasesResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/immutable-releases");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/immutable-releases");
   }
 
   async repos_enable_immutable_releases(owner: string, repo: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/immutable-releases", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/immutable-releases", body, 'json');
   }
 
   async repos_disable_immutable_releases(owner: string, repo: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/immutable-releases");
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/immutable-releases");
   }
 
   async migrations_get_import_status(owner: string, repo: string): Promise<T.migrations_get_import_statusResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/import");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/import");
   }
 
   async migrations_start_import(owner: string, repo: string, body?: T.migrations_start_importBody): Promise<T.migrations_start_importResponse> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/import", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/import", body, 'json');
   }
 
   async migrations_update_import(owner: string, repo: string, body?: T.migrations_update_importBody): Promise<T.migrations_update_importResponse> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/import", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/import", body, 'json');
   }
 
   async migrations_cancel_import(owner: string, repo: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/import");
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/import");
   }
 
   async migrations_get_commit_authors(owner: string, repo: string): Promise<T.migrations_get_commit_authorsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/import/authors");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/import/authors");
   }
 
   async migrations_map_commit_author(author_id: string, owner: string, repo: string, body?: T.migrations_map_commit_authorBody): Promise<T.migrations_map_commit_authorResponse> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/import/authors/" + encodeURIComponent(author_id), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/import/authors/" + encodePathPart(author_id), body, 'json');
   }
 
   async migrations_get_large_files(owner: string, repo: string): Promise<T.migrations_get_large_filesResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/import/large_files");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/import/large_files");
   }
 
   async migrations_set_lfs_preference(owner: string, repo: string, body?: T.migrations_set_lfs_preferenceBody): Promise<T.migrations_set_lfs_preferenceResponse> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/import/lfs", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/import/lfs", body, 'json');
   }
 
   async apps_get_repo_installation(owner: string, repo: string): Promise<T.apps_get_repo_installationResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/installation");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/installation");
   }
 
   async interactions_get_restrictions_for_repo(owner: string, repo: string): Promise<T.interactions_get_restrictions_for_repoResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/interaction-limits");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/interaction-limits");
   }
 
   async interactions_set_restrictions_for_repo(owner: string, repo: string, body?: T.interactions_set_restrictions_for_repoBody): Promise<T.interactions_set_restrictions_for_repoResponse> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/interaction-limits", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/interaction-limits", body, 'json');
   }
 
   async interactions_remove_restrictions_for_repo(owner: string, repo: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/interaction-limits");
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/interaction-limits");
   }
 
   async repos_list_invitations(owner: string, repo: string): Promise<T.repos_list_invitationsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/invitations");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/invitations");
   }
 
   async repos_update_invitation(owner: string, repo: string, invitation_id: string, body?: T.repos_update_invitationBody): Promise<T.repos_update_invitationResponse> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/invitations/" + encodeURIComponent(invitation_id), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/invitations/" + encodePathPart(invitation_id), body, 'json');
   }
 
   async repos_delete_invitation(owner: string, repo: string, invitation_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/invitations/" + encodeURIComponent(invitation_id));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/invitations/" + encodePathPart(invitation_id));
   }
 
   async repos_list_issue_types(owner: string, repo: string): Promise<T.repos_list_issue_typesResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issue-types");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issue-types");
   }
 
   async issues_list_for_repo(owner: string, repo: string, query?: Query): Promise<T.issues_list_for_repoResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues", query));
   }
 
   async issues_create(owner: string, repo: string, body?: T.issues_createBody): Promise<T.issues_createResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues", body, 'json');
   }
 
   async issues_list_comments_for_repo(owner: string, repo: string, query?: Query): Promise<T.issues_list_comments_for_repoResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/comments", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/comments", query));
   }
 
   async issues_get_comment(owner: string, repo: string, comment_id: string): Promise<T.issues_get_commentResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/comments/" + encodeURIComponent(comment_id));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/comments/" + encodePathPart(comment_id));
   }
 
   async issues_update_comment(owner: string, repo: string, comment_id: string, body?: T.issues_update_commentBody): Promise<T.issues_update_commentResponse> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/comments/" + encodeURIComponent(comment_id), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/comments/" + encodePathPart(comment_id), body, 'json');
   }
 
   async issues_delete_comment(owner: string, repo: string, comment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/comments/" + encodeURIComponent(comment_id));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/comments/" + encodePathPart(comment_id));
   }
 
   async issues_pin_comment(owner: string, repo: string, comment_id: string, body?: Record<string, unknown>): Promise<T.issues_pin_commentResponse> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/comments/" + encodeURIComponent(comment_id) + "/pin", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/comments/" + encodePathPart(comment_id) + "/pin", body, 'json');
   }
 
   async issues_unpin_comment(owner: string, repo: string, comment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/comments/" + encodeURIComponent(comment_id) + "/pin");
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/comments/" + encodePathPart(comment_id) + "/pin");
   }
 
   async reactions_list_for_issue_comment(owner: string, repo: string, comment_id: string, query?: Query): Promise<T.reactions_list_for_issue_commentResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/comments/" + encodeURIComponent(comment_id) + "/reactions", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/comments/" + encodePathPart(comment_id) + "/reactions", query));
   }
 
   async reactions_create_for_issue_comment(owner: string, repo: string, comment_id: string, body?: T.reactions_create_for_issue_commentBody): Promise<T.reactions_create_for_issue_commentResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/comments/" + encodeURIComponent(comment_id) + "/reactions", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/comments/" + encodePathPart(comment_id) + "/reactions", body, 'json');
   }
 
   async reactions_delete_for_issue_comment(owner: string, repo: string, comment_id: string, reaction_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/comments/" + encodeURIComponent(comment_id) + "/reactions/" + encodeURIComponent(reaction_id));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/comments/" + encodePathPart(comment_id) + "/reactions/" + encodePathPart(reaction_id));
   }
 
   async issues_list_events_for_repo(owner: string, repo: string): Promise<T.issues_list_events_for_repoResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/events");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/events");
   }
 
   async issues_get_event(event_id: string, owner: string, repo: string): Promise<T.issues_get_eventResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/events/" + encodeURIComponent(event_id));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/events/" + encodePathPart(event_id));
   }
 
   async issues_get(owner: string, repo: string, issue_number: string): Promise<T.issues_getResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number));
   }
 
   async issues_update(owner: string, repo: string, issue_number: string, body?: T.issues_updateBody): Promise<T.issues_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number), body, 'json');
   }
 
   async issues_add_assignees(owner: string, repo: string, issue_number: string, body?: T.issues_add_assigneesBody): Promise<T.issues_add_assigneesResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/assignees", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number) + "/assignees", body, 'json');
   }
 
   async issues_remove_assignees(owner: string, repo: string, issue_number: string, body?: T.issues_remove_assigneesBody): Promise<T.issues_remove_assigneesResponse> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/assignees", body, 'json');
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number) + "/assignees", body, 'json');
   }
 
   async issues_check_user_can_be_assigned_to_issue(assignee: string, owner: string, repo: string, issue_number: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/assignees/" + encodeURIComponent(assignee));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number) + "/assignees/" + encodePathPart(assignee));
   }
 
   async issues_list_comments(owner: string, repo: string, issue_number: string): Promise<T.issues_list_commentsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/comments");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number) + "/comments");
   }
 
   async issues_create_comment(owner: string, repo: string, issue_number: string, body?: T.issues_create_commentBody): Promise<T.issues_create_commentResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/comments", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number) + "/comments", body, 'json');
   }
 
   async issues_list_dependencies_blocked_by(owner: string, repo: string, issue_number: string): Promise<T.issues_list_dependencies_blocked_byResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/dependencies/blocked_by");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number) + "/dependencies/blocked_by");
   }
 
   async issues_add_blocked_by_dependency(owner: string, repo: string, issue_number: string, body?: T.issues_add_blocked_by_dependencyBody): Promise<T.issues_add_blocked_by_dependencyResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/dependencies/blocked_by", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number) + "/dependencies/blocked_by", body, 'json');
   }
 
   async issues_remove_dependency_blocked_by(issue_id: string, owner: string, repo: string, issue_number: string): Promise<T.issues_remove_dependency_blocked_byResponse> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/dependencies/blocked_by/" + encodeURIComponent(issue_id));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number) + "/dependencies/blocked_by/" + encodePathPart(issue_id));
   }
 
   async issues_list_dependencies_blocking(owner: string, repo: string, issue_number: string): Promise<T.issues_list_dependencies_blockingResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/dependencies/blocking");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number) + "/dependencies/blocking");
   }
 
   async issues_list_events(owner: string, repo: string, issue_number: string): Promise<T.issues_list_eventsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/events");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number) + "/events");
   }
 
   async issues_list_issue_field_values_for_issue(owner: string, repo: string, issue_number: string): Promise<T.issues_list_issue_field_values_for_issueResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/issue-field-values");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number) + "/issue-field-values");
   }
 
   async issues_add_issue_field_values(owner: string, repo: string, issue_number: string, body?: T.issues_add_issue_field_valuesBody): Promise<T.issues_add_issue_field_valuesResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/issue-field-values", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number) + "/issue-field-values", body, 'json');
   }
 
   async issues_set_issue_field_values(owner: string, repo: string, issue_number: string, body?: T.issues_set_issue_field_valuesBody): Promise<T.issues_set_issue_field_valuesResponse> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/issue-field-values", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number) + "/issue-field-values", body, 'json');
   }
 
   async issues_delete_issue_field_value(owner: string, repo: string, issue_number: string, issue_field_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/issue-field-values/" + encodeURIComponent(issue_field_id));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number) + "/issue-field-values/" + encodePathPart(issue_field_id));
   }
 
   async issues_list_labels_on_issue(owner: string, repo: string, issue_number: string): Promise<T.issues_list_labels_on_issueResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/labels");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number) + "/labels");
   }
 
   async issues_add_labels(owner: string, repo: string, issue_number: string, body?: T.issues_add_labelsBody): Promise<T.issues_add_labelsResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/labels", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number) + "/labels", body, 'json');
   }
 
   async issues_set_labels(owner: string, repo: string, issue_number: string, body?: T.issues_set_labelsBody): Promise<T.issues_set_labelsResponse> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/labels", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number) + "/labels", body, 'json');
   }
 
   async issues_remove_all_labels(owner: string, repo: string, issue_number: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/labels");
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number) + "/labels");
   }
 
   async issues_remove_label(name: string, owner: string, repo: string, issue_number: string): Promise<T.issues_remove_labelResponse> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/labels/" + encodeURIComponent(name));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number) + "/labels/" + encodePathPart(name));
   }
 
   async issues_lock(owner: string, repo: string, issue_number: string, body?: T.issues_lockBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/lock", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number) + "/lock", body, 'json');
   }
 
   async issues_unlock(owner: string, repo: string, issue_number: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/lock");
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number) + "/lock");
   }
 
   async issues_get_parent(owner: string, repo: string, issue_number: string): Promise<T.issues_get_parentResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/parent");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number) + "/parent");
   }
 
   async reactions_list_for_issue(owner: string, repo: string, issue_number: string, query?: Query): Promise<T.reactions_list_for_issueResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/reactions", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number) + "/reactions", query));
   }
 
   async reactions_create_for_issue(owner: string, repo: string, issue_number: string, body?: T.reactions_create_for_issueBody): Promise<T.reactions_create_for_issueResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/reactions", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number) + "/reactions", body, 'json');
   }
 
   async reactions_delete_for_issue(owner: string, repo: string, issue_number: string, reaction_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/reactions/" + encodeURIComponent(reaction_id));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number) + "/reactions/" + encodePathPart(reaction_id));
   }
 
   async issues_remove_sub_issue(owner: string, repo: string, issue_number: string, body?: T.issues_remove_sub_issueBody): Promise<T.issues_remove_sub_issueResponse> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/sub_issue", body, 'json');
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number) + "/sub_issue", body, 'json');
   }
 
   async issues_list_sub_issues(owner: string, repo: string, issue_number: string): Promise<T.issues_list_sub_issuesResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/sub_issues");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number) + "/sub_issues");
   }
 
   async issues_add_sub_issue(owner: string, repo: string, issue_number: string, body?: T.issues_add_sub_issueBody): Promise<T.issues_add_sub_issueResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/sub_issues", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number) + "/sub_issues", body, 'json');
   }
 
   async issues_reprioritize_sub_issue(owner: string, repo: string, issue_number: string, body?: T.issues_reprioritize_sub_issueBody): Promise<T.issues_reprioritize_sub_issueResponse> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/sub_issues/priority", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number) + "/sub_issues/priority", body, 'json');
   }
 
   async issues_list_events_for_timeline(owner: string, repo: string, issue_number: string): Promise<T.issues_list_events_for_timelineResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/issues/" + encodeURIComponent(issue_number) + "/timeline");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/issues/" + encodePathPart(issue_number) + "/timeline");
   }
 
   async repos_list_deploy_keys(owner: string, repo: string): Promise<T.repos_list_deploy_keysResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/keys");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/keys");
   }
 
   async repos_create_deploy_key(owner: string, repo: string, body?: T.repos_create_deploy_keyBody): Promise<T.repos_create_deploy_keyResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/keys", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/keys", body, 'json');
   }
 
   async repos_get_deploy_key(owner: string, repo: string, key_id: string): Promise<T.repos_get_deploy_keyResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/keys/" + encodeURIComponent(key_id));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/keys/" + encodePathPart(key_id));
   }
 
   async repos_delete_deploy_key(owner: string, repo: string, key_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/keys/" + encodeURIComponent(key_id));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/keys/" + encodePathPart(key_id));
   }
 
   async issues_list_labels_for_repo(owner: string, repo: string): Promise<T.issues_list_labels_for_repoResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/labels");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/labels");
   }
 
   async issues_create_label(owner: string, repo: string, body?: T.issues_create_labelBody): Promise<T.issues_create_labelResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/labels", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/labels", body, 'json');
   }
 
   async issues_get_label(name: string, owner: string, repo: string): Promise<T.issues_get_labelResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/labels/" + encodeURIComponent(name));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/labels/" + encodePathPart(name));
   }
 
   async issues_update_label(name: string, owner: string, repo: string, body?: T.issues_update_labelBody): Promise<T.issues_update_labelResponse> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/labels/" + encodeURIComponent(name), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/labels/" + encodePathPart(name), body, 'json');
   }
 
   async issues_delete_label(name: string, owner: string, repo: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/labels/" + encodeURIComponent(name));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/labels/" + encodePathPart(name));
   }
 
   async repos_list_languages(owner: string, repo: string): Promise<T.repos_list_languagesResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/languages");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/languages");
   }
 
   async licenses_get_for_repo(owner: string, repo: string): Promise<T.licenses_get_for_repoResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/license");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/license");
   }
 
   async repos_merge_upstream(owner: string, repo: string, body?: T.repos_merge_upstreamBody): Promise<T.repos_merge_upstreamResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/merge-upstream", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/merge-upstream", body, 'json');
   }
 
   async repos_merge(owner: string, repo: string, body?: T.repos_mergeBody): Promise<T.repos_mergeResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/merges", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/merges", body, 'json');
   }
 
   async issues_list_milestones(owner: string, repo: string, query?: Query): Promise<T.issues_list_milestonesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/milestones", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/milestones", query));
   }
 
   async issues_create_milestone(owner: string, repo: string, body?: T.issues_create_milestoneBody): Promise<T.issues_create_milestoneResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/milestones", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/milestones", body, 'json');
   }
 
   async issues_get_milestone(owner: string, repo: string, milestone_number: string): Promise<T.issues_get_milestoneResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/milestones/" + encodeURIComponent(milestone_number));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/milestones/" + encodePathPart(milestone_number));
   }
 
   async issues_update_milestone(owner: string, repo: string, milestone_number: string, body?: T.issues_update_milestoneBody): Promise<T.issues_update_milestoneResponse> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/milestones/" + encodeURIComponent(milestone_number), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/milestones/" + encodePathPart(milestone_number), body, 'json');
   }
 
   async issues_delete_milestone(owner: string, repo: string, milestone_number: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/milestones/" + encodeURIComponent(milestone_number));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/milestones/" + encodePathPart(milestone_number));
   }
 
   async issues_list_labels_for_milestone(owner: string, repo: string, milestone_number: string): Promise<T.issues_list_labels_for_milestoneResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/milestones/" + encodeURIComponent(milestone_number) + "/labels");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/milestones/" + encodePathPart(milestone_number) + "/labels");
   }
 
   async activity_list_repo_notifications_for_authenticated_user(owner: string, repo: string): Promise<T.activity_list_repo_notifications_for_authenticated_userResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/notifications");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/notifications");
   }
 
   async activity_mark_repo_notifications_as_read(owner: string, repo: string, body?: T.activity_mark_repo_notifications_as_readBody): Promise<T.activity_mark_repo_notifications_as_readResponse> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/notifications", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/notifications", body, 'json');
   }
 
   async repos_get_pages(owner: string, repo: string): Promise<T.repos_get_pagesResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pages");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pages");
   }
 
   async repos_create_pages_site(owner: string, repo: string, body?: T.repos_create_pages_siteBody): Promise<T.repos_create_pages_siteResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pages", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pages", body, 'json');
   }
 
   async repos_update_information_about_pages_site(owner: string, repo: string, body?: T.repos_update_information_about_pages_siteBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pages", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pages", body, 'json');
   }
 
   async repos_delete_pages_site(owner: string, repo: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pages");
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pages");
   }
 
   async repos_list_pages_builds(owner: string, repo: string): Promise<T.repos_list_pages_buildsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pages/builds");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pages/builds");
   }
 
   async repos_request_pages_build(owner: string, repo: string, body?: Record<string, unknown>): Promise<T.repos_request_pages_buildResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pages/builds", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pages/builds", body, 'json');
   }
 
   async repos_get_latest_pages_build(owner: string, repo: string): Promise<T.repos_get_latest_pages_buildResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pages/builds/latest");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pages/builds/latest");
   }
 
   async repos_get_pages_build(build_id: string, owner: string, repo: string): Promise<T.repos_get_pages_buildResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pages/builds/" + encodeURIComponent(build_id));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pages/builds/" + encodePathPart(build_id));
   }
 
   async repos_create_pages_deployment(owner: string, repo: string, body?: T.repos_create_pages_deploymentBody): Promise<T.repos_create_pages_deploymentResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pages/deployments", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pages/deployments", body, 'json');
   }
 
   async repos_get_pages_deployment(owner: string, repo: string, pages_deployment_id: string): Promise<T.repos_get_pages_deploymentResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pages/deployments/" + encodeURIComponent(pages_deployment_id));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pages/deployments/" + encodePathPart(pages_deployment_id));
   }
 
   async repos_cancel_pages_deployment(owner: string, repo: string, pages_deployment_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pages/deployments/" + encodeURIComponent(pages_deployment_id) + "/cancel", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pages/deployments/" + encodePathPart(pages_deployment_id) + "/cancel", body, 'json');
   }
 
   async repos_get_pages_health_check(owner: string, repo: string): Promise<T.repos_get_pages_health_checkResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pages/health");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pages/health");
   }
 
   async repos_check_private_vulnerability_reporting(owner: string, repo: string): Promise<T.repos_check_private_vulnerability_reportingResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/private-vulnerability-reporting");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/private-vulnerability-reporting");
   }
 
   async repos_enable_private_vulnerability_reporting(owner: string, repo: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/private-vulnerability-reporting", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/private-vulnerability-reporting", body, 'json');
   }
 
   async repos_disable_private_vulnerability_reporting(owner: string, repo: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/private-vulnerability-reporting");
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/private-vulnerability-reporting");
   }
 
   async repos_custom_properties_for_repos_get_repository_values(owner: string, repo: string): Promise<T.repos_custom_properties_for_repos_get_repository_valuesResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/properties/values");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/properties/values");
   }
 
   async repos_custom_properties_for_repos_create_or_update_repository_values(owner: string, repo: string, body?: T.repos_custom_properties_for_repos_create_or_update_repository_valuesBody): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/properties/values", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/properties/values", body, 'json');
   }
 
   async pulls_list(owner: string, repo: string, query?: Query): Promise<T.pulls_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pulls", query));
   }
 
   async pulls_create(owner: string, repo: string, body?: T.pulls_createBody): Promise<T.pulls_createResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pulls", body, 'json');
   }
 
   async pulls_list_review_comments_for_repo(owner: string, repo: string, query?: Query): Promise<T.pulls_list_review_comments_for_repoResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/comments", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pulls/comments", query));
   }
 
   async pulls_get_review_comment(owner: string, repo: string, comment_id: string): Promise<T.pulls_get_review_commentResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/comments/" + encodeURIComponent(comment_id));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pulls/comments/" + encodePathPart(comment_id));
   }
 
   async pulls_update_review_comment(owner: string, repo: string, comment_id: string, body?: T.pulls_update_review_commentBody): Promise<T.pulls_update_review_commentResponse> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/comments/" + encodeURIComponent(comment_id), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pulls/comments/" + encodePathPart(comment_id), body, 'json');
   }
 
   async pulls_delete_review_comment(owner: string, repo: string, comment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/comments/" + encodeURIComponent(comment_id));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pulls/comments/" + encodePathPart(comment_id));
   }
 
   async reactions_list_for_pull_request_review_comment(owner: string, repo: string, comment_id: string, query?: Query): Promise<T.reactions_list_for_pull_request_review_commentResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/comments/" + encodeURIComponent(comment_id) + "/reactions", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pulls/comments/" + encodePathPart(comment_id) + "/reactions", query));
   }
 
   async reactions_create_for_pull_request_review_comment(owner: string, repo: string, comment_id: string, body?: T.reactions_create_for_pull_request_review_commentBody): Promise<T.reactions_create_for_pull_request_review_commentResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/comments/" + encodeURIComponent(comment_id) + "/reactions", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pulls/comments/" + encodePathPart(comment_id) + "/reactions", body, 'json');
   }
 
   async reactions_delete_for_pull_request_comment(owner: string, repo: string, comment_id: string, reaction_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/comments/" + encodeURIComponent(comment_id) + "/reactions/" + encodeURIComponent(reaction_id));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pulls/comments/" + encodePathPart(comment_id) + "/reactions/" + encodePathPart(reaction_id));
   }
 
   async pulls_get(owner: string, repo: string, pull_number: string): Promise<T.pulls_getResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pulls/" + encodePathPart(pull_number));
   }
 
   async pulls_update(owner: string, repo: string, pull_number: string, body?: T.pulls_updateBody): Promise<T.pulls_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pulls/" + encodePathPart(pull_number), body, 'json');
   }
 
   async codespaces_create_with_pr_for_authenticated_user(owner: string, repo: string, pull_number: string, body?: T.codespaces_create_with_pr_for_authenticated_userBody): Promise<T.codespaces_create_with_pr_for_authenticated_userResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/codespaces", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pulls/" + encodePathPart(pull_number) + "/codespaces", body, 'json');
   }
 
   async pulls_list_review_comments(owner: string, repo: string, pull_number: string, query?: Query): Promise<T.pulls_list_review_commentsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/comments", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pulls/" + encodePathPart(pull_number) + "/comments", query));
   }
 
   async pulls_create_review_comment(owner: string, repo: string, pull_number: string, body?: T.pulls_create_review_commentBody): Promise<T.pulls_create_review_commentResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/comments", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pulls/" + encodePathPart(pull_number) + "/comments", body, 'json');
   }
 
   async pulls_create_reply_for_review_comment(owner: string, repo: string, pull_number: string, comment_id: string, body?: T.pulls_create_reply_for_review_commentBody): Promise<T.pulls_create_reply_for_review_commentResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/comments/" + encodeURIComponent(comment_id) + "/replies", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pulls/" + encodePathPart(pull_number) + "/comments/" + encodePathPart(comment_id) + "/replies", body, 'json');
   }
 
   async pulls_list_commits(owner: string, repo: string, pull_number: string): Promise<T.pulls_list_commitsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/commits");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pulls/" + encodePathPart(pull_number) + "/commits");
   }
 
   async pulls_list_files(owner: string, repo: string, pull_number: string): Promise<T.pulls_list_filesResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/files");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pulls/" + encodePathPart(pull_number) + "/files");
   }
 
   async pulls_check_if_merged(owner: string, repo: string, pull_number: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/merge");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pulls/" + encodePathPart(pull_number) + "/merge");
   }
 
   async pulls_merge(owner: string, repo: string, pull_number: string, body?: T.pulls_mergeBody): Promise<T.pulls_mergeResponse> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/merge", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pulls/" + encodePathPart(pull_number) + "/merge", body, 'json');
   }
 
   async pulls_list_requested_reviewers(owner: string, repo: string, pull_number: string): Promise<T.pulls_list_requested_reviewersResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/requested_reviewers");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pulls/" + encodePathPart(pull_number) + "/requested_reviewers");
   }
 
   async pulls_request_reviewers(owner: string, repo: string, pull_number: string, body?: T.pulls_request_reviewersBody): Promise<T.pulls_request_reviewersResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/requested_reviewers", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pulls/" + encodePathPart(pull_number) + "/requested_reviewers", body, 'json');
   }
 
   async pulls_remove_requested_reviewers(owner: string, repo: string, pull_number: string, body?: T.pulls_remove_requested_reviewersBody): Promise<T.pulls_remove_requested_reviewersResponse> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/requested_reviewers", body, 'json');
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pulls/" + encodePathPart(pull_number) + "/requested_reviewers", body, 'json');
   }
 
   async pulls_list_reviews(owner: string, repo: string, pull_number: string): Promise<T.pulls_list_reviewsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/reviews");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pulls/" + encodePathPart(pull_number) + "/reviews");
   }
 
   async pulls_create_review(owner: string, repo: string, pull_number: string, body?: T.pulls_create_reviewBody): Promise<T.pulls_create_reviewResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/reviews", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pulls/" + encodePathPart(pull_number) + "/reviews", body, 'json');
   }
 
   async pulls_get_review(owner: string, repo: string, pull_number: string, review_id: string): Promise<T.pulls_get_reviewResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/reviews/" + encodeURIComponent(review_id));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pulls/" + encodePathPart(pull_number) + "/reviews/" + encodePathPart(review_id));
   }
 
   async pulls_update_review(owner: string, repo: string, pull_number: string, review_id: string, body?: T.pulls_update_reviewBody): Promise<T.pulls_update_reviewResponse> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/reviews/" + encodeURIComponent(review_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pulls/" + encodePathPart(pull_number) + "/reviews/" + encodePathPart(review_id), body, 'json');
   }
 
   async pulls_delete_pending_review(owner: string, repo: string, pull_number: string, review_id: string): Promise<T.pulls_delete_pending_reviewResponse> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/reviews/" + encodeURIComponent(review_id));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pulls/" + encodePathPart(pull_number) + "/reviews/" + encodePathPart(review_id));
   }
 
   async pulls_list_comments_for_review(owner: string, repo: string, pull_number: string, review_id: string): Promise<T.pulls_list_comments_for_reviewResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/reviews/" + encodeURIComponent(review_id) + "/comments");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pulls/" + encodePathPart(pull_number) + "/reviews/" + encodePathPart(review_id) + "/comments");
   }
 
   async pulls_dismiss_review(owner: string, repo: string, pull_number: string, review_id: string, body?: T.pulls_dismiss_reviewBody): Promise<T.pulls_dismiss_reviewResponse> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/reviews/" + encodeURIComponent(review_id) + "/dismissals", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pulls/" + encodePathPart(pull_number) + "/reviews/" + encodePathPart(review_id) + "/dismissals", body, 'json');
   }
 
   async pulls_submit_review(owner: string, repo: string, pull_number: string, review_id: string, body?: T.pulls_submit_reviewBody): Promise<T.pulls_submit_reviewResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/reviews/" + encodeURIComponent(review_id) + "/events", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pulls/" + encodePathPart(pull_number) + "/reviews/" + encodePathPart(review_id) + "/events", body, 'json');
   }
 
   async pulls_update_branch(owner: string, repo: string, pull_number: string, body?: T.pulls_update_branchBody): Promise<T.pulls_update_branchResponse> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/pulls/" + encodeURIComponent(pull_number) + "/update-branch", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/pulls/" + encodePathPart(pull_number) + "/update-branch", body, 'json');
   }
 
   async repos_get_readme(owner: string, repo: string, query?: Query): Promise<T.repos_get_readmeResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/readme", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/readme", query));
   }
 
   async repos_get_readme_in_directory(dir: string, owner: string, repo: string, query?: Query): Promise<T.repos_get_readme_in_directoryResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/readme/" + encodeURIComponent(dir), query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/readme/" + encodePathPart(dir), query));
   }
 
   async repos_list_releases(owner: string, repo: string): Promise<T.repos_list_releasesResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/releases");
   }
 
   async repos_create_release(owner: string, repo: string, body?: T.repos_create_releaseBody): Promise<T.repos_create_releaseResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/releases", body, 'json');
   }
 
   async repos_get_release_asset(owner: string, repo: string, asset_id: string): Promise<T.repos_get_release_assetResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases/assets/" + encodeURIComponent(asset_id));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/releases/assets/" + encodePathPart(asset_id));
   }
 
   async repos_update_release_asset(owner: string, repo: string, asset_id: string, body?: T.repos_update_release_assetBody): Promise<T.repos_update_release_assetResponse> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases/assets/" + encodeURIComponent(asset_id), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/releases/assets/" + encodePathPart(asset_id), body, 'json');
   }
 
   async repos_delete_release_asset(owner: string, repo: string, asset_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases/assets/" + encodeURIComponent(asset_id));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/releases/assets/" + encodePathPart(asset_id));
   }
 
   async repos_generate_release_notes(owner: string, repo: string, body?: T.repos_generate_release_notesBody): Promise<T.repos_generate_release_notesResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases/generate-notes", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/releases/generate-notes", body, 'json');
   }
 
   async repos_get_latest_release(owner: string, repo: string): Promise<T.repos_get_latest_releaseResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases/latest");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/releases/latest");
   }
 
   async repos_get_release_by_tag(tag: string, owner: string, repo: string): Promise<T.repos_get_release_by_tagResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases/tags/" + encodeURIComponent(tag));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/releases/tags/" + encodePathPart(tag));
   }
 
   async repos_get_release(owner: string, repo: string, release_id: string): Promise<T.repos_get_releaseResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases/" + encodeURIComponent(release_id));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/releases/" + encodePathPart(release_id));
   }
 
   async repos_update_release(owner: string, repo: string, release_id: string, body?: T.repos_update_releaseBody): Promise<T.repos_update_releaseResponse> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases/" + encodeURIComponent(release_id), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/releases/" + encodePathPart(release_id), body, 'json');
   }
 
   async repos_delete_release(owner: string, repo: string, release_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases/" + encodeURIComponent(release_id));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/releases/" + encodePathPart(release_id));
   }
 
   async repos_list_release_assets(owner: string, repo: string, release_id: string): Promise<T.repos_list_release_assetsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases/" + encodeURIComponent(release_id) + "/assets");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/releases/" + encodePathPart(release_id) + "/assets");
   }
 
   async repos_upload_release_asset(owner: string, repo: string, release_id: string, query?: Query, body?: T.repos_upload_release_assetBody): Promise<T.repos_upload_release_assetResponse> {
-    return this.request('POST', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases/" + encodeURIComponent(release_id) + "/assets", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/releases/" + encodePathPart(release_id) + "/assets", query), body, 'json');
   }
 
   async reactions_list_for_release(owner: string, repo: string, release_id: string, query?: Query): Promise<T.reactions_list_for_releaseResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases/" + encodeURIComponent(release_id) + "/reactions", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/releases/" + encodePathPart(release_id) + "/reactions", query));
   }
 
   async reactions_create_for_release(owner: string, repo: string, release_id: string, body?: T.reactions_create_for_releaseBody): Promise<T.reactions_create_for_releaseResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases/" + encodeURIComponent(release_id) + "/reactions", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/releases/" + encodePathPart(release_id) + "/reactions", body, 'json');
   }
 
   async reactions_delete_for_release(owner: string, repo: string, release_id: string, reaction_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/releases/" + encodeURIComponent(release_id) + "/reactions/" + encodeURIComponent(reaction_id));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/releases/" + encodePathPart(release_id) + "/reactions/" + encodePathPart(reaction_id));
   }
 
   async repos_get_branch_rules(owner: string, repo: string, branch: string): Promise<T.repos_get_branch_rulesResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/rules/branches/" + encodeURIComponent(branch));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/rules/branches/" + encodePathPart(branch));
   }
 
   async repos_get_repo_rulesets(owner: string, repo: string, query?: Query): Promise<T.repos_get_repo_rulesetsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/rulesets", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/rulesets", query));
   }
 
   async repos_create_repo_ruleset(owner: string, repo: string, body?: T.repos_create_repo_rulesetBody): Promise<T.repos_create_repo_rulesetResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/rulesets", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/rulesets", body, 'json');
   }
 
   async repos_get_repo_rule_suites(owner: string, repo: string): Promise<T.repos_get_repo_rule_suitesResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/rulesets/rule-suites");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/rulesets/rule-suites");
   }
 
   async repos_get_repo_rule_suite(owner: string, repo: string, rule_suite_id: string): Promise<T.repos_get_repo_rule_suiteResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/rulesets/rule-suites/" + encodeURIComponent(rule_suite_id));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/rulesets/rule-suites/" + encodePathPart(rule_suite_id));
   }
 
   async repos_get_repo_ruleset(ruleset_id: string, owner: string, repo: string, query?: Query): Promise<T.repos_get_repo_rulesetResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/rulesets/" + encodeURIComponent(ruleset_id), query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/rulesets/" + encodePathPart(ruleset_id), query));
   }
 
   async repos_update_repo_ruleset(ruleset_id: string, owner: string, repo: string, body?: T.repos_update_repo_rulesetBody): Promise<T.repos_update_repo_rulesetResponse> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/rulesets/" + encodeURIComponent(ruleset_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/rulesets/" + encodePathPart(ruleset_id), body, 'json');
   }
 
   async repos_delete_repo_ruleset(ruleset_id: string, owner: string, repo: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/rulesets/" + encodeURIComponent(ruleset_id));
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/rulesets/" + encodePathPart(ruleset_id));
   }
 
   async repos_get_repo_ruleset_history(ruleset_id: string, owner: string, repo: string): Promise<T.repos_get_repo_ruleset_historyResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/rulesets/" + encodeURIComponent(ruleset_id) + "/history");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/rulesets/" + encodePathPart(ruleset_id) + "/history");
   }
 
   async repos_get_repo_ruleset_version(ruleset_id: string, version_id: string, owner: string, repo: string): Promise<T.repos_get_repo_ruleset_versionResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/rulesets/" + encodeURIComponent(ruleset_id) + "/history/" + encodeURIComponent(version_id));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/rulesets/" + encodePathPart(ruleset_id) + "/history/" + encodePathPart(version_id));
   }
 
   async secret_scanning_list_alerts_for_repo(owner: string, repo: string): Promise<T.secret_scanning_list_alerts_for_repoResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/secret-scanning/alerts");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/secret-scanning/alerts");
   }
 
   async secret_scanning_get_alert(owner: string, repo: string, alert_number: string): Promise<T.secret_scanning_get_alertResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/secret-scanning/alerts/" + encodeURIComponent(alert_number));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/secret-scanning/alerts/" + encodePathPart(alert_number));
   }
 
   async secret_scanning_update_alert(owner: string, repo: string, alert_number: string, body?: T.secret_scanning_update_alertBody): Promise<T.secret_scanning_update_alertResponse> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/secret-scanning/alerts/" + encodeURIComponent(alert_number), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/secret-scanning/alerts/" + encodePathPart(alert_number), body, 'json');
   }
 
   async secret_scanning_list_locations_for_alert(owner: string, repo: string, alert_number: string): Promise<T.secret_scanning_list_locations_for_alertResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/secret-scanning/alerts/" + encodeURIComponent(alert_number) + "/locations");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/secret-scanning/alerts/" + encodePathPart(alert_number) + "/locations");
   }
 
   async secret_scanning_create_push_protection_bypass(owner: string, repo: string, body?: T.secret_scanning_create_push_protection_bypassBody): Promise<T.secret_scanning_create_push_protection_bypassResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/secret-scanning/push-protection-bypasses", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/secret-scanning/push-protection-bypasses", body, 'json');
   }
 
   async secret_scanning_get_scan_history(owner: string, repo: string): Promise<T.secret_scanning_get_scan_historyResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/secret-scanning/scan-history");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/secret-scanning/scan-history");
   }
 
   async security_advisories_list_repository_advisories(owner: string, repo: string, query?: Query): Promise<T.security_advisories_list_repository_advisoriesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/security-advisories", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/security-advisories", query));
   }
 
   async security_advisories_create_repository_advisory(owner: string, repo: string, body?: T.security_advisories_create_repository_advisoryBody): Promise<T.security_advisories_create_repository_advisoryResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/security-advisories", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/security-advisories", body, 'json');
   }
 
   async security_advisories_create_private_vulnerability_report(owner: string, repo: string, body?: T.security_advisories_create_private_vulnerability_reportBody): Promise<T.security_advisories_create_private_vulnerability_reportResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/security-advisories/reports", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/security-advisories/reports", body, 'json');
   }
 
   async security_advisories_get_repository_advisory(owner: string, repo: string, ghsa_id: string): Promise<T.security_advisories_get_repository_advisoryResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/security-advisories/" + encodeURIComponent(ghsa_id));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/security-advisories/" + encodePathPart(ghsa_id));
   }
 
   async security_advisories_update_repository_advisory(owner: string, repo: string, ghsa_id: string, body?: T.security_advisories_update_repository_advisoryBody): Promise<T.security_advisories_update_repository_advisoryResponse> {
-    return this.request('PATCH', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/security-advisories/" + encodeURIComponent(ghsa_id), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/security-advisories/" + encodePathPart(ghsa_id), body, 'json');
   }
 
   async security_advisories_create_repository_advisory_cve_request(owner: string, repo: string, ghsa_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/security-advisories/" + encodeURIComponent(ghsa_id) + "/cve", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/security-advisories/" + encodePathPart(ghsa_id) + "/cve", body, 'json');
   }
 
   async security_advisories_create_fork(owner: string, repo: string, ghsa_id: string, body?: Record<string, unknown>): Promise<T.security_advisories_create_forkResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/security-advisories/" + encodeURIComponent(ghsa_id) + "/forks", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/security-advisories/" + encodePathPart(ghsa_id) + "/forks", body, 'json');
   }
 
   async activity_list_stargazers_for_repo(owner: string, repo: string): Promise<T.activity_list_stargazers_for_repoResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/stargazers");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/stargazers");
   }
 
   async repos_get_code_frequency_stats(owner: string, repo: string): Promise<T.repos_get_code_frequency_statsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/stats/code_frequency");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/stats/code_frequency");
   }
 
   async repos_get_commit_activity_stats(owner: string, repo: string): Promise<T.repos_get_commit_activity_statsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/stats/commit_activity");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/stats/commit_activity");
   }
 
   async repos_get_contributors_stats(owner: string, repo: string): Promise<T.repos_get_contributors_statsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/stats/contributors");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/stats/contributors");
   }
 
   async repos_get_participation_stats(owner: string, repo: string): Promise<T.repos_get_participation_statsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/stats/participation");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/stats/participation");
   }
 
   async repos_get_punch_card_stats(owner: string, repo: string): Promise<T.repos_get_punch_card_statsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/stats/punch_card");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/stats/punch_card");
   }
 
   async repos_create_commit_status(sha: string, owner: string, repo: string, body?: T.repos_create_commit_statusBody): Promise<T.repos_create_commit_statusResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/statuses/" + encodeURIComponent(sha), body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/statuses/" + encodePathPart(sha), body, 'json');
   }
 
   async activity_list_watchers_for_repo(owner: string, repo: string): Promise<T.activity_list_watchers_for_repoResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/subscribers");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/subscribers");
   }
 
   async activity_get_repo_subscription(owner: string, repo: string): Promise<T.activity_get_repo_subscriptionResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/subscription");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/subscription");
   }
 
   async activity_set_repo_subscription(owner: string, repo: string, body?: T.activity_set_repo_subscriptionBody): Promise<T.activity_set_repo_subscriptionResponse> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/subscription", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/subscription", body, 'json');
   }
 
   async activity_delete_repo_subscription(owner: string, repo: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/subscription");
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/subscription");
   }
 
   async repos_list_tags(owner: string, repo: string): Promise<T.repos_list_tagsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/tags");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/tags");
   }
 
   async repos_download_tarball_archive(ref: string, owner: string, repo: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/tarball/" + encodeURIComponent(ref));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/tarball/" + encodePathPart(ref));
   }
 
   async repos_list_teams(owner: string, repo: string): Promise<T.repos_list_teamsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/teams");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/teams");
   }
 
   async repos_get_all_topics(owner: string, repo: string): Promise<T.repos_get_all_topicsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/topics");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/topics");
   }
 
   async repos_replace_all_topics(owner: string, repo: string, body?: T.repos_replace_all_topicsBody): Promise<T.repos_replace_all_topicsResponse> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/topics", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/topics", body, 'json');
   }
 
   async repos_get_clones(owner: string, repo: string): Promise<T.repos_get_clonesResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/traffic/clones");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/traffic/clones");
   }
 
   async repos_get_top_paths(owner: string, repo: string): Promise<T.repos_get_top_pathsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/traffic/popular/paths");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/traffic/popular/paths");
   }
 
   async repos_get_top_referrers(owner: string, repo: string): Promise<T.repos_get_top_referrersResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/traffic/popular/referrers");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/traffic/popular/referrers");
   }
 
   async repos_get_views(owner: string, repo: string): Promise<T.repos_get_viewsResponse> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/traffic/views");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/traffic/views");
   }
 
   async repos_transfer(owner: string, repo: string, body?: T.repos_transferBody): Promise<T.repos_transferResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/transfer", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/transfer", body, 'json');
   }
 
   async repos_check_vulnerability_alerts(owner: string, repo: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/vulnerability-alerts");
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/vulnerability-alerts");
   }
 
   async repos_enable_vulnerability_alerts(owner: string, repo: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/vulnerability-alerts", body, 'json');
+    return this.request('PUT', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/vulnerability-alerts", body, 'json');
   }
 
   async repos_disable_vulnerability_alerts(owner: string, repo: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/vulnerability-alerts");
+    return this.request('DELETE', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/vulnerability-alerts");
   }
 
   async repos_download_zipball_archive(ref: string, owner: string, repo: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/zipball/" + encodeURIComponent(ref));
+    return this.request('GET', this.baseUrl + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo) + "/zipball/" + encodePathPart(ref));
   }
 
   async repos_create_using_template(template_owner: string, template_repo: string, body?: T.repos_create_using_templateBody): Promise<T.repos_create_using_templateResponse> {
-    return this.request('POST', this.baseUrl + "/repos/" + encodeURIComponent(template_owner) + "/" + encodeURIComponent(template_repo) + "/generate", body, 'json');
+    return this.request('POST', this.baseUrl + "/repos/" + encodePathPart(template_owner) + "/" + encodePathPart(template_repo) + "/generate", body, 'json');
   }
 
   async repos_list_public(): Promise<T.repos_list_publicResponse> {
@@ -4144,67 +4153,67 @@ export class GithubClient {
   }
 
   async teams_get_legacy(team_id: string): Promise<T.teams_get_legacyResponse> {
-    return this.request('GET', this.baseUrl + "/teams/" + encodeURIComponent(team_id));
+    return this.request('GET', this.baseUrl + "/teams/" + encodePathPart(team_id));
   }
 
   async teams_update_legacy(team_id: string, body?: T.teams_update_legacyBody): Promise<T.teams_update_legacyResponse> {
-    return this.request('PATCH', this.baseUrl + "/teams/" + encodeURIComponent(team_id), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/teams/" + encodePathPart(team_id), body, 'json');
   }
 
   async teams_delete_legacy(team_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/teams/" + encodeURIComponent(team_id));
+    return this.request('DELETE', this.baseUrl + "/teams/" + encodePathPart(team_id));
   }
 
   async teams_list_pending_invitations_legacy(team_id: string): Promise<T.teams_list_pending_invitations_legacyResponse> {
-    return this.request('GET', this.baseUrl + "/teams/" + encodeURIComponent(team_id) + "/invitations");
+    return this.request('GET', this.baseUrl + "/teams/" + encodePathPart(team_id) + "/invitations");
   }
 
   async teams_list_members_legacy(team_id: string, query?: Query): Promise<T.teams_list_members_legacyResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/teams/" + encodeURIComponent(team_id) + "/members", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/teams/" + encodePathPart(team_id) + "/members", query));
   }
 
   async teams_get_member_legacy(team_id: string, username: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/teams/" + encodeURIComponent(team_id) + "/members/" + encodeURIComponent(username));
+    return this.request('GET', this.baseUrl + "/teams/" + encodePathPart(team_id) + "/members/" + encodePathPart(username));
   }
 
   async teams_add_member_legacy(team_id: string, username: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/teams/" + encodeURIComponent(team_id) + "/members/" + encodeURIComponent(username), body, 'json');
+    return this.request('PUT', this.baseUrl + "/teams/" + encodePathPart(team_id) + "/members/" + encodePathPart(username), body, 'json');
   }
 
   async teams_remove_member_legacy(team_id: string, username: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/teams/" + encodeURIComponent(team_id) + "/members/" + encodeURIComponent(username));
+    return this.request('DELETE', this.baseUrl + "/teams/" + encodePathPart(team_id) + "/members/" + encodePathPart(username));
   }
 
   async teams_get_membership_for_user_legacy(team_id: string, username: string): Promise<T.teams_get_membership_for_user_legacyResponse> {
-    return this.request('GET', this.baseUrl + "/teams/" + encodeURIComponent(team_id) + "/memberships/" + encodeURIComponent(username));
+    return this.request('GET', this.baseUrl + "/teams/" + encodePathPart(team_id) + "/memberships/" + encodePathPart(username));
   }
 
   async teams_add_or_update_membership_for_user_legacy(team_id: string, username: string, body?: T.teams_add_or_update_membership_for_user_legacyBody): Promise<T.teams_add_or_update_membership_for_user_legacyResponse> {
-    return this.request('PUT', this.baseUrl + "/teams/" + encodeURIComponent(team_id) + "/memberships/" + encodeURIComponent(username), body, 'json');
+    return this.request('PUT', this.baseUrl + "/teams/" + encodePathPart(team_id) + "/memberships/" + encodePathPart(username), body, 'json');
   }
 
   async teams_remove_membership_for_user_legacy(team_id: string, username: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/teams/" + encodeURIComponent(team_id) + "/memberships/" + encodeURIComponent(username));
+    return this.request('DELETE', this.baseUrl + "/teams/" + encodePathPart(team_id) + "/memberships/" + encodePathPart(username));
   }
 
   async teams_list_repos_legacy(team_id: string): Promise<T.teams_list_repos_legacyResponse> {
-    return this.request('GET', this.baseUrl + "/teams/" + encodeURIComponent(team_id) + "/repos");
+    return this.request('GET', this.baseUrl + "/teams/" + encodePathPart(team_id) + "/repos");
   }
 
   async teams_check_permissions_for_repo_legacy(team_id: string, owner: string, repo: string): Promise<T.teams_check_permissions_for_repo_legacyResponse> {
-    return this.request('GET', this.baseUrl + "/teams/" + encodeURIComponent(team_id) + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo));
+    return this.request('GET', this.baseUrl + "/teams/" + encodePathPart(team_id) + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo));
   }
 
   async teams_add_or_update_repo_permissions_legacy(team_id: string, owner: string, repo: string, body?: T.teams_add_or_update_repo_permissions_legacyBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/teams/" + encodeURIComponent(team_id) + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo), body, 'json');
+    return this.request('PUT', this.baseUrl + "/teams/" + encodePathPart(team_id) + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo), body, 'json');
   }
 
   async teams_remove_repo_legacy(team_id: string, owner: string, repo: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/teams/" + encodeURIComponent(team_id) + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo));
+    return this.request('DELETE', this.baseUrl + "/teams/" + encodePathPart(team_id) + "/repos/" + encodePathPart(owner) + "/" + encodePathPart(repo));
   }
 
   async teams_list_child_legacy(team_id: string): Promise<T.teams_list_child_legacyResponse> {
-    return this.request('GET', this.baseUrl + "/teams/" + encodeURIComponent(team_id) + "/teams");
+    return this.request('GET', this.baseUrl + "/teams/" + encodePathPart(team_id) + "/teams");
   }
 
   async users_get_authenticated(): Promise<T.users_get_authenticatedResponse> {
@@ -4220,15 +4229,15 @@ export class GithubClient {
   }
 
   async users_check_blocked(username: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/user/blocks/" + encodeURIComponent(username));
+    return this.request('GET', this.baseUrl + "/user/blocks/" + encodePathPart(username));
   }
 
   async users_block(username: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/user/blocks/" + encodeURIComponent(username), body, 'json');
+    return this.request('PUT', this.baseUrl + "/user/blocks/" + encodePathPart(username), body, 'json');
   }
 
   async users_unblock(username: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/user/blocks/" + encodeURIComponent(username));
+    return this.request('DELETE', this.baseUrl + "/user/blocks/" + encodePathPart(username));
   }
 
   async codespaces_list_for_authenticated_user(): Promise<T.codespaces_list_for_authenticated_userResponse> {
@@ -4248,67 +4257,67 @@ export class GithubClient {
   }
 
   async codespaces_get_secret_for_authenticated_user(secret_name: string): Promise<T.codespaces_get_secret_for_authenticated_userResponse> {
-    return this.request('GET', this.baseUrl + "/user/codespaces/secrets/" + encodeURIComponent(secret_name));
+    return this.request('GET', this.baseUrl + "/user/codespaces/secrets/" + encodePathPart(secret_name));
   }
 
   async codespaces_create_or_update_secret_for_authenticated_user(secret_name: string, body?: T.codespaces_create_or_update_secret_for_authenticated_userBody): Promise<T.codespaces_create_or_update_secret_for_authenticated_userResponse> {
-    return this.request('PUT', this.baseUrl + "/user/codespaces/secrets/" + encodeURIComponent(secret_name), body, 'json');
+    return this.request('PUT', this.baseUrl + "/user/codespaces/secrets/" + encodePathPart(secret_name), body, 'json');
   }
 
   async codespaces_delete_secret_for_authenticated_user(secret_name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/user/codespaces/secrets/" + encodeURIComponent(secret_name));
+    return this.request('DELETE', this.baseUrl + "/user/codespaces/secrets/" + encodePathPart(secret_name));
   }
 
   async codespaces_list_repositories_for_secret_for_authenticated_user(secret_name: string): Promise<T.codespaces_list_repositories_for_secret_for_authenticated_userResponse> {
-    return this.request('GET', this.baseUrl + "/user/codespaces/secrets/" + encodeURIComponent(secret_name) + "/repositories");
+    return this.request('GET', this.baseUrl + "/user/codespaces/secrets/" + encodePathPart(secret_name) + "/repositories");
   }
 
   async codespaces_set_repositories_for_secret_for_authenticated_user(secret_name: string, body?: T.codespaces_set_repositories_for_secret_for_authenticated_userBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/user/codespaces/secrets/" + encodeURIComponent(secret_name) + "/repositories", body, 'json');
+    return this.request('PUT', this.baseUrl + "/user/codespaces/secrets/" + encodePathPart(secret_name) + "/repositories", body, 'json');
   }
 
   async codespaces_add_repository_for_secret_for_authenticated_user(repository_id: string, secret_name: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/user/codespaces/secrets/" + encodeURIComponent(secret_name) + "/repositories/" + encodeURIComponent(repository_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/user/codespaces/secrets/" + encodePathPart(secret_name) + "/repositories/" + encodePathPart(repository_id), body, 'json');
   }
 
   async codespaces_remove_repository_for_secret_for_authenticated_user(repository_id: string, secret_name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/user/codespaces/secrets/" + encodeURIComponent(secret_name) + "/repositories/" + encodeURIComponent(repository_id));
+    return this.request('DELETE', this.baseUrl + "/user/codespaces/secrets/" + encodePathPart(secret_name) + "/repositories/" + encodePathPart(repository_id));
   }
 
   async codespaces_get_for_authenticated_user(codespace_name: string): Promise<T.codespaces_get_for_authenticated_userResponse> {
-    return this.request('GET', this.baseUrl + "/user/codespaces/" + encodeURIComponent(codespace_name));
+    return this.request('GET', this.baseUrl + "/user/codespaces/" + encodePathPart(codespace_name));
   }
 
   async codespaces_update_for_authenticated_user(codespace_name: string, body?: T.codespaces_update_for_authenticated_userBody): Promise<T.codespaces_update_for_authenticated_userResponse> {
-    return this.request('PATCH', this.baseUrl + "/user/codespaces/" + encodeURIComponent(codespace_name), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/user/codespaces/" + encodePathPart(codespace_name), body, 'json');
   }
 
   async codespaces_delete_for_authenticated_user(codespace_name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/user/codespaces/" + encodeURIComponent(codespace_name));
+    return this.request('DELETE', this.baseUrl + "/user/codespaces/" + encodePathPart(codespace_name));
   }
 
   async codespaces_export_for_authenticated_user(codespace_name: string, body?: Record<string, unknown>): Promise<T.codespaces_export_for_authenticated_userResponse> {
-    return this.request('POST', this.baseUrl + "/user/codespaces/" + encodeURIComponent(codespace_name) + "/exports", body, 'json');
+    return this.request('POST', this.baseUrl + "/user/codespaces/" + encodePathPart(codespace_name) + "/exports", body, 'json');
   }
 
   async codespaces_get_export_details_for_authenticated_user(codespace_name: string, export_id: string): Promise<T.codespaces_get_export_details_for_authenticated_userResponse> {
-    return this.request('GET', this.baseUrl + "/user/codespaces/" + encodeURIComponent(codespace_name) + "/exports/" + encodeURIComponent(export_id));
+    return this.request('GET', this.baseUrl + "/user/codespaces/" + encodePathPart(codespace_name) + "/exports/" + encodePathPart(export_id));
   }
 
   async codespaces_codespace_machines_for_authenticated_user(codespace_name: string): Promise<T.codespaces_codespace_machines_for_authenticated_userResponse> {
-    return this.request('GET', this.baseUrl + "/user/codespaces/" + encodeURIComponent(codespace_name) + "/machines");
+    return this.request('GET', this.baseUrl + "/user/codespaces/" + encodePathPart(codespace_name) + "/machines");
   }
 
   async codespaces_publish_for_authenticated_user(codespace_name: string, body?: T.codespaces_publish_for_authenticated_userBody): Promise<T.codespaces_publish_for_authenticated_userResponse> {
-    return this.request('POST', this.baseUrl + "/user/codespaces/" + encodeURIComponent(codespace_name) + "/publish", body, 'json');
+    return this.request('POST', this.baseUrl + "/user/codespaces/" + encodePathPart(codespace_name) + "/publish", body, 'json');
   }
 
   async codespaces_start_for_authenticated_user(codespace_name: string, body?: Record<string, unknown>): Promise<T.codespaces_start_for_authenticated_userResponse> {
-    return this.request('POST', this.baseUrl + "/user/codespaces/" + encodeURIComponent(codespace_name) + "/start", body, 'json');
+    return this.request('POST', this.baseUrl + "/user/codespaces/" + encodePathPart(codespace_name) + "/start", body, 'json');
   }
 
   async codespaces_stop_for_authenticated_user(codespace_name: string, body?: Record<string, unknown>): Promise<T.codespaces_stop_for_authenticated_userResponse> {
-    return this.request('POST', this.baseUrl + "/user/codespaces/" + encodeURIComponent(codespace_name) + "/stop", body, 'json');
+    return this.request('POST', this.baseUrl + "/user/codespaces/" + encodePathPart(codespace_name) + "/stop", body, 'json');
   }
 
   async packages_list_docker_migration_conflicting_packages_for_authenticated_user(): Promise<T.packages_list_docker_migration_conflicting_packages_for_authenticated_userResponse> {
@@ -4340,15 +4349,15 @@ export class GithubClient {
   }
 
   async users_check_person_is_followed_by_authenticated(username: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/user/following/" + encodeURIComponent(username));
+    return this.request('GET', this.baseUrl + "/user/following/" + encodePathPart(username));
   }
 
   async users_follow(username: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/user/following/" + encodeURIComponent(username), body, 'json');
+    return this.request('PUT', this.baseUrl + "/user/following/" + encodePathPart(username), body, 'json');
   }
 
   async users_unfollow(username: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/user/following/" + encodeURIComponent(username));
+    return this.request('DELETE', this.baseUrl + "/user/following/" + encodePathPart(username));
   }
 
   async users_list_gpg_keys_for_authenticated_user(): Promise<T.users_list_gpg_keys_for_authenticated_userResponse> {
@@ -4360,11 +4369,11 @@ export class GithubClient {
   }
 
   async users_get_gpg_key_for_authenticated_user(gpg_key_id: string): Promise<T.users_get_gpg_key_for_authenticated_userResponse> {
-    return this.request('GET', this.baseUrl + "/user/gpg_keys/" + encodeURIComponent(gpg_key_id));
+    return this.request('GET', this.baseUrl + "/user/gpg_keys/" + encodePathPart(gpg_key_id));
   }
 
   async users_delete_gpg_key_for_authenticated_user(gpg_key_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/user/gpg_keys/" + encodeURIComponent(gpg_key_id));
+    return this.request('DELETE', this.baseUrl + "/user/gpg_keys/" + encodePathPart(gpg_key_id));
   }
 
   async apps_list_installations_for_authenticated_user(): Promise<T.apps_list_installations_for_authenticated_userResponse> {
@@ -4372,15 +4381,15 @@ export class GithubClient {
   }
 
   async apps_list_installation_repos_for_authenticated_user(installation_id: string): Promise<T.apps_list_installation_repos_for_authenticated_userResponse> {
-    return this.request('GET', this.baseUrl + "/user/installations/" + encodeURIComponent(installation_id) + "/repositories");
+    return this.request('GET', this.baseUrl + "/user/installations/" + encodePathPart(installation_id) + "/repositories");
   }
 
   async apps_add_repo_to_installation_for_authenticated_user(installation_id: string, repository_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/user/installations/" + encodeURIComponent(installation_id) + "/repositories/" + encodeURIComponent(repository_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/user/installations/" + encodePathPart(installation_id) + "/repositories/" + encodePathPart(repository_id), body, 'json');
   }
 
   async apps_remove_repo_from_installation_for_authenticated_user(installation_id: string, repository_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/user/installations/" + encodeURIComponent(installation_id) + "/repositories/" + encodeURIComponent(repository_id));
+    return this.request('DELETE', this.baseUrl + "/user/installations/" + encodePathPart(installation_id) + "/repositories/" + encodePathPart(repository_id));
   }
 
   async interactions_get_restrictions_for_authenticated_user(): Promise<T.interactions_get_restrictions_for_authenticated_userResponse> {
@@ -4408,11 +4417,11 @@ export class GithubClient {
   }
 
   async users_get_public_ssh_key_for_authenticated_user(key_id: string): Promise<T.users_get_public_ssh_key_for_authenticated_userResponse> {
-    return this.request('GET', this.baseUrl + "/user/keys/" + encodeURIComponent(key_id));
+    return this.request('GET', this.baseUrl + "/user/keys/" + encodePathPart(key_id));
   }
 
   async users_delete_public_ssh_key_for_authenticated_user(key_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/user/keys/" + encodeURIComponent(key_id));
+    return this.request('DELETE', this.baseUrl + "/user/keys/" + encodePathPart(key_id));
   }
 
   async apps_list_subscriptions_for_authenticated_user(): Promise<T.apps_list_subscriptions_for_authenticated_userResponse> {
@@ -4428,11 +4437,11 @@ export class GithubClient {
   }
 
   async orgs_get_membership_for_authenticated_user(org: string): Promise<T.orgs_get_membership_for_authenticated_userResponse> {
-    return this.request('GET', this.baseUrl + "/user/memberships/orgs/" + encodeURIComponent(org));
+    return this.request('GET', this.baseUrl + "/user/memberships/orgs/" + encodePathPart(org));
   }
 
   async orgs_update_membership_for_authenticated_user(org: string, body?: T.orgs_update_membership_for_authenticated_userBody): Promise<T.orgs_update_membership_for_authenticated_userResponse> {
-    return this.request('PATCH', this.baseUrl + "/user/memberships/orgs/" + encodeURIComponent(org), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/user/memberships/orgs/" + encodePathPart(org), body, 'json');
   }
 
   async migrations_list_for_authenticated_user(): Promise<T.migrations_list_for_authenticated_userResponse> {
@@ -4444,23 +4453,23 @@ export class GithubClient {
   }
 
   async migrations_get_status_for_authenticated_user(migration_id: string, query?: Query): Promise<T.migrations_get_status_for_authenticated_userResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/user/migrations/" + encodeURIComponent(migration_id), query));
+    return this.request('GET', appendQuery(this.baseUrl + "/user/migrations/" + encodePathPart(migration_id), query));
   }
 
   async migrations_get_archive_for_authenticated_user(migration_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/user/migrations/" + encodeURIComponent(migration_id) + "/archive");
+    return this.request('GET', this.baseUrl + "/user/migrations/" + encodePathPart(migration_id) + "/archive");
   }
 
   async migrations_delete_archive_for_authenticated_user(migration_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/user/migrations/" + encodeURIComponent(migration_id) + "/archive");
+    return this.request('DELETE', this.baseUrl + "/user/migrations/" + encodePathPart(migration_id) + "/archive");
   }
 
   async migrations_unlock_repo_for_authenticated_user(migration_id: string, repo_name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/user/migrations/" + encodeURIComponent(migration_id) + "/repos/" + encodeURIComponent(repo_name) + "/lock");
+    return this.request('DELETE', this.baseUrl + "/user/migrations/" + encodePathPart(migration_id) + "/repos/" + encodePathPart(repo_name) + "/lock");
   }
 
   async migrations_list_repos_for_authenticated_user(migration_id: string): Promise<T.migrations_list_repos_for_authenticated_userResponse> {
-    return this.request('GET', this.baseUrl + "/user/migrations/" + encodeURIComponent(migration_id) + "/repositories");
+    return this.request('GET', this.baseUrl + "/user/migrations/" + encodePathPart(migration_id) + "/repositories");
   }
 
   async orgs_list_for_authenticated_user(): Promise<T.orgs_list_for_authenticated_userResponse> {
@@ -4472,31 +4481,31 @@ export class GithubClient {
   }
 
   async packages_get_package_for_authenticated_user(package_type: string, package_name: string): Promise<T.packages_get_package_for_authenticated_userResponse> {
-    return this.request('GET', this.baseUrl + "/user/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name));
+    return this.request('GET', this.baseUrl + "/user/packages/" + encodePathPart(package_type) + "/" + encodePathPart(package_name));
   }
 
   async packages_delete_package_for_authenticated_user(package_type: string, package_name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/user/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name));
+    return this.request('DELETE', this.baseUrl + "/user/packages/" + encodePathPart(package_type) + "/" + encodePathPart(package_name));
   }
 
   async packages_restore_package_for_authenticated_user(package_type: string, package_name: string, query?: Query, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/user/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name) + "/restore", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/user/packages/" + encodePathPart(package_type) + "/" + encodePathPart(package_name) + "/restore", query), body, 'json');
   }
 
   async packages_get_all_package_versions_for_package_owned_by_authenticated_user(package_type: string, package_name: string, query?: Query): Promise<T.packages_get_all_package_versions_for_package_owned_by_authenticated_userResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/user/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name) + "/versions", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/user/packages/" + encodePathPart(package_type) + "/" + encodePathPart(package_name) + "/versions", query));
   }
 
   async packages_get_package_version_for_authenticated_user(package_type: string, package_name: string, package_version_id: string): Promise<T.packages_get_package_version_for_authenticated_userResponse> {
-    return this.request('GET', this.baseUrl + "/user/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name) + "/versions/" + encodeURIComponent(package_version_id));
+    return this.request('GET', this.baseUrl + "/user/packages/" + encodePathPart(package_type) + "/" + encodePathPart(package_name) + "/versions/" + encodePathPart(package_version_id));
   }
 
   async packages_delete_package_version_for_authenticated_user(package_type: string, package_name: string, package_version_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/user/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name) + "/versions/" + encodeURIComponent(package_version_id));
+    return this.request('DELETE', this.baseUrl + "/user/packages/" + encodePathPart(package_type) + "/" + encodePathPart(package_name) + "/versions/" + encodePathPart(package_version_id));
   }
 
   async packages_restore_package_version_for_authenticated_user(package_type: string, package_name: string, package_version_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/user/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name) + "/versions/" + encodeURIComponent(package_version_id) + "/restore", body, 'json');
+    return this.request('POST', this.baseUrl + "/user/packages/" + encodePathPart(package_type) + "/" + encodePathPart(package_name) + "/versions/" + encodePathPart(package_version_id) + "/restore", body, 'json');
   }
 
   async users_list_public_emails_for_authenticated_user(): Promise<T.users_list_public_emails_for_authenticated_userResponse> {
@@ -4516,11 +4525,11 @@ export class GithubClient {
   }
 
   async repos_accept_invitation_for_authenticated_user(invitation_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/user/repository_invitations/" + encodeURIComponent(invitation_id), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/user/repository_invitations/" + encodePathPart(invitation_id), body, 'json');
   }
 
   async repos_decline_invitation_for_authenticated_user(invitation_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/user/repository_invitations/" + encodeURIComponent(invitation_id));
+    return this.request('DELETE', this.baseUrl + "/user/repository_invitations/" + encodePathPart(invitation_id));
   }
 
   async users_list_social_accounts_for_authenticated_user(): Promise<T.users_list_social_accounts_for_authenticated_userResponse> {
@@ -4544,11 +4553,11 @@ export class GithubClient {
   }
 
   async users_get_ssh_signing_key_for_authenticated_user(ssh_signing_key_id: string): Promise<T.users_get_ssh_signing_key_for_authenticated_userResponse> {
-    return this.request('GET', this.baseUrl + "/user/ssh_signing_keys/" + encodeURIComponent(ssh_signing_key_id));
+    return this.request('GET', this.baseUrl + "/user/ssh_signing_keys/" + encodePathPart(ssh_signing_key_id));
   }
 
   async users_delete_ssh_signing_key_for_authenticated_user(ssh_signing_key_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/user/ssh_signing_keys/" + encodeURIComponent(ssh_signing_key_id));
+    return this.request('DELETE', this.baseUrl + "/user/ssh_signing_keys/" + encodePathPart(ssh_signing_key_id));
   }
 
   async activity_list_repos_starred_by_authenticated_user(): Promise<T.activity_list_repos_starred_by_authenticated_userResponse> {
@@ -4556,15 +4565,15 @@ export class GithubClient {
   }
 
   async activity_check_repo_is_starred_by_authenticated_user(owner: string, repo: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/user/starred/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo));
+    return this.request('GET', this.baseUrl + "/user/starred/" + encodePathPart(owner) + "/" + encodePathPart(repo));
   }
 
   async activity_star_repo_for_authenticated_user(owner: string, repo: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/user/starred/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo), body, 'json');
+    return this.request('PUT', this.baseUrl + "/user/starred/" + encodePathPart(owner) + "/" + encodePathPart(repo), body, 'json');
   }
 
   async activity_unstar_repo_for_authenticated_user(owner: string, repo: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/user/starred/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo));
+    return this.request('DELETE', this.baseUrl + "/user/starred/" + encodePathPart(owner) + "/" + encodePathPart(repo));
   }
 
   async activity_list_watched_repos_for_authenticated_user(): Promise<T.activity_list_watched_repos_for_authenticated_userResponse> {
@@ -4576,11 +4585,11 @@ export class GithubClient {
   }
 
   async users_get_by_id(account_id: string): Promise<T.users_get_by_idResponse> {
-    return this.request('GET', this.baseUrl + "/user/" + encodeURIComponent(account_id));
+    return this.request('GET', this.baseUrl + "/user/" + encodePathPart(account_id));
   }
 
   async projects_create_draft_item_for_authenticated_user(user_id: string, project_number: string, body?: T.projects_create_draft_item_for_authenticated_userBody): Promise<T.projects_create_draft_item_for_authenticated_userResponse> {
-    return this.request('POST', this.baseUrl + "/user/" + encodeURIComponent(user_id) + "/projectsV2/" + encodeURIComponent(project_number) + "/drafts", body, 'json');
+    return this.request('POST', this.baseUrl + "/user/" + encodePathPart(user_id) + "/projectsV2/" + encodePathPart(project_number) + "/drafts", body, 'json');
   }
 
   async users_list(): Promise<T.users_listResponse> {
@@ -4588,259 +4597,259 @@ export class GithubClient {
   }
 
   async projects_create_view_for_user(user_id: string, project_number: string, body?: T.projects_create_view_for_userBody): Promise<T.projects_create_view_for_userResponse> {
-    return this.request('POST', this.baseUrl + "/users/" + encodeURIComponent(user_id) + "/projectsV2/" + encodeURIComponent(project_number) + "/views", body, 'json');
+    return this.request('POST', this.baseUrl + "/users/" + encodePathPart(user_id) + "/projectsV2/" + encodePathPart(project_number) + "/views", body, 'json');
   }
 
   async users_get_by_username(username: string): Promise<T.users_get_by_usernameResponse> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username));
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username));
   }
 
   async users_list_attestations_bulk(username: string, body?: T.users_list_attestations_bulkBody): Promise<T.users_list_attestations_bulkResponse> {
-    return this.request('POST', this.baseUrl + "/users/" + encodeURIComponent(username) + "/attestations/bulk-list", body, 'json');
+    return this.request('POST', this.baseUrl + "/users/" + encodePathPart(username) + "/attestations/bulk-list", body, 'json');
   }
 
   async users_delete_attestations_bulk(username: string, body?: T.users_delete_attestations_bulkBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/users/" + encodeURIComponent(username) + "/attestations/delete-request", body, 'json');
+    return this.request('POST', this.baseUrl + "/users/" + encodePathPart(username) + "/attestations/delete-request", body, 'json');
   }
 
   async users_delete_attestations_by_subject_digest(subject_digest: string, username: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/users/" + encodeURIComponent(username) + "/attestations/digest/" + encodeURIComponent(subject_digest));
+    return this.request('DELETE', this.baseUrl + "/users/" + encodePathPart(username) + "/attestations/digest/" + encodePathPart(subject_digest));
   }
 
   async users_delete_attestations_by_id(attestation_id: string, username: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/users/" + encodeURIComponent(username) + "/attestations/" + encodeURIComponent(attestation_id));
+    return this.request('DELETE', this.baseUrl + "/users/" + encodePathPart(username) + "/attestations/" + encodePathPart(attestation_id));
   }
 
   async users_list_attestations(subject_digest: string, username: string, query?: Query): Promise<T.users_list_attestationsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/users/" + encodeURIComponent(username) + "/attestations/" + encodeURIComponent(subject_digest), query));
+    return this.request('GET', appendQuery(this.baseUrl + "/users/" + encodePathPart(username) + "/attestations/" + encodePathPart(subject_digest), query));
   }
 
   async copilot_spaces_list_for_user(username: string, query?: Query): Promise<T.copilot_spaces_list_for_userResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/users/" + encodeURIComponent(username) + "/copilot-spaces", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/users/" + encodePathPart(username) + "/copilot-spaces", query));
   }
 
   async copilot_spaces_create_for_user(username: string, body?: T.copilot_spaces_create_for_userBody): Promise<T.copilot_spaces_create_for_userResponse> {
-    return this.request('POST', this.baseUrl + "/users/" + encodeURIComponent(username) + "/copilot-spaces", body, 'json');
+    return this.request('POST', this.baseUrl + "/users/" + encodePathPart(username) + "/copilot-spaces", body, 'json');
   }
 
   async copilot_spaces_get_for_user(space_number: string, username: string): Promise<T.copilot_spaces_get_for_userResponse> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/copilot-spaces/" + encodeURIComponent(space_number));
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/copilot-spaces/" + encodePathPart(space_number));
   }
 
   async copilot_spaces_update_for_user(space_number: string, username: string, body?: T.copilot_spaces_update_for_userBody): Promise<T.copilot_spaces_update_for_userResponse> {
-    return this.request('PUT', this.baseUrl + "/users/" + encodeURIComponent(username) + "/copilot-spaces/" + encodeURIComponent(space_number), body, 'json');
+    return this.request('PUT', this.baseUrl + "/users/" + encodePathPart(username) + "/copilot-spaces/" + encodePathPart(space_number), body, 'json');
   }
 
   async copilot_spaces_delete_for_user(space_number: string, username: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/users/" + encodeURIComponent(username) + "/copilot-spaces/" + encodeURIComponent(space_number));
+    return this.request('DELETE', this.baseUrl + "/users/" + encodePathPart(username) + "/copilot-spaces/" + encodePathPart(space_number));
   }
 
   async copilot_spaces_list_collaborators_for_user(space_number: string, username: string): Promise<T.copilot_spaces_list_collaborators_for_userResponse> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/collaborators");
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/copilot-spaces/" + encodePathPart(space_number) + "/collaborators");
   }
 
   async copilot_spaces_add_collaborator_for_user(space_number: string, username: string, body?: T.copilot_spaces_add_collaborator_for_userBody): Promise<T.copilot_spaces_add_collaborator_for_userResponse> {
-    return this.request('POST', this.baseUrl + "/users/" + encodeURIComponent(username) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/collaborators", body, 'json');
+    return this.request('POST', this.baseUrl + "/users/" + encodePathPart(username) + "/copilot-spaces/" + encodePathPart(space_number) + "/collaborators", body, 'json');
   }
 
   async copilot_spaces_update_collaborator_for_user(space_number: string, actor_type: string, actor_identifier: string, username: string, body?: T.copilot_spaces_update_collaborator_for_userBody): Promise<T.copilot_spaces_update_collaborator_for_userResponse> {
-    return this.request('PUT', this.baseUrl + "/users/" + encodeURIComponent(username) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/collaborators/" + encodeURIComponent(actor_type) + "/" + encodeURIComponent(actor_identifier), body, 'json');
+    return this.request('PUT', this.baseUrl + "/users/" + encodePathPart(username) + "/copilot-spaces/" + encodePathPart(space_number) + "/collaborators/" + encodePathPart(actor_type) + "/" + encodePathPart(actor_identifier), body, 'json');
   }
 
   async copilot_spaces_remove_collaborator_for_user(space_number: string, actor_type: string, actor_identifier: string, username: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/users/" + encodeURIComponent(username) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/collaborators/" + encodeURIComponent(actor_type) + "/" + encodeURIComponent(actor_identifier));
+    return this.request('DELETE', this.baseUrl + "/users/" + encodePathPart(username) + "/copilot-spaces/" + encodePathPart(space_number) + "/collaborators/" + encodePathPart(actor_type) + "/" + encodePathPart(actor_identifier));
   }
 
   async copilot_spaces_list_resources_for_user(space_number: string, username: string): Promise<T.copilot_spaces_list_resources_for_userResponse> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/resources");
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/copilot-spaces/" + encodePathPart(space_number) + "/resources");
   }
 
   async copilot_spaces_create_resource_for_user(space_number: string, username: string, body?: T.copilot_spaces_create_resource_for_userBody): Promise<T.copilot_spaces_create_resource_for_userResponse> {
-    return this.request('POST', this.baseUrl + "/users/" + encodeURIComponent(username) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/resources", body, 'json');
+    return this.request('POST', this.baseUrl + "/users/" + encodePathPart(username) + "/copilot-spaces/" + encodePathPart(space_number) + "/resources", body, 'json');
   }
 
   async copilot_spaces_get_resource_for_user(space_number: string, space_resource_id: string, username: string): Promise<T.copilot_spaces_get_resource_for_userResponse> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/resources/" + encodeURIComponent(space_resource_id));
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/copilot-spaces/" + encodePathPart(space_number) + "/resources/" + encodePathPart(space_resource_id));
   }
 
   async copilot_spaces_update_resource_for_user(space_number: string, space_resource_id: string, username: string, body?: T.copilot_spaces_update_resource_for_userBody): Promise<T.copilot_spaces_update_resource_for_userResponse> {
-    return this.request('PUT', this.baseUrl + "/users/" + encodeURIComponent(username) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/resources/" + encodeURIComponent(space_resource_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/users/" + encodePathPart(username) + "/copilot-spaces/" + encodePathPart(space_number) + "/resources/" + encodePathPart(space_resource_id), body, 'json');
   }
 
   async copilot_spaces_delete_resource_for_user(space_number: string, space_resource_id: string, username: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/users/" + encodeURIComponent(username) + "/copilot-spaces/" + encodeURIComponent(space_number) + "/resources/" + encodeURIComponent(space_resource_id));
+    return this.request('DELETE', this.baseUrl + "/users/" + encodePathPart(username) + "/copilot-spaces/" + encodePathPart(space_number) + "/resources/" + encodePathPart(space_resource_id));
   }
 
   async packages_list_docker_migration_conflicting_packages_for_user(username: string): Promise<T.packages_list_docker_migration_conflicting_packages_for_userResponse> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/docker/conflicts");
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/docker/conflicts");
   }
 
   async activity_list_events_for_authenticated_user(username: string): Promise<T.activity_list_events_for_authenticated_userResponse> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/events");
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/events");
   }
 
   async activity_list_org_events_for_authenticated_user(username: string, org: string): Promise<T.activity_list_org_events_for_authenticated_userResponse> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/events/orgs/" + encodeURIComponent(org));
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/events/orgs/" + encodePathPart(org));
   }
 
   async activity_list_public_events_for_user(username: string): Promise<T.activity_list_public_events_for_userResponse> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/events/public");
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/events/public");
   }
 
   async users_list_followers_for_user(username: string): Promise<T.users_list_followers_for_userResponse> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/followers");
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/followers");
   }
 
   async users_list_following_for_user(username: string): Promise<T.users_list_following_for_userResponse> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/following");
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/following");
   }
 
   async users_check_following_for_user(target_user: string, username: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/following/" + encodeURIComponent(target_user));
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/following/" + encodePathPart(target_user));
   }
 
   async gists_list_for_user(username: string): Promise<T.gists_list_for_userResponse> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/gists");
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/gists");
   }
 
   async users_list_gpg_keys_for_user(username: string): Promise<T.users_list_gpg_keys_for_userResponse> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/gpg_keys");
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/gpg_keys");
   }
 
   async users_get_context_for_user(username: string, query?: Query): Promise<T.users_get_context_for_userResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/users/" + encodeURIComponent(username) + "/hovercard", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/users/" + encodePathPart(username) + "/hovercard", query));
   }
 
   async apps_get_user_installation(username: string): Promise<T.apps_get_user_installationResponse> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/installation");
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/installation");
   }
 
   async users_list_public_keys_for_user(username: string): Promise<T.users_list_public_keys_for_userResponse> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/keys");
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/keys");
   }
 
   async orgs_list_for_user(username: string): Promise<T.orgs_list_for_userResponse> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/orgs");
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/orgs");
   }
 
   async packages_list_packages_for_user(username: string, query?: Query): Promise<T.packages_list_packages_for_userResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/users/" + encodeURIComponent(username) + "/packages", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/users/" + encodePathPart(username) + "/packages", query));
   }
 
   async packages_get_package_for_user(username: string, package_type: string, package_name: string): Promise<T.packages_get_package_for_userResponse> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name));
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/packages/" + encodePathPart(package_type) + "/" + encodePathPart(package_name));
   }
 
   async packages_delete_package_for_user(username: string, package_type: string, package_name: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/users/" + encodeURIComponent(username) + "/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name));
+    return this.request('DELETE', this.baseUrl + "/users/" + encodePathPart(username) + "/packages/" + encodePathPart(package_type) + "/" + encodePathPart(package_name));
   }
 
   async packages_restore_package_for_user(username: string, package_type: string, package_name: string, query?: Query, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/users/" + encodeURIComponent(username) + "/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name) + "/restore", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/users/" + encodePathPart(username) + "/packages/" + encodePathPart(package_type) + "/" + encodePathPart(package_name) + "/restore", query), body, 'json');
   }
 
   async packages_get_all_package_versions_for_package_owned_by_user(username: string, package_type: string, package_name: string): Promise<T.packages_get_all_package_versions_for_package_owned_by_userResponse> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name) + "/versions");
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/packages/" + encodePathPart(package_type) + "/" + encodePathPart(package_name) + "/versions");
   }
 
   async packages_get_package_version_for_user(username: string, package_type: string, package_name: string, package_version_id: string): Promise<T.packages_get_package_version_for_userResponse> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name) + "/versions/" + encodeURIComponent(package_version_id));
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/packages/" + encodePathPart(package_type) + "/" + encodePathPart(package_name) + "/versions/" + encodePathPart(package_version_id));
   }
 
   async packages_delete_package_version_for_user(username: string, package_type: string, package_name: string, package_version_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/users/" + encodeURIComponent(username) + "/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name) + "/versions/" + encodeURIComponent(package_version_id));
+    return this.request('DELETE', this.baseUrl + "/users/" + encodePathPart(username) + "/packages/" + encodePathPart(package_type) + "/" + encodePathPart(package_name) + "/versions/" + encodePathPart(package_version_id));
   }
 
   async packages_restore_package_version_for_user(username: string, package_type: string, package_name: string, package_version_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/users/" + encodeURIComponent(username) + "/packages/" + encodeURIComponent(package_type) + "/" + encodeURIComponent(package_name) + "/versions/" + encodeURIComponent(package_version_id) + "/restore", body, 'json');
+    return this.request('POST', this.baseUrl + "/users/" + encodePathPart(username) + "/packages/" + encodePathPart(package_type) + "/" + encodePathPart(package_name) + "/versions/" + encodePathPart(package_version_id) + "/restore", body, 'json');
   }
 
   async projects_list_for_user(username: string, query?: Query): Promise<T.projects_list_for_userResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/users/" + encodeURIComponent(username) + "/projectsV2", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/users/" + encodePathPart(username) + "/projectsV2", query));
   }
 
   async projects_get_for_user(username: string, project_number: string): Promise<T.projects_get_for_userResponse> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/projectsV2/" + encodeURIComponent(project_number));
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/projectsV2/" + encodePathPart(project_number));
   }
 
   async projects_list_fields_for_user(username: string, project_number: string): Promise<T.projects_list_fields_for_userResponse> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/projectsV2/" + encodeURIComponent(project_number) + "/fields");
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/projectsV2/" + encodePathPart(project_number) + "/fields");
   }
 
   async projects_add_field_for_user(username: string, project_number: string, body?: T.projects_add_field_for_userBody): Promise<T.projects_add_field_for_userResponse> {
-    return this.request('POST', this.baseUrl + "/users/" + encodeURIComponent(username) + "/projectsV2/" + encodeURIComponent(project_number) + "/fields", body, 'json');
+    return this.request('POST', this.baseUrl + "/users/" + encodePathPart(username) + "/projectsV2/" + encodePathPart(project_number) + "/fields", body, 'json');
   }
 
   async projects_get_field_for_user(username: string, project_number: string, field_id: string): Promise<T.projects_get_field_for_userResponse> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/projectsV2/" + encodeURIComponent(project_number) + "/fields/" + encodeURIComponent(field_id));
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/projectsV2/" + encodePathPart(project_number) + "/fields/" + encodePathPart(field_id));
   }
 
   async projects_list_items_for_user(username: string, project_number: string, query?: Query): Promise<T.projects_list_items_for_userResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/users/" + encodeURIComponent(username) + "/projectsV2/" + encodeURIComponent(project_number) + "/items", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/users/" + encodePathPart(username) + "/projectsV2/" + encodePathPart(project_number) + "/items", query));
   }
 
   async projects_add_item_for_user(username: string, project_number: string, body?: T.projects_add_item_for_userBody): Promise<T.projects_add_item_for_userResponse> {
-    return this.request('POST', this.baseUrl + "/users/" + encodeURIComponent(username) + "/projectsV2/" + encodeURIComponent(project_number) + "/items", body, 'json');
+    return this.request('POST', this.baseUrl + "/users/" + encodePathPart(username) + "/projectsV2/" + encodePathPart(project_number) + "/items", body, 'json');
   }
 
   async projects_get_user_item(username: string, project_number: string, item_id: string, query?: Query): Promise<T.projects_get_user_itemResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/users/" + encodeURIComponent(username) + "/projectsV2/" + encodeURIComponent(project_number) + "/items/" + encodeURIComponent(item_id), query));
+    return this.request('GET', appendQuery(this.baseUrl + "/users/" + encodePathPart(username) + "/projectsV2/" + encodePathPart(project_number) + "/items/" + encodePathPart(item_id), query));
   }
 
   async projects_update_item_for_user(username: string, project_number: string, item_id: string, body?: T.projects_update_item_for_userBody): Promise<T.projects_update_item_for_userResponse> {
-    return this.request('PATCH', this.baseUrl + "/users/" + encodeURIComponent(username) + "/projectsV2/" + encodeURIComponent(project_number) + "/items/" + encodeURIComponent(item_id), body, 'json');
+    return this.request('PATCH', this.baseUrl + "/users/" + encodePathPart(username) + "/projectsV2/" + encodePathPart(project_number) + "/items/" + encodePathPart(item_id), body, 'json');
   }
 
   async projects_delete_item_for_user(username: string, project_number: string, item_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/users/" + encodeURIComponent(username) + "/projectsV2/" + encodeURIComponent(project_number) + "/items/" + encodeURIComponent(item_id));
+    return this.request('DELETE', this.baseUrl + "/users/" + encodePathPart(username) + "/projectsV2/" + encodePathPart(project_number) + "/items/" + encodePathPart(item_id));
   }
 
   async projects_list_view_items_for_user(username: string, project_number: string, view_number: string, query?: Query): Promise<T.projects_list_view_items_for_userResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/users/" + encodeURIComponent(username) + "/projectsV2/" + encodeURIComponent(project_number) + "/views/" + encodeURIComponent(view_number) + "/items", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/users/" + encodePathPart(username) + "/projectsV2/" + encodePathPart(project_number) + "/views/" + encodePathPart(view_number) + "/items", query));
   }
 
   async activity_list_received_events_for_user(username: string): Promise<T.activity_list_received_events_for_userResponse> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/received_events");
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/received_events");
   }
 
   async activity_list_received_public_events_for_user(username: string): Promise<T.activity_list_received_public_events_for_userResponse> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/received_events/public");
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/received_events/public");
   }
 
   async repos_list_for_user(username: string, query?: Query): Promise<T.repos_list_for_userResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/users/" + encodeURIComponent(username) + "/repos", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/users/" + encodePathPart(username) + "/repos", query));
   }
 
   async billing_get_github_billing_ai_credit_usage_report_user(username: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/settings/billing/ai_credit/usage");
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/settings/billing/ai_credit/usage");
   }
 
   async billing_get_github_billing_premium_request_usage_report_user(username: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/settings/billing/premium_request/usage");
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/settings/billing/premium_request/usage");
   }
 
   async billing_get_github_billing_usage_report_user(username: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/settings/billing/usage");
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/settings/billing/usage");
   }
 
   async billing_get_github_billing_usage_summary_report_user(username: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/settings/billing/usage/summary");
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/settings/billing/usage/summary");
   }
 
   async users_list_social_accounts_for_user(username: string): Promise<T.users_list_social_accounts_for_userResponse> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/social_accounts");
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/social_accounts");
   }
 
   async users_list_ssh_signing_keys_for_user(username: string): Promise<T.users_list_ssh_signing_keys_for_userResponse> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/ssh_signing_keys");
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/ssh_signing_keys");
   }
 
   async activity_list_repos_starred_by_user(username: string): Promise<T.activity_list_repos_starred_by_userResponse> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/starred");
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/starred");
   }
 
   async activity_list_repos_watched_by_user(username: string): Promise<T.activity_list_repos_watched_by_userResponse> {
-    return this.request('GET', this.baseUrl + "/users/" + encodeURIComponent(username) + "/subscriptions");
+    return this.request('GET', this.baseUrl + "/users/" + encodePathPart(username) + "/subscriptions");
   }
 
   async meta_get_all_versions(): Promise<T.meta_get_all_versionsResponse> {

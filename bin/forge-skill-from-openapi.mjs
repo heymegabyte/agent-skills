@@ -585,15 +585,15 @@ function buildTypesTs(spec, apiName) {
 
 // URL parsers normalize dot segments even after encodeURIComponent.
 // Validate only path values. Query fields and bodies have separate semantics.
-function pathGuard(expressions, mcp = false) {
+function mcpPathGuard(expressions) {
   if (!expressions.length) return '';
-  const reject = mcp ? "return mcpValidationError('Invalid path parameter.');" : "throw new TypeError('Invalid path parameter.');";
+  const reject = "return mcpValidationError('Invalid path parameter.');";
   const check = "part == null || ['', '.', '..'].includes(String(part).trim()) || /\\p{Surrogate}/u.test(String(part))";
-  return (mcp ? '      ' : '    ') + 'if ([' + expressions.join(', ') + '].some(part => ' + check + ')) ' + reject + '\n';
+  return '      if ([' + expressions.join(', ') + '].some(part => ' + check + ')) ' + reject + '\n';
 }
 
 function renderMethod({ name, path, method, pathNames, query, required, body, bodyRequired, response, encoding, binary }) {
-  const allocate = allocator(['query', 'body', 'String', 'TypeError']);
+  const allocate = allocator(['query', 'body', 'String', 'TypeError', 'encodePathPart']);
   const placeholders = [...path.matchAll(/\{([^{}]+)\}/g)].map(m => m[1]);
   const order = new Set([...pathNames.filter(k => placeholders.includes(k)), ...placeholders]);
   const args = new Map([...order].map(key => [key, allocate(key)]));
@@ -605,13 +605,13 @@ function renderMethod({ name, path, method, pathNames, query, required, body, bo
   if (body) parts.push((bodyRequired ? 'body: T.' : 'body?: T.') + body);
   const extra = body || binary ? ', ' + (body ? 'body' : 'undefined') + ", '" + encoding + "'" + (binary ? ', true' : '') : '';
   const segments = path.split(/\{([^{}]+)\}/g).map((s, i) =>
-    i % 2 ? `encodeURIComponent(${args.get(s)})` : JSON.stringify(s));
+    i % 2 ? `encodePathPart(${args.get(s)})` : JSON.stringify(s));
   const url = 'this.baseUrl + ' + segments.filter(segment => segment !== '""').join(' + ');
   const endpoint = query ? `appendQuery(${url}, query)` : url;
   const result = response ? 'T.' + response : 'unknown';
   return [
     `  async ${name}(${parts.join(', ')}): Promise<${result}> {`,
-    pathGuard([...args.values()]) + `    return this.request('${method.toUpperCase()}', ${endpoint}${extra});`,
+    `    return this.request('${method.toUpperCase()}', ${endpoint}${extra});`,
     '  }', '',
   ];
 }
@@ -849,7 +849,7 @@ function buildHandlerStr(op, baseUrl, harden = false, bindings = 'process.env') 
 
   return `${dangerousTag}    if (request.params.name === ${JSON.stringify(opId)}) {
 ${destructiveGate}${argsCheck}${zodParse}
-${pathGuard(pathParams.map(key => 'input[' + JSON.stringify(key) + ']'), true)}      let url = ${JSON.stringify(baseUrl + path)};
+${mcpPathGuard(pathParams.map(key => 'input[' + JSON.stringify(key) + ']'))}      let url = ${JSON.stringify(baseUrl + path)};
 ${pathReplaceLines ? pathReplaceLines + '\n' : ''}${bodyPayload ? bodyPayload + '\n' : ''}${qsLines ? qsLines + '\n' : ''}      try {
 ${fetchCall}      } catch (err) {
         ${catchBlock}

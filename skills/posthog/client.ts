@@ -8,6 +8,15 @@ type QueryValue = string | number | boolean;
 type Query = Record<string, QueryValue | readonly QueryValue[] | undefined>;
 type Encoding = 'json' | 'form' | 'stripe' | 'multipart';
 
+// URL parsing normalizes dot segments even after percent encoding.
+function encodePathPart(value: string): string {
+  const part = value == null ? '' : String(value);
+  if (['', '.', '..'].includes(part.trim()) || /\p{Surrogate}/u.test(part)) {
+    throw new TypeError('Invalid path parameter.');
+  }
+  return encodeURIComponent(part);
+}
+
 function fields(input: unknown, indexed = false): URLSearchParams {
   const values = new URLSearchParams();
   function add(key: string, value: unknown): void {
@@ -96,2971 +105,2971 @@ export class PosthogClient {
   }
 
   async environments_alerts_list(environment_id: string, query?: Query): Promise<T.environments_alerts_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/alerts/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/alerts/", query));
   }
 
   async environments_alerts_create(environment_id: string, body?: T.environments_alerts_createBody): Promise<T.environments_alerts_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/alerts/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/alerts/", body, 'json');
   }
 
   async environments_alerts_retrieve(id: string, environment_id: string, query?: Query): Promise<T.environments_alerts_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/alerts/" + encodeURIComponent(id) + "/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/alerts/" + encodePathPart(id) + "/", query));
   }
 
   async environments_alerts_update(id: string, environment_id: string, body?: T.environments_alerts_updateBody): Promise<T.environments_alerts_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/alerts/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/alerts/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_alerts_partial_update(id: string, environment_id: string, body?: T.environments_alerts_partial_updateBody): Promise<T.environments_alerts_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/alerts/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/alerts/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_alerts_destroy(id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/alerts/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/alerts/" + encodePathPart(id) + "/");
   }
 
   async environments_alerts_simulate_create(environment_id: string, body?: T.environments_alerts_simulate_createBody): Promise<T.environments_alerts_simulate_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/alerts/simulate/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/alerts/simulate/", body, 'json');
   }
 
   async environments_batch_exports_list(environment_id: string, query?: Query): Promise<T.environments_batch_exports_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/batch_exports/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/batch_exports/", query));
   }
 
   async environments_batch_exports_create(environment_id: string, body?: T.environments_batch_exports_createBody): Promise<T.environments_batch_exports_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/batch_exports/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/batch_exports/", body, 'json');
   }
 
   async environments_batch_exports_backfills_list(batch_export_id: string, environment_id: string, query?: Query): Promise<T.environments_batch_exports_backfills_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/batch_exports/" + encodeURIComponent(batch_export_id) + "/backfills/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/batch_exports/" + encodePathPart(batch_export_id) + "/backfills/", query));
   }
 
   async environments_batch_exports_backfills_create(batch_export_id: string, environment_id: string, body?: T.environments_batch_exports_backfills_createBody): Promise<T.environments_batch_exports_backfills_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/batch_exports/" + encodeURIComponent(batch_export_id) + "/backfills/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/batch_exports/" + encodePathPart(batch_export_id) + "/backfills/", body, 'json');
   }
 
   async environments_batch_exports_backfills_retrieve(batch_export_id: string, id: string, environment_id: string): Promise<T.environments_batch_exports_backfills_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/batch_exports/" + encodeURIComponent(batch_export_id) + "/backfills/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/batch_exports/" + encodePathPart(batch_export_id) + "/backfills/" + encodePathPart(id) + "/");
   }
 
   async environments_batch_exports_backfills_cancel_create(batch_export_id: string, id: string, environment_id: string, body?: T.environments_batch_exports_backfills_cancel_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/batch_exports/" + encodeURIComponent(batch_export_id) + "/backfills/" + encodeURIComponent(id) + "/cancel/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/batch_exports/" + encodePathPart(batch_export_id) + "/backfills/" + encodePathPart(id) + "/cancel/", body, 'json');
   }
 
   async environments_batch_exports_runs_list(batch_export_id: string, environment_id: string, query?: Query): Promise<T.environments_batch_exports_runs_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/batch_exports/" + encodeURIComponent(batch_export_id) + "/runs/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/batch_exports/" + encodePathPart(batch_export_id) + "/runs/", query));
   }
 
   async environments_batch_exports_runs_retrieve(batch_export_id: string, id: string, environment_id: string): Promise<T.environments_batch_exports_runs_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/batch_exports/" + encodeURIComponent(batch_export_id) + "/runs/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/batch_exports/" + encodePathPart(batch_export_id) + "/runs/" + encodePathPart(id) + "/");
   }
 
   async environments_batch_exports_runs_cancel_create(batch_export_id: string, id: string, environment_id: string, body?: T.environments_batch_exports_runs_cancel_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/batch_exports/" + encodeURIComponent(batch_export_id) + "/runs/" + encodeURIComponent(id) + "/cancel/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/batch_exports/" + encodePathPart(batch_export_id) + "/runs/" + encodePathPart(id) + "/cancel/", body, 'json');
   }
 
   async environments_batch_exports_runs_logs_retrieve(batch_export_id: string, id: string, environment_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/batch_exports/" + encodeURIComponent(batch_export_id) + "/runs/" + encodeURIComponent(id) + "/logs/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/batch_exports/" + encodePathPart(batch_export_id) + "/runs/" + encodePathPart(id) + "/logs/", query));
   }
 
   async environments_batch_exports_runs_retry_create(batch_export_id: string, id: string, environment_id: string, body?: T.environments_batch_exports_runs_retry_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/batch_exports/" + encodeURIComponent(batch_export_id) + "/runs/" + encodeURIComponent(id) + "/retry/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/batch_exports/" + encodePathPart(batch_export_id) + "/runs/" + encodePathPart(id) + "/retry/", body, 'json');
   }
 
   async environments_batch_exports_retrieve(id: string, environment_id: string): Promise<T.environments_batch_exports_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/batch_exports/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/batch_exports/" + encodePathPart(id) + "/");
   }
 
   async environments_batch_exports_update(id: string, environment_id: string, body?: T.environments_batch_exports_updateBody): Promise<T.environments_batch_exports_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/batch_exports/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/batch_exports/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_batch_exports_partial_update(id: string, environment_id: string, body?: T.environments_batch_exports_partial_updateBody): Promise<T.environments_batch_exports_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/batch_exports/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/batch_exports/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_batch_exports_destroy(id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/batch_exports/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/batch_exports/" + encodePathPart(id) + "/");
   }
 
   async environments_batch_exports_logs_retrieve(id: string, environment_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/batch_exports/" + encodeURIComponent(id) + "/logs/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/batch_exports/" + encodePathPart(id) + "/logs/", query));
   }
 
   async environments_batch_exports_pause_create(id: string, environment_id: string, body?: T.environments_batch_exports_pause_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/batch_exports/" + encodeURIComponent(id) + "/pause/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/batch_exports/" + encodePathPart(id) + "/pause/", body, 'json');
   }
 
   async environments_batch_exports_run_test_step_create(id: string, environment_id: string, body?: T.environments_batch_exports_run_test_step_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/batch_exports/" + encodeURIComponent(id) + "/run_test_step/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/batch_exports/" + encodePathPart(id) + "/run_test_step/", body, 'json');
   }
 
   async environments_batch_exports_unpause_create(id: string, environment_id: string, body?: T.environments_batch_exports_unpause_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/batch_exports/" + encodeURIComponent(id) + "/unpause/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/batch_exports/" + encodePathPart(id) + "/unpause/", body, 'json');
   }
 
   async environments_batch_exports_run_test_step_new_create(environment_id: string, body?: T.environments_batch_exports_run_test_step_new_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/batch_exports/run_test_step_new/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/batch_exports/run_test_step_new/", body, 'json');
   }
 
   async environments_batch_exports_test_retrieve(environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/batch_exports/test/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/batch_exports/test/");
   }
 
   async environments_dashboards_list(environment_id: string, query?: Query): Promise<T.environments_dashboards_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/dashboards/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/dashboards/", query));
   }
 
   async environments_dashboards_create(environment_id: string, query?: Query, body?: T.environments_dashboards_createBody): Promise<T.environments_dashboards_createResponse> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/dashboards/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/dashboards/", query), body, 'json');
   }
 
   async environments_dashboards_collaborators_list(dashboard_id: string, environment_id: string): Promise<T.environments_dashboards_collaborators_listResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/dashboards/" + encodeURIComponent(dashboard_id) + "/collaborators/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/dashboards/" + encodePathPart(dashboard_id) + "/collaborators/");
   }
 
   async environments_dashboards_collaborators_create(dashboard_id: string, environment_id: string, body?: T.environments_dashboards_collaborators_createBody): Promise<T.environments_dashboards_collaborators_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/dashboards/" + encodeURIComponent(dashboard_id) + "/collaborators/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/dashboards/" + encodePathPart(dashboard_id) + "/collaborators/", body, 'json');
   }
 
   async environments_dashboards_collaborators_destroy(dashboard_id: string, user__uuid: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/dashboards/" + encodeURIComponent(dashboard_id) + "/collaborators/" + encodeURIComponent(user__uuid) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/dashboards/" + encodePathPart(dashboard_id) + "/collaborators/" + encodePathPart(user__uuid) + "/");
   }
 
   async environments_dashboards_sharing_list(dashboard_id: string, environment_id: string): Promise<T.environments_dashboards_sharing_listResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/dashboards/" + encodeURIComponent(dashboard_id) + "/sharing/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/dashboards/" + encodePathPart(dashboard_id) + "/sharing/");
   }
 
   async environments_dashboards_sharing_passwords_create(dashboard_id: string, environment_id: string, body?: T.environments_dashboards_sharing_passwords_createBody): Promise<T.environments_dashboards_sharing_passwords_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/dashboards/" + encodeURIComponent(dashboard_id) + "/sharing/passwords/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/dashboards/" + encodePathPart(dashboard_id) + "/sharing/passwords/", body, 'json');
   }
 
   async environments_dashboards_sharing_passwords_destroy(dashboard_id: string, password_id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/dashboards/" + encodeURIComponent(dashboard_id) + "/sharing/passwords/" + encodeURIComponent(password_id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/dashboards/" + encodePathPart(dashboard_id) + "/sharing/passwords/" + encodePathPart(password_id) + "/");
   }
 
   async environments_dashboards_sharing_refresh_create(dashboard_id: string, environment_id: string, body?: T.environments_dashboards_sharing_refresh_createBody): Promise<T.environments_dashboards_sharing_refresh_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/dashboards/" + encodeURIComponent(dashboard_id) + "/sharing/refresh/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/dashboards/" + encodePathPart(dashboard_id) + "/sharing/refresh/", body, 'json');
   }
 
   async environments_dashboards_retrieve(id: string, environment_id: string, query?: Query): Promise<T.environments_dashboards_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/dashboards/" + encodeURIComponent(id) + "/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/dashboards/" + encodePathPart(id) + "/", query));
   }
 
   async environments_dashboards_update(id: string, environment_id: string, query?: Query, body?: T.environments_dashboards_updateBody): Promise<T.environments_dashboards_updateResponse> {
-    return this.request('PUT', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/dashboards/" + encodeURIComponent(id) + "/", query), body, 'json');
+    return this.request('PUT', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/dashboards/" + encodePathPart(id) + "/", query), body, 'json');
   }
 
   async environments_dashboards_partial_update(id: string, environment_id: string, query?: Query, body?: T.environments_dashboards_partial_updateBody): Promise<T.environments_dashboards_partial_updateResponse> {
-    return this.request('PATCH', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/dashboards/" + encodeURIComponent(id) + "/", query), body, 'json');
+    return this.request('PATCH', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/dashboards/" + encodePathPart(id) + "/", query), body, 'json');
   }
 
   async environments_dashboards_destroy(id: string, environment_id: string, query?: Query): Promise<unknown> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/dashboards/" + encodeURIComponent(id) + "/", query));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/dashboards/" + encodePathPart(id) + "/", query));
   }
 
   async environments_dashboards_analyze_refresh_result_create(id: string, environment_id: string, query?: Query, body?: T.environments_dashboards_analyze_refresh_result_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/dashboards/" + encodeURIComponent(id) + "/analyze_refresh_result/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/dashboards/" + encodePathPart(id) + "/analyze_refresh_result/", query), body, 'json');
   }
 
   async environments_dashboards_copy_tile_create(id: string, environment_id: string, query?: Query, body?: T.environments_dashboards_copy_tile_createBody): Promise<T.environments_dashboards_copy_tile_createResponse> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/dashboards/" + encodeURIComponent(id) + "/copy_tile/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/dashboards/" + encodePathPart(id) + "/copy_tile/", query), body, 'json');
   }
 
   async environments_dashboards_create_text_tile_create(id: string, environment_id: string, query?: Query, body?: T.environments_dashboards_create_text_tile_createBody): Promise<T.environments_dashboards_create_text_tile_createResponse> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/dashboards/" + encodeURIComponent(id) + "/create_text_tile/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/dashboards/" + encodePathPart(id) + "/create_text_tile/", query), body, 'json');
   }
 
   async environments_dashboards_move_tile_partial_update(id: string, environment_id: string, query?: Query, body?: T.environments_dashboards_move_tile_partial_updateBody): Promise<unknown> {
-    return this.request('PATCH', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/dashboards/" + encodeURIComponent(id) + "/move_tile/", query), body, 'json');
+    return this.request('PATCH', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/dashboards/" + encodePathPart(id) + "/move_tile/", query), body, 'json');
   }
 
   async environments_dashboards_reorder_tiles_create(id: string, environment_id: string, query?: Query, body?: T.environments_dashboards_reorder_tiles_createBody): Promise<T.environments_dashboards_reorder_tiles_createResponse> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/dashboards/" + encodeURIComponent(id) + "/reorder_tiles/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/dashboards/" + encodePathPart(id) + "/reorder_tiles/", query), body, 'json');
   }
 
   async environments_dashboards_run_insights_retrieve(id: string, environment_id: string, query?: Query): Promise<T.environments_dashboards_run_insights_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/dashboards/" + encodeURIComponent(id) + "/run_insights/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/dashboards/" + encodePathPart(id) + "/run_insights/", query));
   }
 
   async environments_dashboards_snapshot_create(id: string, environment_id: string, query?: Query, body?: T.environments_dashboards_snapshot_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/dashboards/" + encodeURIComponent(id) + "/snapshot/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/dashboards/" + encodePathPart(id) + "/snapshot/", query), body, 'json');
   }
 
   async environments_dashboards_stream_tiles_retrieve(id: string, environment_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/dashboards/" + encodeURIComponent(id) + "/stream_tiles/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/dashboards/" + encodePathPart(id) + "/stream_tiles/", query));
   }
 
   async environments_dashboards_update_text_tile_create(id: string, environment_id: string, query?: Query, body?: T.environments_dashboards_update_text_tile_createBody): Promise<T.environments_dashboards_update_text_tile_createResponse> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/dashboards/" + encodeURIComponent(id) + "/update_text_tile/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/dashboards/" + encodePathPart(id) + "/update_text_tile/", query), body, 'json');
   }
 
   async environments_dashboards_bulk_update_tags_create(environment_id: string, query?: Query, body?: T.environments_dashboards_bulk_update_tags_createBody): Promise<T.environments_dashboards_bulk_update_tags_createResponse> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/dashboards/bulk_update_tags/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/dashboards/bulk_update_tags/", query), body, 'json');
   }
 
   async environments_dashboards_create_from_template_json_create(environment_id: string, query?: Query, body?: T.environments_dashboards_create_from_template_json_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/dashboards/create_from_template_json/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/dashboards/create_from_template_json/", query), body, 'json');
   }
 
   async environments_dashboards_create_unlisted_dashboard_create(environment_id: string, query?: Query, body?: T.environments_dashboards_create_unlisted_dashboard_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/dashboards/create_unlisted_dashboard/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/dashboards/create_unlisted_dashboard/", query), body, 'json');
   }
 
   async environments_data_color_themes_list(environment_id: string, query?: Query): Promise<T.environments_data_color_themes_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/data_color_themes/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/data_color_themes/", query));
   }
 
   async environments_data_color_themes_create(environment_id: string, body?: T.environments_data_color_themes_createBody): Promise<T.environments_data_color_themes_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/data_color_themes/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/data_color_themes/", body, 'json');
   }
 
   async environments_data_color_themes_retrieve(id: string, environment_id: string): Promise<T.environments_data_color_themes_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/data_color_themes/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/data_color_themes/" + encodePathPart(id) + "/");
   }
 
   async environments_data_color_themes_update(id: string, environment_id: string, body?: T.environments_data_color_themes_updateBody): Promise<T.environments_data_color_themes_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/data_color_themes/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/data_color_themes/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_data_color_themes_partial_update(id: string, environment_id: string, body?: T.environments_data_color_themes_partial_updateBody): Promise<T.environments_data_color_themes_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/data_color_themes/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/data_color_themes/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_data_color_themes_destroy(id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/data_color_themes/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/data_color_themes/" + encodePathPart(id) + "/");
   }
 
   async environments_data_modeling_jobs_list(environment_id: string, query?: Query): Promise<T.environments_data_modeling_jobs_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/data_modeling_jobs/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/data_modeling_jobs/", query));
   }
 
   async environments_data_modeling_jobs_retrieve(id: string, environment_id: string): Promise<T.environments_data_modeling_jobs_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/data_modeling_jobs/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/data_modeling_jobs/" + encodePathPart(id) + "/");
   }
 
   async environments_data_modeling_jobs_recent_retrieve(environment_id: string): Promise<T.environments_data_modeling_jobs_recent_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/data_modeling_jobs/recent/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/data_modeling_jobs/recent/");
   }
 
   async environments_data_modeling_jobs_running_retrieve(environment_id: string): Promise<T.environments_data_modeling_jobs_running_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/data_modeling_jobs/running/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/data_modeling_jobs/running/");
   }
 
   async environments_data_warehouse_check_database_name_retrieve(environment_id: string, query?: Query): Promise<T.environments_data_warehouse_check_database_name_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/data_warehouse/check-database-name/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/data_warehouse/check-database-name/", query));
   }
 
   async environments_data_warehouse_completed_activity_retrieve(environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/data_warehouse/completed_activity/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/data_warehouse/completed_activity/");
   }
 
   async environments_data_warehouse_data_health_issues_retrieve(environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/data_warehouse/data_health_issues/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/data_warehouse/data_health_issues/");
   }
 
   async environments_data_warehouse_data_ops_dashboard_retrieve(environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/data_warehouse/data_ops_dashboard/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/data_warehouse/data_ops_dashboard/");
   }
 
   async environments_data_warehouse_deprovision_create(environment_id: string, body?: Record<string, unknown>): Promise<T.environments_data_warehouse_deprovision_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/data_warehouse/deprovision/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/data_warehouse/deprovision/", body, 'json');
   }
 
   async environments_data_warehouse_job_stats_retrieve(environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/data_warehouse/job_stats/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/data_warehouse/job_stats/");
   }
 
   async environments_data_warehouse_property_values_retrieve(environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/data_warehouse/property_values/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/data_warehouse/property_values/");
   }
 
   async environments_data_warehouse_provision_create(environment_id: string, body?: T.environments_data_warehouse_provision_createBody): Promise<T.environments_data_warehouse_provision_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/data_warehouse/provision/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/data_warehouse/provision/", body, 'json');
   }
 
   async environments_data_warehouse_reset_password_create(environment_id: string, body?: Record<string, unknown>): Promise<T.environments_data_warehouse_reset_password_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/data_warehouse/reset-password/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/data_warehouse/reset-password/", body, 'json');
   }
 
   async environments_data_warehouse_running_activity_retrieve(environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/data_warehouse/running_activity/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/data_warehouse/running_activity/");
   }
 
   async environments_data_warehouse_total_rows_stats_retrieve(environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/data_warehouse/total_rows_stats/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/data_warehouse/total_rows_stats/");
   }
 
   async environments_data_warehouse_warehouse_status_retrieve(environment_id: string): Promise<T.environments_data_warehouse_warehouse_status_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/data_warehouse/warehouse_status/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/data_warehouse/warehouse_status/");
   }
 
   async environments_dataset_items_list(environment_id: string, query?: Query): Promise<T.environments_dataset_items_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/dataset_items/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/dataset_items/", query));
   }
 
   async environments_dataset_items_create(environment_id: string, body?: T.environments_dataset_items_createBody): Promise<T.environments_dataset_items_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/dataset_items/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/dataset_items/", body, 'json');
   }
 
   async environments_dataset_items_retrieve(id: string, environment_id: string): Promise<T.environments_dataset_items_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/dataset_items/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/dataset_items/" + encodePathPart(id) + "/");
   }
 
   async environments_dataset_items_update(id: string, environment_id: string, body?: T.environments_dataset_items_updateBody): Promise<T.environments_dataset_items_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/dataset_items/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/dataset_items/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_dataset_items_partial_update(id: string, environment_id: string, body?: T.environments_dataset_items_partial_updateBody): Promise<T.environments_dataset_items_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/dataset_items/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/dataset_items/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_dataset_items_destroy(id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/dataset_items/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/dataset_items/" + encodePathPart(id) + "/");
   }
 
   async environments_datasets_list(environment_id: string, query?: Query): Promise<T.environments_datasets_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/datasets/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/datasets/", query));
   }
 
   async environments_datasets_create(environment_id: string, body?: T.environments_datasets_createBody): Promise<T.environments_datasets_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/datasets/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/datasets/", body, 'json');
   }
 
   async environments_datasets_retrieve(id: string, environment_id: string): Promise<T.environments_datasets_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/datasets/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/datasets/" + encodePathPart(id) + "/");
   }
 
   async environments_datasets_update(id: string, environment_id: string, body?: T.environments_datasets_updateBody): Promise<T.environments_datasets_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/datasets/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/datasets/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_datasets_partial_update(id: string, environment_id: string, body?: T.environments_datasets_partial_updateBody): Promise<T.environments_datasets_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/datasets/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/datasets/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_datasets_destroy(id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/datasets/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/datasets/" + encodePathPart(id) + "/");
   }
 
   async environments_elements_list(environment_id: string, query?: Query): Promise<T.environments_elements_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/elements/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/elements/", query));
   }
 
   async environments_elements_create(environment_id: string, body?: T.environments_elements_createBody): Promise<T.environments_elements_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/elements/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/elements/", body, 'json');
   }
 
   async environments_elements_retrieve(id: string, environment_id: string): Promise<T.environments_elements_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/elements/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/elements/" + encodePathPart(id) + "/");
   }
 
   async environments_elements_update(id: string, environment_id: string, body?: T.environments_elements_updateBody): Promise<T.environments_elements_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/elements/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/elements/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_elements_partial_update(id: string, environment_id: string, body?: T.environments_elements_partial_updateBody): Promise<T.environments_elements_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/elements/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/elements/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_elements_destroy(id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/elements/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/elements/" + encodePathPart(id) + "/");
   }
 
   async environments_elements_stats_retrieve(environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/elements/stats/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/elements/stats/");
   }
 
   async environments_elements_values_retrieve(environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/elements/values/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/elements/values/");
   }
 
   async environments_endpoints_list(environment_id: string, query?: Query): Promise<T.environments_endpoints_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/endpoints/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/endpoints/", query));
   }
 
   async environments_endpoints_create(environment_id: string, body?: T.environments_endpoints_createBody): Promise<T.environments_endpoints_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/endpoints/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/endpoints/", body, 'json');
   }
 
   async environments_endpoints_retrieve(name: string, environment_id: string): Promise<T.environments_endpoints_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/endpoints/" + encodeURIComponent(name) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/endpoints/" + encodePathPart(name) + "/");
   }
 
   async environments_endpoints_update(name: string, environment_id: string, body?: T.environments_endpoints_updateBody): Promise<T.environments_endpoints_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/endpoints/" + encodeURIComponent(name) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/endpoints/" + encodePathPart(name) + "/", body, 'json');
   }
 
   async environments_endpoints_partial_update(name: string, environment_id: string, body?: T.environments_endpoints_partial_updateBody): Promise<T.environments_endpoints_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/endpoints/" + encodeURIComponent(name) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/endpoints/" + encodePathPart(name) + "/", body, 'json');
   }
 
   async environments_endpoints_destroy(name: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/endpoints/" + encodeURIComponent(name) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/endpoints/" + encodePathPart(name) + "/");
   }
 
   async environments_endpoints_materialization_preview_create(name: string, environment_id: string, body?: T.environments_endpoints_materialization_preview_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/endpoints/" + encodeURIComponent(name) + "/materialization_preview/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/endpoints/" + encodePathPart(name) + "/materialization_preview/", body, 'json');
   }
 
   async environments_endpoints_materialization_status_retrieve(name: string, environment_id: string): Promise<T.environments_endpoints_materialization_status_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/endpoints/" + encodeURIComponent(name) + "/materialization_status/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/endpoints/" + encodePathPart(name) + "/materialization_status/");
   }
 
   async environments_endpoints_openapi_spec_retrieve(name: string, environment_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/endpoints/" + encodeURIComponent(name) + "/openapi.json/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/endpoints/" + encodePathPart(name) + "/openapi.json/", query));
   }
 
   async environments_endpoints_run_retrieve(name: string, environment_id: string): Promise<T.environments_endpoints_run_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/endpoints/" + encodeURIComponent(name) + "/run/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/endpoints/" + encodePathPart(name) + "/run/");
   }
 
   async environments_endpoints_run_create(name: string, environment_id: string, body?: T.environments_endpoints_run_createBody): Promise<T.environments_endpoints_run_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/endpoints/" + encodeURIComponent(name) + "/run/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/endpoints/" + encodePathPart(name) + "/run/", body, 'json');
   }
 
   async environments_endpoints_versions_list(name: string, environment_id: string, query?: Query): Promise<T.environments_endpoints_versions_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/endpoints/" + encodeURIComponent(name) + "/versions/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/endpoints/" + encodePathPart(name) + "/versions/", query));
   }
 
   async environments_endpoints_last_execution_times_create(environment_id: string, body?: T.environments_endpoints_last_execution_times_createBody): Promise<T.environments_endpoints_last_execution_times_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/endpoints/last_execution_times/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/endpoints/last_execution_times/", body, 'json');
   }
 
   async environments_error_tracking_releases_list(environment_id: string, query?: Query): Promise<T.environments_error_tracking_releases_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/error_tracking/releases/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/error_tracking/releases/", query));
   }
 
   async environments_error_tracking_releases_create(environment_id: string, body?: T.environments_error_tracking_releases_createBody): Promise<T.environments_error_tracking_releases_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/error_tracking/releases/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/error_tracking/releases/", body, 'json');
   }
 
   async environments_error_tracking_releases_retrieve(id: string, environment_id: string): Promise<T.environments_error_tracking_releases_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/error_tracking/releases/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/error_tracking/releases/" + encodePathPart(id) + "/");
   }
 
   async environments_error_tracking_releases_update(id: string, environment_id: string, body?: T.environments_error_tracking_releases_updateBody): Promise<T.environments_error_tracking_releases_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/error_tracking/releases/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/error_tracking/releases/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_error_tracking_releases_partial_update(id: string, environment_id: string, body?: T.environments_error_tracking_releases_partial_updateBody): Promise<T.environments_error_tracking_releases_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/error_tracking/releases/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/error_tracking/releases/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_error_tracking_releases_destroy(id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/error_tracking/releases/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/error_tracking/releases/" + encodePathPart(id) + "/");
   }
 
   async environments_error_tracking_releases_hash_retrieve(hash_id: string, environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/error_tracking/releases/hash/" + encodeURIComponent(hash_id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/error_tracking/releases/hash/" + encodePathPart(hash_id) + "/");
   }
 
   async environments_error_tracking_symbol_sets_list(environment_id: string, query?: Query): Promise<T.environments_error_tracking_symbol_sets_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/error_tracking/symbol_sets/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/error_tracking/symbol_sets/", query));
   }
 
   async environments_error_tracking_symbol_sets_retrieve(id: string, environment_id: string): Promise<T.environments_error_tracking_symbol_sets_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/error_tracking/symbol_sets/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/error_tracking/symbol_sets/" + encodePathPart(id) + "/");
   }
 
   async environments_error_tracking_symbol_sets_destroy(id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/error_tracking/symbol_sets/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/error_tracking/symbol_sets/" + encodePathPart(id) + "/");
   }
 
   async environments_error_tracking_symbol_sets_download_retrieve(id: string, environment_id: string): Promise<T.environments_error_tracking_symbol_sets_download_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/error_tracking/symbol_sets/" + encodeURIComponent(id) + "/download/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/error_tracking/symbol_sets/" + encodePathPart(id) + "/download/");
   }
 
   async environments_error_tracking_symbol_sets_finish_upload_update(id: string, environment_id: string, body?: T.environments_error_tracking_symbol_sets_finish_upload_updateBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/error_tracking/symbol_sets/" + encodeURIComponent(id) + "/finish_upload/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/error_tracking/symbol_sets/" + encodePathPart(id) + "/finish_upload/", body, 'json');
   }
 
   async environments_error_tracking_symbol_sets_bulk_delete_create(environment_id: string, body?: T.environments_error_tracking_symbol_sets_bulk_delete_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/error_tracking/symbol_sets/bulk_delete/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/error_tracking/symbol_sets/bulk_delete/", body, 'json');
   }
 
   async environments_error_tracking_symbol_sets_bulk_finish_upload_create(environment_id: string, body?: T.environments_error_tracking_symbol_sets_bulk_finish_upload_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/error_tracking/symbol_sets/bulk_finish_upload/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/error_tracking/symbol_sets/bulk_finish_upload/", body, 'json');
   }
 
   async environments_error_tracking_symbol_sets_bulk_start_upload_create(environment_id: string, body?: T.environments_error_tracking_symbol_sets_bulk_start_upload_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/error_tracking/symbol_sets/bulk_start_upload/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/error_tracking/symbol_sets/bulk_start_upload/", body, 'json');
   }
 
   async environments_events_list(environment_id: string, query?: Query): Promise<T.environments_events_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/events/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/events/", query));
   }
 
   async environments_events_retrieve(id: string, environment_id: string, query?: Query): Promise<T.environments_events_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/events/" + encodeURIComponent(id) + "/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/events/" + encodePathPart(id) + "/", query));
   }
 
   async environments_events_values_retrieve(environment_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/events/values/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/events/values/", query));
   }
 
   async environments_exports_list(environment_id: string, query?: Query): Promise<T.environments_exports_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/exports/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/exports/", query));
   }
 
   async environments_exports_create(environment_id: string, body?: T.environments_exports_createBody): Promise<T.environments_exports_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/exports/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/exports/", body, 'json');
   }
 
   async environments_exports_retrieve(id: string, environment_id: string): Promise<T.environments_exports_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/exports/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/exports/" + encodePathPart(id) + "/");
   }
 
   async environments_exports_content_retrieve(id: string, environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/exports/" + encodeURIComponent(id) + "/content/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/exports/" + encodePathPart(id) + "/content/");
   }
 
   async environments_external_data_schemas_list(environment_id: string, query?: Query): Promise<T.environments_external_data_schemas_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/external_data_schemas/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/external_data_schemas/", query));
   }
 
   async environments_external_data_schemas_create(environment_id: string, body?: T.environments_external_data_schemas_createBody): Promise<T.environments_external_data_schemas_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/external_data_schemas/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/external_data_schemas/", body, 'json');
   }
 
   async environments_external_data_schemas_retrieve(id: string, environment_id: string): Promise<T.environments_external_data_schemas_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/external_data_schemas/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/external_data_schemas/" + encodePathPart(id) + "/");
   }
 
   async environments_external_data_schemas_update(id: string, environment_id: string, body?: T.environments_external_data_schemas_updateBody): Promise<T.environments_external_data_schemas_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/external_data_schemas/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/external_data_schemas/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_external_data_schemas_partial_update(id: string, environment_id: string, body?: T.environments_external_data_schemas_partial_updateBody): Promise<T.environments_external_data_schemas_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/external_data_schemas/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/external_data_schemas/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_external_data_schemas_destroy(id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/external_data_schemas/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/external_data_schemas/" + encodePathPart(id) + "/");
   }
 
   async environments_external_data_schemas_cancel_create(id: string, environment_id: string, body?: T.environments_external_data_schemas_cancel_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/external_data_schemas/" + encodeURIComponent(id) + "/cancel/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/external_data_schemas/" + encodePathPart(id) + "/cancel/", body, 'json');
   }
 
   async environments_external_data_schemas_delete_data_destroy(id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/external_data_schemas/" + encodeURIComponent(id) + "/delete_data/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/external_data_schemas/" + encodePathPart(id) + "/delete_data/");
   }
 
   async environments_external_data_schemas_incremental_fields_create(id: string, environment_id: string, body?: T.environments_external_data_schemas_incremental_fields_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/external_data_schemas/" + encodeURIComponent(id) + "/incremental_fields/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/external_data_schemas/" + encodePathPart(id) + "/incremental_fields/", body, 'json');
   }
 
   async environments_external_data_schemas_reload_create(id: string, environment_id: string, body?: T.environments_external_data_schemas_reload_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/external_data_schemas/" + encodeURIComponent(id) + "/reload/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/external_data_schemas/" + encodePathPart(id) + "/reload/", body, 'json');
   }
 
   async environments_external_data_schemas_resync_create(id: string, environment_id: string, body?: T.environments_external_data_schemas_resync_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/external_data_schemas/" + encodeURIComponent(id) + "/resync/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/external_data_schemas/" + encodePathPart(id) + "/resync/", body, 'json');
   }
 
   async environments_external_data_sources_list(environment_id: string, query?: Query): Promise<T.environments_external_data_sources_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/external_data_sources/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/external_data_sources/", query));
   }
 
   async environments_external_data_sources_create(environment_id: string, body?: T.environments_external_data_sources_createBody): Promise<T.environments_external_data_sources_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/external_data_sources/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/external_data_sources/", body, 'json');
   }
 
   async environments_external_data_sources_retrieve(id: string, environment_id: string): Promise<T.environments_external_data_sources_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/external_data_sources/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/external_data_sources/" + encodePathPart(id) + "/");
   }
 
   async environments_external_data_sources_update(id: string, environment_id: string, body?: T.environments_external_data_sources_updateBody): Promise<T.environments_external_data_sources_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/external_data_sources/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/external_data_sources/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_external_data_sources_partial_update(id: string, environment_id: string, body?: T.environments_external_data_sources_partial_updateBody): Promise<T.environments_external_data_sources_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/external_data_sources/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/external_data_sources/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_external_data_sources_destroy(id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/external_data_sources/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/external_data_sources/" + encodePathPart(id) + "/");
   }
 
   async environments_external_data_sources_bulk_update_schemas_partial_update(id: string, environment_id: string, query?: Query, body?: T.environments_external_data_sources_bulk_update_schemas_partial_updateBody): Promise<T.environments_external_data_sources_bulk_update_schemas_partial_updateResponse> {
-    return this.request('PATCH', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/external_data_sources/" + encodeURIComponent(id) + "/bulk_update_schemas/", query), body, 'json');
+    return this.request('PATCH', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/external_data_sources/" + encodePathPart(id) + "/bulk_update_schemas/", query), body, 'json');
   }
 
   async environments_external_data_sources_create_webhook_create(id: string, environment_id: string, body?: T.environments_external_data_sources_create_webhook_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/external_data_sources/" + encodeURIComponent(id) + "/create_webhook/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/external_data_sources/" + encodePathPart(id) + "/create_webhook/", body, 'json');
   }
 
   async environments_external_data_sources_delete_webhook_create(id: string, environment_id: string, body?: T.environments_external_data_sources_delete_webhook_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/external_data_sources/" + encodeURIComponent(id) + "/delete_webhook/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/external_data_sources/" + encodePathPart(id) + "/delete_webhook/", body, 'json');
   }
 
   async environments_external_data_sources_jobs_retrieve(id: string, environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/external_data_sources/" + encodeURIComponent(id) + "/jobs/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/external_data_sources/" + encodePathPart(id) + "/jobs/");
   }
 
   async environments_external_data_sources_refresh_schemas_create(id: string, environment_id: string, body?: T.environments_external_data_sources_refresh_schemas_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/external_data_sources/" + encodeURIComponent(id) + "/refresh_schemas/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/external_data_sources/" + encodePathPart(id) + "/refresh_schemas/", body, 'json');
   }
 
   async environments_external_data_sources_reload_create(id: string, environment_id: string, body?: T.environments_external_data_sources_reload_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/external_data_sources/" + encodeURIComponent(id) + "/reload/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/external_data_sources/" + encodePathPart(id) + "/reload/", body, 'json');
   }
 
   async environments_external_data_sources_revenue_analytics_config_partial_update(id: string, environment_id: string, body?: T.environments_external_data_sources_revenue_analytics_config_partial_updateBody): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/external_data_sources/" + encodeURIComponent(id) + "/revenue_analytics_config/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/external_data_sources/" + encodePathPart(id) + "/revenue_analytics_config/", body, 'json');
   }
 
   async environments_external_data_sources_update_webhook_inputs_create(id: string, environment_id: string, body?: T.environments_external_data_sources_update_webhook_inputs_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/external_data_sources/" + encodeURIComponent(id) + "/update_webhook_inputs/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/external_data_sources/" + encodePathPart(id) + "/update_webhook_inputs/", body, 'json');
   }
 
   async environments_external_data_sources_webhook_info_retrieve(id: string, environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/external_data_sources/" + encodeURIComponent(id) + "/webhook_info/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/external_data_sources/" + encodePathPart(id) + "/webhook_info/");
   }
 
   async environments_external_data_sources_check_cdc_prerequisites_create(environment_id: string, body?: Record<string, unknown>): Promise<T.environments_external_data_sources_check_cdc_prerequisites_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/external_data_sources/check_cdc_prerequisites/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/external_data_sources/check_cdc_prerequisites/", body, 'json');
   }
 
   async environments_external_data_sources_connections_list(environment_id: string, query?: Query): Promise<T.environments_external_data_sources_connections_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/external_data_sources/connections/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/external_data_sources/connections/", query));
   }
 
   async environments_external_data_sources_database_schema_create(environment_id: string, body?: T.environments_external_data_sources_database_schema_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/external_data_sources/database_schema/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/external_data_sources/database_schema/", body, 'json');
   }
 
   async environments_external_data_sources_source_prefix_create(environment_id: string, body?: T.environments_external_data_sources_source_prefix_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/external_data_sources/source_prefix/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/external_data_sources/source_prefix/", body, 'json');
   }
 
   async environments_external_data_sources_wizard_retrieve(environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/external_data_sources/wizard/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/external_data_sources/wizard/");
   }
 
   async environments_file_download_batch_exports_list(environment_id: string, query?: Query): Promise<T.environments_file_download_batch_exports_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/file_download_batch_exports/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/file_download_batch_exports/", query));
   }
 
   async environments_file_download_batch_exports_create(environment_id: string, body?: T.environments_file_download_batch_exports_createBody): Promise<T.environments_file_download_batch_exports_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/file_download_batch_exports/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/file_download_batch_exports/", body, 'json');
   }
 
   async environments_file_download_batch_exports_retrieve(id: string, environment_id: string): Promise<T.environments_file_download_batch_exports_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/file_download_batch_exports/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/file_download_batch_exports/" + encodePathPart(id) + "/");
   }
 
   async environments_file_download_batch_exports_cancel_create(id: string, environment_id: string, body?: T.environments_file_download_batch_exports_cancel_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/file_download_batch_exports/" + encodeURIComponent(id) + "/cancel/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/file_download_batch_exports/" + encodePathPart(id) + "/cancel/", body, 'json');
   }
 
   async environments_file_download_batch_exports_download_retrieve(id: string, environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/file_download_batch_exports/" + encodeURIComponent(id) + "/download/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/file_download_batch_exports/" + encodePathPart(id) + "/download/");
   }
 
   async environments_file_download_batch_exports_logs_retrieve(id: string, environment_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/file_download_batch_exports/" + encodeURIComponent(id) + "/logs/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/file_download_batch_exports/" + encodePathPart(id) + "/logs/", query));
   }
 
   async environments_file_system_list(environment_id: string, query?: Query): Promise<T.environments_file_system_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/file_system/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/file_system/", query));
   }
 
   async environments_file_system_create(environment_id: string, body?: T.environments_file_system_createBody): Promise<T.environments_file_system_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/file_system/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/file_system/", body, 'json');
   }
 
   async environments_file_system_retrieve(id: string, environment_id: string): Promise<T.environments_file_system_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/file_system/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/file_system/" + encodePathPart(id) + "/");
   }
 
   async environments_file_system_update(id: string, environment_id: string, body?: T.environments_file_system_updateBody): Promise<T.environments_file_system_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/file_system/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/file_system/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_file_system_partial_update(id: string, environment_id: string, body?: T.environments_file_system_partial_updateBody): Promise<T.environments_file_system_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/file_system/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/file_system/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_file_system_destroy(id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/file_system/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/file_system/" + encodePathPart(id) + "/");
   }
 
   async environments_file_system_count_create(id: string, environment_id: string, body?: T.environments_file_system_count_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/file_system/" + encodeURIComponent(id) + "/count/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/file_system/" + encodePathPart(id) + "/count/", body, 'json');
   }
 
   async environments_file_system_link_create(id: string, environment_id: string, body?: T.environments_file_system_link_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/file_system/" + encodeURIComponent(id) + "/link/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/file_system/" + encodePathPart(id) + "/link/", body, 'json');
   }
 
   async environments_file_system_move_create(id: string, environment_id: string, body?: T.environments_file_system_move_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/file_system/" + encodeURIComponent(id) + "/move/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/file_system/" + encodePathPart(id) + "/move/", body, 'json');
   }
 
   async environments_file_system_count_by_path_create(environment_id: string, body?: T.environments_file_system_count_by_path_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/file_system/count_by_path/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/file_system/count_by_path/", body, 'json');
   }
 
   async environments_file_system_log_view_retrieve(environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/file_system/log_view/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/file_system/log_view/");
   }
 
   async environments_file_system_log_view_create(environment_id: string, body?: T.environments_file_system_log_view_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/file_system/log_view/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/file_system/log_view/", body, 'json');
   }
 
   async environments_file_system_undo_delete_create(environment_id: string, body?: T.environments_file_system_undo_delete_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/file_system/undo_delete/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/file_system/undo_delete/", body, 'json');
   }
 
   async environments_file_system_unfiled_retrieve(environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/file_system/unfiled/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/file_system/unfiled/");
   }
 
   async environments_file_system_shortcut_list(environment_id: string, query?: Query): Promise<T.environments_file_system_shortcut_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/file_system_shortcut/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/file_system_shortcut/", query));
   }
 
   async environments_file_system_shortcut_create(environment_id: string, body?: T.environments_file_system_shortcut_createBody): Promise<T.environments_file_system_shortcut_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/file_system_shortcut/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/file_system_shortcut/", body, 'json');
   }
 
   async environments_file_system_shortcut_retrieve(id: string, environment_id: string): Promise<T.environments_file_system_shortcut_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/file_system_shortcut/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/file_system_shortcut/" + encodePathPart(id) + "/");
   }
 
   async environments_file_system_shortcut_update(id: string, environment_id: string, body?: T.environments_file_system_shortcut_updateBody): Promise<T.environments_file_system_shortcut_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/file_system_shortcut/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/file_system_shortcut/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_file_system_shortcut_partial_update(id: string, environment_id: string, body?: T.environments_file_system_shortcut_partial_updateBody): Promise<T.environments_file_system_shortcut_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/file_system_shortcut/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/file_system_shortcut/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_file_system_shortcut_destroy(id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/file_system_shortcut/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/file_system_shortcut/" + encodePathPart(id) + "/");
   }
 
   async environments_file_system_shortcut_reorder_create(environment_id: string, body?: T.environments_file_system_shortcut_reorder_createBody): Promise<T.environments_file_system_shortcut_reorder_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/file_system_shortcut/reorder/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/file_system_shortcut/reorder/", body, 'json');
   }
 
   async environments_groups_list(environment_id: string, query?: Query): Promise<T.environments_groups_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/groups/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/groups/", query));
   }
 
   async environments_groups_create(environment_id: string, body?: T.environments_groups_createBody): Promise<T.environments_groups_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/groups/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/groups/", body, 'json');
   }
 
   async environments_groups_activity_retrieve(environment_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/groups/activity/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/groups/activity/", query));
   }
 
   async environments_groups_delete_property_create(environment_id: string, query?: Query, body?: T.environments_groups_delete_property_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/groups/delete_property/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/groups/delete_property/", query), body, 'json');
   }
 
   async environments_groups_find_retrieve(environment_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/groups/find/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/groups/find/", query));
   }
 
   async environments_groups_property_definitions_retrieve(environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/groups/property_definitions/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/groups/property_definitions/");
   }
 
   async environments_groups_property_values_retrieve(environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/groups/property_values/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/groups/property_values/");
   }
 
   async environments_groups_related_retrieve(environment_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/groups/related/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/groups/related/", query));
   }
 
   async environments_groups_update_property_create(environment_id: string, query?: Query, body?: T.environments_groups_update_property_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/groups/update_property/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/groups/update_property/", query), body, 'json');
   }
 
   async environments_heatmap_screenshots_content_retrieve(id: string, environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/heatmap_screenshots/" + encodeURIComponent(id) + "/content/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/heatmap_screenshots/" + encodePathPart(id) + "/content/");
   }
 
   async environments_heatmaps_list(environment_id: string, query?: Query): Promise<T.environments_heatmaps_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/heatmaps/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/heatmaps/", query));
   }
 
   async environments_heatmaps_events_retrieve(environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/heatmaps/events/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/heatmaps/events/");
   }
 
   async environments_hog_flows_list(environment_id: string, query?: Query): Promise<T.environments_hog_flows_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_flows/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_flows/", query));
   }
 
   async environments_hog_flows_create(environment_id: string, body?: T.environments_hog_flows_createBody): Promise<T.environments_hog_flows_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_flows/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_flows/", body, 'json');
   }
 
   async environments_hog_flows_retrieve(id: string, environment_id: string): Promise<T.environments_hog_flows_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_flows/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_flows/" + encodePathPart(id) + "/");
   }
 
   async environments_hog_flows_update(id: string, environment_id: string, body?: T.environments_hog_flows_updateBody): Promise<T.environments_hog_flows_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_flows/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_flows/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_hog_flows_partial_update(id: string, environment_id: string, body?: T.environments_hog_flows_partial_updateBody): Promise<T.environments_hog_flows_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_flows/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_flows/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_hog_flows_destroy(id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_flows/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_flows/" + encodePathPart(id) + "/");
   }
 
   async environments_hog_flows_batch_jobs_retrieve(id: string, environment_id: string): Promise<T.environments_hog_flows_batch_jobs_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_flows/" + encodeURIComponent(id) + "/batch_jobs/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_flows/" + encodePathPart(id) + "/batch_jobs/");
   }
 
   async environments_hog_flows_batch_jobs_create(id: string, environment_id: string, body?: T.environments_hog_flows_batch_jobs_createBody): Promise<T.environments_hog_flows_batch_jobs_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_flows/" + encodeURIComponent(id) + "/batch_jobs/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_flows/" + encodePathPart(id) + "/batch_jobs/", body, 'json');
   }
 
   async environments_hog_flows_invocations_create(id: string, environment_id: string, body?: T.environments_hog_flows_invocations_createBody): Promise<T.environments_hog_flows_invocations_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_flows/" + encodeURIComponent(id) + "/invocations/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_flows/" + encodePathPart(id) + "/invocations/", body, 'json');
   }
 
   async environments_hog_flows_logs_retrieve(id: string, environment_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_flows/" + encodeURIComponent(id) + "/logs/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_flows/" + encodePathPart(id) + "/logs/", query));
   }
 
   async environments_hog_flows_metrics_retrieve(id: string, environment_id: string, query?: Query): Promise<T.environments_hog_flows_metrics_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_flows/" + encodeURIComponent(id) + "/metrics/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_flows/" + encodePathPart(id) + "/metrics/", query));
   }
 
   async environments_hog_flows_metrics_totals_retrieve(id: string, environment_id: string, query?: Query): Promise<T.environments_hog_flows_metrics_totals_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_flows/" + encodeURIComponent(id) + "/metrics/totals/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_flows/" + encodePathPart(id) + "/metrics/totals/", query));
   }
 
   async environments_hog_flows_schedules_list(id: string, environment_id: string, query?: Query): Promise<T.environments_hog_flows_schedules_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_flows/" + encodeURIComponent(id) + "/schedules/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_flows/" + encodePathPart(id) + "/schedules/", query));
   }
 
   async environments_hog_flows_schedules_create(id: string, environment_id: string, query?: Query, body?: T.environments_hog_flows_schedules_createBody): Promise<T.environments_hog_flows_schedules_createResponse> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_flows/" + encodeURIComponent(id) + "/schedules/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_flows/" + encodePathPart(id) + "/schedules/", query), body, 'json');
   }
 
   async environments_hog_flows_schedules_partial_update(id: string, schedule_id: string, environment_id: string, body?: T.environments_hog_flows_schedules_partial_updateBody): Promise<T.environments_hog_flows_schedules_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_flows/" + encodeURIComponent(id) + "/schedules/" + encodeURIComponent(schedule_id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_flows/" + encodePathPart(id) + "/schedules/" + encodePathPart(schedule_id) + "/", body, 'json');
   }
 
   async environments_hog_flows_schedules_destroy(id: string, schedule_id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_flows/" + encodeURIComponent(id) + "/schedules/" + encodeURIComponent(schedule_id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_flows/" + encodePathPart(id) + "/schedules/" + encodePathPart(schedule_id) + "/");
   }
 
   async environments_hog_flows_bulk_delete_create(environment_id: string, body?: T.environments_hog_flows_bulk_delete_createBody): Promise<T.environments_hog_flows_bulk_delete_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_flows/bulk_delete/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_flows/bulk_delete/", body, 'json');
   }
 
   async environments_hog_flows_user_blast_radius_create(environment_id: string, body?: T.environments_hog_flows_user_blast_radius_createBody): Promise<T.environments_hog_flows_user_blast_radius_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_flows/user_blast_radius/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_flows/user_blast_radius/", body, 'json');
   }
 
   async environments_hog_functions_list(environment_id: string, query?: Query): Promise<T.environments_hog_functions_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_functions/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_functions/", query));
   }
 
   async environments_hog_functions_create(environment_id: string, body?: T.environments_hog_functions_createBody): Promise<T.environments_hog_functions_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_functions/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_functions/", body, 'json');
   }
 
   async environments_hog_functions_retrieve(id: string, environment_id: string): Promise<T.environments_hog_functions_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_functions/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_functions/" + encodePathPart(id) + "/");
   }
 
   async environments_hog_functions_update(id: string, environment_id: string, body?: T.environments_hog_functions_updateBody): Promise<T.environments_hog_functions_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_functions/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_functions/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_hog_functions_partial_update(id: string, environment_id: string, body?: T.environments_hog_functions_partial_updateBody): Promise<T.environments_hog_functions_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_functions/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_functions/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_hog_functions_destroy(id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_functions/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_functions/" + encodePathPart(id) + "/");
   }
 
   async environments_hog_functions_enable_backfills_create(id: string, environment_id: string, body?: T.environments_hog_functions_enable_backfills_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_functions/" + encodeURIComponent(id) + "/enable_backfills/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_functions/" + encodePathPart(id) + "/enable_backfills/", body, 'json');
   }
 
   async environments_hog_functions_invocations_create(id: string, environment_id: string, body?: T.environments_hog_functions_invocations_createBody): Promise<T.environments_hog_functions_invocations_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_functions/" + encodeURIComponent(id) + "/invocations/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_functions/" + encodePathPart(id) + "/invocations/", body, 'json');
   }
 
   async environments_hog_functions_logs_retrieve(id: string, environment_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_functions/" + encodeURIComponent(id) + "/logs/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_functions/" + encodePathPart(id) + "/logs/", query));
   }
 
   async environments_hog_functions_metrics_retrieve(id: string, environment_id: string, query?: Query): Promise<T.environments_hog_functions_metrics_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_functions/" + encodeURIComponent(id) + "/metrics/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_functions/" + encodePathPart(id) + "/metrics/", query));
   }
 
   async environments_hog_functions_metrics_totals_retrieve(id: string, environment_id: string, query?: Query): Promise<T.environments_hog_functions_metrics_totals_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_functions/" + encodeURIComponent(id) + "/metrics/totals/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_functions/" + encodePathPart(id) + "/metrics/totals/", query));
   }
 
   async environments_hog_functions_icon_retrieve(environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_functions/icon/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_functions/icon/");
   }
 
   async environments_hog_functions_icons_retrieve(environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_functions/icons/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_functions/icons/");
   }
 
   async environments_hog_functions_rearrange_partial_update(environment_id: string, body?: T.environments_hog_functions_rearrange_partial_updateBody): Promise<T.environments_hog_functions_rearrange_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/hog_functions/rearrange/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/hog_functions/rearrange/", body, 'json');
   }
 
   async environments_insight_variables_list(environment_id: string, query?: Query): Promise<T.environments_insight_variables_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/insight_variables/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/insight_variables/", query));
   }
 
   async environments_insight_variables_create(environment_id: string, body?: T.environments_insight_variables_createBody): Promise<T.environments_insight_variables_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/insight_variables/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/insight_variables/", body, 'json');
   }
 
   async environments_insight_variables_retrieve(id: string, environment_id: string): Promise<T.environments_insight_variables_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/insight_variables/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/insight_variables/" + encodePathPart(id) + "/");
   }
 
   async environments_insight_variables_update(id: string, environment_id: string, body?: T.environments_insight_variables_updateBody): Promise<T.environments_insight_variables_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/insight_variables/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/insight_variables/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_insight_variables_partial_update(id: string, environment_id: string, body?: T.environments_insight_variables_partial_updateBody): Promise<T.environments_insight_variables_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/insight_variables/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/insight_variables/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_insight_variables_destroy(id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/insight_variables/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/insight_variables/" + encodePathPart(id) + "/");
   }
 
   async environments_insights_list(environment_id: string, query?: Query): Promise<T.environments_insights_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/insights/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/insights/", query));
   }
 
   async environments_insights_create(environment_id: string, query?: Query, body?: T.environments_insights_createBody): Promise<T.environments_insights_createResponse> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/insights/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/insights/", query), body, 'json');
   }
 
   async environments_insights_sharing_list(insight_id: string, environment_id: string): Promise<T.environments_insights_sharing_listResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/insights/" + encodeURIComponent(insight_id) + "/sharing/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/insights/" + encodePathPart(insight_id) + "/sharing/");
   }
 
   async environments_insights_sharing_passwords_create(insight_id: string, environment_id: string, body?: T.environments_insights_sharing_passwords_createBody): Promise<T.environments_insights_sharing_passwords_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/insights/" + encodeURIComponent(insight_id) + "/sharing/passwords/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/insights/" + encodePathPart(insight_id) + "/sharing/passwords/", body, 'json');
   }
 
   async environments_insights_sharing_passwords_destroy(insight_id: string, password_id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/insights/" + encodeURIComponent(insight_id) + "/sharing/passwords/" + encodeURIComponent(password_id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/insights/" + encodePathPart(insight_id) + "/sharing/passwords/" + encodePathPart(password_id) + "/");
   }
 
   async environments_insights_sharing_refresh_create(insight_id: string, environment_id: string, body?: T.environments_insights_sharing_refresh_createBody): Promise<T.environments_insights_sharing_refresh_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/insights/" + encodeURIComponent(insight_id) + "/sharing/refresh/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/insights/" + encodePathPart(insight_id) + "/sharing/refresh/", body, 'json');
   }
 
   async environments_insights_thresholds_list(insight_id: string, environment_id: string, query?: Query): Promise<T.environments_insights_thresholds_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/insights/" + encodeURIComponent(insight_id) + "/thresholds/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/insights/" + encodePathPart(insight_id) + "/thresholds/", query));
   }
 
   async environments_insights_thresholds_retrieve(id: string, insight_id: string, environment_id: string): Promise<T.environments_insights_thresholds_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/insights/" + encodeURIComponent(insight_id) + "/thresholds/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/insights/" + encodePathPart(insight_id) + "/thresholds/" + encodePathPart(id) + "/");
   }
 
   async environments_insights_retrieve(id: string, environment_id: string, query?: Query): Promise<T.environments_insights_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/insights/" + encodeURIComponent(id) + "/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/insights/" + encodePathPart(id) + "/", query));
   }
 
   async environments_insights_update(id: string, environment_id: string, query?: Query, body?: T.environments_insights_updateBody): Promise<T.environments_insights_updateResponse> {
-    return this.request('PUT', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/insights/" + encodeURIComponent(id) + "/", query), body, 'json');
+    return this.request('PUT', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/insights/" + encodePathPart(id) + "/", query), body, 'json');
   }
 
   async environments_insights_partial_update(id: string, environment_id: string, query?: Query, body?: T.environments_insights_partial_updateBody): Promise<T.environments_insights_partial_updateResponse> {
-    return this.request('PATCH', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/insights/" + encodeURIComponent(id) + "/", query), body, 'json');
+    return this.request('PATCH', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/insights/" + encodePathPart(id) + "/", query), body, 'json');
   }
 
   async environments_insights_destroy(id: string, environment_id: string, query?: Query): Promise<unknown> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/insights/" + encodeURIComponent(id) + "/", query));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/insights/" + encodePathPart(id) + "/", query));
   }
 
   async environments_insights_activity_retrieve(id: string, environment_id: string, query?: Query): Promise<T.environments_insights_activity_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/insights/" + encodeURIComponent(id) + "/activity/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/insights/" + encodePathPart(id) + "/activity/", query));
   }
 
   async environments_insights_analyze_retrieve(id: string, environment_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/insights/" + encodeURIComponent(id) + "/analyze/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/insights/" + encodePathPart(id) + "/analyze/", query));
   }
 
   async environments_insights_suggestions_retrieve(id: string, environment_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/insights/" + encodeURIComponent(id) + "/suggestions/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/insights/" + encodePathPart(id) + "/suggestions/", query));
   }
 
   async environments_insights_suggestions_create(id: string, environment_id: string, query?: Query, body?: T.environments_insights_suggestions_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/insights/" + encodeURIComponent(id) + "/suggestions/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/insights/" + encodePathPart(id) + "/suggestions/", query), body, 'json');
   }
 
   async environments_insights_all_activity_retrieve(environment_id: string, query?: Query): Promise<T.environments_insights_all_activity_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/insights/activity/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/insights/activity/", query));
   }
 
   async environments_insights_bulk_update_tags_create(environment_id: string, query?: Query, body?: T.environments_insights_bulk_update_tags_createBody): Promise<T.environments_insights_bulk_update_tags_createResponse> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/insights/bulk_update_tags/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/insights/bulk_update_tags/", query), body, 'json');
   }
 
   async environments_insights_cancel_create(environment_id: string, query?: Query, body?: T.environments_insights_cancel_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/insights/cancel/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/insights/cancel/", query), body, 'json');
   }
 
   async environments_insights_generate_metadata_create(environment_id: string, query?: Query, body?: T.environments_insights_generate_metadata_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/insights/generate_metadata/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/insights/generate_metadata/", query), body, 'json');
   }
 
   async environments_insights_my_last_viewed_retrieve(environment_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/insights/my_last_viewed/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/insights/my_last_viewed/", query));
   }
 
   async environments_insights_trending_retrieve(environment_id: string, query?: Query): Promise<T.environments_insights_trending_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/insights/trending/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/insights/trending/", query));
   }
 
   async environments_insights_viewed_create(environment_id: string, query?: Query, body?: T.environments_insights_viewed_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/insights/viewed/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/insights/viewed/", query), body, 'json');
   }
 
   async environments_integrations_list(environment_id: string, query?: Query): Promise<T.environments_integrations_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/integrations/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/integrations/", query));
   }
 
   async environments_integrations_create(environment_id: string, body?: T.environments_integrations_createBody): Promise<T.environments_integrations_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/integrations/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/integrations/", body, 'json');
   }
 
   async environments_integrations_retrieve(id: string, environment_id: string): Promise<T.environments_integrations_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/integrations/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/integrations/" + encodePathPart(id) + "/");
   }
 
   async environments_integrations_destroy(id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/integrations/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/integrations/" + encodePathPart(id) + "/");
   }
 
   async environments_integrations_anthropic_managed_agent_envs_retrieve(id: string, environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/integrations/" + encodeURIComponent(id) + "/anthropic_managed_agent_environments/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/integrations/" + encodePathPart(id) + "/anthropic_managed_agent_environments/");
   }
 
   async environments_integrations_anthropic_managed_agent_vaults_retrieve(id: string, environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/integrations/" + encodeURIComponent(id) + "/anthropic_managed_agent_vaults/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/integrations/" + encodePathPart(id) + "/anthropic_managed_agent_vaults/");
   }
 
   async environments_integrations_anthropic_managed_agents_retrieve(id: string, environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/integrations/" + encodeURIComponent(id) + "/anthropic_managed_agents/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/integrations/" + encodePathPart(id) + "/anthropic_managed_agents/");
   }
 
   async environments_integrations_channels_retrieve(id: string, environment_id: string, query?: Query): Promise<T.environments_integrations_channels_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/integrations/" + encodeURIComponent(id) + "/channels/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/integrations/" + encodePathPart(id) + "/channels/", query));
   }
 
   async environments_integrations_clickup_lists_retrieve(id: string, environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/integrations/" + encodeURIComponent(id) + "/clickup_lists/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/integrations/" + encodePathPart(id) + "/clickup_lists/");
   }
 
   async environments_integrations_clickup_spaces_retrieve(id: string, environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/integrations/" + encodeURIComponent(id) + "/clickup_spaces/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/integrations/" + encodePathPart(id) + "/clickup_spaces/");
   }
 
   async environments_integrations_clickup_workspaces_retrieve(id: string, environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/integrations/" + encodeURIComponent(id) + "/clickup_workspaces/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/integrations/" + encodePathPart(id) + "/clickup_workspaces/");
   }
 
   async environments_integrations_email_partial_update(id: string, environment_id: string, body?: T.environments_integrations_email_partial_updateBody): Promise<T.environments_integrations_email_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/integrations/" + encodeURIComponent(id) + "/email/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/integrations/" + encodePathPart(id) + "/email/", body, 'json');
   }
 
   async environments_integrations_email_verify_create(id: string, environment_id: string, body?: T.environments_integrations_email_verify_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/integrations/" + encodeURIComponent(id) + "/email/verify/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/integrations/" + encodePathPart(id) + "/email/verify/", body, 'json');
   }
 
   async environments_integrations_github_branches_retrieve(id: string, environment_id: string, query?: Query): Promise<T.environments_integrations_github_branches_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/integrations/" + encodeURIComponent(id) + "/github_branches/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/integrations/" + encodePathPart(id) + "/github_branches/", query));
   }
 
   async environments_integrations_github_repos_retrieve(id: string, environment_id: string, query?: Query): Promise<T.environments_integrations_github_repos_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/integrations/" + encodeURIComponent(id) + "/github_repos/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/integrations/" + encodePathPart(id) + "/github_repos/", query));
   }
 
   async environments_integrations_github_repos_refresh_create(id: string, environment_id: string, body?: Record<string, unknown>): Promise<T.environments_integrations_github_repos_refresh_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/integrations/" + encodeURIComponent(id) + "/github_repos/refresh/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/integrations/" + encodePathPart(id) + "/github_repos/refresh/", body, 'json');
   }
 
   async environments_integrations_github_teams_retrieve(id: string, environment_id: string, query?: Query): Promise<T.environments_integrations_github_teams_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/integrations/" + encodeURIComponent(id) + "/github_teams/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/integrations/" + encodePathPart(id) + "/github_teams/", query));
   }
 
   async environments_integrations_google_accessible_accounts_retrieve(id: string, environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/integrations/" + encodeURIComponent(id) + "/google_accessible_accounts/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/integrations/" + encodePathPart(id) + "/google_accessible_accounts/");
   }
 
   async environments_integrations_google_conversion_actions_retrieve(id: string, environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/integrations/" + encodeURIComponent(id) + "/google_conversion_actions/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/integrations/" + encodePathPart(id) + "/google_conversion_actions/");
   }
 
   async environments_integrations_jira_projects_retrieve(id: string, environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/integrations/" + encodeURIComponent(id) + "/jira_projects/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/integrations/" + encodePathPart(id) + "/jira_projects/");
   }
 
   async environments_integrations_linear_teams_retrieve(id: string, environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/integrations/" + encodeURIComponent(id) + "/linear_teams/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/integrations/" + encodePathPart(id) + "/linear_teams/");
   }
 
   async environments_integrations_linkedin_ads_accounts_retrieve(id: string, environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/integrations/" + encodeURIComponent(id) + "/linkedin_ads_accounts/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/integrations/" + encodePathPart(id) + "/linkedin_ads_accounts/");
   }
 
   async environments_integrations_linkedin_ads_conversion_rules_retrieve(id: string, environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/integrations/" + encodeURIComponent(id) + "/linkedin_ads_conversion_rules/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/integrations/" + encodePathPart(id) + "/linkedin_ads_conversion_rules/");
   }
 
   async environments_integrations_twilio_phone_numbers_retrieve(id: string, environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/integrations/" + encodeURIComponent(id) + "/twilio_phone_numbers/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/integrations/" + encodePathPart(id) + "/twilio_phone_numbers/");
   }
 
   async environments_integrations_authorize_retrieve(environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/integrations/authorize/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/integrations/authorize/");
   }
 
   async environments_integrations_domain_connect_apply_url_create(environment_id: string, body?: T.environments_integrations_domain_connect_apply_url_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/integrations/domain-connect/apply-url/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/integrations/domain-connect/apply-url/", body, 'json');
   }
 
   async environments_integrations_domain_connect_check_retrieve(environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/integrations/domain-connect/check/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/integrations/domain-connect/check/");
   }
 
   async environments_integrations_github_link_existing_create(environment_id: string, body?: T.environments_integrations_github_link_existing_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/integrations/github/link_existing/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/integrations/github/link_existing/", body, 'json');
   }
 
   async environments_integrations_github_oauth_authorize_create(environment_id: string, body?: T.environments_integrations_github_oauth_authorize_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/integrations/github/oauth_authorize/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/integrations/github/oauth_authorize/", body, 'json');
   }
 
   async environments_logs_alerts_list(environment_id: string, query?: Query): Promise<T.environments_logs_alerts_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/logs/alerts/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/logs/alerts/", query));
   }
 
   async environments_logs_alerts_create(environment_id: string, body?: T.environments_logs_alerts_createBody): Promise<T.environments_logs_alerts_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/logs/alerts/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/logs/alerts/", body, 'json');
   }
 
   async environments_logs_alerts_retrieve(id: string, environment_id: string): Promise<T.environments_logs_alerts_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/logs/alerts/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/logs/alerts/" + encodePathPart(id) + "/");
   }
 
   async environments_logs_alerts_update(id: string, environment_id: string, body?: T.environments_logs_alerts_updateBody): Promise<T.environments_logs_alerts_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/logs/alerts/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/logs/alerts/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_logs_alerts_partial_update(id: string, environment_id: string, body?: T.environments_logs_alerts_partial_updateBody): Promise<T.environments_logs_alerts_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/logs/alerts/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/logs/alerts/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_logs_alerts_destroy(id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/logs/alerts/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/logs/alerts/" + encodePathPart(id) + "/");
   }
 
   async environments_logs_alerts_destinations_create(id: string, environment_id: string, body?: T.environments_logs_alerts_destinations_createBody): Promise<T.environments_logs_alerts_destinations_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/logs/alerts/" + encodeURIComponent(id) + "/destinations/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/logs/alerts/" + encodePathPart(id) + "/destinations/", body, 'json');
   }
 
   async environments_logs_alerts_destinations_delete_create(id: string, environment_id: string, body?: T.environments_logs_alerts_destinations_delete_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/logs/alerts/" + encodeURIComponent(id) + "/destinations/delete/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/logs/alerts/" + encodePathPart(id) + "/destinations/delete/", body, 'json');
   }
 
   async environments_logs_alerts_events_list(id: string, environment_id: string, query?: Query): Promise<T.environments_logs_alerts_events_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/logs/alerts/" + encodeURIComponent(id) + "/events/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/logs/alerts/" + encodePathPart(id) + "/events/", query));
   }
 
   async environments_logs_alerts_reset_create(id: string, environment_id: string, body?: Record<string, unknown>): Promise<T.environments_logs_alerts_reset_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/logs/alerts/" + encodeURIComponent(id) + "/reset/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/logs/alerts/" + encodePathPart(id) + "/reset/", body, 'json');
   }
 
   async environments_logs_alerts_simulate_create(environment_id: string, body?: T.environments_logs_alerts_simulate_createBody): Promise<T.environments_logs_alerts_simulate_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/logs/alerts/simulate/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/logs/alerts/simulate/", body, 'json');
   }
 
   async environments_logs_attributes_retrieve(environment_id: string, query?: Query): Promise<T.environments_logs_attributes_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/logs/attributes/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/logs/attributes/", query));
   }
 
   async environments_logs_count_create(environment_id: string, body?: T.environments_logs_count_createBody): Promise<T.environments_logs_count_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/logs/count/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/logs/count/", body, 'json');
   }
 
   async environments_logs_count_ranges_create(environment_id: string, body?: T.environments_logs_count_ranges_createBody): Promise<T.environments_logs_count_ranges_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/logs/count-ranges/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/logs/count-ranges/", body, 'json');
   }
 
   async environments_logs_export_create(environment_id: string, body?: Record<string, unknown>): Promise<T.environments_logs_export_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/logs/export/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/logs/export/", body, 'json');
   }
 
   async environments_logs_has_logs_retrieve(environment_id: string): Promise<T.environments_logs_has_logs_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/logs/has_logs/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/logs/has_logs/");
   }
 
   async environments_logs_query_create(environment_id: string, body?: T.environments_logs_query_createBody): Promise<T.environments_logs_query_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/logs/query/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/logs/query/", body, 'json');
   }
 
   async environments_logs_sampling_rules_list(environment_id: string, query?: Query): Promise<T.environments_logs_sampling_rules_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/logs/sampling_rules/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/logs/sampling_rules/", query));
   }
 
   async environments_logs_sampling_rules_create(environment_id: string, body?: T.environments_logs_sampling_rules_createBody): Promise<T.environments_logs_sampling_rules_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/logs/sampling_rules/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/logs/sampling_rules/", body, 'json');
   }
 
   async environments_logs_sampling_rules_retrieve(id: string, environment_id: string): Promise<T.environments_logs_sampling_rules_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/logs/sampling_rules/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/logs/sampling_rules/" + encodePathPart(id) + "/");
   }
 
   async environments_logs_sampling_rules_update(id: string, environment_id: string, body?: T.environments_logs_sampling_rules_updateBody): Promise<T.environments_logs_sampling_rules_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/logs/sampling_rules/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/logs/sampling_rules/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_logs_sampling_rules_partial_update(id: string, environment_id: string, body?: T.environments_logs_sampling_rules_partial_updateBody): Promise<T.environments_logs_sampling_rules_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/logs/sampling_rules/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/logs/sampling_rules/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_logs_sampling_rules_destroy(id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/logs/sampling_rules/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/logs/sampling_rules/" + encodePathPart(id) + "/");
   }
 
   async environments_logs_sampling_rules_simulate_create(id: string, environment_id: string, body?: Record<string, unknown>): Promise<T.environments_logs_sampling_rules_simulate_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/logs/sampling_rules/" + encodeURIComponent(id) + "/simulate/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/logs/sampling_rules/" + encodePathPart(id) + "/simulate/", body, 'json');
   }
 
   async environments_logs_sampling_rules_reorder_create(environment_id: string, query?: Query, body?: T.environments_logs_sampling_rules_reorder_createBody): Promise<T.environments_logs_sampling_rules_reorder_createResponse> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/logs/sampling_rules/reorder/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/logs/sampling_rules/reorder/", query), body, 'json');
   }
 
   async environments_logs_services_create(environment_id: string, body?: T.environments_logs_services_createBody): Promise<T.environments_logs_services_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/logs/services/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/logs/services/", body, 'json');
   }
 
   async environments_logs_sparkline_create(environment_id: string, body?: T.environments_logs_sparkline_createBody): Promise<T.environments_logs_sparkline_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/logs/sparkline/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/logs/sparkline/", body, 'json');
   }
 
   async environments_logs_values_retrieve(environment_id: string, query?: Query): Promise<T.environments_logs_values_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/logs/values/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/logs/values/", query));
   }
 
   async environments_metrics_has_metrics_retrieve(environment_id: string): Promise<T.environments_metrics_has_metrics_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/metrics/has_metrics/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/metrics/has_metrics/");
   }
 
   async environments_metrics_query_create(environment_id: string, body?: T.environments_metrics_query_createBody): Promise<T.environments_metrics_query_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/metrics/query/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/metrics/query/", body, 'json');
   }
 
   async environments_metrics_values_retrieve(environment_id: string, query?: Query): Promise<T.environments_metrics_values_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/metrics/values/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/metrics/values/", query));
   }
 
   async environments_persisted_folder_list(environment_id: string, query?: Query): Promise<T.environments_persisted_folder_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/persisted_folder/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/persisted_folder/", query));
   }
 
   async environments_persisted_folder_create(environment_id: string, body?: T.environments_persisted_folder_createBody): Promise<T.environments_persisted_folder_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/persisted_folder/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/persisted_folder/", body, 'json');
   }
 
   async environments_persisted_folder_retrieve(id: string, environment_id: string): Promise<T.environments_persisted_folder_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/persisted_folder/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/persisted_folder/" + encodePathPart(id) + "/");
   }
 
   async environments_persisted_folder_update(id: string, environment_id: string, body?: T.environments_persisted_folder_updateBody): Promise<T.environments_persisted_folder_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/persisted_folder/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/persisted_folder/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_persisted_folder_partial_update(id: string, environment_id: string, body?: T.environments_persisted_folder_partial_updateBody): Promise<T.environments_persisted_folder_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/persisted_folder/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/persisted_folder/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_persisted_folder_destroy(id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/persisted_folder/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/persisted_folder/" + encodePathPart(id) + "/");
   }
 
   async environments_persons_list(environment_id: string, query?: Query): Promise<T.environments_persons_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/persons/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/persons/", query));
   }
 
   async environments_persons_retrieve(id: string, environment_id: string, query?: Query): Promise<T.environments_persons_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/persons/" + encodeURIComponent(id) + "/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/persons/" + encodePathPart(id) + "/", query));
   }
 
   async environments_persons_update(id: string, environment_id: string, query?: Query, body?: T.environments_persons_updateBody): Promise<T.environments_persons_updateResponse> {
-    return this.request('PUT', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/persons/" + encodeURIComponent(id) + "/", query), body, 'json');
+    return this.request('PUT', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/persons/" + encodePathPart(id) + "/", query), body, 'json');
   }
 
   async environments_persons_partial_update(id: string, environment_id: string, query?: Query, body?: T.environments_persons_partial_updateBody): Promise<T.environments_persons_partial_updateResponse> {
-    return this.request('PATCH', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/persons/" + encodeURIComponent(id) + "/", query), body, 'json');
+    return this.request('PATCH', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/persons/" + encodePathPart(id) + "/", query), body, 'json');
   }
 
   async environments_persons_activity_retrieve(id: string, environment_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/persons/" + encodeURIComponent(id) + "/activity/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/persons/" + encodePathPart(id) + "/activity/", query));
   }
 
   async environments_persons_delete_property_create(id: string, environment_id: string, query?: Query, body?: T.environments_persons_delete_property_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/persons/" + encodeURIComponent(id) + "/delete_property/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/persons/" + encodePathPart(id) + "/delete_property/", query), body, 'json');
   }
 
   async environments_persons_properties_timeline_retrieve(id: string, environment_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/persons/" + encodeURIComponent(id) + "/properties_timeline/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/persons/" + encodePathPart(id) + "/properties_timeline/", query));
   }
 
   async environments_persons_split_create(id: string, environment_id: string, query?: Query, body?: T.environments_persons_split_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/persons/" + encodeURIComponent(id) + "/split/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/persons/" + encodePathPart(id) + "/split/", query), body, 'json');
   }
 
   async environments_persons_update_property_create(id: string, environment_id: string, query?: Query, body?: T.environments_persons_update_property_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/persons/" + encodeURIComponent(id) + "/update_property/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/persons/" + encodePathPart(id) + "/update_property/", query), body, 'json');
   }
 
   async environments_persons_all_activity_retrieve(environment_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/persons/activity/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/persons/activity/", query));
   }
 
   async environments_persons_batch_by_distinct_ids_create(environment_id: string, query?: Query, body?: T.environments_persons_batch_by_distinct_ids_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/persons/batch_by_distinct_ids/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/persons/batch_by_distinct_ids/", query), body, 'json');
   }
 
   async environments_persons_batch_by_uuids_create(environment_id: string, query?: Query, body?: T.environments_persons_batch_by_uuids_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/persons/batch_by_uuids/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/persons/batch_by_uuids/", query), body, 'json');
   }
 
   async environments_persons_bulk_delete_create(environment_id: string, query?: Query, body?: T.environments_persons_bulk_delete_createBody): Promise<T.environments_persons_bulk_delete_createResponse> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/persons/bulk_delete/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/persons/bulk_delete/", query), body, 'json');
   }
 
   async environments_persons_cohorts_retrieve(environment_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/persons/cohorts/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/persons/cohorts/", query));
   }
 
   async environments_persons_deletion_status_list(environment_id: string, query?: Query): Promise<T.environments_persons_deletion_status_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/persons/deletion_status/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/persons/deletion_status/", query));
   }
 
   async environments_persons_funnel_retrieve(environment_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/persons/funnel/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/persons/funnel/", query));
   }
 
   async environments_persons_funnel_create(environment_id: string, query?: Query, body?: T.environments_persons_funnel_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/persons/funnel/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/persons/funnel/", query), body, 'json');
   }
 
   async environments_persons_funnel_correlation_retrieve(environment_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/persons/funnel/correlation/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/persons/funnel/correlation/", query));
   }
 
   async environments_persons_funnel_correlation_create(environment_id: string, query?: Query, body?: T.environments_persons_funnel_correlation_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/persons/funnel/correlation/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/persons/funnel/correlation/", query), body, 'json');
   }
 
   async environments_persons_lifecycle_retrieve(environment_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/persons/lifecycle/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/persons/lifecycle/", query));
   }
 
   async environments_persons_properties_at_time_retrieve(environment_id: string, query?: Query): Promise<T.environments_persons_properties_at_time_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/persons/properties_at_time/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/persons/properties_at_time/", query));
   }
 
   async environments_persons_reset_person_distinct_id_create(environment_id: string, query?: Query, body?: T.environments_persons_reset_person_distinct_id_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/persons/reset_person_distinct_id/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/persons/reset_person_distinct_id/", query), body, 'json');
   }
 
   async environments_persons_trends_retrieve(environment_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/persons/trends/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/persons/trends/", query));
   }
 
   async environments_persons_values_retrieve(environment_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/persons/values/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/persons/values/", query));
   }
 
   async environments_plugin_configs_logs_list(plugin_config_id: string, environment_id: string, query?: Query): Promise<T.environments_plugin_configs_logs_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/plugin_configs/" + encodeURIComponent(plugin_config_id) + "/logs/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/plugin_configs/" + encodePathPart(plugin_config_id) + "/logs/", query));
   }
 
   async environments_project_secret_api_keys_list(environment_id: string, query?: Query): Promise<T.environments_project_secret_api_keys_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/project_secret_api_keys/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/project_secret_api_keys/", query));
   }
 
   async environments_project_secret_api_keys_create(environment_id: string, body?: T.environments_project_secret_api_keys_createBody): Promise<T.environments_project_secret_api_keys_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/project_secret_api_keys/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/project_secret_api_keys/", body, 'json');
   }
 
   async environments_project_secret_api_keys_retrieve(id: string, environment_id: string): Promise<T.environments_project_secret_api_keys_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/project_secret_api_keys/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/project_secret_api_keys/" + encodePathPart(id) + "/");
   }
 
   async environments_project_secret_api_keys_update(id: string, environment_id: string, body?: T.environments_project_secret_api_keys_updateBody): Promise<T.environments_project_secret_api_keys_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/project_secret_api_keys/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/project_secret_api_keys/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_project_secret_api_keys_partial_update(id: string, environment_id: string, body?: T.environments_project_secret_api_keys_partial_updateBody): Promise<T.environments_project_secret_api_keys_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/project_secret_api_keys/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/project_secret_api_keys/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_project_secret_api_keys_destroy(id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/project_secret_api_keys/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/project_secret_api_keys/" + encodePathPart(id) + "/");
   }
 
   async environments_project_secret_api_keys_roll_create(id: string, environment_id: string, body?: Record<string, unknown>): Promise<T.environments_project_secret_api_keys_roll_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/project_secret_api_keys/" + encodeURIComponent(id) + "/roll/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/project_secret_api_keys/" + encodePathPart(id) + "/roll/", body, 'json');
   }
 
   async environments_query_create(environment_id: string, body?: T.environments_query_createBody): Promise<T.environments_query_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/query/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/query/", body, 'json');
   }
 
   async environments_query_retrieve(id: string, environment_id: string): Promise<T.environments_query_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/query/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/query/" + encodePathPart(id) + "/");
   }
 
   async environments_query_destroy(id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/query/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/query/" + encodePathPart(id) + "/");
   }
 
   async environments_query_log_retrieve(id: string, environment_id: string): Promise<T.environments_query_log_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/query/" + encodeURIComponent(id) + "/log/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/query/" + encodePathPart(id) + "/log/");
   }
 
   async environments_query_create_with_kind(query_kind: string, environment_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/query/" + encodeURIComponent(query_kind) + "/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/query/" + encodePathPart(query_kind) + "/", body, 'json');
   }
 
   async environments_query_check_auth_for_async_create(environment_id: string, body?: Record<string, unknown>): Promise<T.environments_query_check_auth_for_async_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/query/check_auth_for_async/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/query/check_auth_for_async/", body, 'json');
   }
 
   async environments_query_draft_sql_retrieve(environment_id: string): Promise<T.environments_query_draft_sql_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/query/draft_sql/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/query/draft_sql/");
   }
 
   async environments_query_upgrade_create(environment_id: string, body?: T.environments_query_upgrade_createBody): Promise<T.environments_query_upgrade_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/query/upgrade/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/query/upgrade/", body, 'json');
   }
 
   async environments_saved_list(environment_id: string, query?: Query): Promise<T.environments_saved_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/saved/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/saved/", query));
   }
 
   async environments_saved_create(environment_id: string, body?: T.environments_saved_createBody): Promise<T.environments_saved_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/saved/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/saved/", body, 'json');
   }
 
   async environments_saved_retrieve(short_id: string, environment_id: string): Promise<T.environments_saved_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/saved/" + encodeURIComponent(short_id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/saved/" + encodePathPart(short_id) + "/");
   }
 
   async environments_saved_partial_update(short_id: string, environment_id: string, body?: T.environments_saved_partial_updateBody): Promise<T.environments_saved_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/saved/" + encodeURIComponent(short_id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/saved/" + encodePathPart(short_id) + "/", body, 'json');
   }
 
   async environments_saved_destroy(short_id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/saved/" + encodeURIComponent(short_id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/saved/" + encodePathPart(short_id) + "/");
   }
 
   async environments_saved_regenerate_create(short_id: string, environment_id: string, body?: T.environments_saved_regenerate_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/saved/" + encodeURIComponent(short_id) + "/regenerate/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/saved/" + encodePathPart(short_id) + "/regenerate/", body, 'json');
   }
 
   async environments_session_recording_playlists_list(environment_id: string, query?: Query): Promise<T.environments_session_recording_playlists_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/session_recording_playlists/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/session_recording_playlists/", query));
   }
 
   async environments_session_recording_playlists_create(environment_id: string, body?: T.environments_session_recording_playlists_createBody): Promise<T.environments_session_recording_playlists_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/session_recording_playlists/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/session_recording_playlists/", body, 'json');
   }
 
   async environments_session_recording_playlists_retrieve(short_id: string, environment_id: string): Promise<T.environments_session_recording_playlists_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/session_recording_playlists/" + encodeURIComponent(short_id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/session_recording_playlists/" + encodePathPart(short_id) + "/");
   }
 
   async environments_session_recording_playlists_update(short_id: string, environment_id: string, body?: T.environments_session_recording_playlists_updateBody): Promise<T.environments_session_recording_playlists_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/session_recording_playlists/" + encodeURIComponent(short_id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/session_recording_playlists/" + encodePathPart(short_id) + "/", body, 'json');
   }
 
   async environments_session_recording_playlists_partial_update(short_id: string, environment_id: string, body?: T.environments_session_recording_playlists_partial_updateBody): Promise<T.environments_session_recording_playlists_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/session_recording_playlists/" + encodeURIComponent(short_id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/session_recording_playlists/" + encodePathPart(short_id) + "/", body, 'json');
   }
 
   async environments_session_recording_playlists_destroy(short_id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/session_recording_playlists/" + encodeURIComponent(short_id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/session_recording_playlists/" + encodePathPart(short_id) + "/");
   }
 
   async environments_session_recording_playlists_recordings_retrieve(short_id: string, environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/session_recording_playlists/" + encodeURIComponent(short_id) + "/recordings/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/session_recording_playlists/" + encodePathPart(short_id) + "/recordings/");
   }
 
   async environments_session_recording_playlists_recordings_create(session_recording_id: string, short_id: string, environment_id: string, body?: T.environments_session_recording_playlists_recordings_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/session_recording_playlists/" + encodeURIComponent(short_id) + "/recordings/" + encodeURIComponent(session_recording_id) + "/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/session_recording_playlists/" + encodePathPart(short_id) + "/recordings/" + encodePathPart(session_recording_id) + "/", body, 'json');
   }
 
   async environments_session_recording_playlists_recordings_destroy(session_recording_id: string, short_id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/session_recording_playlists/" + encodeURIComponent(short_id) + "/recordings/" + encodeURIComponent(session_recording_id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/session_recording_playlists/" + encodePathPart(short_id) + "/recordings/" + encodePathPart(session_recording_id) + "/");
   }
 
   async environments_session_recordings_list(environment_id: string, query?: Query): Promise<T.environments_session_recordings_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/session_recordings/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/session_recordings/", query));
   }
 
   async environments_session_recordings_retrieve(id: string, environment_id: string): Promise<T.environments_session_recordings_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/session_recordings/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/session_recordings/" + encodePathPart(id) + "/");
   }
 
   async environments_session_recordings_update(id: string, environment_id: string, body?: T.environments_session_recordings_updateBody): Promise<T.environments_session_recordings_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/session_recordings/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/session_recordings/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_session_recordings_partial_update(id: string, environment_id: string, body?: T.environments_session_recordings_partial_updateBody): Promise<T.environments_session_recordings_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/session_recordings/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/session_recordings/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_session_recordings_destroy(id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/session_recordings/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/session_recordings/" + encodePathPart(id) + "/");
   }
 
   async environments_session_recordings_sharing_list(recording_id: string, environment_id: string): Promise<T.environments_session_recordings_sharing_listResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/session_recordings/" + encodeURIComponent(recording_id) + "/sharing/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/session_recordings/" + encodePathPart(recording_id) + "/sharing/");
   }
 
   async environments_session_recordings_sharing_passwords_create(recording_id: string, environment_id: string, body?: T.environments_session_recordings_sharing_passwords_createBody): Promise<T.environments_session_recordings_sharing_passwords_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/session_recordings/" + encodeURIComponent(recording_id) + "/sharing/passwords/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/session_recordings/" + encodePathPart(recording_id) + "/sharing/passwords/", body, 'json');
   }
 
   async environments_session_recordings_sharing_passwords_destroy(password_id: string, recording_id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/session_recordings/" + encodeURIComponent(recording_id) + "/sharing/passwords/" + encodeURIComponent(password_id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/session_recordings/" + encodePathPart(recording_id) + "/sharing/passwords/" + encodePathPart(password_id) + "/");
   }
 
   async environments_session_recordings_sharing_refresh_create(recording_id: string, environment_id: string, body?: T.environments_session_recordings_sharing_refresh_createBody): Promise<T.environments_session_recordings_sharing_refresh_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/session_recordings/" + encodeURIComponent(recording_id) + "/sharing/refresh/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/session_recordings/" + encodePathPart(recording_id) + "/sharing/refresh/", body, 'json');
   }
 
   async environments_sessions_property_definitions_retrieve(environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/sessions/property_definitions/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/sessions/property_definitions/");
   }
 
   async environments_sessions_values_retrieve(environment_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/sessions/values/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/sessions/values/");
   }
 
   async environments_subscriptions_list(environment_id: string, query?: Query): Promise<T.environments_subscriptions_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/subscriptions/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/subscriptions/", query));
   }
 
   async environments_subscriptions_create(environment_id: string, body?: T.environments_subscriptions_createBody): Promise<T.environments_subscriptions_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/subscriptions/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/subscriptions/", body, 'json');
   }
 
   async environments_subscriptions_retrieve(id: string, environment_id: string): Promise<T.environments_subscriptions_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/subscriptions/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/subscriptions/" + encodePathPart(id) + "/");
   }
 
   async environments_subscriptions_update(id: string, environment_id: string, body?: T.environments_subscriptions_updateBody): Promise<T.environments_subscriptions_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/subscriptions/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/subscriptions/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_subscriptions_partial_update(id: string, environment_id: string, body?: T.environments_subscriptions_partial_updateBody): Promise<T.environments_subscriptions_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/subscriptions/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/subscriptions/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_subscriptions_destroy(id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/subscriptions/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/subscriptions/" + encodePathPart(id) + "/");
   }
 
   async environments_subscriptions_test_delivery_create(id: string, environment_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/subscriptions/" + encodeURIComponent(id) + "/test-delivery/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/subscriptions/" + encodePathPart(id) + "/test-delivery/", body, 'json');
   }
 
   async environments_subscriptions_summary_quota_retrieve(environment_id: string): Promise<T.environments_subscriptions_summary_quota_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/subscriptions/summary_quota/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/subscriptions/summary_quota/");
   }
 
   async environments_warehouse_saved_queries_list(environment_id: string, query?: Query): Promise<T.environments_warehouse_saved_queries_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_saved_queries/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_saved_queries/", query));
   }
 
   async environments_warehouse_saved_queries_create(environment_id: string, body?: T.environments_warehouse_saved_queries_createBody): Promise<T.environments_warehouse_saved_queries_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_saved_queries/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_saved_queries/", body, 'json');
   }
 
   async environments_warehouse_saved_queries_retrieve(id: string, environment_id: string): Promise<T.environments_warehouse_saved_queries_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_saved_queries/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_saved_queries/" + encodePathPart(id) + "/");
   }
 
   async environments_warehouse_saved_queries_update(id: string, environment_id: string, body?: T.environments_warehouse_saved_queries_updateBody): Promise<T.environments_warehouse_saved_queries_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_saved_queries/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_saved_queries/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_warehouse_saved_queries_partial_update(id: string, environment_id: string, body?: T.environments_warehouse_saved_queries_partial_updateBody): Promise<T.environments_warehouse_saved_queries_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_saved_queries/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_saved_queries/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_warehouse_saved_queries_destroy(id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_saved_queries/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_saved_queries/" + encodePathPart(id) + "/");
   }
 
   async environments_warehouse_saved_queries_activity_retrieve(id: string, environment_id: string): Promise<T.environments_warehouse_saved_queries_activity_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_saved_queries/" + encodeURIComponent(id) + "/activity/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_saved_queries/" + encodePathPart(id) + "/activity/");
   }
 
   async environments_warehouse_saved_queries_ancestors_create(id: string, environment_id: string, body?: T.environments_warehouse_saved_queries_ancestors_createBody): Promise<T.environments_warehouse_saved_queries_ancestors_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_saved_queries/" + encodeURIComponent(id) + "/ancestors/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_saved_queries/" + encodePathPart(id) + "/ancestors/", body, 'json');
   }
 
   async environments_warehouse_saved_queries_cancel_create(id: string, environment_id: string, body?: T.environments_warehouse_saved_queries_cancel_createBody): Promise<T.environments_warehouse_saved_queries_cancel_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_saved_queries/" + encodeURIComponent(id) + "/cancel/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_saved_queries/" + encodePathPart(id) + "/cancel/", body, 'json');
   }
 
   async environments_warehouse_saved_queries_dependencies_retrieve(id: string, environment_id: string): Promise<T.environments_warehouse_saved_queries_dependencies_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_saved_queries/" + encodeURIComponent(id) + "/dependencies/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_saved_queries/" + encodePathPart(id) + "/dependencies/");
   }
 
   async environments_warehouse_saved_queries_descendants_create(id: string, environment_id: string, body?: T.environments_warehouse_saved_queries_descendants_createBody): Promise<T.environments_warehouse_saved_queries_descendants_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_saved_queries/" + encodeURIComponent(id) + "/descendants/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_saved_queries/" + encodePathPart(id) + "/descendants/", body, 'json');
   }
 
   async environments_warehouse_saved_queries_materialize_create(id: string, environment_id: string, body?: T.environments_warehouse_saved_queries_materialize_createBody): Promise<T.environments_warehouse_saved_queries_materialize_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_saved_queries/" + encodeURIComponent(id) + "/materialize/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_saved_queries/" + encodePathPart(id) + "/materialize/", body, 'json');
   }
 
   async environments_warehouse_saved_queries_revert_materialization_create(id: string, environment_id: string, body?: T.environments_warehouse_saved_queries_revert_materialization_createBody): Promise<T.environments_warehouse_saved_queries_revert_materialization_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_saved_queries/" + encodeURIComponent(id) + "/revert_materialization/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_saved_queries/" + encodePathPart(id) + "/revert_materialization/", body, 'json');
   }
 
   async environments_warehouse_saved_queries_run_create(id: string, environment_id: string, body?: T.environments_warehouse_saved_queries_run_createBody): Promise<T.environments_warehouse_saved_queries_run_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_saved_queries/" + encodeURIComponent(id) + "/run/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_saved_queries/" + encodePathPart(id) + "/run/", body, 'json');
   }
 
   async environments_warehouse_saved_queries_run_history_retrieve(id: string, environment_id: string): Promise<T.environments_warehouse_saved_queries_run_history_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_saved_queries/" + encodeURIComponent(id) + "/run_history/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_saved_queries/" + encodePathPart(id) + "/run_history/");
   }
 
   async environments_warehouse_saved_queries_resume_schedules_create(environment_id: string, body?: T.environments_warehouse_saved_queries_resume_schedules_createBody): Promise<T.environments_warehouse_saved_queries_resume_schedules_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_saved_queries/resume_schedules/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_saved_queries/resume_schedules/", body, 'json');
   }
 
   async environments_warehouse_saved_query_folders_list(environment_id: string): Promise<T.environments_warehouse_saved_query_folders_listResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_saved_query_folders/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_saved_query_folders/");
   }
 
   async environments_warehouse_saved_query_folders_create(environment_id: string, body?: T.environments_warehouse_saved_query_folders_createBody): Promise<T.environments_warehouse_saved_query_folders_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_saved_query_folders/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_saved_query_folders/", body, 'json');
   }
 
   async environments_warehouse_saved_query_folders_retrieve(id: string, environment_id: string): Promise<T.environments_warehouse_saved_query_folders_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_saved_query_folders/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_saved_query_folders/" + encodePathPart(id) + "/");
   }
 
   async environments_warehouse_saved_query_folders_partial_update(id: string, environment_id: string, body?: T.environments_warehouse_saved_query_folders_partial_updateBody): Promise<T.environments_warehouse_saved_query_folders_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_saved_query_folders/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_saved_query_folders/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_warehouse_saved_query_folders_destroy(id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_saved_query_folders/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_saved_query_folders/" + encodePathPart(id) + "/");
   }
 
   async environments_warehouse_tables_list(environment_id: string, query?: Query): Promise<T.environments_warehouse_tables_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_tables/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_tables/", query));
   }
 
   async environments_warehouse_tables_create(environment_id: string, body?: T.environments_warehouse_tables_createBody): Promise<T.environments_warehouse_tables_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_tables/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_tables/", body, 'json');
   }
 
   async environments_warehouse_tables_retrieve(id: string, environment_id: string): Promise<T.environments_warehouse_tables_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_tables/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_tables/" + encodePathPart(id) + "/");
   }
 
   async environments_warehouse_tables_update(id: string, environment_id: string, body?: T.environments_warehouse_tables_updateBody): Promise<T.environments_warehouse_tables_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_tables/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_tables/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_warehouse_tables_partial_update(id: string, environment_id: string, body?: T.environments_warehouse_tables_partial_updateBody): Promise<T.environments_warehouse_tables_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_tables/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_tables/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_warehouse_tables_destroy(id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_tables/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_tables/" + encodePathPart(id) + "/");
   }
 
   async environments_warehouse_tables_refresh_schema_create(id: string, environment_id: string, body?: T.environments_warehouse_tables_refresh_schema_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_tables/" + encodeURIComponent(id) + "/refresh_schema/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_tables/" + encodePathPart(id) + "/refresh_schema/", body, 'json');
   }
 
   async environments_warehouse_tables_update_schema_create(id: string, environment_id: string, body?: T.environments_warehouse_tables_update_schema_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_tables/" + encodeURIComponent(id) + "/update_schema/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_tables/" + encodePathPart(id) + "/update_schema/", body, 'json');
   }
 
   async environments_warehouse_tables_file_create(environment_id: string, body?: T.environments_warehouse_tables_file_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_tables/file/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_tables/file/", body, 'json');
   }
 
   async environments_warehouse_view_link_list(environment_id: string, query?: Query): Promise<T.environments_warehouse_view_link_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_view_link/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_view_link/", query));
   }
 
   async environments_warehouse_view_link_create(environment_id: string, body?: T.environments_warehouse_view_link_createBody): Promise<T.environments_warehouse_view_link_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_view_link/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_view_link/", body, 'json');
   }
 
   async environments_warehouse_view_link_retrieve(id: string, environment_id: string): Promise<T.environments_warehouse_view_link_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_view_link/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_view_link/" + encodePathPart(id) + "/");
   }
 
   async environments_warehouse_view_link_update(id: string, environment_id: string, body?: T.environments_warehouse_view_link_updateBody): Promise<T.environments_warehouse_view_link_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_view_link/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_view_link/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_warehouse_view_link_partial_update(id: string, environment_id: string, body?: T.environments_warehouse_view_link_partial_updateBody): Promise<T.environments_warehouse_view_link_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_view_link/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_view_link/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_warehouse_view_link_destroy(id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_view_link/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_view_link/" + encodePathPart(id) + "/");
   }
 
   async environments_warehouse_view_link_validate_create(environment_id: string, body?: T.environments_warehouse_view_link_validate_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_view_link/validate/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_view_link/validate/", body, 'json');
   }
 
   async environments_warehouse_view_links_list(environment_id: string, query?: Query): Promise<T.environments_warehouse_view_links_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_view_links/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_view_links/", query));
   }
 
   async environments_warehouse_view_links_create(environment_id: string, body?: T.environments_warehouse_view_links_createBody): Promise<T.environments_warehouse_view_links_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_view_links/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_view_links/", body, 'json');
   }
 
   async environments_warehouse_view_links_retrieve(id: string, environment_id: string): Promise<T.environments_warehouse_view_links_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_view_links/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_view_links/" + encodePathPart(id) + "/");
   }
 
   async environments_warehouse_view_links_update(id: string, environment_id: string, body?: T.environments_warehouse_view_links_updateBody): Promise<T.environments_warehouse_view_links_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_view_links/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_view_links/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_warehouse_view_links_partial_update(id: string, environment_id: string, body?: T.environments_warehouse_view_links_partial_updateBody): Promise<T.environments_warehouse_view_links_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_view_links/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_view_links/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_warehouse_view_links_destroy(id: string, environment_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_view_links/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_view_links/" + encodePathPart(id) + "/");
   }
 
   async environments_warehouse_view_links_validate_create(environment_id: string, body?: T.environments_warehouse_view_links_validate_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(environment_id) + "/warehouse_view_links/validate/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(environment_id) + "/warehouse_view_links/validate/", body, 'json');
   }
 
   async accounts_list(project_id: string, query?: Query): Promise<T.accounts_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/accounts/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/accounts/", query));
   }
 
   async accounts_create(project_id: string, body?: T.accounts_createBody): Promise<T.accounts_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/accounts/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/accounts/", body, 'json');
   }
 
   async accounts_notebooks_list(account_id: string, project_id: string, query?: Query): Promise<T.accounts_notebooks_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/accounts/" + encodeURIComponent(account_id) + "/notebooks/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/accounts/" + encodePathPart(account_id) + "/notebooks/", query));
   }
 
   async accounts_notebooks_create(account_id: string, project_id: string, body?: T.accounts_notebooks_createBody): Promise<T.accounts_notebooks_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/accounts/" + encodeURIComponent(account_id) + "/notebooks/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/accounts/" + encodePathPart(account_id) + "/notebooks/", body, 'json');
   }
 
   async accounts_notebooks_retrieve(account_id: string, short_id: string, project_id: string): Promise<T.accounts_notebooks_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/accounts/" + encodeURIComponent(account_id) + "/notebooks/" + encodeURIComponent(short_id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/accounts/" + encodePathPart(account_id) + "/notebooks/" + encodePathPart(short_id) + "/");
   }
 
   async accounts_notebooks_destroy(account_id: string, short_id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/accounts/" + encodeURIComponent(account_id) + "/notebooks/" + encodeURIComponent(short_id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/accounts/" + encodePathPart(account_id) + "/notebooks/" + encodePathPart(short_id) + "/");
   }
 
   async accounts_retrieve(id: string, project_id: string): Promise<T.accounts_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/accounts/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/accounts/" + encodePathPart(id) + "/");
   }
 
   async accounts_update(id: string, project_id: string, body?: T.accounts_updateBody): Promise<T.accounts_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/accounts/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/accounts/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async accounts_partial_update(id: string, project_id: string, body?: T.accounts_partial_updateBody): Promise<T.accounts_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/accounts/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/accounts/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async accounts_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/accounts/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/accounts/" + encodePathPart(id) + "/");
   }
 
   async approval_policies_list(project_id: string, query?: Query): Promise<T.approval_policies_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/approval_policies/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/approval_policies/", query));
   }
 
   async approval_policies_create(project_id: string, body?: T.approval_policies_createBody): Promise<T.approval_policies_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/approval_policies/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/approval_policies/", body, 'json');
   }
 
   async approval_policies_retrieve(id: string, project_id: string): Promise<T.approval_policies_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/approval_policies/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/approval_policies/" + encodePathPart(id) + "/");
   }
 
   async approval_policies_update(id: string, project_id: string, body?: T.approval_policies_updateBody): Promise<T.approval_policies_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/approval_policies/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/approval_policies/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async approval_policies_partial_update(id: string, project_id: string, body?: T.approval_policies_partial_updateBody): Promise<T.approval_policies_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/approval_policies/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/approval_policies/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async approval_policies_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/approval_policies/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/approval_policies/" + encodePathPart(id) + "/");
   }
 
   async change_requests_list(project_id: string, query?: Query): Promise<T.change_requests_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/change_requests/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/change_requests/", query));
   }
 
   async change_requests_retrieve(id: string, project_id: string): Promise<T.change_requests_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/change_requests/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/change_requests/" + encodePathPart(id) + "/");
   }
 
   async change_requests_approve_create(id: string, project_id: string, body?: T.change_requests_approve_createBody): Promise<T.change_requests_approve_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/change_requests/" + encodeURIComponent(id) + "/approve/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/change_requests/" + encodePathPart(id) + "/approve/", body, 'json');
   }
 
   async change_requests_cancel_create(id: string, project_id: string, body?: T.change_requests_cancel_createBody): Promise<T.change_requests_cancel_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/change_requests/" + encodeURIComponent(id) + "/cancel/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/change_requests/" + encodePathPart(id) + "/cancel/", body, 'json');
   }
 
   async change_requests_reject_create(id: string, project_id: string, body?: T.change_requests_reject_createBody): Promise<T.change_requests_reject_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/change_requests/" + encodeURIComponent(id) + "/reject/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/change_requests/" + encodePathPart(id) + "/reject/", body, 'json');
   }
 
   async conversations_list(project_id: string, query?: Query): Promise<T.conversations_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/conversations/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/conversations/", query));
   }
 
   async conversations_create(project_id: string, body?: T.conversations_createBody): Promise<T.conversations_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/conversations/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/conversations/", body, 'json');
   }
 
   async conversations_retrieve(conversation: string, project_id: string): Promise<T.conversations_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/conversations/" + encodeURIComponent(conversation) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/conversations/" + encodePathPart(conversation) + "/");
   }
 
   async conversations_destroy(conversation: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/conversations/" + encodeURIComponent(conversation) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/conversations/" + encodePathPart(conversation) + "/");
   }
 
   async conversations_append_message_create(conversation: string, project_id: string, body?: T.conversations_append_message_createBody): Promise<T.conversations_append_message_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/conversations/" + encodeURIComponent(conversation) + "/append_message/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/conversations/" + encodePathPart(conversation) + "/append_message/", body, 'json');
   }
 
   async conversations_cancel_partial_update(conversation: string, project_id: string, body?: T.conversations_cancel_partial_updateBody): Promise<T.conversations_cancel_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/conversations/" + encodeURIComponent(conversation) + "/cancel/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/conversations/" + encodePathPart(conversation) + "/cancel/", body, 'json');
   }
 
   async conversations_queue_retrieve(conversation: string, project_id: string): Promise<T.conversations_queue_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/conversations/" + encodeURIComponent(conversation) + "/queue/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/conversations/" + encodePathPart(conversation) + "/queue/");
   }
 
   async conversations_queue_create(conversation: string, project_id: string, body?: T.conversations_queue_createBody): Promise<T.conversations_queue_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/conversations/" + encodeURIComponent(conversation) + "/queue/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/conversations/" + encodePathPart(conversation) + "/queue/", body, 'json');
   }
 
   async conversations_queue_partial_update(conversation: string, queue_id: string, project_id: string, body?: T.conversations_queue_partial_updateBody): Promise<T.conversations_queue_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/conversations/" + encodeURIComponent(conversation) + "/queue/" + encodeURIComponent(queue_id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/conversations/" + encodePathPart(conversation) + "/queue/" + encodePathPart(queue_id) + "/", body, 'json');
   }
 
   async conversations_queue_destroy(conversation: string, queue_id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/conversations/" + encodeURIComponent(conversation) + "/queue/" + encodeURIComponent(queue_id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/conversations/" + encodePathPart(conversation) + "/queue/" + encodePathPart(queue_id) + "/");
   }
 
   async conversations_queue_clear_create(conversation: string, project_id: string, body?: T.conversations_queue_clear_createBody): Promise<T.conversations_queue_clear_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/conversations/" + encodeURIComponent(conversation) + "/queue/clear/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/conversations/" + encodePathPart(conversation) + "/queue/clear/", body, 'json');
   }
 
   async conversations_views_list(project_id: string, query?: Query): Promise<T.conversations_views_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/conversations/views/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/conversations/views/", query));
   }
 
   async conversations_views_create(project_id: string, body?: T.conversations_views_createBody): Promise<T.conversations_views_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/conversations/views/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/conversations/views/", body, 'json');
   }
 
   async conversations_views_retrieve(short_id: string, project_id: string): Promise<T.conversations_views_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/conversations/views/" + encodeURIComponent(short_id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/conversations/views/" + encodePathPart(short_id) + "/");
   }
 
   async conversations_views_destroy(short_id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/conversations/views/" + encodeURIComponent(short_id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/conversations/views/" + encodePathPart(short_id) + "/");
   }
 
   async customer_journeys_list(project_id: string, query?: Query): Promise<T.customer_journeys_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/customer_journeys/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/customer_journeys/", query));
   }
 
   async customer_journeys_create(project_id: string, body?: T.customer_journeys_createBody): Promise<T.customer_journeys_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/customer_journeys/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/customer_journeys/", body, 'json');
   }
 
   async customer_journeys_retrieve(id: string, project_id: string): Promise<T.customer_journeys_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/customer_journeys/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/customer_journeys/" + encodePathPart(id) + "/");
   }
 
   async customer_journeys_update(id: string, project_id: string, body?: T.customer_journeys_updateBody): Promise<T.customer_journeys_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/customer_journeys/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/customer_journeys/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async customer_journeys_partial_update(id: string, project_id: string, body?: T.customer_journeys_partial_updateBody): Promise<T.customer_journeys_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/customer_journeys/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/customer_journeys/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async customer_journeys_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/customer_journeys/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/customer_journeys/" + encodePathPart(id) + "/");
   }
 
   async customer_profile_configs_list(project_id: string, query?: Query): Promise<T.customer_profile_configs_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/customer_profile_configs/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/customer_profile_configs/", query));
   }
 
   async customer_profile_configs_create(project_id: string, body?: T.customer_profile_configs_createBody): Promise<T.customer_profile_configs_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/customer_profile_configs/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/customer_profile_configs/", body, 'json');
   }
 
   async customer_profile_configs_retrieve(id: string, project_id: string): Promise<T.customer_profile_configs_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/customer_profile_configs/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/customer_profile_configs/" + encodePathPart(id) + "/");
   }
 
   async customer_profile_configs_update(id: string, project_id: string, body?: T.customer_profile_configs_updateBody): Promise<T.customer_profile_configs_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/customer_profile_configs/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/customer_profile_configs/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async customer_profile_configs_partial_update(id: string, project_id: string, body?: T.customer_profile_configs_partial_updateBody): Promise<T.customer_profile_configs_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/customer_profile_configs/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/customer_profile_configs/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async customer_profile_configs_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/customer_profile_configs/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/customer_profile_configs/" + encodePathPart(id) + "/");
   }
 
   async desktop_recordings_list(project_id: string, query?: Query): Promise<T.desktop_recordings_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/desktop_recordings/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/desktop_recordings/", query));
   }
 
   async desktop_recordings_create(project_id: string, body?: T.desktop_recordings_createBody): Promise<T.desktop_recordings_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/desktop_recordings/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/desktop_recordings/", body, 'json');
   }
 
   async desktop_recordings_retrieve(id: string, project_id: string): Promise<T.desktop_recordings_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/desktop_recordings/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/desktop_recordings/" + encodePathPart(id) + "/");
   }
 
   async desktop_recordings_update(id: string, project_id: string, body?: T.desktop_recordings_updateBody): Promise<T.desktop_recordings_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/desktop_recordings/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/desktop_recordings/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async desktop_recordings_partial_update(id: string, project_id: string, body?: T.desktop_recordings_partial_updateBody): Promise<T.desktop_recordings_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/desktop_recordings/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/desktop_recordings/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async desktop_recordings_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/desktop_recordings/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/desktop_recordings/" + encodePathPart(id) + "/");
   }
 
   async desktop_recordings_append_segments_create(id: string, project_id: string, body?: T.desktop_recordings_append_segments_createBody): Promise<T.desktop_recordings_append_segments_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/desktop_recordings/" + encodeURIComponent(id) + "/append_segments/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/desktop_recordings/" + encodePathPart(id) + "/append_segments/", body, 'json');
   }
 
   async error_tracking_assignment_rules_list(project_id: string, query?: Query): Promise<T.error_tracking_assignment_rules_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/assignment_rules/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/assignment_rules/", query));
   }
 
   async error_tracking_assignment_rules_create(project_id: string, body?: T.error_tracking_assignment_rules_createBody): Promise<T.error_tracking_assignment_rules_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/assignment_rules/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/assignment_rules/", body, 'json');
   }
 
   async error_tracking_assignment_rules_retrieve(id: string, project_id: string): Promise<T.error_tracking_assignment_rules_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/assignment_rules/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/assignment_rules/" + encodePathPart(id) + "/");
   }
 
   async error_tracking_assignment_rules_update(id: string, project_id: string, body?: T.error_tracking_assignment_rules_updateBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/assignment_rules/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/assignment_rules/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async error_tracking_assignment_rules_partial_update(id: string, project_id: string, body?: T.error_tracking_assignment_rules_partial_updateBody): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/assignment_rules/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/assignment_rules/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async error_tracking_assignment_rules_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/assignment_rules/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/assignment_rules/" + encodePathPart(id) + "/");
   }
 
   async error_tracking_assignment_rules_reorder_partial_update(project_id: string, body?: T.error_tracking_assignment_rules_reorder_partial_updateBody): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/assignment_rules/reorder/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/assignment_rules/reorder/", body, 'json');
   }
 
   async error_tracking_fingerprints_list(project_id: string, query?: Query): Promise<T.error_tracking_fingerprints_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/fingerprints/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/fingerprints/", query));
   }
 
   async error_tracking_fingerprints_retrieve(id: string, project_id: string): Promise<T.error_tracking_fingerprints_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/fingerprints/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/fingerprints/" + encodePathPart(id) + "/");
   }
 
   async error_tracking_fingerprints_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/fingerprints/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/fingerprints/" + encodePathPart(id) + "/");
   }
 
   async error_tracking_git_provider_file_links_resolve_github_retrieve(project_id: string, query?: Query): Promise<T.error_tracking_git_provider_file_links_resolve_github_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/git-provider-file-links/resolve_github/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/git-provider-file-links/resolve_github/", query));
   }
 
   async error_tracking_git_provider_file_links_resolve_gitlab_retrieve(project_id: string, query?: Query): Promise<T.error_tracking_git_provider_file_links_resolve_gitlab_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/git-provider-file-links/resolve_gitlab/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/git-provider-file-links/resolve_gitlab/", query));
   }
 
   async error_tracking_grouping_rules_list(project_id: string): Promise<T.error_tracking_grouping_rules_listResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/grouping_rules/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/grouping_rules/");
   }
 
   async error_tracking_grouping_rules_create(project_id: string, body?: T.error_tracking_grouping_rules_createBody): Promise<T.error_tracking_grouping_rules_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/grouping_rules/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/grouping_rules/", body, 'json');
   }
 
   async error_tracking_grouping_rules_retrieve(id: string, project_id: string): Promise<T.error_tracking_grouping_rules_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/grouping_rules/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/grouping_rules/" + encodePathPart(id) + "/");
   }
 
   async error_tracking_grouping_rules_update(id: string, project_id: string, body?: T.error_tracking_grouping_rules_updateBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/grouping_rules/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/grouping_rules/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async error_tracking_grouping_rules_partial_update(id: string, project_id: string, body?: T.error_tracking_grouping_rules_partial_updateBody): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/grouping_rules/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/grouping_rules/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async error_tracking_grouping_rules_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/grouping_rules/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/grouping_rules/" + encodePathPart(id) + "/");
   }
 
   async error_tracking_grouping_rules_reorder_partial_update(project_id: string, body?: T.error_tracking_grouping_rules_reorder_partial_updateBody): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/grouping_rules/reorder/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/grouping_rules/reorder/", body, 'json');
   }
 
   async error_tracking_issues_list(project_id: string, query?: Query): Promise<T.error_tracking_issues_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/issues/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/issues/", query));
   }
 
   async error_tracking_issues_create(project_id: string, body?: T.error_tracking_issues_createBody): Promise<T.error_tracking_issues_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/issues/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/issues/", body, 'json');
   }
 
   async error_tracking_issues_retrieve(id: string, project_id: string): Promise<T.error_tracking_issues_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/issues/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/issues/" + encodePathPart(id) + "/");
   }
 
   async error_tracking_issues_update(id: string, project_id: string, body?: T.error_tracking_issues_updateBody): Promise<T.error_tracking_issues_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/issues/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/issues/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async error_tracking_issues_partial_update(id: string, project_id: string, body?: T.error_tracking_issues_partial_updateBody): Promise<T.error_tracking_issues_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/issues/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/issues/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async error_tracking_issues_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/issues/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/issues/" + encodePathPart(id) + "/");
   }
 
   async error_tracking_issues_activity_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/issues/" + encodeURIComponent(id) + "/activity/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/issues/" + encodePathPart(id) + "/activity/");
   }
 
   async error_tracking_issues_assign_partial_update(id: string, project_id: string, body?: T.error_tracking_issues_assign_partial_updateBody): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/issues/" + encodeURIComponent(id) + "/assign/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/issues/" + encodePathPart(id) + "/assign/", body, 'json');
   }
 
   async error_tracking_issues_cohort_update(id: string, project_id: string, body?: T.error_tracking_issues_cohort_updateBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/issues/" + encodeURIComponent(id) + "/cohort/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/issues/" + encodePathPart(id) + "/cohort/", body, 'json');
   }
 
   async error_tracking_issues_merge_create(id: string, project_id: string, body?: T.error_tracking_issues_merge_createBody): Promise<T.error_tracking_issues_merge_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/issues/" + encodeURIComponent(id) + "/merge/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/issues/" + encodePathPart(id) + "/merge/", body, 'json');
   }
 
   async error_tracking_issues_split_create(id: string, project_id: string, body?: T.error_tracking_issues_split_createBody): Promise<T.error_tracking_issues_split_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/issues/" + encodeURIComponent(id) + "/split/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/issues/" + encodePathPart(id) + "/split/", body, 'json');
   }
 
   async error_tracking_issues_all_activity_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/issues/activity/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/issues/activity/");
   }
 
   async error_tracking_issues_bulk_create(project_id: string, body?: T.error_tracking_issues_bulk_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/issues/bulk/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/issues/bulk/", body, 'json');
   }
 
   async error_tracking_issues_exists_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/issues/exists/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/issues/exists/");
   }
 
   async error_tracking_issues_values_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/issues/values/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/issues/values/");
   }
 
   async error_tracking_query_issue_create(project_id: string, body?: T.error_tracking_query_issue_createBody): Promise<T.error_tracking_query_issue_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/query/issue/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/query/issue/", body, 'json');
   }
 
   async error_tracking_query_issue_events_create(project_id: string, body?: T.error_tracking_query_issue_events_createBody): Promise<T.error_tracking_query_issue_events_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/query/issue_events/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/query/issue_events/", body, 'json');
   }
 
   async error_tracking_query_issues_list_create(project_id: string, body?: T.error_tracking_query_issues_list_createBody): Promise<T.error_tracking_query_issues_list_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/query/issues/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/query/issues/", body, 'json');
   }
 
   async error_tracking_recommendations_list(project_id: string, query?: Query): Promise<T.error_tracking_recommendations_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/recommendations/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/recommendations/", query));
   }
 
   async error_tracking_recommendations_dismiss_create(id: string, project_id: string, body?: Record<string, unknown>): Promise<T.error_tracking_recommendations_dismiss_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/recommendations/" + encodeURIComponent(id) + "/dismiss/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/recommendations/" + encodePathPart(id) + "/dismiss/", body, 'json');
   }
 
   async error_tracking_recommendations_refresh_create(id: string, project_id: string, body?: Record<string, unknown>): Promise<T.error_tracking_recommendations_refresh_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/recommendations/" + encodeURIComponent(id) + "/refresh/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/recommendations/" + encodePathPart(id) + "/refresh/", body, 'json');
   }
 
   async error_tracking_recommendations_restore_create(id: string, project_id: string, body?: Record<string, unknown>): Promise<T.error_tracking_recommendations_restore_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/recommendations/" + encodeURIComponent(id) + "/restore/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/recommendations/" + encodePathPart(id) + "/restore/", body, 'json');
   }
 
   async error_tracking_settings_retrieve_settings_retrieve(project_id: string): Promise<T.error_tracking_settings_retrieve_settings_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/settings/retrieve_settings/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/settings/retrieve_settings/");
   }
 
   async error_tracking_settings_update_settings_partial_update(project_id: string, body?: T.error_tracking_settings_update_settings_partial_updateBody): Promise<T.error_tracking_settings_update_settings_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/settings/update_settings/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/settings/update_settings/", body, 'json');
   }
 
   async error_tracking_spike_detection_config_list(project_id: string): Promise<T.error_tracking_spike_detection_config_listResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/spike_detection_config/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/spike_detection_config/");
   }
 
   async error_tracking_spike_detection_config_update_config_partial_update(project_id: string, body?: T.error_tracking_spike_detection_config_update_config_partial_updateBody): Promise<T.error_tracking_spike_detection_config_update_config_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/spike_detection_config/update_config/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/spike_detection_config/update_config/", body, 'json');
   }
 
   async error_tracking_spike_events_list(project_id: string, query?: Query): Promise<T.error_tracking_spike_events_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/spike_events/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/spike_events/", query));
   }
 
   async error_tracking_stack_frames_list(project_id: string, query?: Query): Promise<T.error_tracking_stack_frames_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/stack_frames/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/stack_frames/", query));
   }
 
   async error_tracking_stack_frames_retrieve(id: string, project_id: string): Promise<T.error_tracking_stack_frames_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/stack_frames/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/stack_frames/" + encodePathPart(id) + "/");
   }
 
   async error_tracking_stack_frames_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/stack_frames/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/stack_frames/" + encodePathPart(id) + "/");
   }
 
   async error_tracking_stack_frames_batch_get_create(project_id: string, body?: T.error_tracking_stack_frames_batch_get_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/stack_frames/batch_get/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/stack_frames/batch_get/", body, 'json');
   }
 
   async error_tracking_suppression_rules_list(project_id: string, query?: Query): Promise<T.error_tracking_suppression_rules_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/suppression_rules/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/suppression_rules/", query));
   }
 
   async error_tracking_suppression_rules_create(project_id: string, body?: T.error_tracking_suppression_rules_createBody): Promise<T.error_tracking_suppression_rules_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/suppression_rules/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/suppression_rules/", body, 'json');
   }
 
   async error_tracking_suppression_rules_retrieve(id: string, project_id: string): Promise<T.error_tracking_suppression_rules_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/suppression_rules/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/suppression_rules/" + encodePathPart(id) + "/");
   }
 
   async error_tracking_suppression_rules_update(id: string, project_id: string, body?: T.error_tracking_suppression_rules_updateBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/suppression_rules/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/suppression_rules/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async error_tracking_suppression_rules_partial_update(id: string, project_id: string, body?: T.error_tracking_suppression_rules_partial_updateBody): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/suppression_rules/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/suppression_rules/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async error_tracking_suppression_rules_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/suppression_rules/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/suppression_rules/" + encodePathPart(id) + "/");
   }
 
   async error_tracking_suppression_rules_reorder_partial_update(project_id: string, body?: T.error_tracking_suppression_rules_reorder_partial_updateBody): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/error_tracking/suppression_rules/reorder/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/error_tracking/suppression_rules/reorder/", body, 'json');
   }
 
   async evaluation_runs_create(project_id: string, body?: T.evaluation_runs_createBody): Promise<T.evaluation_runs_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/evaluation_runs/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/evaluation_runs/", body, 'json');
   }
 
   async evaluations_list(project_id: string, query?: Query): Promise<T.evaluations_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/evaluations/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/evaluations/", query));
   }
 
   async evaluations_create(project_id: string, body?: T.evaluations_createBody): Promise<T.evaluations_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/evaluations/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/evaluations/", body, 'json');
   }
 
   async evaluations_retrieve(id: string, project_id: string): Promise<T.evaluations_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/evaluations/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/evaluations/" + encodePathPart(id) + "/");
   }
 
   async evaluations_update(id: string, project_id: string, body?: T.evaluations_updateBody): Promise<T.evaluations_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/evaluations/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/evaluations/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async evaluations_partial_update(id: string, project_id: string, body?: T.evaluations_partial_updateBody): Promise<T.evaluations_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/evaluations/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/evaluations/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async evaluations_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/evaluations/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/evaluations/" + encodePathPart(id) + "/");
   }
 
   async evaluations_test_hog_create(project_id: string, body?: T.evaluations_test_hog_createBody): Promise<T.evaluations_test_hog_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/evaluations/test_hog/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/evaluations/test_hog/", body, 'json');
   }
 
   async event_filter_retrieve(project_id: string): Promise<T.event_filter_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/event_filter/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/event_filter/");
   }
 
   async event_filter_create(project_id: string, body?: T.event_filter_createBody): Promise<T.event_filter_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/event_filter/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/event_filter/", body, 'json');
   }
 
   async event_filter_metrics_retrieve(project_id: string): Promise<T.event_filter_metrics_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/event_filter/metrics/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/event_filter/metrics/");
   }
 
   async event_filter_metrics_totals_retrieve(project_id: string): Promise<T.event_filter_metrics_totals_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/event_filter/metrics/totals/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/event_filter/metrics/totals/");
   }
 
   async health_issues_list(project_id: string, query?: Query): Promise<T.health_issues_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/health_issues/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/health_issues/", query));
   }
 
   async health_issues_retrieve(id: string, project_id: string): Promise<T.health_issues_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/health_issues/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/health_issues/" + encodePathPart(id) + "/");
   }
 
   async health_issues_partial_update(id: string, project_id: string, body?: T.health_issues_partial_updateBody): Promise<T.health_issues_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/health_issues/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/health_issues/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async health_issues_resolve_create(id: string, project_id: string, body?: T.health_issues_resolve_createBody): Promise<T.health_issues_resolve_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/health_issues/" + encodeURIComponent(id) + "/resolve/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/health_issues/" + encodePathPart(id) + "/resolve/", body, 'json');
   }
 
   async health_issues_refresh_create(project_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/health_issues/refresh/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/health_issues/refresh/", body, 'json');
   }
 
   async health_issues_summary_retrieve(project_id: string): Promise<T.health_issues_summary_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/health_issues/summary/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/health_issues/summary/");
   }
 
   async lineage_get_upstream_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/lineage/get_upstream/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/lineage/get_upstream/");
   }
 
   async llm_analytics_clustering_config_retrieve(project_id: string): Promise<T.llm_analytics_clustering_config_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/clustering_config/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/clustering_config/");
   }
 
   async llm_analytics_clustering_config_set_event_filters_create(project_id: string, body?: Record<string, unknown>): Promise<T.llm_analytics_clustering_config_set_event_filters_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/clustering_config/set_event_filters/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/clustering_config/set_event_filters/", body, 'json');
   }
 
   async llm_analytics_clustering_jobs_list(project_id: string, query?: Query): Promise<T.llm_analytics_clustering_jobs_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/clustering_jobs/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/clustering_jobs/", query));
   }
 
   async llm_analytics_clustering_jobs_create(project_id: string, body?: T.llm_analytics_clustering_jobs_createBody): Promise<T.llm_analytics_clustering_jobs_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/clustering_jobs/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/clustering_jobs/", body, 'json');
   }
 
   async llm_analytics_clustering_jobs_retrieve(id: string, project_id: string): Promise<T.llm_analytics_clustering_jobs_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/clustering_jobs/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/clustering_jobs/" + encodePathPart(id) + "/");
   }
 
   async llm_analytics_clustering_jobs_update(id: string, project_id: string, body?: T.llm_analytics_clustering_jobs_updateBody): Promise<T.llm_analytics_clustering_jobs_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/clustering_jobs/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/clustering_jobs/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async llm_analytics_clustering_jobs_partial_update(id: string, project_id: string, body?: T.llm_analytics_clustering_jobs_partial_updateBody): Promise<T.llm_analytics_clustering_jobs_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/clustering_jobs/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/clustering_jobs/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async llm_analytics_clustering_jobs_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/clustering_jobs/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/clustering_jobs/" + encodePathPart(id) + "/");
   }
 
   async llm_analytics_evaluation_config_retrieve(project_id: string): Promise<T.llm_analytics_evaluation_config_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/evaluation_config/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/evaluation_config/");
   }
 
   async llm_analytics_evaluation_config_set_active_key_create(project_id: string, body?: T.llm_analytics_evaluation_config_set_active_key_createBody): Promise<T.llm_analytics_evaluation_config_set_active_key_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/evaluation_config/set_active_key/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/evaluation_config/set_active_key/", body, 'json');
   }
 
   async llm_analytics_evaluation_reports_list(project_id: string, query?: Query): Promise<T.llm_analytics_evaluation_reports_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/evaluation_reports/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/evaluation_reports/", query));
   }
 
   async llm_analytics_evaluation_reports_create(project_id: string, body?: T.llm_analytics_evaluation_reports_createBody): Promise<T.llm_analytics_evaluation_reports_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/evaluation_reports/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/evaluation_reports/", body, 'json');
   }
 
   async llm_analytics_evaluation_reports_retrieve(id: string, project_id: string): Promise<T.llm_analytics_evaluation_reports_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/evaluation_reports/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/evaluation_reports/" + encodePathPart(id) + "/");
   }
 
   async llm_analytics_evaluation_reports_update(id: string, project_id: string, body?: T.llm_analytics_evaluation_reports_updateBody): Promise<T.llm_analytics_evaluation_reports_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/evaluation_reports/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/evaluation_reports/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async llm_analytics_evaluation_reports_partial_update(id: string, project_id: string, body?: T.llm_analytics_evaluation_reports_partial_updateBody): Promise<T.llm_analytics_evaluation_reports_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/evaluation_reports/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/evaluation_reports/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async llm_analytics_evaluation_reports_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/evaluation_reports/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/evaluation_reports/" + encodePathPart(id) + "/");
   }
 
   async llm_analytics_evaluation_reports_generate_create(id: string, project_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/evaluation_reports/" + encodeURIComponent(id) + "/generate/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/evaluation_reports/" + encodePathPart(id) + "/generate/", body, 'json');
   }
 
   async llm_analytics_evaluation_reports_runs_list(id: string, project_id: string, query?: Query): Promise<T.llm_analytics_evaluation_reports_runs_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/evaluation_reports/" + encodeURIComponent(id) + "/runs/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/evaluation_reports/" + encodePathPart(id) + "/runs/", query));
   }
 
   async llm_analytics_evaluation_summary_create(project_id: string, body?: T.llm_analytics_evaluation_summary_createBody): Promise<T.llm_analytics_evaluation_summary_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/evaluation_summary/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/evaluation_summary/", body, 'json');
   }
 
   async llm_analytics_models_retrieve(project_id: string, query?: Query): Promise<T.llm_analytics_models_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/models/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/models/", query));
   }
 
   async llm_analytics_offline_evaluations_experiment_items_create(project_id: string, body?: T.llm_analytics_offline_evaluations_experiment_items_createBody): Promise<T.llm_analytics_offline_evaluations_experiment_items_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/offline_evaluations/experiment_items/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/offline_evaluations/experiment_items/", body, 'json');
   }
 
   async llm_analytics_provider_key_validations_create(project_id: string, body?: Record<string, unknown>): Promise<T.llm_analytics_provider_key_validations_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/provider_key_validations/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/provider_key_validations/", body, 'json');
   }
 
   async llm_analytics_provider_keys_list(project_id: string, query?: Query): Promise<T.llm_analytics_provider_keys_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/provider_keys/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/provider_keys/", query));
   }
 
   async llm_analytics_provider_keys_create(project_id: string, body?: T.llm_analytics_provider_keys_createBody): Promise<T.llm_analytics_provider_keys_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/provider_keys/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/provider_keys/", body, 'json');
   }
 
   async llm_analytics_provider_keys_retrieve(id: string, project_id: string): Promise<T.llm_analytics_provider_keys_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/provider_keys/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/provider_keys/" + encodePathPart(id) + "/");
   }
 
   async llm_analytics_provider_keys_update(id: string, project_id: string, body?: T.llm_analytics_provider_keys_updateBody): Promise<T.llm_analytics_provider_keys_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/provider_keys/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/provider_keys/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async llm_analytics_provider_keys_partial_update(id: string, project_id: string, body?: T.llm_analytics_provider_keys_partial_updateBody): Promise<T.llm_analytics_provider_keys_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/provider_keys/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/provider_keys/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async llm_analytics_provider_keys_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/provider_keys/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/provider_keys/" + encodePathPart(id) + "/");
   }
 
   async llm_analytics_provider_keys_assign_create(id: string, project_id: string, body?: T.llm_analytics_provider_keys_assign_createBody): Promise<T.llm_analytics_provider_keys_assign_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/provider_keys/" + encodeURIComponent(id) + "/assign/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/provider_keys/" + encodePathPart(id) + "/assign/", body, 'json');
   }
 
   async llm_analytics_provider_keys_dependent_configs_retrieve(id: string, project_id: string): Promise<T.llm_analytics_provider_keys_dependent_configs_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/provider_keys/" + encodeURIComponent(id) + "/dependent_configs/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/provider_keys/" + encodePathPart(id) + "/dependent_configs/");
   }
 
   async llm_analytics_provider_keys_validate_create(id: string, project_id: string, body?: T.llm_analytics_provider_keys_validate_createBody): Promise<T.llm_analytics_provider_keys_validate_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/provider_keys/" + encodeURIComponent(id) + "/validate/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/provider_keys/" + encodePathPart(id) + "/validate/", body, 'json');
   }
 
   async llm_analytics_provider_keys_trial_evaluations_retrieve(project_id: string): Promise<T.llm_analytics_provider_keys_trial_evaluations_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/provider_keys/trial_evaluations/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/provider_keys/trial_evaluations/");
   }
 
   async llm_analytics_review_queue_items_list(project_id: string, query?: Query): Promise<T.llm_analytics_review_queue_items_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/review_queue_items/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/review_queue_items/", query));
   }
 
   async llm_analytics_review_queue_items_create(project_id: string, body?: T.llm_analytics_review_queue_items_createBody): Promise<T.llm_analytics_review_queue_items_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/review_queue_items/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/review_queue_items/", body, 'json');
   }
 
   async llm_analytics_review_queue_items_retrieve(id: string, project_id: string): Promise<T.llm_analytics_review_queue_items_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/review_queue_items/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/review_queue_items/" + encodePathPart(id) + "/");
   }
 
   async llm_analytics_review_queue_items_partial_update(id: string, project_id: string, body?: T.llm_analytics_review_queue_items_partial_updateBody): Promise<T.llm_analytics_review_queue_items_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/review_queue_items/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/review_queue_items/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async llm_analytics_review_queue_items_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/review_queue_items/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/review_queue_items/" + encodePathPart(id) + "/");
   }
 
   async llm_analytics_review_queues_list(project_id: string, query?: Query): Promise<T.llm_analytics_review_queues_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/review_queues/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/review_queues/", query));
   }
 
   async llm_analytics_review_queues_create(project_id: string, body?: T.llm_analytics_review_queues_createBody): Promise<T.llm_analytics_review_queues_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/review_queues/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/review_queues/", body, 'json');
   }
 
   async llm_analytics_review_queues_retrieve(id: string, project_id: string): Promise<T.llm_analytics_review_queues_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/review_queues/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/review_queues/" + encodePathPart(id) + "/");
   }
 
   async llm_analytics_review_queues_partial_update(id: string, project_id: string, body?: T.llm_analytics_review_queues_partial_updateBody): Promise<T.llm_analytics_review_queues_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/review_queues/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/review_queues/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async llm_analytics_review_queues_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/review_queues/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/review_queues/" + encodePathPart(id) + "/");
   }
 
   async llm_analytics_score_definitions_list(project_id: string, query?: Query): Promise<T.llm_analytics_score_definitions_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/score_definitions/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/score_definitions/", query));
   }
 
   async llm_analytics_score_definitions_create(project_id: string, body?: T.llm_analytics_score_definitions_createBody): Promise<T.llm_analytics_score_definitions_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/score_definitions/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/score_definitions/", body, 'json');
   }
 
   async llm_analytics_score_definitions_retrieve(id: string, project_id: string): Promise<T.llm_analytics_score_definitions_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/score_definitions/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/score_definitions/" + encodePathPart(id) + "/");
   }
 
   async llm_analytics_score_definitions_partial_update(id: string, project_id: string, body?: T.llm_analytics_score_definitions_partial_updateBody): Promise<T.llm_analytics_score_definitions_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/score_definitions/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/score_definitions/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async llm_analytics_score_definitions_new_version_create(id: string, project_id: string, body?: T.llm_analytics_score_definitions_new_version_createBody): Promise<T.llm_analytics_score_definitions_new_version_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/score_definitions/" + encodeURIComponent(id) + "/new_version/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/score_definitions/" + encodePathPart(id) + "/new_version/", body, 'json');
   }
 
   async llm_analytics_sentiment_create(project_id: string, body?: T.llm_analytics_sentiment_createBody): Promise<T.llm_analytics_sentiment_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/sentiment/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/sentiment/", body, 'json');
   }
 
   async llm_analytics_sentiment_generations_create(project_id: string, body?: T.llm_analytics_sentiment_generations_createBody): Promise<T.llm_analytics_sentiment_generations_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/sentiment/generations/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/sentiment/generations/", body, 'json');
   }
 
   async llm_analytics_summarization_create(project_id: string, body?: T.llm_analytics_summarization_createBody): Promise<T.llm_analytics_summarization_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/summarization/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/summarization/", body, 'json');
   }
 
   async llm_analytics_summarization_batch_check_create(project_id: string, body?: T.llm_analytics_summarization_batch_check_createBody): Promise<T.llm_analytics_summarization_batch_check_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/summarization/batch_check/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/summarization/batch_check/", body, 'json');
   }
 
   async llm_analytics_text_repr_create(project_id: string, body?: T.llm_analytics_text_repr_createBody): Promise<T.llm_analytics_text_repr_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/text_repr/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/text_repr/", body, 'json');
   }
 
   async llm_analytics_trace_reviews_list(project_id: string, query?: Query): Promise<T.llm_analytics_trace_reviews_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/trace_reviews/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/trace_reviews/", query));
   }
 
   async llm_analytics_trace_reviews_create(project_id: string, body?: T.llm_analytics_trace_reviews_createBody): Promise<T.llm_analytics_trace_reviews_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/trace_reviews/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/trace_reviews/", body, 'json');
   }
 
   async llm_analytics_trace_reviews_retrieve(id: string, project_id: string): Promise<T.llm_analytics_trace_reviews_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/trace_reviews/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/trace_reviews/" + encodePathPart(id) + "/");
   }
 
   async llm_analytics_trace_reviews_partial_update(id: string, project_id: string, body?: T.llm_analytics_trace_reviews_partial_updateBody): Promise<T.llm_analytics_trace_reviews_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/trace_reviews/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/trace_reviews/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async llm_analytics_trace_reviews_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/trace_reviews/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/trace_reviews/" + encodePathPart(id) + "/");
   }
 
   async llm_analytics_translate_create(project_id: string, body?: T.llm_analytics_translate_createBody): Promise<T.llm_analytics_translate_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_analytics/translate/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_analytics/translate/", body, 'json');
   }
 
   async llm_prompts_list(project_id: string, query?: Query): Promise<T.llm_prompts_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_prompts/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_prompts/", query));
   }
 
   async llm_prompts_create(project_id: string, body?: T.llm_prompts_createBody): Promise<T.llm_prompts_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_prompts/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_prompts/", body, 'json');
   }
 
   async llm_prompts_name_retrieve(prompt_name: string, project_id: string, query?: Query): Promise<T.llm_prompts_name_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_prompts/name/" + encodeURIComponent(prompt_name) + "/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_prompts/name/" + encodePathPart(prompt_name) + "/", query));
   }
 
   async llm_prompts_name_partial_update(prompt_name: string, project_id: string, body?: T.llm_prompts_name_partial_updateBody): Promise<T.llm_prompts_name_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_prompts/name/" + encodeURIComponent(prompt_name) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_prompts/name/" + encodePathPart(prompt_name) + "/", body, 'json');
   }
 
   async llm_prompts_name_archive_create(prompt_name: string, project_id: string, body?: T.llm_prompts_name_archive_createBody): Promise<T.llm_prompts_name_archive_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_prompts/name/" + encodeURIComponent(prompt_name) + "/archive/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_prompts/name/" + encodePathPart(prompt_name) + "/archive/", body, 'json');
   }
 
   async llm_prompts_name_duplicate_create(prompt_name: string, project_id: string, body?: T.llm_prompts_name_duplicate_createBody): Promise<T.llm_prompts_name_duplicate_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_prompts/name/" + encodeURIComponent(prompt_name) + "/duplicate/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_prompts/name/" + encodePathPart(prompt_name) + "/duplicate/", body, 'json');
   }
 
   async llm_prompts_resolve_name_retrieve(prompt_name: string, project_id: string, query?: Query): Promise<T.llm_prompts_resolve_name_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_prompts/resolve/name/" + encodeURIComponent(prompt_name) + "/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_prompts/resolve/name/" + encodePathPart(prompt_name) + "/", query));
   }
 
   async llm_skills_list(project_id: string, query?: Query): Promise<T.llm_skills_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_skills/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_skills/", query));
   }
 
   async llm_skills_create(project_id: string, body?: T.llm_skills_createBody): Promise<T.llm_skills_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_skills/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_skills/", body, 'json');
   }
 
   async llm_skills_name_retrieve(skill_name: string, project_id: string, query?: Query): Promise<T.llm_skills_name_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_skills/name/" + encodeURIComponent(skill_name) + "/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_skills/name/" + encodePathPart(skill_name) + "/", query));
   }
 
   async llm_skills_name_partial_update(skill_name: string, project_id: string, body?: T.llm_skills_name_partial_updateBody): Promise<T.llm_skills_name_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_skills/name/" + encodeURIComponent(skill_name) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_skills/name/" + encodePathPart(skill_name) + "/", body, 'json');
   }
 
   async llm_skills_name_archive_create(skill_name: string, project_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_skills/name/" + encodeURIComponent(skill_name) + "/archive/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_skills/name/" + encodePathPart(skill_name) + "/archive/", body, 'json');
   }
 
   async llm_skills_name_duplicate_create(skill_name: string, project_id: string, body?: T.llm_skills_name_duplicate_createBody): Promise<T.llm_skills_name_duplicate_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_skills/name/" + encodeURIComponent(skill_name) + "/duplicate/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_skills/name/" + encodePathPart(skill_name) + "/duplicate/", body, 'json');
   }
 
   async llm_skills_name_files_create(skill_name: string, project_id: string, body?: T.llm_skills_name_files_createBody): Promise<T.llm_skills_name_files_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_skills/name/" + encodeURIComponent(skill_name) + "/files/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_skills/name/" + encodePathPart(skill_name) + "/files/", body, 'json');
   }
 
   async llm_skills_name_files_rename_create(skill_name: string, project_id: string, body?: T.llm_skills_name_files_rename_createBody): Promise<T.llm_skills_name_files_rename_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_skills/name/" + encodeURIComponent(skill_name) + "/files-rename/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_skills/name/" + encodePathPart(skill_name) + "/files-rename/", body, 'json');
   }
 
   async llm_skills_name_files_retrieve(file_path: string, skill_name: string, project_id: string, query?: Query): Promise<T.llm_skills_name_files_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_skills/name/" + encodeURIComponent(skill_name) + "/files/" + encodeURIComponent(file_path) + "/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_skills/name/" + encodePathPart(skill_name) + "/files/" + encodePathPart(file_path) + "/", query));
   }
 
   async llm_skills_name_files_destroy(file_path: string, skill_name: string, project_id: string, query?: Query): Promise<T.llm_skills_name_files_destroyResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_skills/name/" + encodeURIComponent(skill_name) + "/files/" + encodeURIComponent(file_path) + "/", query));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_skills/name/" + encodePathPart(skill_name) + "/files/" + encodePathPart(file_path) + "/", query));
   }
 
   async llm_skills_resolve_name_retrieve(skill_name: string, project_id: string, query?: Query): Promise<T.llm_skills_resolve_name_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/llm_skills/resolve/name/" + encodeURIComponent(skill_name) + "/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/llm_skills/resolve/name/" + encodePathPart(skill_name) + "/", query));
   }
 
   async logs_explainLogWithAI_create(project_id: string, body?: T.logs_explainLogWithAI_createBody): Promise<T.logs_explainLogWithAI_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/logs/explainLogWithAI/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/logs/explainLogWithAI/", body, 'json');
   }
 
   async logs_views_list(project_id: string, query?: Query): Promise<T.logs_views_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/logs/views/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/logs/views/", query));
   }
 
   async logs_views_create(project_id: string, body?: T.logs_views_createBody): Promise<T.logs_views_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/logs/views/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/logs/views/", body, 'json');
   }
 
   async logs_views_retrieve(short_id: string, project_id: string): Promise<T.logs_views_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/logs/views/" + encodeURIComponent(short_id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/logs/views/" + encodePathPart(short_id) + "/");
   }
 
   async logs_views_update(short_id: string, project_id: string, body?: T.logs_views_updateBody): Promise<T.logs_views_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/logs/views/" + encodeURIComponent(short_id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/logs/views/" + encodePathPart(short_id) + "/", body, 'json');
   }
 
   async logs_views_partial_update(short_id: string, project_id: string, body?: T.logs_views_partial_updateBody): Promise<T.logs_views_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/logs/views/" + encodeURIComponent(short_id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/logs/views/" + encodePathPart(short_id) + "/", body, 'json');
   }
 
   async logs_views_destroy(short_id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/logs/views/" + encodeURIComponent(short_id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/logs/views/" + encodePathPart(short_id) + "/");
   }
 
   async managed_viewsets_retrieve(kind: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/managed_viewsets/" + encodeURIComponent(kind) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/managed_viewsets/" + encodePathPart(kind) + "/");
   }
 
   async managed_viewsets_update(kind: string, project_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/managed_viewsets/" + encodeURIComponent(kind) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/managed_viewsets/" + encodePathPart(kind) + "/", body, 'json');
   }
 
   async max_tools_create_and_query_insight_create(project_id: string, body?: T.max_tools_create_and_query_insight_createBody): Promise<T.max_tools_create_and_query_insight_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/max_tools/create_and_query_insight/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/max_tools/create_and_query_insight/", body, 'json');
   }
 
   async mcp_server_installations_list(project_id: string, query?: Query): Promise<T.mcp_server_installations_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/mcp_server_installations/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/mcp_server_installations/", query));
   }
 
   async mcp_server_installations_create(project_id: string, body?: T.mcp_server_installations_createBody): Promise<T.mcp_server_installations_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/mcp_server_installations/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/mcp_server_installations/", body, 'json');
   }
 
   async mcp_server_installations_retrieve(id: string, project_id: string): Promise<T.mcp_server_installations_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/mcp_server_installations/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/mcp_server_installations/" + encodePathPart(id) + "/");
   }
 
   async mcp_server_installations_update(id: string, project_id: string, body?: T.mcp_server_installations_updateBody): Promise<T.mcp_server_installations_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/mcp_server_installations/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/mcp_server_installations/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async mcp_server_installations_partial_update(id: string, project_id: string, body?: T.mcp_server_installations_partial_updateBody): Promise<T.mcp_server_installations_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/mcp_server_installations/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/mcp_server_installations/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async mcp_server_installations_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/mcp_server_installations/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/mcp_server_installations/" + encodePathPart(id) + "/");
   }
 
   async mcp_server_installations_proxy_create(id: string, project_id: string, body?: T.mcp_server_installations_proxy_createBody): Promise<T.mcp_server_installations_proxy_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/mcp_server_installations/" + encodeURIComponent(id) + "/proxy/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/mcp_server_installations/" + encodePathPart(id) + "/proxy/", body, 'json');
   }
 
   async mcp_server_installations_tools_retrieve(id: string, project_id: string): Promise<T.mcp_server_installations_tools_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/mcp_server_installations/" + encodeURIComponent(id) + "/tools/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/mcp_server_installations/" + encodePathPart(id) + "/tools/");
   }
 
   async mcp_server_installations_tools_partial_update(id: string, tool_name: string, project_id: string, body?: T.mcp_server_installations_tools_partial_updateBody): Promise<T.mcp_server_installations_tools_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/mcp_server_installations/" + encodeURIComponent(id) + "/tools/" + encodeURIComponent(tool_name) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/mcp_server_installations/" + encodePathPart(id) + "/tools/" + encodePathPart(tool_name) + "/", body, 'json');
   }
 
   async mcp_server_installations_tools_refresh_create(id: string, project_id: string, body?: T.mcp_server_installations_tools_refresh_createBody): Promise<T.mcp_server_installations_tools_refresh_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/mcp_server_installations/" + encodeURIComponent(id) + "/tools/refresh/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/mcp_server_installations/" + encodePathPart(id) + "/tools/refresh/", body, 'json');
   }
 
   async mcp_server_installations_authorize_retrieve(project_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/mcp_server_installations/authorize/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/mcp_server_installations/authorize/", query));
   }
 
   async mcp_server_installations_install_custom_create(project_id: string, body?: T.mcp_server_installations_install_custom_createBody): Promise<T.mcp_server_installations_install_custom_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/mcp_server_installations/install_custom/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/mcp_server_installations/install_custom/", body, 'json');
   }
 
   async mcp_server_installations_install_template_create(project_id: string, body?: T.mcp_server_installations_install_template_createBody): Promise<T.mcp_server_installations_install_template_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/mcp_server_installations/install_template/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/mcp_server_installations/install_template/", body, 'json');
   }
 
   async mcp_servers_list(project_id: string, query?: Query): Promise<T.mcp_servers_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/mcp_servers/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/mcp_servers/", query));
   }
 
   async mcp_tools_create(tool_name: string, project_id: string, body?: Record<string, unknown>): Promise<T.mcp_tools_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/mcp_tools/" + encodeURIComponent(tool_name) + "/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/mcp_tools/" + encodePathPart(tool_name) + "/", body, 'json');
   }
 
   async docs_search(project_id: string, body?: T.docs_searchBody): Promise<T.docs_searchResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/mcp_tools/docs_search/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/mcp_tools/docs_search/", body, 'json');
   }
 
   async property_access_controls_retrieve(project_id: string, query?: Query): Promise<T.property_access_controls_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/property_access_controls/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/property_access_controls/", query));
   }
 
   async property_access_controls_create(project_id: string, body?: T.property_access_controls_createBody): Promise<T.property_access_controls_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/property_access_controls/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/property_access_controls/", body, 'json');
   }
 
   async property_access_controls_destroy(project_id: string, query?: Query): Promise<unknown> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/property_access_controls/", query));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/property_access_controls/", query));
   }
 
   async retrieve_session_summaries_config(project_id: string): Promise<T.retrieve_session_summaries_configResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/session_summaries/config/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/session_summaries/config/");
   }
 
   async update_session_summaries_config(project_id: string, body?: T.update_session_summaries_configBody): Promise<T.update_session_summaries_configResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/session_summaries/config/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/session_summaries/config/", body, 'json');
   }
 
   async create_session_summaries(project_id: string, body?: T.create_session_summariesBody): Promise<T.create_session_summariesResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/session_summaries/create_session_summaries/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/session_summaries/create_session_summaries/", body, 'json');
   }
 
   async create_session_summaries_individually(project_id: string, body?: T.create_session_summaries_individuallyBody): Promise<T.create_session_summaries_individuallyResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/session_summaries/create_session_summaries_individually/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/session_summaries/create_session_summaries_individually/", body, 'json');
   }
 
   async subscriptions_deliveries_list(subscription_id: string, project_id: string, query?: Query): Promise<T.subscriptions_deliveries_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/subscriptions/" + encodeURIComponent(subscription_id) + "/deliveries/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/subscriptions/" + encodePathPart(subscription_id) + "/deliveries/", query));
   }
 
   async subscriptions_deliveries_retrieve(id: string, subscription_id: string, project_id: string): Promise<T.subscriptions_deliveries_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/subscriptions/" + encodeURIComponent(subscription_id) + "/deliveries/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/subscriptions/" + encodePathPart(subscription_id) + "/deliveries/" + encodePathPart(id) + "/");
   }
 
   async taggers_list(project_id: string, query?: Query): Promise<T.taggers_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/taggers/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/taggers/", query));
   }
 
   async taggers_create(project_id: string, body?: T.taggers_createBody): Promise<T.taggers_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/taggers/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/taggers/", body, 'json');
   }
 
   async taggers_retrieve(id: string, project_id: string): Promise<T.taggers_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/taggers/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/taggers/" + encodePathPart(id) + "/");
   }
 
   async taggers_update(id: string, project_id: string, body?: T.taggers_updateBody): Promise<T.taggers_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/taggers/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/taggers/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async taggers_partial_update(id: string, project_id: string, body?: T.taggers_partial_updateBody): Promise<T.taggers_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/taggers/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/taggers/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async taggers_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/taggers/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/taggers/" + encodePathPart(id) + "/");
   }
 
   async taggers_test_hog_create(project_id: string, body?: T.taggers_test_hog_createBody): Promise<T.taggers_test_hog_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/taggers/test_hog/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/taggers/test_hog/", body, 'json');
   }
 
   async tracing_spans_aggregate_create(project_id: string, body?: T.tracing_spans_aggregate_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/tracing/spans/aggregate/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/tracing/spans/aggregate/", body, 'json');
   }
 
   async tracing_spans_attributes_retrieve(project_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/tracing/spans/attributes/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/tracing/spans/attributes/", query));
   }
 
   async tracing_spans_query_create(project_id: string, body?: T.tracing_spans_query_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/tracing/spans/query/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/tracing/spans/query/", body, 'json');
   }
 
   async tracing_spans_service_names_retrieve(project_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/tracing/spans/service-names/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/tracing/spans/service-names/", query));
   }
 
   async tracing_spans_sparkline_create(project_id: string, body?: T.tracing_spans_sparkline_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/tracing/spans/sparkline/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/tracing/spans/sparkline/", body, 'json');
   }
 
   async tracing_spans_trace_create(trace_id: string, project_id: string, body?: T.tracing_spans_trace_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/tracing/spans/trace/" + encodeURIComponent(trace_id) + "/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/tracing/spans/trace/" + encodePathPart(trace_id) + "/", body, 'json');
   }
 
   async tracing_spans_tree_create(project_id: string, body?: T.tracing_spans_tree_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/tracing/spans/tree/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/tracing/spans/tree/", body, 'json');
   }
 
   async tracing_spans_values_retrieve(project_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/tracing/spans/values/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/tracing/spans/values/", query));
   }
 
   async user_interview_topics_list(project_id: string, query?: Query): Promise<T.user_interview_topics_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/user_interview_topics/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/user_interview_topics/", query));
   }
 
   async user_interview_topics_create(project_id: string, body?: T.user_interview_topics_createBody): Promise<T.user_interview_topics_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/user_interview_topics/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/user_interview_topics/", body, 'json');
   }
 
   async user_interview_topics_retrieve(id: string, project_id: string): Promise<T.user_interview_topics_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/user_interview_topics/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/user_interview_topics/" + encodePathPart(id) + "/");
   }
 
   async user_interview_topics_update(id: string, project_id: string, body?: T.user_interview_topics_updateBody): Promise<T.user_interview_topics_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/user_interview_topics/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/user_interview_topics/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async user_interview_topics_partial_update(id: string, project_id: string, body?: T.user_interview_topics_partial_updateBody): Promise<T.user_interview_topics_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/user_interview_topics/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/user_interview_topics/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async user_interview_topics_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/user_interview_topics/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/user_interview_topics/" + encodePathPart(id) + "/");
   }
 
   async user_interview_topics_add_interviewee_create(id: string, project_id: string, body?: T.user_interview_topics_add_interviewee_createBody): Promise<T.user_interview_topics_add_interviewee_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/user_interview_topics/" + encodeURIComponent(id) + "/add_interviewee/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/user_interview_topics/" + encodePathPart(id) + "/add_interviewee/", body, 'json');
   }
 
   async user_interview_topics_generate_links_create(id: string, project_id: string, body?: Record<string, unknown>): Promise<T.user_interview_topics_generate_links_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/user_interview_topics/" + encodeURIComponent(id) + "/generate_links/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/user_interview_topics/" + encodePathPart(id) + "/generate_links/", body, 'json');
   }
 
   async user_interview_topics_links_csv_create(id: string, project_id: string, body?: Record<string, unknown>): Promise<T.user_interview_topics_links_csv_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/user_interview_topics/" + encodeURIComponent(id) + "/links_csv/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/user_interview_topics/" + encodePathPart(id) + "/links_csv/", body, 'json');
   }
 
   async user_interview_topics_remove_interviewee_create(id: string, project_id: string, body?: T.user_interview_topics_remove_interviewee_createBody): Promise<T.user_interview_topics_remove_interviewee_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/user_interview_topics/" + encodeURIComponent(id) + "/remove_interviewee/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/user_interview_topics/" + encodePathPart(id) + "/remove_interviewee/", body, 'json');
   }
 
   async user_interview_topics_send_invites_create(id: string, project_id: string, body?: T.user_interview_topics_send_invites_createBody): Promise<T.user_interview_topics_send_invites_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/user_interview_topics/" + encodeURIComponent(id) + "/send_invites/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/user_interview_topics/" + encodePathPart(id) + "/send_invites/", body, 'json');
   }
 
   async user_interview_topics_test_link_retrieve(id: string, project_id: string): Promise<T.user_interview_topics_test_link_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/user_interview_topics/" + encodeURIComponent(id) + "/test_link/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/user_interview_topics/" + encodePathPart(id) + "/test_link/");
   }
 
   async user_interview_topics_interviewees_list(topic_id: string, project_id: string, query?: Query): Promise<T.user_interview_topics_interviewees_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/user_interview_topics/" + encodeURIComponent(topic_id) + "/interviewees/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/user_interview_topics/" + encodePathPart(topic_id) + "/interviewees/", query));
   }
 
   async user_interview_topics_interviewees_create(topic_id: string, project_id: string, body?: T.user_interview_topics_interviewees_createBody): Promise<T.user_interview_topics_interviewees_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/user_interview_topics/" + encodeURIComponent(topic_id) + "/interviewees/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/user_interview_topics/" + encodePathPart(topic_id) + "/interviewees/", body, 'json');
   }
 
   async user_interview_topics_interviewees_retrieve(id: string, topic_id: string, project_id: string): Promise<T.user_interview_topics_interviewees_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/user_interview_topics/" + encodeURIComponent(topic_id) + "/interviewees/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/user_interview_topics/" + encodePathPart(topic_id) + "/interviewees/" + encodePathPart(id) + "/");
   }
 
   async user_interview_topics_interviewees_update(id: string, topic_id: string, project_id: string, body?: T.user_interview_topics_interviewees_updateBody): Promise<T.user_interview_topics_interviewees_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/user_interview_topics/" + encodeURIComponent(topic_id) + "/interviewees/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/user_interview_topics/" + encodePathPart(topic_id) + "/interviewees/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async user_interview_topics_interviewees_partial_update(id: string, topic_id: string, project_id: string, body?: T.user_interview_topics_interviewees_partial_updateBody): Promise<T.user_interview_topics_interviewees_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/user_interview_topics/" + encodeURIComponent(topic_id) + "/interviewees/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/user_interview_topics/" + encodePathPart(topic_id) + "/interviewees/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async user_interview_topics_interviewees_destroy(id: string, topic_id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/user_interview_topics/" + encodeURIComponent(topic_id) + "/interviewees/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/user_interview_topics/" + encodePathPart(topic_id) + "/interviewees/" + encodePathPart(id) + "/");
   }
 
   async user_interview_topics_interviewees_bulk_create(topic_id: string, project_id: string, body?: T.user_interview_topics_interviewees_bulk_createBody): Promise<T.user_interview_topics_interviewees_bulk_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/user_interview_topics/" + encodeURIComponent(topic_id) + "/interviewees/bulk/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/user_interview_topics/" + encodePathPart(topic_id) + "/interviewees/bulk/", body, 'json');
   }
 
   async user_interviews_list(project_id: string, query?: Query): Promise<T.user_interviews_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/user_interviews/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/user_interviews/", query));
   }
 
   async user_interviews_create(project_id: string, body?: T.user_interviews_createBody): Promise<T.user_interviews_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/user_interviews/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/user_interviews/", body, 'json');
   }
 
   async user_interviews_retrieve(id: string, project_id: string): Promise<T.user_interviews_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/user_interviews/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/user_interviews/" + encodePathPart(id) + "/");
   }
 
   async user_interviews_update(id: string, project_id: string, body?: T.user_interviews_updateBody): Promise<T.user_interviews_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/user_interviews/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/user_interviews/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async user_interviews_partial_update(id: string, project_id: string, body?: T.user_interviews_partial_updateBody): Promise<T.user_interviews_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/user_interviews/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/user_interviews/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async user_interviews_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/user_interviews/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/user_interviews/" + encodePathPart(id) + "/");
   }
 
   async user_interviews_search_create(project_id: string, body?: T.user_interviews_search_createBody): Promise<T.user_interviews_search_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/user_interviews/search/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/user_interviews/search/", body, 'json');
   }
 
   async vision_observations_list(project_id: string, query?: Query): Promise<T.vision_observations_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/vision/observations/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/vision/observations/", query));
   }
 
   async vision_observations_retrieve(id: string, project_id: string): Promise<T.vision_observations_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/vision/observations/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/vision/observations/" + encodePathPart(id) + "/");
   }
 
   async environment_vision_quota_retrieve(project_id: string): Promise<T.environment_vision_quota_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/vision/quota/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/vision/quota/");
   }
 
   async vision_scanners_list(project_id: string, query?: Query): Promise<T.vision_scanners_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/vision/scanners/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/vision/scanners/", query));
   }
 
   async vision_scanners_create(project_id: string, body?: T.vision_scanners_createBody): Promise<T.vision_scanners_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/vision/scanners/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/vision/scanners/", body, 'json');
   }
 
   async vision_scanners_retrieve(id: string, project_id: string): Promise<T.vision_scanners_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/vision/scanners/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/vision/scanners/" + encodePathPart(id) + "/");
   }
 
   async vision_scanners_partial_update(id: string, project_id: string, body?: T.vision_scanners_partial_updateBody): Promise<T.vision_scanners_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/vision/scanners/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/vision/scanners/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async vision_scanners_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/vision/scanners/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/vision/scanners/" + encodePathPart(id) + "/");
   }
 
   async vision_scanners_observe_create(id: string, project_id: string, body?: T.vision_scanners_observe_createBody): Promise<T.vision_scanners_observe_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/vision/scanners/" + encodeURIComponent(id) + "/observe/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/vision/scanners/" + encodePathPart(id) + "/observe/", body, 'json');
   }
 
   async vision_scanners_observations_list(scanner_id: string, project_id: string, query?: Query): Promise<T.vision_scanners_observations_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/vision/scanners/" + encodeURIComponent(scanner_id) + "/observations/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/vision/scanners/" + encodePathPart(scanner_id) + "/observations/", query));
   }
 
   async vision_scanners_observations_retrieve(id: string, scanner_id: string, project_id: string): Promise<T.vision_scanners_observations_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/vision/scanners/" + encodeURIComponent(scanner_id) + "/observations/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/vision/scanners/" + encodePathPart(scanner_id) + "/observations/" + encodePathPart(id) + "/");
   }
 
   async vision_scanners_estimate_create(project_id: string, body?: T.vision_scanners_estimate_createBody): Promise<T.vision_scanners_estimate_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/vision/scanners/estimate/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/vision/scanners/estimate/", body, 'json');
   }
 
   async web_analytics_weekly_digest(project_id: string, query?: Query): Promise<T.web_analytics_weekly_digestResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/web_analytics/weekly_digest/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/web_analytics/weekly_digest/", query));
   }
 
   async web_vitals_retrieve(project_id: string, query?: Query): Promise<T.web_vitals_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodeURIComponent(project_id) + "/web_vitals/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/environments/" + encodePathPart(project_id) + "/web_vitals/", query));
   }
 
   async llm_analytics_personal_spend_list(query?: Query): Promise<T.llm_analytics_personal_spend_listResponse> {
@@ -3076,3735 +3085,3735 @@ export class PosthogClient {
   }
 
   async retrieve(id: string): Promise<T.retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/organizations/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/organizations/" + encodePathPart(id) + "/");
   }
 
   async update(id: string, body?: T.updateBody): Promise<T.updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/organizations/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/organizations/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async partial_update(id: string, body?: T.partial_updateBody): Promise<T.partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/organizations/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/organizations/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async destroy(id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/organizations/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/organizations/" + encodePathPart(id) + "/");
   }
 
   async org_organizations_advanced_activity_logs_list(organization_id: string, query?: Query): Promise<T.org_organizations_advanced_activity_logs_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/advanced_activity_logs/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/advanced_activity_logs/", query));
   }
 
   async org_organizations_advanced_activity_logs_available_filters_retrieve(organization_id: string): Promise<T.org_organizations_advanced_activity_logs_available_filters_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/advanced_activity_logs/available_filters/");
+    return this.request('GET', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/advanced_activity_logs/available_filters/");
   }
 
   async org_organizations_advanced_activity_logs_export_create(organization_id: string, body?: T.org_organizations_advanced_activity_logs_export_createBody): Promise<T.org_organizations_advanced_activity_logs_export_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/advanced_activity_logs/export/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/advanced_activity_logs/export/", body, 'json');
   }
 
   async org_organizations_batch_exports_list(organization_id: string, query?: Query): Promise<T.org_organizations_batch_exports_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/batch_exports/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/batch_exports/", query));
   }
 
   async org_organizations_batch_exports_create(organization_id: string, body?: T.org_organizations_batch_exports_createBody): Promise<T.org_organizations_batch_exports_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/batch_exports/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/batch_exports/", body, 'json');
   }
 
   async org_organizations_batch_exports_retrieve(id: string, organization_id: string): Promise<T.org_organizations_batch_exports_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/batch_exports/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/batch_exports/" + encodePathPart(id) + "/");
   }
 
   async org_organizations_batch_exports_update(id: string, organization_id: string, body?: T.org_organizations_batch_exports_updateBody): Promise<T.org_organizations_batch_exports_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/batch_exports/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/batch_exports/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async org_organizations_batch_exports_partial_update(id: string, organization_id: string, body?: T.org_organizations_batch_exports_partial_updateBody): Promise<T.org_organizations_batch_exports_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/batch_exports/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/batch_exports/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async org_organizations_batch_exports_destroy(id: string, organization_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/batch_exports/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/batch_exports/" + encodePathPart(id) + "/");
   }
 
   async org_organizations_batch_exports_logs_retrieve(id: string, organization_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/batch_exports/" + encodeURIComponent(id) + "/logs/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/batch_exports/" + encodePathPart(id) + "/logs/", query));
   }
 
   async org_organizations_batch_exports_pause_create(id: string, organization_id: string, body?: T.org_organizations_batch_exports_pause_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/batch_exports/" + encodeURIComponent(id) + "/pause/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/batch_exports/" + encodePathPart(id) + "/pause/", body, 'json');
   }
 
   async org_organizations_batch_exports_run_test_step_create(id: string, organization_id: string, body?: T.org_organizations_batch_exports_run_test_step_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/batch_exports/" + encodeURIComponent(id) + "/run_test_step/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/batch_exports/" + encodePathPart(id) + "/run_test_step/", body, 'json');
   }
 
   async org_organizations_batch_exports_unpause_create(id: string, organization_id: string, body?: T.org_organizations_batch_exports_unpause_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/batch_exports/" + encodeURIComponent(id) + "/unpause/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/batch_exports/" + encodePathPart(id) + "/unpause/", body, 'json');
   }
 
   async org_organizations_batch_exports_run_test_step_new_create(organization_id: string, body?: T.org_organizations_batch_exports_run_test_step_new_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/batch_exports/run_test_step_new/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/batch_exports/run_test_step_new/", body, 'json');
   }
 
   async org_organizations_batch_exports_test_retrieve(organization_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/batch_exports/test/");
+    return this.request('GET', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/batch_exports/test/");
   }
 
   async cimd_verification_tokens_list(organization_id: string, query?: Query): Promise<T.cimd_verification_tokens_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/cimd_verification_tokens/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/cimd_verification_tokens/", query));
   }
 
   async cimd_verification_tokens_create(organization_id: string, body?: T.cimd_verification_tokens_createBody): Promise<T.cimd_verification_tokens_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/cimd_verification_tokens/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/cimd_verification_tokens/", body, 'json');
   }
 
   async cimd_verification_tokens_retrieve(id: string, organization_id: string): Promise<T.cimd_verification_tokens_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/cimd_verification_tokens/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/cimd_verification_tokens/" + encodePathPart(id) + "/");
   }
 
   async cimd_verification_tokens_destroy(id: string, organization_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/cimd_verification_tokens/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/cimd_verification_tokens/" + encodePathPart(id) + "/");
   }
 
   async domains_list(organization_id: string, query?: Query): Promise<T.domains_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/domains/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/domains/", query));
   }
 
   async domains_create(organization_id: string, body?: T.domains_createBody): Promise<T.domains_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/domains/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/domains/", body, 'json');
   }
 
   async domains_retrieve(id: string, organization_id: string): Promise<T.domains_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/domains/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/domains/" + encodePathPart(id) + "/");
   }
 
   async domains_update(id: string, organization_id: string, body?: T.domains_updateBody): Promise<T.domains_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/domains/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/domains/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async domains_partial_update(id: string, organization_id: string, body?: T.domains_partial_updateBody): Promise<T.domains_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/domains/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/domains/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async domains_destroy(id: string, organization_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/domains/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/domains/" + encodePathPart(id) + "/");
   }
 
   async domains_scim_logs_retrieve(id: string, organization_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/domains/" + encodeURIComponent(id) + "/scim/logs/");
+    return this.request('GET', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/domains/" + encodePathPart(id) + "/scim/logs/");
   }
 
   async domains_scim_token_create(id: string, organization_id: string, body?: T.domains_scim_token_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/domains/" + encodeURIComponent(id) + "/scim/token/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/domains/" + encodePathPart(id) + "/scim/token/", body, 'json');
   }
 
   async domains_verify_create(id: string, organization_id: string, body?: T.domains_verify_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/domains/" + encodeURIComponent(id) + "/verify/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/domains/" + encodePathPart(id) + "/verify/", body, 'json');
   }
 
   async org_organizations_integrations_list(organization_id: string, query?: Query): Promise<T.org_organizations_integrations_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/integrations/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/integrations/", query));
   }
 
   async org_organizations_integrations_retrieve(id: string, organization_id: string): Promise<T.org_organizations_integrations_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/integrations/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/integrations/" + encodePathPart(id) + "/");
   }
 
   async org_organization_integrations_destroy(id: string, organization_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/integrations/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/integrations/" + encodePathPart(id) + "/");
   }
 
   async integrations_environment_mapping_partial_update(id: string, organization_id: string, body?: T.integrations_environment_mapping_partial_updateBody): Promise<T.integrations_environment_mapping_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/integrations/" + encodeURIComponent(id) + "/environment-mapping/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/integrations/" + encodePathPart(id) + "/environment-mapping/", body, 'json');
   }
 
   async invites_list(organization_id: string, query?: Query): Promise<T.invites_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/invites/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/invites/", query));
   }
 
   async invites_create(organization_id: string, body?: T.invites_createBody): Promise<T.invites_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/invites/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/invites/", body, 'json');
   }
 
   async invites_destroy(id: string, organization_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/invites/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/invites/" + encodePathPart(id) + "/");
   }
 
   async invites_bulk_create(organization_id: string, body?: T.invites_bulk_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/invites/bulk/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/invites/bulk/", body, 'json');
   }
 
   async invites_delegate_create(organization_id: string, body?: T.invites_delegate_createBody): Promise<T.invites_delegate_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/invites/delegate/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/invites/delegate/", body, 'json');
   }
 
   async legal_documents_list(organization_id: string, query?: Query): Promise<T.legal_documents_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/legal_documents/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/legal_documents/", query));
   }
 
   async legal_documents_create(organization_id: string, body?: T.legal_documents_createBody): Promise<T.legal_documents_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/legal_documents/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/legal_documents/", body, 'json');
   }
 
   async legal_documents_retrieve(id: string, organization_id: string): Promise<T.legal_documents_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/legal_documents/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/legal_documents/" + encodePathPart(id) + "/");
   }
 
   async legal_documents_download_retrieve(id: string, organization_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/legal_documents/" + encodeURIComponent(id) + "/download/");
+    return this.request('GET', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/legal_documents/" + encodePathPart(id) + "/download/");
   }
 
   async members_list(organization_id: string, query?: Query): Promise<T.members_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/members/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/members/", query));
   }
 
   async members_update(user__uuid: string, organization_id: string, body?: T.members_updateBody): Promise<T.members_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/members/" + encodeURIComponent(user__uuid) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/members/" + encodePathPart(user__uuid) + "/", body, 'json');
   }
 
   async members_partial_update(user__uuid: string, organization_id: string, body?: T.members_partial_updateBody): Promise<T.members_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/members/" + encodeURIComponent(user__uuid) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/members/" + encodePathPart(user__uuid) + "/", body, 'json');
   }
 
   async members_destroy(user__uuid: string, organization_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/members/" + encodeURIComponent(user__uuid) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/members/" + encodePathPart(user__uuid) + "/");
   }
 
   async members_scoped_api_keys_retrieve(user__uuid: string, organization_id: string): Promise<T.members_scoped_api_keys_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/members/" + encodeURIComponent(user__uuid) + "/scoped_api_keys/");
+    return this.request('GET', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/members/" + encodePathPart(user__uuid) + "/scoped_api_keys/");
   }
 
   async oauth_applications_list(organization_id: string, query?: Query): Promise<T.oauth_applications_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/oauth_applications/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/oauth_applications/", query));
   }
 
   async organizations_projects_list(organization_id: string, query?: Query): Promise<T.organizations_projects_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/projects/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/projects/", query));
   }
 
   async organizations_projects_create(organization_id: string, body?: T.organizations_projects_createBody): Promise<T.organizations_projects_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/projects/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/projects/", body, 'json');
   }
 
   async organizations_projects_retrieve(id: string, organization_id: string): Promise<T.organizations_projects_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/projects/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/projects/" + encodePathPart(id) + "/");
   }
 
   async organizations_projects_update(id: string, organization_id: string, body?: T.organizations_projects_updateBody): Promise<T.organizations_projects_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/projects/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/projects/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async organizations_projects_partial_update(id: string, organization_id: string, body?: T.organizations_projects_partial_updateBody): Promise<T.organizations_projects_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/projects/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/projects/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async organizations_projects_destroy(id: string, organization_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/projects/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/projects/" + encodePathPart(id) + "/");
   }
 
   async organizations_projects_activity_retrieve(id: string, organization_id: string): Promise<T.organizations_projects_activity_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/projects/" + encodeURIComponent(id) + "/activity/");
+    return this.request('GET', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/projects/" + encodePathPart(id) + "/activity/");
   }
 
   async organizations_projects_add_product_intent_partial_update(id: string, organization_id: string, body?: T.organizations_projects_add_product_intent_partial_updateBody): Promise<T.organizations_projects_add_product_intent_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/projects/" + encodeURIComponent(id) + "/add_product_intent/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/projects/" + encodePathPart(id) + "/add_product_intent/", body, 'json');
   }
 
   async organizations_projects_change_organization_create(id: string, organization_id: string, body?: T.organizations_projects_change_organization_createBody): Promise<T.organizations_projects_change_organization_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/projects/" + encodeURIComponent(id) + "/change_organization/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/projects/" + encodePathPart(id) + "/change_organization/", body, 'json');
   }
 
   async organizations_projects_complete_product_onboarding_partial_update(id: string, organization_id: string, body?: T.organizations_projects_complete_product_onboarding_partial_updateBody): Promise<T.organizations_projects_complete_product_onboarding_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/projects/" + encodeURIComponent(id) + "/complete_product_onboarding/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/projects/" + encodePathPart(id) + "/complete_product_onboarding/", body, 'json');
   }
 
   async organizations_projects_delete_secret_token_backup_partial_update(id: string, organization_id: string, body?: T.organizations_projects_delete_secret_token_backup_partial_updateBody): Promise<T.organizations_projects_delete_secret_token_backup_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/projects/" + encodeURIComponent(id) + "/delete_secret_token_backup/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/projects/" + encodePathPart(id) + "/delete_secret_token_backup/", body, 'json');
   }
 
   async organizations_projects_generate_conversations_public_token_create(id: string, organization_id: string, body?: T.organizations_projects_generate_conversations_public_token_createBody): Promise<T.organizations_projects_generate_conversations_public_token_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/projects/" + encodeURIComponent(id) + "/generate_conversations_public_token/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/projects/" + encodePathPart(id) + "/generate_conversations_public_token/", body, 'json');
   }
 
   async organizations_projects_is_generating_demo_data_retrieve(id: string, organization_id: string): Promise<T.organizations_projects_is_generating_demo_data_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/projects/" + encodeURIComponent(id) + "/is_generating_demo_data/");
+    return this.request('GET', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/projects/" + encodePathPart(id) + "/is_generating_demo_data/");
   }
 
   async organizations_projects_reset_token_partial_update(id: string, organization_id: string, body?: T.organizations_projects_reset_token_partial_updateBody): Promise<T.organizations_projects_reset_token_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/projects/" + encodeURIComponent(id) + "/reset_token/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/projects/" + encodePathPart(id) + "/reset_token/", body, 'json');
   }
 
   async organizations_projects_rotate_secret_token_partial_update(id: string, organization_id: string, body?: T.organizations_projects_rotate_secret_token_partial_updateBody): Promise<T.organizations_projects_rotate_secret_token_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/projects/" + encodeURIComponent(id) + "/rotate_secret_token/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/projects/" + encodePathPart(id) + "/rotate_secret_token/", body, 'json');
   }
 
   async proxy_records_list(organization_id: string): Promise<T.proxy_records_listResponse> {
-    return this.request('GET', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/proxy_records/");
+    return this.request('GET', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/proxy_records/");
   }
 
   async proxy_records_create(organization_id: string, body?: T.proxy_records_createBody): Promise<T.proxy_records_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/proxy_records/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/proxy_records/", body, 'json');
   }
 
   async proxy_records_retrieve(id: string, organization_id: string): Promise<T.proxy_records_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/proxy_records/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/proxy_records/" + encodePathPart(id) + "/");
   }
 
   async proxy_records_destroy(id: string, organization_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/proxy_records/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/proxy_records/" + encodePathPart(id) + "/");
   }
 
   async proxy_records_diagnose_create(id: string, organization_id: string, body?: Record<string, unknown>): Promise<T.proxy_records_diagnose_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/proxy_records/" + encodeURIComponent(id) + "/diagnose/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/proxy_records/" + encodePathPart(id) + "/diagnose/", body, 'json');
   }
 
   async proxy_records_retry_create(id: string, organization_id: string, body?: Record<string, unknown>): Promise<T.proxy_records_retry_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/proxy_records/" + encodeURIComponent(id) + "/retry/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/proxy_records/" + encodePathPart(id) + "/retry/", body, 'json');
   }
 
   async role_external_references_list(organization_id: string, query?: Query): Promise<T.role_external_references_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/role_external_references/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/role_external_references/", query));
   }
 
   async role_external_references_create(organization_id: string, body?: T.role_external_references_createBody): Promise<T.role_external_references_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/role_external_references/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/role_external_references/", body, 'json');
   }
 
   async role_external_references_destroy(id: string, organization_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/role_external_references/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/role_external_references/" + encodePathPart(id) + "/");
   }
 
   async role_external_references_lookup_retrieve(organization_id: string, query?: Query): Promise<T.role_external_references_lookup_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/role_external_references/lookup/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/role_external_references/lookup/", query));
   }
 
   async roles_list(organization_id: string, query?: Query): Promise<T.roles_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/roles/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/roles/", query));
   }
 
   async roles_create(organization_id: string, body?: T.roles_createBody): Promise<T.roles_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/roles/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/roles/", body, 'json');
   }
 
   async roles_retrieve(id: string, organization_id: string): Promise<T.roles_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/roles/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/roles/" + encodePathPart(id) + "/");
   }
 
   async roles_update(id: string, organization_id: string, body?: T.roles_updateBody): Promise<T.roles_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/roles/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/roles/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async roles_partial_update(id: string, organization_id: string, body?: T.roles_partial_updateBody): Promise<T.roles_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/roles/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/roles/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async roles_destroy(id: string, organization_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/roles/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/roles/" + encodePathPart(id) + "/");
   }
 
   async roles_role_memberships_list(role_id: string, organization_id: string, query?: Query): Promise<T.roles_role_memberships_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/roles/" + encodeURIComponent(role_id) + "/role_memberships/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/roles/" + encodePathPart(role_id) + "/role_memberships/", query));
   }
 
   async roles_role_memberships_create(role_id: string, organization_id: string, body?: T.roles_role_memberships_createBody): Promise<T.roles_role_memberships_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/roles/" + encodeURIComponent(role_id) + "/role_memberships/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/roles/" + encodePathPart(role_id) + "/role_memberships/", body, 'json');
   }
 
   async roles_role_memberships_retrieve(id: string, role_id: string, organization_id: string): Promise<T.roles_role_memberships_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/roles/" + encodeURIComponent(role_id) + "/role_memberships/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/roles/" + encodePathPart(role_id) + "/role_memberships/" + encodePathPart(id) + "/");
   }
 
   async roles_role_memberships_destroy(id: string, role_id: string, organization_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/roles/" + encodeURIComponent(role_id) + "/role_memberships/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/roles/" + encodePathPart(role_id) + "/role_memberships/" + encodePathPart(id) + "/");
   }
 
   async welcome_current_retrieve(organization_id: string): Promise<T.welcome_current_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/organizations/" + encodeURIComponent(organization_id) + "/welcome/current/");
+    return this.request('GET', this.baseUrl + "/api/organizations/" + encodePathPart(organization_id) + "/welcome/current/");
   }
 
   async actions_list(project_id: string, query?: Query): Promise<T.actions_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/actions/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/actions/", query));
   }
 
   async actions_create(project_id: string, query?: Query, body?: T.actions_createBody): Promise<T.actions_createResponse> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/actions/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/actions/", query), body, 'json');
   }
 
   async actions_retrieve(id: string, project_id: string, query?: Query): Promise<T.actions_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/actions/" + encodeURIComponent(id) + "/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/actions/" + encodePathPart(id) + "/", query));
   }
 
   async actions_update(id: string, project_id: string, query?: Query, body?: T.actions_updateBody): Promise<T.actions_updateResponse> {
-    return this.request('PUT', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/actions/" + encodeURIComponent(id) + "/", query), body, 'json');
+    return this.request('PUT', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/actions/" + encodePathPart(id) + "/", query), body, 'json');
   }
 
   async actions_partial_update(id: string, project_id: string, query?: Query, body?: T.actions_partial_updateBody): Promise<T.actions_partial_updateResponse> {
-    return this.request('PATCH', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/actions/" + encodeURIComponent(id) + "/", query), body, 'json');
+    return this.request('PATCH', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/actions/" + encodePathPart(id) + "/", query), body, 'json');
   }
 
   async actions_destroy(id: string, project_id: string, query?: Query): Promise<unknown> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/actions/" + encodeURIComponent(id) + "/", query));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/actions/" + encodePathPart(id) + "/", query));
   }
 
   async actions_references_list(id: string, project_id: string, query?: Query): Promise<T.actions_references_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/actions/" + encodeURIComponent(id) + "/references/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/actions/" + encodePathPart(id) + "/references/", query));
   }
 
   async actions_bulk_update_tags_create(project_id: string, query?: Query, body?: T.actions_bulk_update_tags_createBody): Promise<T.actions_bulk_update_tags_createResponse> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/actions/bulk_update_tags/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/actions/bulk_update_tags/", query), body, 'json');
   }
 
   async activity_log_list(project_id: string, query?: Query): Promise<T.activity_log_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/activity_log/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/activity_log/", query));
   }
 
   async advanced_activity_logs_list(project_id: string, query?: Query): Promise<T.advanced_activity_logs_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/advanced_activity_logs/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/advanced_activity_logs/", query));
   }
 
   async advanced_activity_logs_available_filters_retrieve(project_id: string): Promise<T.advanced_activity_logs_available_filters_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/advanced_activity_logs/available_filters/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/advanced_activity_logs/available_filters/");
   }
 
   async advanced_activity_logs_export_create(project_id: string, body?: T.advanced_activity_logs_export_createBody): Promise<T.advanced_activity_logs_export_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/advanced_activity_logs/export/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/advanced_activity_logs/export/", body, 'json');
   }
 
   async alerts_list(project_id: string, query?: Query): Promise<T.alerts_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/alerts/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/alerts/", query));
   }
 
   async alerts_create(project_id: string, body?: T.alerts_createBody): Promise<T.alerts_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/alerts/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/alerts/", body, 'json');
   }
 
   async alerts_retrieve(id: string, project_id: string, query?: Query): Promise<T.alerts_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/alerts/" + encodeURIComponent(id) + "/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/alerts/" + encodePathPart(id) + "/", query));
   }
 
   async alerts_update(id: string, project_id: string, body?: T.alerts_updateBody): Promise<T.alerts_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/alerts/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/alerts/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async alerts_partial_update(id: string, project_id: string, body?: T.alerts_partial_updateBody): Promise<T.alerts_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/alerts/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/alerts/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async alerts_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/alerts/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/alerts/" + encodePathPart(id) + "/");
   }
 
   async alerts_simulate_create(project_id: string, body?: T.alerts_simulate_createBody): Promise<T.alerts_simulate_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/alerts/simulate/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/alerts/simulate/", body, 'json');
   }
 
   async annotations_list(project_id: string, query?: Query): Promise<T.annotations_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/annotations/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/annotations/", query));
   }
 
   async annotations_create(project_id: string, body?: T.annotations_createBody): Promise<T.annotations_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/annotations/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/annotations/", body, 'json');
   }
 
   async annotations_retrieve(id: string, project_id: string): Promise<T.annotations_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/annotations/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/annotations/" + encodePathPart(id) + "/");
   }
 
   async annotations_update(id: string, project_id: string, body?: T.annotations_updateBody): Promise<T.annotations_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/annotations/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/annotations/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async annotations_partial_update(id: string, project_id: string, body?: T.annotations_partial_updateBody): Promise<T.annotations_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/annotations/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/annotations/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async annotations_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/annotations/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/annotations/" + encodePathPart(id) + "/");
   }
 
   async batch_exports_list(project_id: string, query?: Query): Promise<T.batch_exports_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/batch_exports/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/batch_exports/", query));
   }
 
   async batch_exports_create(project_id: string, body?: T.batch_exports_createBody): Promise<T.batch_exports_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/batch_exports/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/batch_exports/", body, 'json');
   }
 
   async batch_exports_backfills_list(batch_export_id: string, project_id: string, query?: Query): Promise<T.batch_exports_backfills_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/batch_exports/" + encodeURIComponent(batch_export_id) + "/backfills/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/batch_exports/" + encodePathPart(batch_export_id) + "/backfills/", query));
   }
 
   async batch_exports_backfills_create(batch_export_id: string, project_id: string, body?: T.batch_exports_backfills_createBody): Promise<T.batch_exports_backfills_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/batch_exports/" + encodeURIComponent(batch_export_id) + "/backfills/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/batch_exports/" + encodePathPart(batch_export_id) + "/backfills/", body, 'json');
   }
 
   async batch_exports_backfills_retrieve(batch_export_id: string, id: string, project_id: string): Promise<T.batch_exports_backfills_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/batch_exports/" + encodeURIComponent(batch_export_id) + "/backfills/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/batch_exports/" + encodePathPart(batch_export_id) + "/backfills/" + encodePathPart(id) + "/");
   }
 
   async batch_exports_backfills_cancel_create(batch_export_id: string, id: string, project_id: string, body?: T.batch_exports_backfills_cancel_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/batch_exports/" + encodeURIComponent(batch_export_id) + "/backfills/" + encodeURIComponent(id) + "/cancel/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/batch_exports/" + encodePathPart(batch_export_id) + "/backfills/" + encodePathPart(id) + "/cancel/", body, 'json');
   }
 
   async batch_exports_runs_list(batch_export_id: string, project_id: string, query?: Query): Promise<T.batch_exports_runs_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/batch_exports/" + encodeURIComponent(batch_export_id) + "/runs/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/batch_exports/" + encodePathPart(batch_export_id) + "/runs/", query));
   }
 
   async batch_exports_runs_retrieve(batch_export_id: string, id: string, project_id: string): Promise<T.batch_exports_runs_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/batch_exports/" + encodeURIComponent(batch_export_id) + "/runs/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/batch_exports/" + encodePathPart(batch_export_id) + "/runs/" + encodePathPart(id) + "/");
   }
 
   async batch_exports_runs_cancel_create(batch_export_id: string, id: string, project_id: string, body?: T.batch_exports_runs_cancel_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/batch_exports/" + encodeURIComponent(batch_export_id) + "/runs/" + encodeURIComponent(id) + "/cancel/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/batch_exports/" + encodePathPart(batch_export_id) + "/runs/" + encodePathPart(id) + "/cancel/", body, 'json');
   }
 
   async batch_exports_runs_logs_retrieve(batch_export_id: string, id: string, project_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/batch_exports/" + encodeURIComponent(batch_export_id) + "/runs/" + encodeURIComponent(id) + "/logs/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/batch_exports/" + encodePathPart(batch_export_id) + "/runs/" + encodePathPart(id) + "/logs/", query));
   }
 
   async batch_exports_runs_retry_create(batch_export_id: string, id: string, project_id: string, body?: T.batch_exports_runs_retry_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/batch_exports/" + encodeURIComponent(batch_export_id) + "/runs/" + encodeURIComponent(id) + "/retry/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/batch_exports/" + encodePathPart(batch_export_id) + "/runs/" + encodePathPart(id) + "/retry/", body, 'json');
   }
 
   async batch_exports_retrieve(id: string, project_id: string): Promise<T.batch_exports_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/batch_exports/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/batch_exports/" + encodePathPart(id) + "/");
   }
 
   async batch_exports_update(id: string, project_id: string, body?: T.batch_exports_updateBody): Promise<T.batch_exports_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/batch_exports/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/batch_exports/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async batch_exports_partial_update(id: string, project_id: string, body?: T.batch_exports_partial_updateBody): Promise<T.batch_exports_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/batch_exports/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/batch_exports/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async batch_exports_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/batch_exports/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/batch_exports/" + encodePathPart(id) + "/");
   }
 
   async batch_exports_logs_retrieve(id: string, project_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/batch_exports/" + encodeURIComponent(id) + "/logs/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/batch_exports/" + encodePathPart(id) + "/logs/", query));
   }
 
   async batch_exports_pause_create(id: string, project_id: string, body?: T.batch_exports_pause_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/batch_exports/" + encodeURIComponent(id) + "/pause/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/batch_exports/" + encodePathPart(id) + "/pause/", body, 'json');
   }
 
   async batch_exports_run_test_step_create(id: string, project_id: string, body?: T.batch_exports_run_test_step_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/batch_exports/" + encodeURIComponent(id) + "/run_test_step/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/batch_exports/" + encodePathPart(id) + "/run_test_step/", body, 'json');
   }
 
   async batch_exports_unpause_create(id: string, project_id: string, body?: T.batch_exports_unpause_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/batch_exports/" + encodeURIComponent(id) + "/unpause/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/batch_exports/" + encodePathPart(id) + "/unpause/", body, 'json');
   }
 
   async batch_exports_run_test_step_new_create(project_id: string, body?: T.batch_exports_run_test_step_new_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/batch_exports/run_test_step_new/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/batch_exports/run_test_step_new/", body, 'json');
   }
 
   async batch_exports_test_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/batch_exports/test/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/batch_exports/test/");
   }
 
   async business_knowledge_sources_list(project_id: string, query?: Query): Promise<T.business_knowledge_sources_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/business_knowledge/sources/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/business_knowledge/sources/", query));
   }
 
   async business_knowledge_sources_create(project_id: string, body?: T.business_knowledge_sources_createBody): Promise<T.business_knowledge_sources_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/business_knowledge/sources/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/business_knowledge/sources/", body, 'json');
   }
 
   async business_knowledge_sources_retrieve(id: string, project_id: string): Promise<T.business_knowledge_sources_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/business_knowledge/sources/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/business_knowledge/sources/" + encodePathPart(id) + "/");
   }
 
   async business_knowledge_sources_partial_update(id: string, project_id: string, body?: T.business_knowledge_sources_partial_updateBody): Promise<T.business_knowledge_sources_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/business_knowledge/sources/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/business_knowledge/sources/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async business_knowledge_sources_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/business_knowledge/sources/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/business_knowledge/sources/" + encodePathPart(id) + "/");
   }
 
   async business_knowledge_sources_refresh_create(id: string, project_id: string, body?: T.business_knowledge_sources_refresh_createBody): Promise<T.business_knowledge_sources_refresh_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/business_knowledge/sources/" + encodeURIComponent(id) + "/refresh/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/business_knowledge/sources/" + encodePathPart(id) + "/refresh/", body, 'json');
   }
 
   async business_knowledge_sources_text_retrieve(id: string, project_id: string): Promise<T.business_knowledge_sources_text_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/business_knowledge/sources/" + encodeURIComponent(id) + "/text/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/business_knowledge/sources/" + encodePathPart(id) + "/text/");
   }
 
   async cohorts_list(project_id: string, query?: Query): Promise<T.cohorts_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/cohorts/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/cohorts/", query));
   }
 
   async cohorts_create(project_id: string, body?: T.cohorts_createBody): Promise<T.cohorts_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/cohorts/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/cohorts/", body, 'json');
   }
 
   async cohorts_retrieve(id: string, project_id: string): Promise<T.cohorts_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/cohorts/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/cohorts/" + encodePathPart(id) + "/");
   }
 
   async cohorts_update(id: string, project_id: string, body?: T.cohorts_updateBody): Promise<T.cohorts_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/cohorts/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/cohorts/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async cohorts_partial_update(id: string, project_id: string, body?: T.cohorts_partial_updateBody): Promise<T.cohorts_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/cohorts/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/cohorts/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async cohorts_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/cohorts/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/cohorts/" + encodePathPart(id) + "/");
   }
 
   async cohorts_activity_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/cohorts/" + encodeURIComponent(id) + "/activity/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/cohorts/" + encodePathPart(id) + "/activity/");
   }
 
   async cohorts_add_persons_to_static_cohort_partial_update(id: string, project_id: string, body?: T.cohorts_add_persons_to_static_cohort_partial_updateBody): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/cohorts/" + encodeURIComponent(id) + "/add_persons_to_static_cohort/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/cohorts/" + encodePathPart(id) + "/add_persons_to_static_cohort/", body, 'json');
   }
 
   async cohorts_calculation_history_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/cohorts/" + encodeURIComponent(id) + "/calculation_history/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/cohorts/" + encodePathPart(id) + "/calculation_history/");
   }
 
   async cohorts_persons_retrieve(id: string, project_id: string, query?: Query): Promise<T.cohorts_persons_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/cohorts/" + encodeURIComponent(id) + "/persons/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/cohorts/" + encodePathPart(id) + "/persons/", query));
   }
 
   async cohorts_remove_person_from_static_cohort_partial_update(id: string, project_id: string, body?: T.cohorts_remove_person_from_static_cohort_partial_updateBody): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/cohorts/" + encodeURIComponent(id) + "/remove_person_from_static_cohort/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/cohorts/" + encodePathPart(id) + "/remove_person_from_static_cohort/", body, 'json');
   }
 
   async cohorts_all_activity_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/cohorts/activity/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/cohorts/activity/");
   }
 
   async comments_list(project_id: string, query?: Query): Promise<T.comments_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/comments/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/comments/", query));
   }
 
   async comments_create(project_id: string, body?: T.comments_createBody): Promise<T.comments_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/comments/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/comments/", body, 'json');
   }
 
   async comments_retrieve(id: string, project_id: string): Promise<T.comments_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/comments/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/comments/" + encodePathPart(id) + "/");
   }
 
   async comments_update(id: string, project_id: string, body?: T.comments_updateBody): Promise<T.comments_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/comments/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/comments/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async comments_partial_update(id: string, project_id: string, body?: T.comments_partial_updateBody): Promise<T.comments_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/comments/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/comments/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async comments_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/comments/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/comments/" + encodePathPart(id) + "/");
   }
 
   async comments_complete_create(id: string, project_id: string, body?: Record<string, unknown>): Promise<T.comments_complete_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/comments/" + encodeURIComponent(id) + "/complete/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/comments/" + encodePathPart(id) + "/complete/", body, 'json');
   }
 
   async comments_reopen_create(id: string, project_id: string, body?: Record<string, unknown>): Promise<T.comments_reopen_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/comments/" + encodeURIComponent(id) + "/reopen/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/comments/" + encodePathPart(id) + "/reopen/", body, 'json');
   }
 
   async comments_thread_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/comments/" + encodeURIComponent(id) + "/thread/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/comments/" + encodePathPart(id) + "/thread/");
   }
 
   async comments_count_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/comments/count/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/comments/count/");
   }
 
   async conversations_tickets_list(project_id: string, query?: Query): Promise<T.conversations_tickets_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/conversations/tickets/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/conversations/tickets/", query));
   }
 
   async conversations_tickets_create(project_id: string, body?: T.conversations_tickets_createBody): Promise<T.conversations_tickets_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/conversations/tickets/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/conversations/tickets/", body, 'json');
   }
 
   async conversations_tickets_retrieve(id: string, project_id: string): Promise<T.conversations_tickets_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/conversations/tickets/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/conversations/tickets/" + encodePathPart(id) + "/");
   }
 
   async conversations_tickets_update(id: string, project_id: string, body?: T.conversations_tickets_updateBody): Promise<T.conversations_tickets_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/conversations/tickets/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/conversations/tickets/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async conversations_tickets_partial_update(id: string, project_id: string, body?: T.conversations_tickets_partial_updateBody): Promise<T.conversations_tickets_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/conversations/tickets/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/conversations/tickets/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async conversations_tickets_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/conversations/tickets/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/conversations/tickets/" + encodePathPart(id) + "/");
   }
 
   async conversations_tickets_suggest_reply_create(id: string, project_id: string, body?: Record<string, unknown>): Promise<T.conversations_tickets_suggest_reply_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/conversations/tickets/" + encodeURIComponent(id) + "/suggest_reply/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/conversations/tickets/" + encodePathPart(id) + "/suggest_reply/", body, 'json');
   }
 
   async conversations_tickets_bulk_update_tags_create(project_id: string, body?: T.conversations_tickets_bulk_update_tags_createBody): Promise<T.conversations_tickets_bulk_update_tags_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/conversations/tickets/bulk_update_tags/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/conversations/tickets/bulk_update_tags/", body, 'json');
   }
 
   async conversations_tickets_compose_create(project_id: string, body?: T.conversations_tickets_compose_createBody): Promise<T.conversations_tickets_compose_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/conversations/tickets/compose/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/conversations/tickets/compose/", body, 'json');
   }
 
   async conversations_tickets_unread_count_retrieve(project_id: string): Promise<T.conversations_tickets_unread_count_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/conversations/tickets/unread_count/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/conversations/tickets/unread_count/");
   }
 
   async dashboard_templates_list(project_id: string, query?: Query): Promise<T.dashboard_templates_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboard_templates/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboard_templates/", query));
   }
 
   async dashboard_templates_create(project_id: string, body?: T.dashboard_templates_createBody): Promise<T.dashboard_templates_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboard_templates/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboard_templates/", body, 'json');
   }
 
   async dashboard_templates_retrieve(id: string, project_id: string): Promise<T.dashboard_templates_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboard_templates/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboard_templates/" + encodePathPart(id) + "/");
   }
 
   async dashboard_templates_update(id: string, project_id: string, body?: T.dashboard_templates_updateBody): Promise<T.dashboard_templates_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboard_templates/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboard_templates/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async dashboard_templates_partial_update(id: string, project_id: string, body?: T.dashboard_templates_partial_updateBody): Promise<T.dashboard_templates_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboard_templates/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboard_templates/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async dashboard_templates_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboard_templates/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboard_templates/" + encodePathPart(id) + "/");
   }
 
   async dashboard_templates_copy_between_projects_create(project_id: string, body?: T.dashboard_templates_copy_between_projects_createBody): Promise<T.dashboard_templates_copy_between_projects_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboard_templates/copy_between_projects/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboard_templates/copy_between_projects/", body, 'json');
   }
 
   async dashboard_templates_json_schema_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboard_templates/json_schema/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboard_templates/json_schema/");
   }
 
   async dashboards_list(project_id: string, query?: Query): Promise<T.dashboards_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboards/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboards/", query));
   }
 
   async dashboards_create(project_id: string, query?: Query, body?: T.dashboards_createBody): Promise<T.dashboards_createResponse> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboards/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboards/", query), body, 'json');
   }
 
   async dashboards_collaborators_list(dashboard_id: string, project_id: string): Promise<T.dashboards_collaborators_listResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboards/" + encodeURIComponent(dashboard_id) + "/collaborators/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboards/" + encodePathPart(dashboard_id) + "/collaborators/");
   }
 
   async dashboards_collaborators_create(dashboard_id: string, project_id: string, body?: T.dashboards_collaborators_createBody): Promise<T.dashboards_collaborators_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboards/" + encodeURIComponent(dashboard_id) + "/collaborators/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboards/" + encodePathPart(dashboard_id) + "/collaborators/", body, 'json');
   }
 
   async dashboards_collaborators_destroy(dashboard_id: string, user__uuid: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboards/" + encodeURIComponent(dashboard_id) + "/collaborators/" + encodeURIComponent(user__uuid) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboards/" + encodePathPart(dashboard_id) + "/collaborators/" + encodePathPart(user__uuid) + "/");
   }
 
   async dashboards_sharing_list(dashboard_id: string, project_id: string): Promise<T.dashboards_sharing_listResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboards/" + encodeURIComponent(dashboard_id) + "/sharing/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboards/" + encodePathPart(dashboard_id) + "/sharing/");
   }
 
   async dashboards_sharing_passwords_create(dashboard_id: string, project_id: string, body?: T.dashboards_sharing_passwords_createBody): Promise<T.dashboards_sharing_passwords_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboards/" + encodeURIComponent(dashboard_id) + "/sharing/passwords/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboards/" + encodePathPart(dashboard_id) + "/sharing/passwords/", body, 'json');
   }
 
   async dashboards_sharing_passwords_destroy(dashboard_id: string, password_id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboards/" + encodeURIComponent(dashboard_id) + "/sharing/passwords/" + encodeURIComponent(password_id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboards/" + encodePathPart(dashboard_id) + "/sharing/passwords/" + encodePathPart(password_id) + "/");
   }
 
   async dashboards_sharing_refresh_create(dashboard_id: string, project_id: string, body?: T.dashboards_sharing_refresh_createBody): Promise<T.dashboards_sharing_refresh_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboards/" + encodeURIComponent(dashboard_id) + "/sharing/refresh/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboards/" + encodePathPart(dashboard_id) + "/sharing/refresh/", body, 'json');
   }
 
   async dashboards_retrieve(id: string, project_id: string, query?: Query): Promise<T.dashboards_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboards/" + encodeURIComponent(id) + "/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboards/" + encodePathPart(id) + "/", query));
   }
 
   async dashboards_update(id: string, project_id: string, query?: Query, body?: T.dashboards_updateBody): Promise<T.dashboards_updateResponse> {
-    return this.request('PUT', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboards/" + encodeURIComponent(id) + "/", query), body, 'json');
+    return this.request('PUT', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboards/" + encodePathPart(id) + "/", query), body, 'json');
   }
 
   async dashboards_partial_update(id: string, project_id: string, query?: Query, body?: T.dashboards_partial_updateBody): Promise<T.dashboards_partial_updateResponse> {
-    return this.request('PATCH', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboards/" + encodeURIComponent(id) + "/", query), body, 'json');
+    return this.request('PATCH', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboards/" + encodePathPart(id) + "/", query), body, 'json');
   }
 
   async dashboards_destroy(id: string, project_id: string, query?: Query): Promise<unknown> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboards/" + encodeURIComponent(id) + "/", query));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboards/" + encodePathPart(id) + "/", query));
   }
 
   async dashboards_analyze_refresh_result_create(id: string, project_id: string, query?: Query, body?: T.dashboards_analyze_refresh_result_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboards/" + encodeURIComponent(id) + "/analyze_refresh_result/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboards/" + encodePathPart(id) + "/analyze_refresh_result/", query), body, 'json');
   }
 
   async dashboards_copy_tile_create(id: string, project_id: string, query?: Query, body?: T.dashboards_copy_tile_createBody): Promise<T.dashboards_copy_tile_createResponse> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboards/" + encodeURIComponent(id) + "/copy_tile/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboards/" + encodePathPart(id) + "/copy_tile/", query), body, 'json');
   }
 
   async dashboards_create_text_tile_create(id: string, project_id: string, query?: Query, body?: T.dashboards_create_text_tile_createBody): Promise<T.dashboards_create_text_tile_createResponse> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboards/" + encodeURIComponent(id) + "/create_text_tile/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboards/" + encodePathPart(id) + "/create_text_tile/", query), body, 'json');
   }
 
   async dashboards_move_tile_partial_update(id: string, project_id: string, query?: Query, body?: T.dashboards_move_tile_partial_updateBody): Promise<unknown> {
-    return this.request('PATCH', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboards/" + encodeURIComponent(id) + "/move_tile/", query), body, 'json');
+    return this.request('PATCH', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboards/" + encodePathPart(id) + "/move_tile/", query), body, 'json');
   }
 
   async dashboards_reorder_tiles_create(id: string, project_id: string, query?: Query, body?: T.dashboards_reorder_tiles_createBody): Promise<T.dashboards_reorder_tiles_createResponse> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboards/" + encodeURIComponent(id) + "/reorder_tiles/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboards/" + encodePathPart(id) + "/reorder_tiles/", query), body, 'json');
   }
 
   async dashboards_run_insights_retrieve(id: string, project_id: string, query?: Query): Promise<T.dashboards_run_insights_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboards/" + encodeURIComponent(id) + "/run_insights/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboards/" + encodePathPart(id) + "/run_insights/", query));
   }
 
   async dashboards_snapshot_create(id: string, project_id: string, query?: Query, body?: T.dashboards_snapshot_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboards/" + encodeURIComponent(id) + "/snapshot/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboards/" + encodePathPart(id) + "/snapshot/", query), body, 'json');
   }
 
   async dashboards_stream_tiles_retrieve(id: string, project_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboards/" + encodeURIComponent(id) + "/stream_tiles/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboards/" + encodePathPart(id) + "/stream_tiles/", query));
   }
 
   async dashboards_update_text_tile_create(id: string, project_id: string, query?: Query, body?: T.dashboards_update_text_tile_createBody): Promise<T.dashboards_update_text_tile_createResponse> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboards/" + encodeURIComponent(id) + "/update_text_tile/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboards/" + encodePathPart(id) + "/update_text_tile/", query), body, 'json');
   }
 
   async dashboards_bulk_update_tags_create(project_id: string, query?: Query, body?: T.dashboards_bulk_update_tags_createBody): Promise<T.dashboards_bulk_update_tags_createResponse> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboards/bulk_update_tags/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboards/bulk_update_tags/", query), body, 'json');
   }
 
   async dashboards_create_from_template_json_create(project_id: string, query?: Query, body?: T.dashboards_create_from_template_json_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboards/create_from_template_json/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboards/create_from_template_json/", query), body, 'json');
   }
 
   async dashboards_create_unlisted_dashboard_create(project_id: string, query?: Query, body?: T.dashboards_create_unlisted_dashboard_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dashboards/create_unlisted_dashboard/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dashboards/create_unlisted_dashboard/", query), body, 'json');
   }
 
   async data_color_themes_list(project_id: string, query?: Query): Promise<T.data_color_themes_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/data_color_themes/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/data_color_themes/", query));
   }
 
   async data_color_themes_create(project_id: string, body?: T.data_color_themes_createBody): Promise<T.data_color_themes_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/data_color_themes/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/data_color_themes/", body, 'json');
   }
 
   async data_color_themes_retrieve(id: string, project_id: string): Promise<T.data_color_themes_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/data_color_themes/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/data_color_themes/" + encodePathPart(id) + "/");
   }
 
   async data_color_themes_update(id: string, project_id: string, body?: T.data_color_themes_updateBody): Promise<T.data_color_themes_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/data_color_themes/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/data_color_themes/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async data_color_themes_partial_update(id: string, project_id: string, body?: T.data_color_themes_partial_updateBody): Promise<T.data_color_themes_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/data_color_themes/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/data_color_themes/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async data_color_themes_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/data_color_themes/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/data_color_themes/" + encodePathPart(id) + "/");
   }
 
   async data_modeling_jobs_list(project_id: string, query?: Query): Promise<T.data_modeling_jobs_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/data_modeling_jobs/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/data_modeling_jobs/", query));
   }
 
   async data_modeling_jobs_retrieve(id: string, project_id: string): Promise<T.data_modeling_jobs_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/data_modeling_jobs/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/data_modeling_jobs/" + encodePathPart(id) + "/");
   }
 
   async data_modeling_jobs_recent_retrieve(project_id: string): Promise<T.data_modeling_jobs_recent_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/data_modeling_jobs/recent/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/data_modeling_jobs/recent/");
   }
 
   async data_modeling_jobs_running_retrieve(project_id: string): Promise<T.data_modeling_jobs_running_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/data_modeling_jobs/running/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/data_modeling_jobs/running/");
   }
 
   async data_warehouse_check_database_name_retrieve(project_id: string, query?: Query): Promise<T.data_warehouse_check_database_name_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/data_warehouse/check-database-name/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/data_warehouse/check-database-name/", query));
   }
 
   async data_warehouse_completed_activity_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/data_warehouse/completed_activity/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/data_warehouse/completed_activity/");
   }
 
   async data_warehouse_data_health_issues_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/data_warehouse/data_health_issues/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/data_warehouse/data_health_issues/");
   }
 
   async data_warehouse_data_ops_dashboard_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/data_warehouse/data_ops_dashboard/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/data_warehouse/data_ops_dashboard/");
   }
 
   async data_warehouse_deprovision_create(project_id: string, body?: Record<string, unknown>): Promise<T.data_warehouse_deprovision_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/data_warehouse/deprovision/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/data_warehouse/deprovision/", body, 'json');
   }
 
   async data_warehouse_job_stats_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/data_warehouse/job_stats/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/data_warehouse/job_stats/");
   }
 
   async data_warehouse_property_values_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/data_warehouse/property_values/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/data_warehouse/property_values/");
   }
 
   async data_warehouse_provision_create(project_id: string, body?: T.data_warehouse_provision_createBody): Promise<T.data_warehouse_provision_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/data_warehouse/provision/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/data_warehouse/provision/", body, 'json');
   }
 
   async data_warehouse_reset_password_create(project_id: string, body?: Record<string, unknown>): Promise<T.data_warehouse_reset_password_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/data_warehouse/reset-password/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/data_warehouse/reset-password/", body, 'json');
   }
 
   async data_warehouse_running_activity_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/data_warehouse/running_activity/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/data_warehouse/running_activity/");
   }
 
   async data_warehouse_total_rows_stats_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/data_warehouse/total_rows_stats/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/data_warehouse/total_rows_stats/");
   }
 
   async data_warehouse_warehouse_status_retrieve(project_id: string): Promise<T.data_warehouse_warehouse_status_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/data_warehouse/warehouse_status/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/data_warehouse/warehouse_status/");
   }
 
   async dataset_items_list(project_id: string, query?: Query): Promise<T.dataset_items_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dataset_items/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dataset_items/", query));
   }
 
   async dataset_items_create(project_id: string, body?: T.dataset_items_createBody): Promise<T.dataset_items_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dataset_items/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dataset_items/", body, 'json');
   }
 
   async dataset_items_retrieve(id: string, project_id: string): Promise<T.dataset_items_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dataset_items/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dataset_items/" + encodePathPart(id) + "/");
   }
 
   async dataset_items_update(id: string, project_id: string, body?: T.dataset_items_updateBody): Promise<T.dataset_items_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dataset_items/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dataset_items/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async dataset_items_partial_update(id: string, project_id: string, body?: T.dataset_items_partial_updateBody): Promise<T.dataset_items_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dataset_items/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dataset_items/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async dataset_items_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/dataset_items/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/dataset_items/" + encodePathPart(id) + "/");
   }
 
   async datasets_list(project_id: string, query?: Query): Promise<T.datasets_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/datasets/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/datasets/", query));
   }
 
   async datasets_create(project_id: string, body?: T.datasets_createBody): Promise<T.datasets_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/datasets/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/datasets/", body, 'json');
   }
 
   async datasets_retrieve(id: string, project_id: string): Promise<T.datasets_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/datasets/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/datasets/" + encodePathPart(id) + "/");
   }
 
   async datasets_update(id: string, project_id: string, body?: T.datasets_updateBody): Promise<T.datasets_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/datasets/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/datasets/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async datasets_partial_update(id: string, project_id: string, body?: T.datasets_partial_updateBody): Promise<T.datasets_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/datasets/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/datasets/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async datasets_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/datasets/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/datasets/" + encodePathPart(id) + "/");
   }
 
   async deployment_projects_list(project_id: string, query?: Query): Promise<T.deployment_projects_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/deployment_projects/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/deployment_projects/", query));
   }
 
   async deployment_projects_create(project_id: string, body?: T.deployment_projects_createBody): Promise<T.deployment_projects_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/deployment_projects/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/deployment_projects/", body, 'json');
   }
 
   async deployment_projects_deployments_list(deployment_project_id: string, project_id: string, query?: Query): Promise<T.deployment_projects_deployments_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/deployment_projects/" + encodeURIComponent(deployment_project_id) + "/deployments/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/deployment_projects/" + encodePathPart(deployment_project_id) + "/deployments/", query));
   }
 
   async deployment_projects_deployments_create(deployment_project_id: string, project_id: string, body?: T.deployment_projects_deployments_createBody): Promise<T.deployment_projects_deployments_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/deployment_projects/" + encodeURIComponent(deployment_project_id) + "/deployments/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/deployment_projects/" + encodePathPart(deployment_project_id) + "/deployments/", body, 'json');
   }
 
   async deployment_projects_deployments_retrieve(deployment_project_id: string, id: string, project_id: string): Promise<T.deployment_projects_deployments_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/deployment_projects/" + encodeURIComponent(deployment_project_id) + "/deployments/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/deployment_projects/" + encodePathPart(deployment_project_id) + "/deployments/" + encodePathPart(id) + "/");
   }
 
   async deployment_projects_deployments_cancel_create(deployment_project_id: string, id: string, project_id: string, body?: Record<string, unknown>): Promise<T.deployment_projects_deployments_cancel_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/deployment_projects/" + encodeURIComponent(deployment_project_id) + "/deployments/" + encodeURIComponent(id) + "/cancel/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/deployment_projects/" + encodePathPart(deployment_project_id) + "/deployments/" + encodePathPart(id) + "/cancel/", body, 'json');
   }
 
   async deployment_projects_deployments_events_list(deployment_project_id: string, id: string, project_id: string, query?: Query): Promise<T.deployment_projects_deployments_events_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/deployment_projects/" + encodeURIComponent(deployment_project_id) + "/deployments/" + encodeURIComponent(id) + "/events/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/deployment_projects/" + encodePathPart(deployment_project_id) + "/deployments/" + encodePathPart(id) + "/events/", query));
   }
 
   async deployment_projects_deployments_logs_retrieve(deployment_project_id: string, id: string, project_id: string): Promise<T.deployment_projects_deployments_logs_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/deployment_projects/" + encodeURIComponent(deployment_project_id) + "/deployments/" + encodeURIComponent(id) + "/logs/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/deployment_projects/" + encodePathPart(deployment_project_id) + "/deployments/" + encodePathPart(id) + "/logs/");
   }
 
   async deployment_projects_deployments_redeploy_create(deployment_project_id: string, id: string, project_id: string, body?: Record<string, unknown>): Promise<T.deployment_projects_deployments_redeploy_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/deployment_projects/" + encodeURIComponent(deployment_project_id) + "/deployments/" + encodeURIComponent(id) + "/redeploy/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/deployment_projects/" + encodePathPart(deployment_project_id) + "/deployments/" + encodePathPart(id) + "/redeploy/", body, 'json');
   }
 
   async deployment_projects_deployments_refresh_preview_create(deployment_project_id: string, id: string, project_id: string, body?: Record<string, unknown>): Promise<T.deployment_projects_deployments_refresh_preview_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/deployment_projects/" + encodeURIComponent(deployment_project_id) + "/deployments/" + encodeURIComponent(id) + "/refresh_preview/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/deployment_projects/" + encodePathPart(deployment_project_id) + "/deployments/" + encodePathPart(id) + "/refresh_preview/", body, 'json');
   }
 
   async deployment_projects_deployments_rollback_create(deployment_project_id: string, id: string, project_id: string, body?: Record<string, unknown>): Promise<T.deployment_projects_deployments_rollback_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/deployment_projects/" + encodeURIComponent(deployment_project_id) + "/deployments/" + encodeURIComponent(id) + "/rollback/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/deployment_projects/" + encodePathPart(deployment_project_id) + "/deployments/" + encodePathPart(id) + "/rollback/", body, 'json');
   }
 
   async deployment_projects_retrieve(id: string, project_id: string): Promise<T.deployment_projects_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/deployment_projects/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/deployment_projects/" + encodePathPart(id) + "/");
   }
 
   async deployment_projects_update(id: string, project_id: string, body?: T.deployment_projects_updateBody): Promise<T.deployment_projects_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/deployment_projects/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/deployment_projects/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async deployment_projects_partial_update(id: string, project_id: string, body?: T.deployment_projects_partial_updateBody): Promise<T.deployment_projects_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/deployment_projects/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/deployment_projects/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async deployment_projects_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/deployment_projects/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/deployment_projects/" + encodePathPart(id) + "/");
   }
 
   async deployment_projects_refresh_create(id: string, project_id: string, body?: Record<string, unknown>): Promise<T.deployment_projects_refresh_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/deployment_projects/" + encodeURIComponent(id) + "/refresh/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/deployment_projects/" + encodePathPart(id) + "/refresh/", body, 'json');
   }
 
   async deployment_projects_detect_create(project_id: string, body?: T.deployment_projects_detect_createBody): Promise<T.deployment_projects_detect_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/deployment_projects/detect/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/deployment_projects/detect/", body, 'json');
   }
 
   async early_access_feature_list(project_id: string, query?: Query): Promise<T.early_access_feature_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/early_access_feature/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/early_access_feature/", query));
   }
 
   async early_access_feature_create(project_id: string, body?: T.early_access_feature_createBody): Promise<T.early_access_feature_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/early_access_feature/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/early_access_feature/", body, 'json');
   }
 
   async early_access_feature_retrieve(id: string, project_id: string): Promise<T.early_access_feature_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/early_access_feature/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/early_access_feature/" + encodePathPart(id) + "/");
   }
 
   async early_access_feature_update(id: string, project_id: string, body?: T.early_access_feature_updateBody): Promise<T.early_access_feature_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/early_access_feature/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/early_access_feature/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async early_access_feature_partial_update(id: string, project_id: string, body?: T.early_access_feature_partial_updateBody): Promise<T.early_access_feature_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/early_access_feature/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/early_access_feature/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async early_access_feature_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/early_access_feature/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/early_access_feature/" + encodePathPart(id) + "/");
   }
 
   async elements_list(project_id: string, query?: Query): Promise<T.elements_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/elements/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/elements/", query));
   }
 
   async elements_create(project_id: string, body?: T.elements_createBody): Promise<T.elements_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/elements/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/elements/", body, 'json');
   }
 
   async elements_retrieve(id: string, project_id: string): Promise<T.elements_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/elements/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/elements/" + encodePathPart(id) + "/");
   }
 
   async elements_update(id: string, project_id: string, body?: T.elements_updateBody): Promise<T.elements_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/elements/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/elements/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async elements_partial_update(id: string, project_id: string, body?: T.elements_partial_updateBody): Promise<T.elements_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/elements/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/elements/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async elements_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/elements/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/elements/" + encodePathPart(id) + "/");
   }
 
   async elements_stats_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/elements/stats/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/elements/stats/");
   }
 
   async elements_values_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/elements/values/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/elements/values/");
   }
 
   async endpoints_list(project_id: string, query?: Query): Promise<T.endpoints_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/endpoints/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/endpoints/", query));
   }
 
   async endpoints_create(project_id: string, body?: T.endpoints_createBody): Promise<T.endpoints_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/endpoints/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/endpoints/", body, 'json');
   }
 
   async endpoints_retrieve(name: string, project_id: string): Promise<T.endpoints_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/endpoints/" + encodeURIComponent(name) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/endpoints/" + encodePathPart(name) + "/");
   }
 
   async endpoints_update(name: string, project_id: string, body?: T.endpoints_updateBody): Promise<T.endpoints_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/endpoints/" + encodeURIComponent(name) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/endpoints/" + encodePathPart(name) + "/", body, 'json');
   }
 
   async endpoints_partial_update(name: string, project_id: string, body?: T.endpoints_partial_updateBody): Promise<T.endpoints_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/endpoints/" + encodeURIComponent(name) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/endpoints/" + encodePathPart(name) + "/", body, 'json');
   }
 
   async endpoints_destroy(name: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/endpoints/" + encodeURIComponent(name) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/endpoints/" + encodePathPart(name) + "/");
   }
 
   async endpoints_materialization_preview_create(name: string, project_id: string, body?: T.endpoints_materialization_preview_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/endpoints/" + encodeURIComponent(name) + "/materialization_preview/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/endpoints/" + encodePathPart(name) + "/materialization_preview/", body, 'json');
   }
 
   async endpoints_materialization_status_retrieve(name: string, project_id: string): Promise<T.endpoints_materialization_status_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/endpoints/" + encodeURIComponent(name) + "/materialization_status/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/endpoints/" + encodePathPart(name) + "/materialization_status/");
   }
 
   async endpoints_openapi_spec_retrieve(name: string, project_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/endpoints/" + encodeURIComponent(name) + "/openapi.json/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/endpoints/" + encodePathPart(name) + "/openapi.json/", query));
   }
 
   async endpoints_run_retrieve(name: string, project_id: string): Promise<T.endpoints_run_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/endpoints/" + encodeURIComponent(name) + "/run/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/endpoints/" + encodePathPart(name) + "/run/");
   }
 
   async endpoints_run_create(name: string, project_id: string, body?: T.endpoints_run_createBody): Promise<T.endpoints_run_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/endpoints/" + encodeURIComponent(name) + "/run/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/endpoints/" + encodePathPart(name) + "/run/", body, 'json');
   }
 
   async endpoints_versions_list(name: string, project_id: string, query?: Query): Promise<T.endpoints_versions_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/endpoints/" + encodeURIComponent(name) + "/versions/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/endpoints/" + encodePathPart(name) + "/versions/", query));
   }
 
   async endpoints_last_execution_times_create(project_id: string, body?: T.endpoints_last_execution_times_createBody): Promise<T.endpoints_last_execution_times_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/endpoints/last_execution_times/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/endpoints/last_execution_times/", body, 'json');
   }
 
   async environments_list(project_id: string, query?: Query): Promise<T.environments_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/environments/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/environments/", query));
   }
 
   async environments_create(project_id: string, body?: T.environments_createBody): Promise<T.environments_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/environments/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/environments/", body, 'json');
   }
 
   async environments_retrieve(id: string, project_id: string): Promise<T.environments_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/environments/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/environments/" + encodePathPart(id) + "/");
   }
 
   async environments_update(id: string, project_id: string, body?: T.environments_updateBody): Promise<T.environments_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/environments/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/environments/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_partial_update(id: string, project_id: string, body?: T.environments_partial_updateBody): Promise<T.environments_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/environments/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/environments/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async environments_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/environments/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/environments/" + encodePathPart(id) + "/");
   }
 
   async environments_activity_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/environments/" + encodeURIComponent(id) + "/activity/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/environments/" + encodePathPart(id) + "/activity/");
   }
 
   async environments_add_product_intent_partial_update(id: string, project_id: string, body?: T.environments_add_product_intent_partial_updateBody): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/environments/" + encodeURIComponent(id) + "/add_product_intent/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/environments/" + encodePathPart(id) + "/add_product_intent/", body, 'json');
   }
 
   async environments_complete_product_onboarding_partial_update(id: string, project_id: string, body?: T.environments_complete_product_onboarding_partial_updateBody): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/environments/" + encodeURIComponent(id) + "/complete_product_onboarding/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/environments/" + encodePathPart(id) + "/complete_product_onboarding/", body, 'json');
   }
 
   async environments_default_evaluation_contexts_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/environments/" + encodeURIComponent(id) + "/default_evaluation_contexts/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/environments/" + encodePathPart(id) + "/default_evaluation_contexts/");
   }
 
   async environments_default_evaluation_contexts_create(id: string, project_id: string, body?: T.environments_default_evaluation_contexts_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/environments/" + encodeURIComponent(id) + "/default_evaluation_contexts/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/environments/" + encodePathPart(id) + "/default_evaluation_contexts/", body, 'json');
   }
 
   async environments_default_evaluation_contexts_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/environments/" + encodeURIComponent(id) + "/default_evaluation_contexts/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/environments/" + encodePathPart(id) + "/default_evaluation_contexts/");
   }
 
   async environments_default_release_conditions_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/environments/" + encodeURIComponent(id) + "/default_release_conditions/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/environments/" + encodePathPart(id) + "/default_release_conditions/");
   }
 
   async environments_default_release_conditions_update(id: string, project_id: string, body?: T.environments_default_release_conditions_updateBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/environments/" + encodeURIComponent(id) + "/default_release_conditions/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/environments/" + encodePathPart(id) + "/default_release_conditions/", body, 'json');
   }
 
   async environments_delete_secret_token_backup_partial_update(id: string, project_id: string, body?: T.environments_delete_secret_token_backup_partial_updateBody): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/environments/" + encodeURIComponent(id) + "/delete_secret_token_backup/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/environments/" + encodePathPart(id) + "/delete_secret_token_backup/", body, 'json');
   }
 
   async environments_event_ingestion_restrictions_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/environments/" + encodeURIComponent(id) + "/event_ingestion_restrictions/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/environments/" + encodePathPart(id) + "/event_ingestion_restrictions/");
   }
 
   async environments_experiments_config_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/environments/" + encodeURIComponent(id) + "/experiments_config/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/environments/" + encodePathPart(id) + "/experiments_config/");
   }
 
   async environments_experiments_config_partial_update(id: string, project_id: string, body?: T.environments_experiments_config_partial_updateBody): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/environments/" + encodeURIComponent(id) + "/experiments_config/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/environments/" + encodePathPart(id) + "/experiments_config/", body, 'json');
   }
 
   async environments_generate_conversations_public_token_create(id: string, project_id: string, body?: T.environments_generate_conversations_public_token_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/environments/" + encodeURIComponent(id) + "/generate_conversations_public_token/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/environments/" + encodePathPart(id) + "/generate_conversations_public_token/", body, 'json');
   }
 
   async environments_is_generating_demo_data_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/environments/" + encodeURIComponent(id) + "/is_generating_demo_data/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/environments/" + encodePathPart(id) + "/is_generating_demo_data/");
   }
 
   async environments_logs_config_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/environments/" + encodeURIComponent(id) + "/logs_config/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/environments/" + encodePathPart(id) + "/logs_config/");
   }
 
   async environments_logs_config_partial_update(id: string, project_id: string, body?: T.environments_logs_config_partial_updateBody): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/environments/" + encodeURIComponent(id) + "/logs_config/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/environments/" + encodePathPart(id) + "/logs_config/", body, 'json');
   }
 
   async environments_reset_token_partial_update(id: string, project_id: string, body?: T.environments_reset_token_partial_updateBody): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/environments/" + encodeURIComponent(id) + "/reset_token/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/environments/" + encodePathPart(id) + "/reset_token/", body, 'json');
   }
 
   async environments_rotate_secret_token_partial_update(id: string, project_id: string, body?: T.environments_rotate_secret_token_partial_updateBody): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/environments/" + encodeURIComponent(id) + "/rotate_secret_token/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/environments/" + encodePathPart(id) + "/rotate_secret_token/", body, 'json');
   }
 
   async environments_settings_as_of_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/environments/" + encodeURIComponent(id) + "/settings_as_of/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/environments/" + encodePathPart(id) + "/settings_as_of/");
   }
 
   async error_tracking_releases_list(project_id: string, query?: Query): Promise<T.error_tracking_releases_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/error_tracking/releases/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/error_tracking/releases/", query));
   }
 
   async error_tracking_releases_create(project_id: string, body?: T.error_tracking_releases_createBody): Promise<T.error_tracking_releases_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/error_tracking/releases/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/error_tracking/releases/", body, 'json');
   }
 
   async error_tracking_releases_retrieve(id: string, project_id: string): Promise<T.error_tracking_releases_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/error_tracking/releases/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/error_tracking/releases/" + encodePathPart(id) + "/");
   }
 
   async error_tracking_releases_update(id: string, project_id: string, body?: T.error_tracking_releases_updateBody): Promise<T.error_tracking_releases_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/error_tracking/releases/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/error_tracking/releases/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async error_tracking_releases_partial_update(id: string, project_id: string, body?: T.error_tracking_releases_partial_updateBody): Promise<T.error_tracking_releases_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/error_tracking/releases/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/error_tracking/releases/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async error_tracking_releases_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/error_tracking/releases/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/error_tracking/releases/" + encodePathPart(id) + "/");
   }
 
   async error_tracking_releases_hash_retrieve(hash_id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/error_tracking/releases/hash/" + encodeURIComponent(hash_id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/error_tracking/releases/hash/" + encodePathPart(hash_id) + "/");
   }
 
   async error_tracking_symbol_sets_list(project_id: string, query?: Query): Promise<T.error_tracking_symbol_sets_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/error_tracking/symbol_sets/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/error_tracking/symbol_sets/", query));
   }
 
   async error_tracking_symbol_sets_retrieve(id: string, project_id: string): Promise<T.error_tracking_symbol_sets_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/error_tracking/symbol_sets/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/error_tracking/symbol_sets/" + encodePathPart(id) + "/");
   }
 
   async error_tracking_symbol_sets_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/error_tracking/symbol_sets/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/error_tracking/symbol_sets/" + encodePathPart(id) + "/");
   }
 
   async error_tracking_symbol_sets_download_retrieve(id: string, project_id: string): Promise<T.error_tracking_symbol_sets_download_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/error_tracking/symbol_sets/" + encodeURIComponent(id) + "/download/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/error_tracking/symbol_sets/" + encodePathPart(id) + "/download/");
   }
 
   async error_tracking_symbol_sets_finish_upload_update(id: string, project_id: string, body?: T.error_tracking_symbol_sets_finish_upload_updateBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/error_tracking/symbol_sets/" + encodeURIComponent(id) + "/finish_upload/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/error_tracking/symbol_sets/" + encodePathPart(id) + "/finish_upload/", body, 'json');
   }
 
   async error_tracking_symbol_sets_bulk_delete_create(project_id: string, body?: T.error_tracking_symbol_sets_bulk_delete_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/error_tracking/symbol_sets/bulk_delete/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/error_tracking/symbol_sets/bulk_delete/", body, 'json');
   }
 
   async error_tracking_symbol_sets_bulk_finish_upload_create(project_id: string, body?: T.error_tracking_symbol_sets_bulk_finish_upload_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/error_tracking/symbol_sets/bulk_finish_upload/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/error_tracking/symbol_sets/bulk_finish_upload/", body, 'json');
   }
 
   async error_tracking_symbol_sets_bulk_start_upload_create(project_id: string, body?: T.error_tracking_symbol_sets_bulk_start_upload_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/error_tracking/symbol_sets/bulk_start_upload/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/error_tracking/symbol_sets/bulk_start_upload/", body, 'json');
   }
 
   async event_definitions_list(project_id: string, query?: Query): Promise<T.event_definitions_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/event_definitions/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/event_definitions/", query));
   }
 
   async event_definitions_create(project_id: string, body?: T.event_definitions_createBody): Promise<T.event_definitions_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/event_definitions/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/event_definitions/", body, 'json');
   }
 
   async event_definitions_retrieve(id: string, project_id: string): Promise<T.event_definitions_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/event_definitions/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/event_definitions/" + encodePathPart(id) + "/");
   }
 
   async event_definitions_update(id: string, project_id: string, body?: T.event_definitions_updateBody): Promise<T.event_definitions_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/event_definitions/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/event_definitions/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async event_definitions_partial_update(id: string, project_id: string, body?: T.event_definitions_partial_updateBody): Promise<T.event_definitions_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/event_definitions/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/event_definitions/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async event_definitions_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/event_definitions/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/event_definitions/" + encodePathPart(id) + "/");
   }
 
   async event_definitions_metrics_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/event_definitions/" + encodeURIComponent(id) + "/metrics/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/event_definitions/" + encodePathPart(id) + "/metrics/");
   }
 
   async event_definitions_bulk_update_tags_create(project_id: string, body?: T.event_definitions_bulk_update_tags_createBody): Promise<T.event_definitions_bulk_update_tags_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/event_definitions/bulk_update_tags/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/event_definitions/bulk_update_tags/", body, 'json');
   }
 
   async event_definitions_by_name_retrieve(project_id: string, query?: Query): Promise<T.event_definitions_by_name_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/event_definitions/by_name/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/event_definitions/by_name/", query));
   }
 
   async event_definitions_golang_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/event_definitions/golang/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/event_definitions/golang/");
   }
 
   async event_definitions_primary_properties_retrieve(project_id: string, query?: Query): Promise<T.event_definitions_primary_properties_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/event_definitions/primary_properties/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/event_definitions/primary_properties/", query));
   }
 
   async event_definitions_python_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/event_definitions/python/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/event_definitions/python/");
   }
 
   async event_definitions_typescript_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/event_definitions/typescript/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/event_definitions/typescript/");
   }
 
   async event_schemas_list(project_id: string, query?: Query): Promise<T.event_schemas_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/event_schemas/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/event_schemas/", query));
   }
 
   async event_schemas_create(project_id: string, body?: T.event_schemas_createBody): Promise<T.event_schemas_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/event_schemas/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/event_schemas/", body, 'json');
   }
 
   async event_schemas_update(id: string, project_id: string, body?: T.event_schemas_updateBody): Promise<T.event_schemas_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/event_schemas/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/event_schemas/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async event_schemas_partial_update(id: string, project_id: string, body?: T.event_schemas_partial_updateBody): Promise<T.event_schemas_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/event_schemas/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/event_schemas/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async event_schemas_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/event_schemas/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/event_schemas/" + encodePathPart(id) + "/");
   }
 
   async events_list(project_id: string, query?: Query): Promise<T.events_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/events/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/events/", query));
   }
 
   async events_retrieve(id: string, project_id: string, query?: Query): Promise<T.events_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/events/" + encodeURIComponent(id) + "/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/events/" + encodePathPart(id) + "/", query));
   }
 
   async events_values_retrieve(project_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/events/values/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/events/values/", query));
   }
 
   async experiment_holdouts_list(project_id: string, query?: Query): Promise<T.experiment_holdouts_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiment_holdouts/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiment_holdouts/", query));
   }
 
   async experiment_holdouts_create(project_id: string, body?: T.experiment_holdouts_createBody): Promise<T.experiment_holdouts_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiment_holdouts/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiment_holdouts/", body, 'json');
   }
 
   async experiment_holdouts_retrieve(id: string, project_id: string): Promise<T.experiment_holdouts_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiment_holdouts/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiment_holdouts/" + encodePathPart(id) + "/");
   }
 
   async experiment_holdouts_update(id: string, project_id: string, body?: T.experiment_holdouts_updateBody): Promise<T.experiment_holdouts_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiment_holdouts/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiment_holdouts/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async experiment_holdouts_partial_update(id: string, project_id: string, body?: T.experiment_holdouts_partial_updateBody): Promise<T.experiment_holdouts_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiment_holdouts/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiment_holdouts/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async experiment_holdouts_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiment_holdouts/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiment_holdouts/" + encodePathPart(id) + "/");
   }
 
   async experiment_saved_metrics_list(project_id: string, query?: Query): Promise<T.experiment_saved_metrics_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiment_saved_metrics/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiment_saved_metrics/", query));
   }
 
   async experiment_saved_metrics_create(project_id: string, body?: T.experiment_saved_metrics_createBody): Promise<T.experiment_saved_metrics_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiment_saved_metrics/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiment_saved_metrics/", body, 'json');
   }
 
   async experiment_saved_metrics_retrieve(id: string, project_id: string): Promise<T.experiment_saved_metrics_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiment_saved_metrics/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiment_saved_metrics/" + encodePathPart(id) + "/");
   }
 
   async experiment_saved_metrics_update(id: string, project_id: string, body?: T.experiment_saved_metrics_updateBody): Promise<T.experiment_saved_metrics_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiment_saved_metrics/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiment_saved_metrics/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async experiment_saved_metrics_partial_update(id: string, project_id: string, body?: T.experiment_saved_metrics_partial_updateBody): Promise<T.experiment_saved_metrics_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiment_saved_metrics/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiment_saved_metrics/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async experiment_saved_metrics_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiment_saved_metrics/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiment_saved_metrics/" + encodePathPart(id) + "/");
   }
 
   async experiments_list(project_id: string, query?: Query): Promise<T.experiments_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiments/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiments/", query));
   }
 
   async experiments_create(project_id: string, body?: T.experiments_createBody): Promise<T.experiments_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiments/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiments/", body, 'json');
   }
 
   async experiments_retrieve(id: string, project_id: string): Promise<T.experiments_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiments/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiments/" + encodePathPart(id) + "/");
   }
 
   async experiments_update(id: string, project_id: string, body?: T.experiments_updateBody): Promise<T.experiments_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiments/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiments/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async experiments_partial_update(id: string, project_id: string, body?: T.experiments_partial_updateBody): Promise<T.experiments_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiments/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiments/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async experiments_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiments/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiments/" + encodePathPart(id) + "/");
   }
 
   async experiments_archive_create(id: string, project_id: string, body?: Record<string, unknown>): Promise<T.experiments_archive_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiments/" + encodeURIComponent(id) + "/archive/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiments/" + encodePathPart(id) + "/archive/", body, 'json');
   }
 
   async experiments_copy_to_project_create(id: string, project_id: string, body?: T.experiments_copy_to_project_createBody): Promise<T.experiments_copy_to_project_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiments/" + encodeURIComponent(id) + "/copy_to_project/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiments/" + encodePathPart(id) + "/copy_to_project/", body, 'json');
   }
 
   async experiments_create_exposure_cohort_for_experiment_create(id: string, project_id: string, body?: T.experiments_create_exposure_cohort_for_experiment_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiments/" + encodeURIComponent(id) + "/create_exposure_cohort_for_experiment/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiments/" + encodePathPart(id) + "/create_exposure_cohort_for_experiment/", body, 'json');
   }
 
   async experiments_duplicate_create(id: string, project_id: string, body?: T.experiments_duplicate_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiments/" + encodeURIComponent(id) + "/duplicate/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiments/" + encodePathPart(id) + "/duplicate/", body, 'json');
   }
 
   async experiments_end_create(id: string, project_id: string, body?: T.experiments_end_createBody): Promise<T.experiments_end_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiments/" + encodeURIComponent(id) + "/end/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiments/" + encodePathPart(id) + "/end/", body, 'json');
   }
 
   async experiments_launch_create(id: string, project_id: string, body?: Record<string, unknown>): Promise<T.experiments_launch_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiments/" + encodeURIComponent(id) + "/launch/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiments/" + encodePathPart(id) + "/launch/", body, 'json');
   }
 
   async experiments_pause_create(id: string, project_id: string, body?: Record<string, unknown>): Promise<T.experiments_pause_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiments/" + encodeURIComponent(id) + "/pause/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiments/" + encodePathPart(id) + "/pause/", body, 'json');
   }
 
   async experiments_recalculate_timeseries_create(id: string, project_id: string, body?: T.experiments_recalculate_timeseries_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiments/" + encodeURIComponent(id) + "/recalculate_timeseries/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiments/" + encodePathPart(id) + "/recalculate_timeseries/", body, 'json');
   }
 
   async experiments_reset_create(id: string, project_id: string, body?: Record<string, unknown>): Promise<T.experiments_reset_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiments/" + encodeURIComponent(id) + "/reset/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiments/" + encodePathPart(id) + "/reset/", body, 'json');
   }
 
   async experiments_resume_create(id: string, project_id: string, body?: Record<string, unknown>): Promise<T.experiments_resume_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiments/" + encodeURIComponent(id) + "/resume/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiments/" + encodePathPart(id) + "/resume/", body, 'json');
   }
 
   async experiments_ship_variant_create(id: string, project_id: string, body?: T.experiments_ship_variant_createBody): Promise<T.experiments_ship_variant_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiments/" + encodeURIComponent(id) + "/ship_variant/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiments/" + encodePathPart(id) + "/ship_variant/", body, 'json');
   }
 
   async experiments_timeseries_results_retrieve(id: string, project_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiments/" + encodeURIComponent(id) + "/timeseries_results/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiments/" + encodePathPart(id) + "/timeseries_results/", query));
   }
 
   async experiments_unarchive_create(id: string, project_id: string, body?: Record<string, unknown>): Promise<T.experiments_unarchive_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiments/" + encodeURIComponent(id) + "/unarchive/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiments/" + encodePathPart(id) + "/unarchive/", body, 'json');
   }
 
   async experiments_create_from_prompt_create(project_id: string, body?: T.experiments_create_from_prompt_createBody): Promise<T.experiments_create_from_prompt_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiments/create_from_prompt/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiments/create_from_prompt/", body, 'json');
   }
 
   async experiments_eligible_feature_flags_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiments/eligible_feature_flags/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiments/eligible_feature_flags/");
   }
 
   async experiments_prompt_templates_retrieve(project_id: string): Promise<T.experiments_prompt_templates_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiments/prompt_templates/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiments/prompt_templates/");
   }
 
   async experiments_requires_flag_implementation_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiments/requires_flag_implementation/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiments/requires_flag_implementation/");
   }
 
   async experiments_stats_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/experiments/stats/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/experiments/stats/");
   }
 
   async exports_list(project_id: string, query?: Query): Promise<T.exports_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/exports/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/exports/", query));
   }
 
   async exports_create(project_id: string, body?: T.exports_createBody): Promise<T.exports_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/exports/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/exports/", body, 'json');
   }
 
   async exports_retrieve(id: string, project_id: string): Promise<T.exports_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/exports/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/exports/" + encodePathPart(id) + "/");
   }
 
   async exports_content_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/exports/" + encodeURIComponent(id) + "/content/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/exports/" + encodePathPart(id) + "/content/");
   }
 
   async external_data_schemas_list(project_id: string, query?: Query): Promise<T.external_data_schemas_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/external_data_schemas/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/external_data_schemas/", query));
   }
 
   async external_data_schemas_create(project_id: string, body?: T.external_data_schemas_createBody): Promise<T.external_data_schemas_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/external_data_schemas/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/external_data_schemas/", body, 'json');
   }
 
   async external_data_schemas_retrieve(id: string, project_id: string): Promise<T.external_data_schemas_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/external_data_schemas/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/external_data_schemas/" + encodePathPart(id) + "/");
   }
 
   async external_data_schemas_update(id: string, project_id: string, body?: T.external_data_schemas_updateBody): Promise<T.external_data_schemas_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/external_data_schemas/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/external_data_schemas/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async external_data_schemas_partial_update(id: string, project_id: string, body?: T.external_data_schemas_partial_updateBody): Promise<T.external_data_schemas_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/external_data_schemas/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/external_data_schemas/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async external_data_schemas_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/external_data_schemas/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/external_data_schemas/" + encodePathPart(id) + "/");
   }
 
   async external_data_schemas_cancel_create(id: string, project_id: string, body?: T.external_data_schemas_cancel_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/external_data_schemas/" + encodeURIComponent(id) + "/cancel/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/external_data_schemas/" + encodePathPart(id) + "/cancel/", body, 'json');
   }
 
   async external_data_schemas_delete_data_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/external_data_schemas/" + encodeURIComponent(id) + "/delete_data/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/external_data_schemas/" + encodePathPart(id) + "/delete_data/");
   }
 
   async external_data_schemas_incremental_fields_create(id: string, project_id: string, body?: T.external_data_schemas_incremental_fields_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/external_data_schemas/" + encodeURIComponent(id) + "/incremental_fields/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/external_data_schemas/" + encodePathPart(id) + "/incremental_fields/", body, 'json');
   }
 
   async external_data_schemas_reload_create(id: string, project_id: string, body?: T.external_data_schemas_reload_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/external_data_schemas/" + encodeURIComponent(id) + "/reload/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/external_data_schemas/" + encodePathPart(id) + "/reload/", body, 'json');
   }
 
   async external_data_schemas_resync_create(id: string, project_id: string, body?: T.external_data_schemas_resync_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/external_data_schemas/" + encodeURIComponent(id) + "/resync/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/external_data_schemas/" + encodePathPart(id) + "/resync/", body, 'json');
   }
 
   async external_data_sources_list(project_id: string, query?: Query): Promise<T.external_data_sources_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/external_data_sources/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/external_data_sources/", query));
   }
 
   async external_data_sources_create(project_id: string, body?: T.external_data_sources_createBody): Promise<T.external_data_sources_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/external_data_sources/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/external_data_sources/", body, 'json');
   }
 
   async external_data_sources_retrieve(id: string, project_id: string): Promise<T.external_data_sources_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/external_data_sources/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/external_data_sources/" + encodePathPart(id) + "/");
   }
 
   async external_data_sources_update(id: string, project_id: string, body?: T.external_data_sources_updateBody): Promise<T.external_data_sources_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/external_data_sources/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/external_data_sources/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async external_data_sources_partial_update(id: string, project_id: string, body?: T.external_data_sources_partial_updateBody): Promise<T.external_data_sources_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/external_data_sources/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/external_data_sources/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async external_data_sources_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/external_data_sources/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/external_data_sources/" + encodePathPart(id) + "/");
   }
 
   async external_data_sources_bulk_update_schemas_partial_update(id: string, project_id: string, query?: Query, body?: T.external_data_sources_bulk_update_schemas_partial_updateBody): Promise<T.external_data_sources_bulk_update_schemas_partial_updateResponse> {
-    return this.request('PATCH', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/external_data_sources/" + encodeURIComponent(id) + "/bulk_update_schemas/", query), body, 'json');
+    return this.request('PATCH', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/external_data_sources/" + encodePathPart(id) + "/bulk_update_schemas/", query), body, 'json');
   }
 
   async external_data_sources_create_webhook_create(id: string, project_id: string, body?: T.external_data_sources_create_webhook_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/external_data_sources/" + encodeURIComponent(id) + "/create_webhook/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/external_data_sources/" + encodePathPart(id) + "/create_webhook/", body, 'json');
   }
 
   async external_data_sources_delete_webhook_create(id: string, project_id: string, body?: T.external_data_sources_delete_webhook_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/external_data_sources/" + encodeURIComponent(id) + "/delete_webhook/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/external_data_sources/" + encodePathPart(id) + "/delete_webhook/", body, 'json');
   }
 
   async external_data_sources_jobs_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/external_data_sources/" + encodeURIComponent(id) + "/jobs/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/external_data_sources/" + encodePathPart(id) + "/jobs/");
   }
 
   async external_data_sources_refresh_schemas_create(id: string, project_id: string, body?: T.external_data_sources_refresh_schemas_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/external_data_sources/" + encodeURIComponent(id) + "/refresh_schemas/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/external_data_sources/" + encodePathPart(id) + "/refresh_schemas/", body, 'json');
   }
 
   async external_data_sources_reload_create(id: string, project_id: string, body?: T.external_data_sources_reload_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/external_data_sources/" + encodeURIComponent(id) + "/reload/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/external_data_sources/" + encodePathPart(id) + "/reload/", body, 'json');
   }
 
   async external_data_sources_revenue_analytics_config_partial_update(id: string, project_id: string, body?: T.external_data_sources_revenue_analytics_config_partial_updateBody): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/external_data_sources/" + encodeURIComponent(id) + "/revenue_analytics_config/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/external_data_sources/" + encodePathPart(id) + "/revenue_analytics_config/", body, 'json');
   }
 
   async external_data_sources_update_webhook_inputs_create(id: string, project_id: string, body?: T.external_data_sources_update_webhook_inputs_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/external_data_sources/" + encodeURIComponent(id) + "/update_webhook_inputs/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/external_data_sources/" + encodePathPart(id) + "/update_webhook_inputs/", body, 'json');
   }
 
   async external_data_sources_webhook_info_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/external_data_sources/" + encodeURIComponent(id) + "/webhook_info/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/external_data_sources/" + encodePathPart(id) + "/webhook_info/");
   }
 
   async external_data_sources_check_cdc_prerequisites_create(project_id: string, body?: Record<string, unknown>): Promise<T.external_data_sources_check_cdc_prerequisites_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/external_data_sources/check_cdc_prerequisites/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/external_data_sources/check_cdc_prerequisites/", body, 'json');
   }
 
   async external_data_sources_connections_list(project_id: string, query?: Query): Promise<T.external_data_sources_connections_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/external_data_sources/connections/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/external_data_sources/connections/", query));
   }
 
   async external_data_sources_database_schema_create(project_id: string, body?: T.external_data_sources_database_schema_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/external_data_sources/database_schema/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/external_data_sources/database_schema/", body, 'json');
   }
 
   async external_data_sources_source_prefix_create(project_id: string, body?: T.external_data_sources_source_prefix_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/external_data_sources/source_prefix/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/external_data_sources/source_prefix/", body, 'json');
   }
 
   async external_data_sources_wizard_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/external_data_sources/wizard/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/external_data_sources/wizard/");
   }
 
   async feature_flags_list(project_id: string, query?: Query): Promise<T.feature_flags_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/feature_flags/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/feature_flags/", query));
   }
 
   async feature_flags_create(project_id: string, body?: T.feature_flags_createBody): Promise<T.feature_flags_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/feature_flags/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/feature_flags/", body, 'json');
   }
 
   async feature_flags_retrieve(id: string, project_id: string): Promise<T.feature_flags_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/feature_flags/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/feature_flags/" + encodePathPart(id) + "/");
   }
 
   async feature_flags_update(id: string, project_id: string, body?: T.feature_flags_updateBody): Promise<T.feature_flags_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/feature_flags/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/feature_flags/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async feature_flags_partial_update(id: string, project_id: string, body?: T.feature_flags_partial_updateBody): Promise<T.feature_flags_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/feature_flags/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/feature_flags/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async feature_flags_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/feature_flags/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/feature_flags/" + encodePathPart(id) + "/");
   }
 
   async feature_flags_activity_retrieve(id: string, project_id: string, query?: Query): Promise<T.feature_flags_activity_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/feature_flags/" + encodeURIComponent(id) + "/activity/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/feature_flags/" + encodePathPart(id) + "/activity/", query));
   }
 
   async feature_flags_create_static_cohort_for_flag_create(id: string, project_id: string, body?: T.feature_flags_create_static_cohort_for_flag_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/feature_flags/" + encodeURIComponent(id) + "/create_static_cohort_for_flag/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/feature_flags/" + encodePathPart(id) + "/create_static_cohort_for_flag/", body, 'json');
   }
 
   async feature_flags_dashboard_create(id: string, project_id: string, body?: T.feature_flags_dashboard_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/feature_flags/" + encodeURIComponent(id) + "/dashboard/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/feature_flags/" + encodePathPart(id) + "/dashboard/", body, 'json');
   }
 
   async feature_flags_dependent_flags_list(id: string, project_id: string): Promise<T.feature_flags_dependent_flags_listResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/feature_flags/" + encodeURIComponent(id) + "/dependent_flags/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/feature_flags/" + encodePathPart(id) + "/dependent_flags/");
   }
 
   async feature_flags_enrich_usage_dashboard_create(id: string, project_id: string, body?: T.feature_flags_enrich_usage_dashboard_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/feature_flags/" + encodeURIComponent(id) + "/enrich_usage_dashboard/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/feature_flags/" + encodePathPart(id) + "/enrich_usage_dashboard/", body, 'json');
   }
 
   async feature_flags_remote_config_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/feature_flags/" + encodeURIComponent(id) + "/remote_config/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/feature_flags/" + encodePathPart(id) + "/remote_config/");
   }
 
   async feature_flags_status_retrieve(id: string, project_id: string): Promise<T.feature_flags_status_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/feature_flags/" + encodeURIComponent(id) + "/status/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/feature_flags/" + encodePathPart(id) + "/status/");
   }
 
   async feature_flags_test_evaluation_create(id: string, project_id: string, body?: T.feature_flags_test_evaluation_createBody): Promise<T.feature_flags_test_evaluation_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/feature_flags/" + encodeURIComponent(id) + "/test_evaluation/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/feature_flags/" + encodePathPart(id) + "/test_evaluation/", body, 'json');
   }
 
   async feature_flags_versions_retrieve(id: string, version_number: string, project_id: string): Promise<T.feature_flags_versions_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/feature_flags/" + encodeURIComponent(id) + "/versions/" + encodeURIComponent(version_number) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/feature_flags/" + encodePathPart(id) + "/versions/" + encodePathPart(version_number) + "/");
   }
 
   async feature_flags_all_activity_retrieve(project_id: string, query?: Query): Promise<T.feature_flags_all_activity_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/feature_flags/activity/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/feature_flags/activity/", query));
   }
 
   async feature_flags_bulk_delete_create(project_id: string, body?: T.feature_flags_bulk_delete_createBody): Promise<T.feature_flags_bulk_delete_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/feature_flags/bulk_delete/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/feature_flags/bulk_delete/", body, 'json');
   }
 
   async feature_flags_bulk_keys_create(project_id: string, body?: T.feature_flags_bulk_keys_createBody): Promise<T.feature_flags_bulk_keys_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/feature_flags/bulk_keys/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/feature_flags/bulk_keys/", body, 'json');
   }
 
   async feature_flags_bulk_update_tags_create(project_id: string, body?: T.feature_flags_bulk_update_tags_createBody): Promise<T.feature_flags_bulk_update_tags_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/feature_flags/bulk_update_tags/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/feature_flags/bulk_update_tags/", body, 'json');
   }
 
   async feature_flags_evaluation_reasons_retrieve(project_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/feature_flags/evaluation_reasons/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/feature_flags/evaluation_reasons/", query));
   }
 
   async feature_flags_local_evaluation_retrieve(project_id: string, query?: Query): Promise<T.feature_flags_local_evaluation_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/feature_flags/local_evaluation/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/feature_flags/local_evaluation/", query));
   }
 
   async feature_flags_matching_ids_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/feature_flags/matching_ids/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/feature_flags/matching_ids/");
   }
 
   async feature_flags_my_flags_retrieve(project_id: string, query?: Query): Promise<T.feature_flags_my_flags_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/feature_flags/my_flags/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/feature_flags/my_flags/", query));
   }
 
   async feature_flags_user_blast_radius_create(project_id: string, body?: T.feature_flags_user_blast_radius_createBody): Promise<T.feature_flags_user_blast_radius_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/feature_flags/user_blast_radius/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/feature_flags/user_blast_radius/", body, 'json');
   }
 
   async file_download_batch_exports_list(project_id: string, query?: Query): Promise<T.file_download_batch_exports_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/file_download_batch_exports/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/file_download_batch_exports/", query));
   }
 
   async file_download_batch_exports_create(project_id: string, body?: T.file_download_batch_exports_createBody): Promise<T.file_download_batch_exports_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/file_download_batch_exports/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/file_download_batch_exports/", body, 'json');
   }
 
   async file_download_batch_exports_retrieve(id: string, project_id: string): Promise<T.file_download_batch_exports_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/file_download_batch_exports/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/file_download_batch_exports/" + encodePathPart(id) + "/");
   }
 
   async file_download_batch_exports_cancel_create(id: string, project_id: string, body?: T.file_download_batch_exports_cancel_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/file_download_batch_exports/" + encodeURIComponent(id) + "/cancel/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/file_download_batch_exports/" + encodePathPart(id) + "/cancel/", body, 'json');
   }
 
   async file_download_batch_exports_download_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/file_download_batch_exports/" + encodeURIComponent(id) + "/download/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/file_download_batch_exports/" + encodePathPart(id) + "/download/");
   }
 
   async file_download_batch_exports_logs_retrieve(id: string, project_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/file_download_batch_exports/" + encodeURIComponent(id) + "/logs/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/file_download_batch_exports/" + encodePathPart(id) + "/logs/", query));
   }
 
   async file_system_list(project_id: string, query?: Query): Promise<T.file_system_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/file_system/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/file_system/", query));
   }
 
   async file_system_create(project_id: string, body?: T.file_system_createBody): Promise<T.file_system_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/file_system/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/file_system/", body, 'json');
   }
 
   async file_system_retrieve(id: string, project_id: string): Promise<T.file_system_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/file_system/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/file_system/" + encodePathPart(id) + "/");
   }
 
   async file_system_update(id: string, project_id: string, body?: T.file_system_updateBody): Promise<T.file_system_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/file_system/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/file_system/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async file_system_partial_update(id: string, project_id: string, body?: T.file_system_partial_updateBody): Promise<T.file_system_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/file_system/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/file_system/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async file_system_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/file_system/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/file_system/" + encodePathPart(id) + "/");
   }
 
   async file_system_count_create(id: string, project_id: string, body?: T.file_system_count_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/file_system/" + encodeURIComponent(id) + "/count/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/file_system/" + encodePathPart(id) + "/count/", body, 'json');
   }
 
   async file_system_link_create(id: string, project_id: string, body?: T.file_system_link_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/file_system/" + encodeURIComponent(id) + "/link/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/file_system/" + encodePathPart(id) + "/link/", body, 'json');
   }
 
   async file_system_move_create(id: string, project_id: string, body?: T.file_system_move_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/file_system/" + encodeURIComponent(id) + "/move/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/file_system/" + encodePathPart(id) + "/move/", body, 'json');
   }
 
   async file_system_count_by_path_create(project_id: string, body?: T.file_system_count_by_path_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/file_system/count_by_path/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/file_system/count_by_path/", body, 'json');
   }
 
   async file_system_log_view_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/file_system/log_view/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/file_system/log_view/");
   }
 
   async file_system_log_view_create(project_id: string, body?: T.file_system_log_view_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/file_system/log_view/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/file_system/log_view/", body, 'json');
   }
 
   async file_system_undo_delete_create(project_id: string, body?: T.file_system_undo_delete_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/file_system/undo_delete/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/file_system/undo_delete/", body, 'json');
   }
 
   async file_system_unfiled_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/file_system/unfiled/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/file_system/unfiled/");
   }
 
   async file_system_shortcut_list(project_id: string, query?: Query): Promise<T.file_system_shortcut_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/file_system_shortcut/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/file_system_shortcut/", query));
   }
 
   async file_system_shortcut_create(project_id: string, body?: T.file_system_shortcut_createBody): Promise<T.file_system_shortcut_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/file_system_shortcut/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/file_system_shortcut/", body, 'json');
   }
 
   async file_system_shortcut_retrieve(id: string, project_id: string): Promise<T.file_system_shortcut_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/file_system_shortcut/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/file_system_shortcut/" + encodePathPart(id) + "/");
   }
 
   async file_system_shortcut_update(id: string, project_id: string, body?: T.file_system_shortcut_updateBody): Promise<T.file_system_shortcut_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/file_system_shortcut/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/file_system_shortcut/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async file_system_shortcut_partial_update(id: string, project_id: string, body?: T.file_system_shortcut_partial_updateBody): Promise<T.file_system_shortcut_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/file_system_shortcut/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/file_system_shortcut/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async file_system_shortcut_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/file_system_shortcut/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/file_system_shortcut/" + encodePathPart(id) + "/");
   }
 
   async file_system_shortcut_reorder_create(project_id: string, body?: T.file_system_shortcut_reorder_createBody): Promise<T.file_system_shortcut_reorder_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/file_system_shortcut/reorder/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/file_system_shortcut/reorder/", body, 'json');
   }
 
   async flag_value_values_retrieve(project_id: string, query?: Query): Promise<T.flag_value_values_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/flag_value/values/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/flag_value/values/", query));
   }
 
   async groups_list(project_id: string, query?: Query): Promise<T.groups_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/groups/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/groups/", query));
   }
 
   async groups_create(project_id: string, body?: T.groups_createBody): Promise<T.groups_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/groups/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/groups/", body, 'json');
   }
 
   async groups_activity_retrieve(project_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/groups/activity/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/groups/activity/", query));
   }
 
   async groups_delete_property_create(project_id: string, query?: Query, body?: T.groups_delete_property_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/groups/delete_property/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/groups/delete_property/", query), body, 'json');
   }
 
   async groups_find_retrieve(project_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/groups/find/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/groups/find/", query));
   }
 
   async groups_property_definitions_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/groups/property_definitions/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/groups/property_definitions/");
   }
 
   async groups_property_values_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/groups/property_values/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/groups/property_values/");
   }
 
   async groups_related_retrieve(project_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/groups/related/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/groups/related/", query));
   }
 
   async groups_update_property_create(project_id: string, query?: Query, body?: T.groups_update_property_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/groups/update_property/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/groups/update_property/", query), body, 'json');
   }
 
   async groups_types_list(project_id: string): Promise<T.groups_types_listResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/groups_types/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/groups_types/");
   }
 
   async groups_types_destroy(group_type_index: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/groups_types/" + encodeURIComponent(group_type_index) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/groups_types/" + encodePathPart(group_type_index) + "/");
   }
 
   async groups_types_metrics_list(group_type_index: string, project_id: string, query?: Query): Promise<T.groups_types_metrics_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/groups_types/" + encodeURIComponent(group_type_index) + "/metrics/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/groups_types/" + encodePathPart(group_type_index) + "/metrics/", query));
   }
 
   async groups_types_metrics_create(group_type_index: string, project_id: string, body?: T.groups_types_metrics_createBody): Promise<T.groups_types_metrics_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/groups_types/" + encodeURIComponent(group_type_index) + "/metrics/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/groups_types/" + encodePathPart(group_type_index) + "/metrics/", body, 'json');
   }
 
   async groups_types_metrics_retrieve(group_type_index: string, id: string, project_id: string): Promise<T.groups_types_metrics_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/groups_types/" + encodeURIComponent(group_type_index) + "/metrics/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/groups_types/" + encodePathPart(group_type_index) + "/metrics/" + encodePathPart(id) + "/");
   }
 
   async groups_types_metrics_update(group_type_index: string, id: string, project_id: string, body?: T.groups_types_metrics_updateBody): Promise<T.groups_types_metrics_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/groups_types/" + encodeURIComponent(group_type_index) + "/metrics/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/groups_types/" + encodePathPart(group_type_index) + "/metrics/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async groups_types_metrics_partial_update(group_type_index: string, id: string, project_id: string, body?: T.groups_types_metrics_partial_updateBody): Promise<T.groups_types_metrics_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/groups_types/" + encodeURIComponent(group_type_index) + "/metrics/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/groups_types/" + encodePathPart(group_type_index) + "/metrics/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async groups_types_metrics_destroy(group_type_index: string, id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/groups_types/" + encodeURIComponent(group_type_index) + "/metrics/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/groups_types/" + encodePathPart(group_type_index) + "/metrics/" + encodePathPart(id) + "/");
   }
 
   async groups_types_create_detail_dashboard_update(project_id: string, body?: T.groups_types_create_detail_dashboard_updateBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/groups_types/create_detail_dashboard/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/groups_types/create_detail_dashboard/", body, 'json');
   }
 
   async groups_types_set_default_columns_update(project_id: string, body?: T.groups_types_set_default_columns_updateBody): Promise<unknown> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/groups_types/set_default_columns/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/groups_types/set_default_columns/", body, 'json');
   }
 
   async groups_types_update_metadata_partial_update(project_id: string, body?: T.groups_types_update_metadata_partial_updateBody): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/groups_types/update_metadata/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/groups_types/update_metadata/", body, 'json');
   }
 
   async heatmap_screenshots_content_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/heatmap_screenshots/" + encodeURIComponent(id) + "/content/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/heatmap_screenshots/" + encodePathPart(id) + "/content/");
   }
 
   async heatmaps_list(project_id: string, query?: Query): Promise<T.heatmaps_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/heatmaps/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/heatmaps/", query));
   }
 
   async heatmaps_events_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/heatmaps/events/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/heatmaps/events/");
   }
 
   async hog_flows_list(project_id: string, query?: Query): Promise<T.hog_flows_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_flows/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_flows/", query));
   }
 
   async hog_flows_create(project_id: string, body?: T.hog_flows_createBody): Promise<T.hog_flows_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_flows/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_flows/", body, 'json');
   }
 
   async hog_flows_retrieve(id: string, project_id: string): Promise<T.hog_flows_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_flows/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_flows/" + encodePathPart(id) + "/");
   }
 
   async hog_flows_update(id: string, project_id: string, body?: T.hog_flows_updateBody): Promise<T.hog_flows_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_flows/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_flows/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async hog_flows_partial_update(id: string, project_id: string, body?: T.hog_flows_partial_updateBody): Promise<T.hog_flows_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_flows/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_flows/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async hog_flows_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_flows/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_flows/" + encodePathPart(id) + "/");
   }
 
   async hog_flows_batch_jobs_retrieve(id: string, project_id: string): Promise<T.hog_flows_batch_jobs_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_flows/" + encodeURIComponent(id) + "/batch_jobs/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_flows/" + encodePathPart(id) + "/batch_jobs/");
   }
 
   async hog_flows_batch_jobs_create(id: string, project_id: string, body?: T.hog_flows_batch_jobs_createBody): Promise<T.hog_flows_batch_jobs_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_flows/" + encodeURIComponent(id) + "/batch_jobs/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_flows/" + encodePathPart(id) + "/batch_jobs/", body, 'json');
   }
 
   async hog_flows_invocations_create(id: string, project_id: string, body?: T.hog_flows_invocations_createBody): Promise<T.hog_flows_invocations_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_flows/" + encodeURIComponent(id) + "/invocations/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_flows/" + encodePathPart(id) + "/invocations/", body, 'json');
   }
 
   async hog_flows_logs_retrieve(id: string, project_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_flows/" + encodeURIComponent(id) + "/logs/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_flows/" + encodePathPart(id) + "/logs/", query));
   }
 
   async hog_flows_metrics_retrieve(id: string, project_id: string, query?: Query): Promise<T.hog_flows_metrics_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_flows/" + encodeURIComponent(id) + "/metrics/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_flows/" + encodePathPart(id) + "/metrics/", query));
   }
 
   async hog_flows_metrics_totals_retrieve(id: string, project_id: string, query?: Query): Promise<T.hog_flows_metrics_totals_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_flows/" + encodeURIComponent(id) + "/metrics/totals/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_flows/" + encodePathPart(id) + "/metrics/totals/", query));
   }
 
   async hog_flows_schedules_list(id: string, project_id: string, query?: Query): Promise<T.hog_flows_schedules_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_flows/" + encodeURIComponent(id) + "/schedules/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_flows/" + encodePathPart(id) + "/schedules/", query));
   }
 
   async hog_flows_schedules_create(id: string, project_id: string, query?: Query, body?: T.hog_flows_schedules_createBody): Promise<T.hog_flows_schedules_createResponse> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_flows/" + encodeURIComponent(id) + "/schedules/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_flows/" + encodePathPart(id) + "/schedules/", query), body, 'json');
   }
 
   async hog_flows_schedules_partial_update(id: string, schedule_id: string, project_id: string, body?: T.hog_flows_schedules_partial_updateBody): Promise<T.hog_flows_schedules_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_flows/" + encodeURIComponent(id) + "/schedules/" + encodeURIComponent(schedule_id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_flows/" + encodePathPart(id) + "/schedules/" + encodePathPart(schedule_id) + "/", body, 'json');
   }
 
   async hog_flows_schedules_destroy(id: string, schedule_id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_flows/" + encodeURIComponent(id) + "/schedules/" + encodeURIComponent(schedule_id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_flows/" + encodePathPart(id) + "/schedules/" + encodePathPart(schedule_id) + "/");
   }
 
   async hog_flows_bulk_delete_create(project_id: string, body?: T.hog_flows_bulk_delete_createBody): Promise<T.hog_flows_bulk_delete_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_flows/bulk_delete/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_flows/bulk_delete/", body, 'json');
   }
 
   async hog_flows_user_blast_radius_create(project_id: string, body?: T.hog_flows_user_blast_radius_createBody): Promise<T.hog_flows_user_blast_radius_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_flows/user_blast_radius/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_flows/user_blast_radius/", body, 'json');
   }
 
   async hog_function_templates_list(project_id: string, query?: Query): Promise<T.hog_function_templates_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_function_templates/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_function_templates/", query));
   }
 
   async hog_function_templates_retrieve(template_id: string, project_id: string): Promise<T.hog_function_templates_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_function_templates/" + encodeURIComponent(template_id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_function_templates/" + encodePathPart(template_id) + "/");
   }
 
   async hog_functions_list(project_id: string, query?: Query): Promise<T.hog_functions_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_functions/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_functions/", query));
   }
 
   async hog_functions_create(project_id: string, body?: T.hog_functions_createBody): Promise<T.hog_functions_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_functions/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_functions/", body, 'json');
   }
 
   async hog_functions_retrieve(id: string, project_id: string): Promise<T.hog_functions_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_functions/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_functions/" + encodePathPart(id) + "/");
   }
 
   async hog_functions_update(id: string, project_id: string, body?: T.hog_functions_updateBody): Promise<T.hog_functions_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_functions/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_functions/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async hog_functions_partial_update(id: string, project_id: string, body?: T.hog_functions_partial_updateBody): Promise<T.hog_functions_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_functions/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_functions/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async hog_functions_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_functions/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_functions/" + encodePathPart(id) + "/");
   }
 
   async hog_functions_enable_backfills_create(id: string, project_id: string, body?: T.hog_functions_enable_backfills_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_functions/" + encodeURIComponent(id) + "/enable_backfills/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_functions/" + encodePathPart(id) + "/enable_backfills/", body, 'json');
   }
 
   async hog_functions_invocations_create(id: string, project_id: string, body?: T.hog_functions_invocations_createBody): Promise<T.hog_functions_invocations_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_functions/" + encodeURIComponent(id) + "/invocations/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_functions/" + encodePathPart(id) + "/invocations/", body, 'json');
   }
 
   async hog_functions_logs_retrieve(id: string, project_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_functions/" + encodeURIComponent(id) + "/logs/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_functions/" + encodePathPart(id) + "/logs/", query));
   }
 
   async hog_functions_metrics_retrieve(id: string, project_id: string, query?: Query): Promise<T.hog_functions_metrics_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_functions/" + encodeURIComponent(id) + "/metrics/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_functions/" + encodePathPart(id) + "/metrics/", query));
   }
 
   async hog_functions_metrics_totals_retrieve(id: string, project_id: string, query?: Query): Promise<T.hog_functions_metrics_totals_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_functions/" + encodeURIComponent(id) + "/metrics/totals/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_functions/" + encodePathPart(id) + "/metrics/totals/", query));
   }
 
   async hog_functions_icon_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_functions/icon/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_functions/icon/");
   }
 
   async hog_functions_icons_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_functions/icons/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_functions/icons/");
   }
 
   async hog_functions_rearrange_partial_update(project_id: string, body?: T.hog_functions_rearrange_partial_updateBody): Promise<T.hog_functions_rearrange_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/hog_functions/rearrange/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/hog_functions/rearrange/", body, 'json');
   }
 
   async insight_variables_list(project_id: string, query?: Query): Promise<T.insight_variables_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/insight_variables/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/insight_variables/", query));
   }
 
   async insight_variables_create(project_id: string, body?: T.insight_variables_createBody): Promise<T.insight_variables_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/insight_variables/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/insight_variables/", body, 'json');
   }
 
   async insight_variables_retrieve(id: string, project_id: string): Promise<T.insight_variables_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/insight_variables/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/insight_variables/" + encodePathPart(id) + "/");
   }
 
   async insight_variables_update(id: string, project_id: string, body?: T.insight_variables_updateBody): Promise<T.insight_variables_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/insight_variables/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/insight_variables/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async insight_variables_partial_update(id: string, project_id: string, body?: T.insight_variables_partial_updateBody): Promise<T.insight_variables_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/insight_variables/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/insight_variables/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async insight_variables_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/insight_variables/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/insight_variables/" + encodePathPart(id) + "/");
   }
 
   async insights_list(project_id: string, query?: Query): Promise<T.insights_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/insights/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/insights/", query));
   }
 
   async insights_create(project_id: string, query?: Query, body?: T.insights_createBody): Promise<T.insights_createResponse> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/insights/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/insights/", query), body, 'json');
   }
 
   async insights_sharing_list(insight_id: string, project_id: string): Promise<T.insights_sharing_listResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/insights/" + encodeURIComponent(insight_id) + "/sharing/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/insights/" + encodePathPart(insight_id) + "/sharing/");
   }
 
   async insights_sharing_passwords_create(insight_id: string, project_id: string, body?: T.insights_sharing_passwords_createBody): Promise<T.insights_sharing_passwords_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/insights/" + encodeURIComponent(insight_id) + "/sharing/passwords/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/insights/" + encodePathPart(insight_id) + "/sharing/passwords/", body, 'json');
   }
 
   async insights_sharing_passwords_destroy(insight_id: string, password_id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/insights/" + encodeURIComponent(insight_id) + "/sharing/passwords/" + encodeURIComponent(password_id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/insights/" + encodePathPart(insight_id) + "/sharing/passwords/" + encodePathPart(password_id) + "/");
   }
 
   async insights_sharing_refresh_create(insight_id: string, project_id: string, body?: T.insights_sharing_refresh_createBody): Promise<T.insights_sharing_refresh_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/insights/" + encodeURIComponent(insight_id) + "/sharing/refresh/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/insights/" + encodePathPart(insight_id) + "/sharing/refresh/", body, 'json');
   }
 
   async insights_thresholds_list(insight_id: string, project_id: string, query?: Query): Promise<T.insights_thresholds_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/insights/" + encodeURIComponent(insight_id) + "/thresholds/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/insights/" + encodePathPart(insight_id) + "/thresholds/", query));
   }
 
   async insights_thresholds_retrieve(id: string, insight_id: string, project_id: string): Promise<T.insights_thresholds_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/insights/" + encodeURIComponent(insight_id) + "/thresholds/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/insights/" + encodePathPart(insight_id) + "/thresholds/" + encodePathPart(id) + "/");
   }
 
   async insights_retrieve(id: string, project_id: string, query?: Query): Promise<T.insights_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/insights/" + encodeURIComponent(id) + "/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/insights/" + encodePathPart(id) + "/", query));
   }
 
   async insights_update(id: string, project_id: string, query?: Query, body?: T.insights_updateBody): Promise<T.insights_updateResponse> {
-    return this.request('PUT', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/insights/" + encodeURIComponent(id) + "/", query), body, 'json');
+    return this.request('PUT', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/insights/" + encodePathPart(id) + "/", query), body, 'json');
   }
 
   async insights_partial_update(id: string, project_id: string, query?: Query, body?: T.insights_partial_updateBody): Promise<T.insights_partial_updateResponse> {
-    return this.request('PATCH', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/insights/" + encodeURIComponent(id) + "/", query), body, 'json');
+    return this.request('PATCH', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/insights/" + encodePathPart(id) + "/", query), body, 'json');
   }
 
   async insights_destroy(id: string, project_id: string, query?: Query): Promise<unknown> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/insights/" + encodeURIComponent(id) + "/", query));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/insights/" + encodePathPart(id) + "/", query));
   }
 
   async insights_activity_retrieve(id: string, project_id: string, query?: Query): Promise<T.insights_activity_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/insights/" + encodeURIComponent(id) + "/activity/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/insights/" + encodePathPart(id) + "/activity/", query));
   }
 
   async insights_analyze_retrieve(id: string, project_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/insights/" + encodeURIComponent(id) + "/analyze/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/insights/" + encodePathPart(id) + "/analyze/", query));
   }
 
   async insights_suggestions_retrieve(id: string, project_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/insights/" + encodeURIComponent(id) + "/suggestions/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/insights/" + encodePathPart(id) + "/suggestions/", query));
   }
 
   async insights_suggestions_create(id: string, project_id: string, query?: Query, body?: T.insights_suggestions_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/insights/" + encodeURIComponent(id) + "/suggestions/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/insights/" + encodePathPart(id) + "/suggestions/", query), body, 'json');
   }
 
   async insights_all_activity_retrieve(project_id: string, query?: Query): Promise<T.insights_all_activity_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/insights/activity/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/insights/activity/", query));
   }
 
   async insights_bulk_update_tags_create(project_id: string, query?: Query, body?: T.insights_bulk_update_tags_createBody): Promise<T.insights_bulk_update_tags_createResponse> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/insights/bulk_update_tags/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/insights/bulk_update_tags/", query), body, 'json');
   }
 
   async insights_cancel_create(project_id: string, query?: Query, body?: T.insights_cancel_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/insights/cancel/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/insights/cancel/", query), body, 'json');
   }
 
   async insights_generate_metadata_create(project_id: string, query?: Query, body?: T.insights_generate_metadata_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/insights/generate_metadata/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/insights/generate_metadata/", query), body, 'json');
   }
 
   async insights_my_last_viewed_retrieve(project_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/insights/my_last_viewed/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/insights/my_last_viewed/", query));
   }
 
   async insights_trending_retrieve(project_id: string, query?: Query): Promise<T.insights_trending_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/insights/trending/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/insights/trending/", query));
   }
 
   async insights_viewed_create(project_id: string, query?: Query, body?: T.insights_viewed_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/insights/viewed/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/insights/viewed/", query), body, 'json');
   }
 
   async integrations_list(project_id: string, query?: Query): Promise<T.integrations_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/integrations/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/integrations/", query));
   }
 
   async integrations_create(project_id: string, body?: T.integrations_createBody): Promise<T.integrations_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/integrations/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/integrations/", body, 'json');
   }
 
   async integrations_retrieve(id: string, project_id: string): Promise<T.integrations_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/integrations/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/integrations/" + encodePathPart(id) + "/");
   }
 
   async integrations_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/integrations/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/integrations/" + encodePathPart(id) + "/");
   }
 
   async integrations_anthropic_managed_agent_envs_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/integrations/" + encodeURIComponent(id) + "/anthropic_managed_agent_environments/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/integrations/" + encodePathPart(id) + "/anthropic_managed_agent_environments/");
   }
 
   async integrations_anthropic_managed_agent_vaults_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/integrations/" + encodeURIComponent(id) + "/anthropic_managed_agent_vaults/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/integrations/" + encodePathPart(id) + "/anthropic_managed_agent_vaults/");
   }
 
   async integrations_anthropic_managed_agents_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/integrations/" + encodeURIComponent(id) + "/anthropic_managed_agents/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/integrations/" + encodePathPart(id) + "/anthropic_managed_agents/");
   }
 
   async integrations_channels_retrieve(id: string, project_id: string, query?: Query): Promise<T.integrations_channels_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/integrations/" + encodeURIComponent(id) + "/channels/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/integrations/" + encodePathPart(id) + "/channels/", query));
   }
 
   async integrations_clickup_lists_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/integrations/" + encodeURIComponent(id) + "/clickup_lists/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/integrations/" + encodePathPart(id) + "/clickup_lists/");
   }
 
   async integrations_clickup_spaces_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/integrations/" + encodeURIComponent(id) + "/clickup_spaces/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/integrations/" + encodePathPart(id) + "/clickup_spaces/");
   }
 
   async integrations_clickup_workspaces_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/integrations/" + encodeURIComponent(id) + "/clickup_workspaces/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/integrations/" + encodePathPart(id) + "/clickup_workspaces/");
   }
 
   async integrations_email_partial_update(id: string, project_id: string, body?: T.integrations_email_partial_updateBody): Promise<T.integrations_email_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/integrations/" + encodeURIComponent(id) + "/email/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/integrations/" + encodePathPart(id) + "/email/", body, 'json');
   }
 
   async integrations_email_verify_create(id: string, project_id: string, body?: T.integrations_email_verify_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/integrations/" + encodeURIComponent(id) + "/email/verify/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/integrations/" + encodePathPart(id) + "/email/verify/", body, 'json');
   }
 
   async integrations_github_branches_retrieve(id: string, project_id: string, query?: Query): Promise<T.integrations_github_branches_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/integrations/" + encodeURIComponent(id) + "/github_branches/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/integrations/" + encodePathPart(id) + "/github_branches/", query));
   }
 
   async integrations_github_repos_retrieve(id: string, project_id: string, query?: Query): Promise<T.integrations_github_repos_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/integrations/" + encodeURIComponent(id) + "/github_repos/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/integrations/" + encodePathPart(id) + "/github_repos/", query));
   }
 
   async integrations_github_repos_refresh_create(id: string, project_id: string, body?: Record<string, unknown>): Promise<T.integrations_github_repos_refresh_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/integrations/" + encodeURIComponent(id) + "/github_repos/refresh/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/integrations/" + encodePathPart(id) + "/github_repos/refresh/", body, 'json');
   }
 
   async integrations_github_teams_retrieve(id: string, project_id: string, query?: Query): Promise<T.integrations_github_teams_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/integrations/" + encodeURIComponent(id) + "/github_teams/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/integrations/" + encodePathPart(id) + "/github_teams/", query));
   }
 
   async integrations_google_accessible_accounts_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/integrations/" + encodeURIComponent(id) + "/google_accessible_accounts/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/integrations/" + encodePathPart(id) + "/google_accessible_accounts/");
   }
 
   async integrations_google_conversion_actions_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/integrations/" + encodeURIComponent(id) + "/google_conversion_actions/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/integrations/" + encodePathPart(id) + "/google_conversion_actions/");
   }
 
   async integrations_jira_projects_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/integrations/" + encodeURIComponent(id) + "/jira_projects/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/integrations/" + encodePathPart(id) + "/jira_projects/");
   }
 
   async integrations_linear_teams_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/integrations/" + encodeURIComponent(id) + "/linear_teams/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/integrations/" + encodePathPart(id) + "/linear_teams/");
   }
 
   async integrations_linkedin_ads_accounts_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/integrations/" + encodeURIComponent(id) + "/linkedin_ads_accounts/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/integrations/" + encodePathPart(id) + "/linkedin_ads_accounts/");
   }
 
   async integrations_linkedin_ads_conversion_rules_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/integrations/" + encodeURIComponent(id) + "/linkedin_ads_conversion_rules/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/integrations/" + encodePathPart(id) + "/linkedin_ads_conversion_rules/");
   }
 
   async integrations_twilio_phone_numbers_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/integrations/" + encodeURIComponent(id) + "/twilio_phone_numbers/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/integrations/" + encodePathPart(id) + "/twilio_phone_numbers/");
   }
 
   async integrations_authorize_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/integrations/authorize/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/integrations/authorize/");
   }
 
   async integrations_domain_connect_apply_url_create(project_id: string, body?: T.integrations_domain_connect_apply_url_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/integrations/domain-connect/apply-url/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/integrations/domain-connect/apply-url/", body, 'json');
   }
 
   async integrations_domain_connect_check_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/integrations/domain-connect/check/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/integrations/domain-connect/check/");
   }
 
   async integrations_github_link_existing_create(project_id: string, body?: T.integrations_github_link_existing_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/integrations/github/link_existing/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/integrations/github/link_existing/", body, 'json');
   }
 
   async integrations_github_oauth_authorize_create(project_id: string, body?: T.integrations_github_oauth_authorize_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/integrations/github/oauth_authorize/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/integrations/github/oauth_authorize/", body, 'json');
   }
 
   async js_snippet_resolve_retrieve(project_id: string): Promise<T.js_snippet_resolve_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/js-snippet/resolve/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/js-snippet/resolve/");
   }
 
   async js_snippet_version_retrieve(project_id: string): Promise<T.js_snippet_version_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/js-snippet/version/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/js-snippet/version/");
   }
 
   async js_snippet_version_partial_update(project_id: string, body?: T.js_snippet_version_partial_updateBody): Promise<T.js_snippet_version_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/js-snippet/version/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/js-snippet/version/", body, 'json');
   }
 
   async live_debugger_breakpoints_list(project_id: string, query?: Query): Promise<T.live_debugger_breakpoints_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/live_debugger_breakpoints/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/live_debugger_breakpoints/", query));
   }
 
   async live_debugger_breakpoints_create(project_id: string, body?: T.live_debugger_breakpoints_createBody): Promise<T.live_debugger_breakpoints_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/live_debugger_breakpoints/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/live_debugger_breakpoints/", body, 'json');
   }
 
   async live_debugger_breakpoints_retrieve(id: string, project_id: string): Promise<T.live_debugger_breakpoints_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/live_debugger_breakpoints/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/live_debugger_breakpoints/" + encodePathPart(id) + "/");
   }
 
   async live_debugger_breakpoints_update(id: string, project_id: string, body?: T.live_debugger_breakpoints_updateBody): Promise<T.live_debugger_breakpoints_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/live_debugger_breakpoints/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/live_debugger_breakpoints/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async live_debugger_breakpoints_partial_update(id: string, project_id: string, body?: T.live_debugger_breakpoints_partial_updateBody): Promise<T.live_debugger_breakpoints_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/live_debugger_breakpoints/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/live_debugger_breakpoints/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async live_debugger_breakpoints_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/live_debugger_breakpoints/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/live_debugger_breakpoints/" + encodePathPart(id) + "/");
   }
 
   async live_debugger_breakpoints_active_retrieve(project_id: string, query?: Query): Promise<T.live_debugger_breakpoints_active_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/live_debugger_breakpoints/active/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/live_debugger_breakpoints/active/", query));
   }
 
   async live_debugger_breakpoints_breakpoint_hits_retrieve(project_id: string, query?: Query): Promise<T.live_debugger_breakpoints_breakpoint_hits_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/live_debugger_breakpoints/breakpoint_hits/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/live_debugger_breakpoints/breakpoint_hits/", query));
   }
 
   async logs_alerts_list(project_id: string, query?: Query): Promise<T.logs_alerts_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/logs/alerts/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/logs/alerts/", query));
   }
 
   async logs_alerts_create(project_id: string, body?: T.logs_alerts_createBody): Promise<T.logs_alerts_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/logs/alerts/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/logs/alerts/", body, 'json');
   }
 
   async logs_alerts_retrieve(id: string, project_id: string): Promise<T.logs_alerts_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/logs/alerts/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/logs/alerts/" + encodePathPart(id) + "/");
   }
 
   async logs_alerts_update(id: string, project_id: string, body?: T.logs_alerts_updateBody): Promise<T.logs_alerts_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/logs/alerts/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/logs/alerts/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async logs_alerts_partial_update(id: string, project_id: string, body?: T.logs_alerts_partial_updateBody): Promise<T.logs_alerts_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/logs/alerts/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/logs/alerts/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async logs_alerts_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/logs/alerts/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/logs/alerts/" + encodePathPart(id) + "/");
   }
 
   async logs_alerts_destinations_create(id: string, project_id: string, body?: T.logs_alerts_destinations_createBody): Promise<T.logs_alerts_destinations_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/logs/alerts/" + encodeURIComponent(id) + "/destinations/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/logs/alerts/" + encodePathPart(id) + "/destinations/", body, 'json');
   }
 
   async logs_alerts_destinations_delete_create(id: string, project_id: string, body?: T.logs_alerts_destinations_delete_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/logs/alerts/" + encodeURIComponent(id) + "/destinations/delete/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/logs/alerts/" + encodePathPart(id) + "/destinations/delete/", body, 'json');
   }
 
   async logs_alerts_events_list(id: string, project_id: string, query?: Query): Promise<T.logs_alerts_events_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/logs/alerts/" + encodeURIComponent(id) + "/events/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/logs/alerts/" + encodePathPart(id) + "/events/", query));
   }
 
   async logs_alerts_reset_create(id: string, project_id: string, body?: Record<string, unknown>): Promise<T.logs_alerts_reset_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/logs/alerts/" + encodeURIComponent(id) + "/reset/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/logs/alerts/" + encodePathPart(id) + "/reset/", body, 'json');
   }
 
   async logs_alerts_simulate_create(project_id: string, body?: T.logs_alerts_simulate_createBody): Promise<T.logs_alerts_simulate_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/logs/alerts/simulate/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/logs/alerts/simulate/", body, 'json');
   }
 
   async logs_attributes_retrieve(project_id: string, query?: Query): Promise<T.logs_attributes_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/logs/attributes/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/logs/attributes/", query));
   }
 
   async logs_count_create(project_id: string, body?: T.logs_count_createBody): Promise<T.logs_count_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/logs/count/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/logs/count/", body, 'json');
   }
 
   async logs_count_ranges_create(project_id: string, body?: T.logs_count_ranges_createBody): Promise<T.logs_count_ranges_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/logs/count-ranges/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/logs/count-ranges/", body, 'json');
   }
 
   async logs_export_create(project_id: string, body?: Record<string, unknown>): Promise<T.logs_export_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/logs/export/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/logs/export/", body, 'json');
   }
 
   async logs_has_logs_retrieve(project_id: string): Promise<T.logs_has_logs_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/logs/has_logs/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/logs/has_logs/");
   }
 
   async logs_query_create(project_id: string, body?: T.logs_query_createBody): Promise<T.logs_query_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/logs/query/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/logs/query/", body, 'json');
   }
 
   async logs_sampling_rules_list(project_id: string, query?: Query): Promise<T.logs_sampling_rules_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/logs/sampling_rules/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/logs/sampling_rules/", query));
   }
 
   async logs_sampling_rules_create(project_id: string, body?: T.logs_sampling_rules_createBody): Promise<T.logs_sampling_rules_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/logs/sampling_rules/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/logs/sampling_rules/", body, 'json');
   }
 
   async logs_sampling_rules_retrieve(id: string, project_id: string): Promise<T.logs_sampling_rules_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/logs/sampling_rules/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/logs/sampling_rules/" + encodePathPart(id) + "/");
   }
 
   async logs_sampling_rules_update(id: string, project_id: string, body?: T.logs_sampling_rules_updateBody): Promise<T.logs_sampling_rules_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/logs/sampling_rules/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/logs/sampling_rules/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async logs_sampling_rules_partial_update(id: string, project_id: string, body?: T.logs_sampling_rules_partial_updateBody): Promise<T.logs_sampling_rules_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/logs/sampling_rules/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/logs/sampling_rules/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async logs_sampling_rules_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/logs/sampling_rules/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/logs/sampling_rules/" + encodePathPart(id) + "/");
   }
 
   async logs_sampling_rules_simulate_create(id: string, project_id: string, body?: Record<string, unknown>): Promise<T.logs_sampling_rules_simulate_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/logs/sampling_rules/" + encodeURIComponent(id) + "/simulate/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/logs/sampling_rules/" + encodePathPart(id) + "/simulate/", body, 'json');
   }
 
   async logs_sampling_rules_reorder_create(project_id: string, query?: Query, body?: T.logs_sampling_rules_reorder_createBody): Promise<T.logs_sampling_rules_reorder_createResponse> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/logs/sampling_rules/reorder/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/logs/sampling_rules/reorder/", query), body, 'json');
   }
 
   async logs_services_create(project_id: string, body?: T.logs_services_createBody): Promise<T.logs_services_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/logs/services/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/logs/services/", body, 'json');
   }
 
   async logs_sparkline_create(project_id: string, body?: T.logs_sparkline_createBody): Promise<T.logs_sparkline_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/logs/sparkline/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/logs/sparkline/", body, 'json');
   }
 
   async logs_values_retrieve(project_id: string, query?: Query): Promise<T.logs_values_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/logs/values/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/logs/values/", query));
   }
 
   async metrics_has_metrics_retrieve(project_id: string): Promise<T.metrics_has_metrics_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/metrics/has_metrics/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/metrics/has_metrics/");
   }
 
   async metrics_query_create(project_id: string, body?: T.metrics_query_createBody): Promise<T.metrics_query_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/metrics/query/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/metrics/query/", body, 'json');
   }
 
   async metrics_values_retrieve(project_id: string, query?: Query): Promise<T.metrics_values_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/metrics/values/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/metrics/values/", query));
   }
 
   async notebooks_list(project_id: string, query?: Query): Promise<T.notebooks_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/notebooks/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/notebooks/", query));
   }
 
   async notebooks_create(project_id: string, body?: T.notebooks_createBody): Promise<T.notebooks_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/notebooks/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/notebooks/", body, 'json');
   }
 
   async notebooks_sharing_list(notebook_id: string, project_id: string): Promise<T.notebooks_sharing_listResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/notebooks/" + encodeURIComponent(notebook_id) + "/sharing/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/notebooks/" + encodePathPart(notebook_id) + "/sharing/");
   }
 
   async notebooks_sharing_passwords_create(notebook_id: string, project_id: string, body?: T.notebooks_sharing_passwords_createBody): Promise<T.notebooks_sharing_passwords_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/notebooks/" + encodeURIComponent(notebook_id) + "/sharing/passwords/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/notebooks/" + encodePathPart(notebook_id) + "/sharing/passwords/", body, 'json');
   }
 
   async notebooks_sharing_passwords_destroy(notebook_id: string, password_id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/notebooks/" + encodeURIComponent(notebook_id) + "/sharing/passwords/" + encodeURIComponent(password_id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/notebooks/" + encodePathPart(notebook_id) + "/sharing/passwords/" + encodePathPart(password_id) + "/");
   }
 
   async notebooks_sharing_refresh_create(notebook_id: string, project_id: string, body?: T.notebooks_sharing_refresh_createBody): Promise<T.notebooks_sharing_refresh_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/notebooks/" + encodeURIComponent(notebook_id) + "/sharing/refresh/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/notebooks/" + encodePathPart(notebook_id) + "/sharing/refresh/", body, 'json');
   }
 
   async notebooks_retrieve(short_id: string, project_id: string): Promise<T.notebooks_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/notebooks/" + encodeURIComponent(short_id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/notebooks/" + encodePathPart(short_id) + "/");
   }
 
   async notebooks_update(short_id: string, project_id: string, body?: T.notebooks_updateBody): Promise<T.notebooks_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/notebooks/" + encodeURIComponent(short_id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/notebooks/" + encodePathPart(short_id) + "/", body, 'json');
   }
 
   async notebooks_partial_update(short_id: string, project_id: string, body?: T.notebooks_partial_updateBody): Promise<T.notebooks_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/notebooks/" + encodeURIComponent(short_id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/notebooks/" + encodePathPart(short_id) + "/", body, 'json');
   }
 
   async notebooks_destroy(short_id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/notebooks/" + encodeURIComponent(short_id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/notebooks/" + encodePathPart(short_id) + "/");
   }
 
   async notebooks_activity_retrieve(short_id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/notebooks/" + encodeURIComponent(short_id) + "/activity/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/notebooks/" + encodePathPart(short_id) + "/activity/");
   }
 
   async notebooks_collab_save_create(short_id: string, project_id: string, body?: T.notebooks_collab_save_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/notebooks/" + encodeURIComponent(short_id) + "/collab/save/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/notebooks/" + encodePathPart(short_id) + "/collab/save/", body, 'json');
   }
 
   async notebooks_collab_stream_retrieve(short_id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/notebooks/" + encodeURIComponent(short_id) + "/collab/stream/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/notebooks/" + encodePathPart(short_id) + "/collab/stream/");
   }
 
   async notebooks_hogql_execute_create(short_id: string, project_id: string, body?: T.notebooks_hogql_execute_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/notebooks/" + encodeURIComponent(short_id) + "/hogql/execute/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/notebooks/" + encodePathPart(short_id) + "/hogql/execute/", body, 'json');
   }
 
   async notebooks_kernel_config_create(short_id: string, project_id: string, body?: T.notebooks_kernel_config_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/notebooks/" + encodeURIComponent(short_id) + "/kernel/config/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/notebooks/" + encodePathPart(short_id) + "/kernel/config/", body, 'json');
   }
 
   async notebooks_kernel_dataframe_retrieve(short_id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/notebooks/" + encodeURIComponent(short_id) + "/kernel/dataframe/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/notebooks/" + encodePathPart(short_id) + "/kernel/dataframe/");
   }
 
   async notebooks_kernel_execute_create(short_id: string, project_id: string, body?: T.notebooks_kernel_execute_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/notebooks/" + encodeURIComponent(short_id) + "/kernel/execute/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/notebooks/" + encodePathPart(short_id) + "/kernel/execute/", body, 'json');
   }
 
   async notebooks_kernel_execute_stream_create(short_id: string, project_id: string, body?: T.notebooks_kernel_execute_stream_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/notebooks/" + encodeURIComponent(short_id) + "/kernel/execute/stream/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/notebooks/" + encodePathPart(short_id) + "/kernel/execute/stream/", body, 'json');
   }
 
   async notebooks_kernel_restart_create(short_id: string, project_id: string, body?: T.notebooks_kernel_restart_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/notebooks/" + encodeURIComponent(short_id) + "/kernel/restart/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/notebooks/" + encodePathPart(short_id) + "/kernel/restart/", body, 'json');
   }
 
   async notebooks_kernel_start_create(short_id: string, project_id: string, body?: T.notebooks_kernel_start_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/notebooks/" + encodeURIComponent(short_id) + "/kernel/start/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/notebooks/" + encodePathPart(short_id) + "/kernel/start/", body, 'json');
   }
 
   async notebooks_kernel_status_retrieve(short_id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/notebooks/" + encodeURIComponent(short_id) + "/kernel/status/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/notebooks/" + encodePathPart(short_id) + "/kernel/status/");
   }
 
   async notebooks_kernel_stop_create(short_id: string, project_id: string, body?: T.notebooks_kernel_stop_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/notebooks/" + encodeURIComponent(short_id) + "/kernel/stop/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/notebooks/" + encodePathPart(short_id) + "/kernel/stop/", body, 'json');
   }
 
   async notebooks_all_activity_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/notebooks/activity/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/notebooks/activity/");
   }
 
   async notebooks_recording_comments_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/notebooks/recording_comments/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/notebooks/recording_comments/");
   }
 
   async object_media_previews_list(project_id: string, query?: Query): Promise<T.object_media_previews_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/object_media_previews/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/object_media_previews/", query));
   }
 
   async object_media_previews_create(project_id: string, body?: T.object_media_previews_createBody): Promise<T.object_media_previews_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/object_media_previews/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/object_media_previews/", body, 'json');
   }
 
   async object_media_previews_retrieve(id: string, project_id: string): Promise<T.object_media_previews_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/object_media_previews/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/object_media_previews/" + encodePathPart(id) + "/");
   }
 
   async object_media_previews_update(id: string, project_id: string, body?: T.object_media_previews_updateBody): Promise<T.object_media_previews_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/object_media_previews/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/object_media_previews/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async object_media_previews_partial_update(id: string, project_id: string, body?: T.object_media_previews_partial_updateBody): Promise<T.object_media_previews_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/object_media_previews/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/object_media_previews/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async object_media_previews_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/object_media_previews/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/object_media_previews/" + encodePathPart(id) + "/");
   }
 
   async object_media_previews_preferred_for_event_retrieve(project_id: string): Promise<T.object_media_previews_preferred_for_event_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/object_media_previews/preferred_for_event/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/object_media_previews/preferred_for_event/");
   }
 
   async persisted_folder_list(project_id: string, query?: Query): Promise<T.persisted_folder_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/persisted_folder/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/persisted_folder/", query));
   }
 
   async persisted_folder_create(project_id: string, body?: T.persisted_folder_createBody): Promise<T.persisted_folder_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/persisted_folder/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/persisted_folder/", body, 'json');
   }
 
   async persisted_folder_retrieve(id: string, project_id: string): Promise<T.persisted_folder_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/persisted_folder/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/persisted_folder/" + encodePathPart(id) + "/");
   }
 
   async persisted_folder_update(id: string, project_id: string, body?: T.persisted_folder_updateBody): Promise<T.persisted_folder_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/persisted_folder/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/persisted_folder/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async persisted_folder_partial_update(id: string, project_id: string, body?: T.persisted_folder_partial_updateBody): Promise<T.persisted_folder_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/persisted_folder/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/persisted_folder/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async persisted_folder_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/persisted_folder/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/persisted_folder/" + encodePathPart(id) + "/");
   }
 
   async persons_list(project_id: string, query?: Query): Promise<T.persons_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/persons/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/persons/", query));
   }
 
   async persons_retrieve(id: string, project_id: string, query?: Query): Promise<T.persons_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/persons/" + encodeURIComponent(id) + "/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/persons/" + encodePathPart(id) + "/", query));
   }
 
   async persons_update(id: string, project_id: string, query?: Query, body?: T.persons_updateBody): Promise<T.persons_updateResponse> {
-    return this.request('PUT', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/persons/" + encodeURIComponent(id) + "/", query), body, 'json');
+    return this.request('PUT', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/persons/" + encodePathPart(id) + "/", query), body, 'json');
   }
 
   async persons_partial_update(id: string, project_id: string, query?: Query, body?: T.persons_partial_updateBody): Promise<T.persons_partial_updateResponse> {
-    return this.request('PATCH', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/persons/" + encodeURIComponent(id) + "/", query), body, 'json');
+    return this.request('PATCH', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/persons/" + encodePathPart(id) + "/", query), body, 'json');
   }
 
   async persons_activity_retrieve(id: string, project_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/persons/" + encodeURIComponent(id) + "/activity/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/persons/" + encodePathPart(id) + "/activity/", query));
   }
 
   async persons_delete_property_create(id: string, project_id: string, query?: Query, body?: T.persons_delete_property_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/persons/" + encodeURIComponent(id) + "/delete_property/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/persons/" + encodePathPart(id) + "/delete_property/", query), body, 'json');
   }
 
   async persons_properties_timeline_retrieve(id: string, project_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/persons/" + encodeURIComponent(id) + "/properties_timeline/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/persons/" + encodePathPart(id) + "/properties_timeline/", query));
   }
 
   async persons_split_create(id: string, project_id: string, query?: Query, body?: T.persons_split_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/persons/" + encodeURIComponent(id) + "/split/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/persons/" + encodePathPart(id) + "/split/", query), body, 'json');
   }
 
   async persons_update_property_create(id: string, project_id: string, query?: Query, body?: T.persons_update_property_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/persons/" + encodeURIComponent(id) + "/update_property/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/persons/" + encodePathPart(id) + "/update_property/", query), body, 'json');
   }
 
   async persons_all_activity_retrieve(project_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/persons/activity/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/persons/activity/", query));
   }
 
   async persons_batch_by_distinct_ids_create(project_id: string, query?: Query, body?: T.persons_batch_by_distinct_ids_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/persons/batch_by_distinct_ids/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/persons/batch_by_distinct_ids/", query), body, 'json');
   }
 
   async persons_batch_by_uuids_create(project_id: string, query?: Query, body?: T.persons_batch_by_uuids_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/persons/batch_by_uuids/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/persons/batch_by_uuids/", query), body, 'json');
   }
 
   async persons_bulk_delete_create(project_id: string, query?: Query, body?: T.persons_bulk_delete_createBody): Promise<T.persons_bulk_delete_createResponse> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/persons/bulk_delete/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/persons/bulk_delete/", query), body, 'json');
   }
 
   async persons_cohorts_retrieve(project_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/persons/cohorts/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/persons/cohorts/", query));
   }
 
   async persons_deletion_status_list(project_id: string, query?: Query): Promise<T.persons_deletion_status_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/persons/deletion_status/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/persons/deletion_status/", query));
   }
 
   async persons_funnel_retrieve(project_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/persons/funnel/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/persons/funnel/", query));
   }
 
   async persons_funnel_create(project_id: string, query?: Query, body?: T.persons_funnel_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/persons/funnel/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/persons/funnel/", query), body, 'json');
   }
 
   async persons_funnel_correlation_retrieve(project_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/persons/funnel/correlation/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/persons/funnel/correlation/", query));
   }
 
   async persons_funnel_correlation_create(project_id: string, query?: Query, body?: T.persons_funnel_correlation_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/persons/funnel/correlation/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/persons/funnel/correlation/", query), body, 'json');
   }
 
   async persons_lifecycle_retrieve(project_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/persons/lifecycle/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/persons/lifecycle/", query));
   }
 
   async persons_properties_at_time_retrieve(project_id: string, query?: Query): Promise<T.persons_properties_at_time_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/persons/properties_at_time/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/persons/properties_at_time/", query));
   }
 
   async persons_reset_person_distinct_id_create(project_id: string, query?: Query, body?: T.persons_reset_person_distinct_id_createBody): Promise<unknown> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/persons/reset_person_distinct_id/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/persons/reset_person_distinct_id/", query), body, 'json');
   }
 
   async persons_trends_retrieve(project_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/persons/trends/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/persons/trends/", query));
   }
 
   async persons_values_retrieve(project_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/persons/values/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/persons/values/", query));
   }
 
   async plugin_configs_logs_list(plugin_config_id: string, project_id: string, query?: Query): Promise<T.plugin_configs_logs_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/plugin_configs/" + encodeURIComponent(plugin_config_id) + "/logs/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/plugin_configs/" + encodePathPart(plugin_config_id) + "/logs/", query));
   }
 
   async product_tours_list(project_id: string, query?: Query): Promise<T.product_tours_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/product_tours/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/product_tours/", query));
   }
 
   async product_tours_create(project_id: string, body?: T.product_tours_createBody): Promise<T.product_tours_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/product_tours/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/product_tours/", body, 'json');
   }
 
   async product_tours_retrieve(id: string, project_id: string): Promise<T.product_tours_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/product_tours/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/product_tours/" + encodePathPart(id) + "/");
   }
 
   async product_tours_update(id: string, project_id: string, body?: T.product_tours_updateBody): Promise<T.product_tours_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/product_tours/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/product_tours/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async product_tours_partial_update(id: string, project_id: string, body?: T.product_tours_partial_updateBody): Promise<T.product_tours_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/product_tours/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/product_tours/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async product_tours_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/product_tours/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/product_tours/" + encodePathPart(id) + "/");
   }
 
   async product_tours_discard_draft_destroy(id: string, project_id: string): Promise<T.product_tours_discard_draft_destroyResponse> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/product_tours/" + encodeURIComponent(id) + "/discard_draft/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/product_tours/" + encodePathPart(id) + "/discard_draft/");
   }
 
   async product_tours_draft_partial_update(id: string, project_id: string, body?: T.product_tours_draft_partial_updateBody): Promise<T.product_tours_draft_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/product_tours/" + encodeURIComponent(id) + "/draft/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/product_tours/" + encodePathPart(id) + "/draft/", body, 'json');
   }
 
   async product_tours_draft_status_retrieve(id: string, project_id: string): Promise<T.product_tours_draft_status_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/product_tours/" + encodeURIComponent(id) + "/draft_status/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/product_tours/" + encodePathPart(id) + "/draft_status/");
   }
 
   async product_tours_generate_create(id: string, project_id: string, body?: T.product_tours_generate_createBody): Promise<T.product_tours_generate_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/product_tours/" + encodeURIComponent(id) + "/generate/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/product_tours/" + encodePathPart(id) + "/generate/", body, 'json');
   }
 
   async product_tours_publish_draft_create(id: string, project_id: string, body?: T.product_tours_publish_draft_createBody): Promise<T.product_tours_publish_draft_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/product_tours/" + encodeURIComponent(id) + "/publish_draft/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/product_tours/" + encodePathPart(id) + "/publish_draft/", body, 'json');
   }
 
   async project_secret_api_keys_list(project_id: string, query?: Query): Promise<T.project_secret_api_keys_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/project_secret_api_keys/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/project_secret_api_keys/", query));
   }
 
   async project_secret_api_keys_create(project_id: string, body?: T.project_secret_api_keys_createBody): Promise<T.project_secret_api_keys_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/project_secret_api_keys/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/project_secret_api_keys/", body, 'json');
   }
 
   async project_secret_api_keys_retrieve(id: string, project_id: string): Promise<T.project_secret_api_keys_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/project_secret_api_keys/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/project_secret_api_keys/" + encodePathPart(id) + "/");
   }
 
   async project_secret_api_keys_update(id: string, project_id: string, body?: T.project_secret_api_keys_updateBody): Promise<T.project_secret_api_keys_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/project_secret_api_keys/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/project_secret_api_keys/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async project_secret_api_keys_partial_update(id: string, project_id: string, body?: T.project_secret_api_keys_partial_updateBody): Promise<T.project_secret_api_keys_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/project_secret_api_keys/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/project_secret_api_keys/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async project_secret_api_keys_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/project_secret_api_keys/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/project_secret_api_keys/" + encodePathPart(id) + "/");
   }
 
   async project_secret_api_keys_roll_create(id: string, project_id: string, body?: Record<string, unknown>): Promise<T.project_secret_api_keys_roll_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/project_secret_api_keys/" + encodeURIComponent(id) + "/roll/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/project_secret_api_keys/" + encodePathPart(id) + "/roll/", body, 'json');
   }
 
   async property_definitions_list(project_id: string, query?: Query): Promise<T.property_definitions_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/property_definitions/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/property_definitions/", query));
   }
 
   async property_definitions_retrieve(id: string, project_id: string): Promise<T.property_definitions_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/property_definitions/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/property_definitions/" + encodePathPart(id) + "/");
   }
 
   async property_definitions_update(id: string, project_id: string, body?: T.property_definitions_updateBody): Promise<T.property_definitions_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/property_definitions/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/property_definitions/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async property_definitions_partial_update(id: string, project_id: string, body?: T.property_definitions_partial_updateBody): Promise<T.property_definitions_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/property_definitions/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/property_definitions/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async property_definitions_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/property_definitions/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/property_definitions/" + encodePathPart(id) + "/");
   }
 
   async property_definitions_bulk_update_tags_create(project_id: string, body?: T.property_definitions_bulk_update_tags_createBody): Promise<T.property_definitions_bulk_update_tags_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/property_definitions/bulk_update_tags/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/property_definitions/bulk_update_tags/", body, 'json');
   }
 
   async property_definitions_seen_together_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/property_definitions/seen_together/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/property_definitions/seen_together/");
   }
 
   async query_create(project_id: string, body?: T.query_createBody): Promise<T.query_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/query/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/query/", body, 'json');
   }
 
   async query_retrieve(id: string, project_id: string): Promise<T.query_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/query/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/query/" + encodePathPart(id) + "/");
   }
 
   async query_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/query/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/query/" + encodePathPart(id) + "/");
   }
 
   async query_log_retrieve(id: string, project_id: string): Promise<T.query_log_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/query/" + encodeURIComponent(id) + "/log/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/query/" + encodePathPart(id) + "/log/");
   }
 
   async query_create_with_kind(query_kind: string, project_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/query/" + encodeURIComponent(query_kind) + "/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/query/" + encodePathPart(query_kind) + "/", body, 'json');
   }
 
   async query_check_auth_for_async_create(project_id: string, body?: Record<string, unknown>): Promise<T.query_check_auth_for_async_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/query/check_auth_for_async/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/query/check_auth_for_async/", body, 'json');
   }
 
   async query_draft_sql_retrieve(project_id: string): Promise<T.query_draft_sql_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/query/draft_sql/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/query/draft_sql/");
   }
 
   async query_upgrade_create(project_id: string, body?: T.query_upgrade_createBody): Promise<T.query_upgrade_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/query/upgrade/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/query/upgrade/", body, 'json');
   }
 
   async quota_limits_list(project_id: string): Promise<T.quota_limits_listResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/quota_limits/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/quota_limits/");
   }
 
   async sandbox_list(project_id: string, query?: Query): Promise<T.sandbox_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/sandbox_environments/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/sandbox_environments/", query));
   }
 
   async sandbox_create(project_id: string, body?: T.sandbox_createBody): Promise<T.sandbox_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/sandbox_environments/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/sandbox_environments/", body, 'json');
   }
 
   async sandbox_retrieve(id: string, project_id: string): Promise<T.sandbox_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/sandbox_environments/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/sandbox_environments/" + encodePathPart(id) + "/");
   }
 
   async sandbox_partial_update(id: string, project_id: string, body?: T.sandbox_partial_updateBody): Promise<T.sandbox_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/sandbox_environments/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/sandbox_environments/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async sandbox_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/sandbox_environments/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/sandbox_environments/" + encodePathPart(id) + "/");
   }
 
   async saved_list(project_id: string, query?: Query): Promise<T.saved_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/saved/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/saved/", query));
   }
 
   async saved_create(project_id: string, body?: T.saved_createBody): Promise<T.saved_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/saved/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/saved/", body, 'json');
   }
 
   async saved_retrieve(short_id: string, project_id: string): Promise<T.saved_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/saved/" + encodeURIComponent(short_id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/saved/" + encodePathPart(short_id) + "/");
   }
 
   async saved_partial_update(short_id: string, project_id: string, body?: T.saved_partial_updateBody): Promise<T.saved_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/saved/" + encodeURIComponent(short_id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/saved/" + encodePathPart(short_id) + "/", body, 'json');
   }
 
   async saved_destroy(short_id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/saved/" + encodeURIComponent(short_id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/saved/" + encodePathPart(short_id) + "/");
   }
 
   async saved_regenerate_create(short_id: string, project_id: string, body?: T.saved_regenerate_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/saved/" + encodeURIComponent(short_id) + "/regenerate/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/saved/" + encodePathPart(short_id) + "/regenerate/", body, 'json');
   }
 
   async schema_property_groups_list(project_id: string, query?: Query): Promise<T.schema_property_groups_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/schema_property_groups/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/schema_property_groups/", query));
   }
 
   async schema_property_groups_create(project_id: string, body?: T.schema_property_groups_createBody): Promise<T.schema_property_groups_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/schema_property_groups/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/schema_property_groups/", body, 'json');
   }
 
   async schema_property_groups_retrieve(id: string, project_id: string): Promise<T.schema_property_groups_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/schema_property_groups/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/schema_property_groups/" + encodePathPart(id) + "/");
   }
 
   async schema_property_groups_update(id: string, project_id: string, body?: T.schema_property_groups_updateBody): Promise<T.schema_property_groups_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/schema_property_groups/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/schema_property_groups/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async schema_property_groups_partial_update(id: string, project_id: string, body?: T.schema_property_groups_partial_updateBody): Promise<T.schema_property_groups_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/schema_property_groups/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/schema_property_groups/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async schema_property_groups_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/schema_property_groups/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/schema_property_groups/" + encodePathPart(id) + "/");
   }
 
   async sdk_doctor_report_retrieve(project_id: string, query?: Query): Promise<T.sdk_doctor_report_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/sdk_doctor/report/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/sdk_doctor/report/", query));
   }
 
   async session_group_summaries_list(project_id: string, query?: Query): Promise<T.session_group_summaries_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/session_group_summaries/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/session_group_summaries/", query));
   }
 
   async session_group_summaries_create(project_id: string, body?: T.session_group_summaries_createBody): Promise<T.session_group_summaries_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/session_group_summaries/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/session_group_summaries/", body, 'json');
   }
 
   async session_group_summaries_retrieve(id: string, project_id: string): Promise<T.session_group_summaries_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/session_group_summaries/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/session_group_summaries/" + encodePathPart(id) + "/");
   }
 
   async session_group_summaries_update(id: string, project_id: string, body?: T.session_group_summaries_updateBody): Promise<T.session_group_summaries_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/session_group_summaries/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/session_group_summaries/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async session_group_summaries_partial_update(id: string, project_id: string, body?: T.session_group_summaries_partial_updateBody): Promise<T.session_group_summaries_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/session_group_summaries/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/session_group_summaries/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async session_group_summaries_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/session_group_summaries/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/session_group_summaries/" + encodePathPart(id) + "/");
   }
 
   async session_recording_playlists_list(project_id: string, query?: Query): Promise<T.session_recording_playlists_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/session_recording_playlists/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/session_recording_playlists/", query));
   }
 
   async session_recording_playlists_create(project_id: string, body?: T.session_recording_playlists_createBody): Promise<T.session_recording_playlists_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/session_recording_playlists/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/session_recording_playlists/", body, 'json');
   }
 
   async session_recording_playlists_retrieve(short_id: string, project_id: string): Promise<T.session_recording_playlists_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/session_recording_playlists/" + encodeURIComponent(short_id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/session_recording_playlists/" + encodePathPart(short_id) + "/");
   }
 
   async session_recording_playlists_update(short_id: string, project_id: string, body?: T.session_recording_playlists_updateBody): Promise<T.session_recording_playlists_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/session_recording_playlists/" + encodeURIComponent(short_id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/session_recording_playlists/" + encodePathPart(short_id) + "/", body, 'json');
   }
 
   async session_recording_playlists_partial_update(short_id: string, project_id: string, body?: T.session_recording_playlists_partial_updateBody): Promise<T.session_recording_playlists_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/session_recording_playlists/" + encodeURIComponent(short_id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/session_recording_playlists/" + encodePathPart(short_id) + "/", body, 'json');
   }
 
   async session_recording_playlists_destroy(short_id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/session_recording_playlists/" + encodeURIComponent(short_id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/session_recording_playlists/" + encodePathPart(short_id) + "/");
   }
 
   async session_recording_playlists_recordings_retrieve(short_id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/session_recording_playlists/" + encodeURIComponent(short_id) + "/recordings/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/session_recording_playlists/" + encodePathPart(short_id) + "/recordings/");
   }
 
   async session_recording_playlists_recordings_create(session_recording_id: string, short_id: string, project_id: string, body?: T.session_recording_playlists_recordings_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/session_recording_playlists/" + encodeURIComponent(short_id) + "/recordings/" + encodeURIComponent(session_recording_id) + "/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/session_recording_playlists/" + encodePathPart(short_id) + "/recordings/" + encodePathPart(session_recording_id) + "/", body, 'json');
   }
 
   async session_recording_playlists_recordings_destroy(session_recording_id: string, short_id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/session_recording_playlists/" + encodeURIComponent(short_id) + "/recordings/" + encodeURIComponent(session_recording_id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/session_recording_playlists/" + encodePathPart(short_id) + "/recordings/" + encodePathPart(session_recording_id) + "/");
   }
 
   async session_recordings_list(project_id: string, query?: Query): Promise<T.session_recordings_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/session_recordings/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/session_recordings/", query));
   }
 
   async session_recordings_retrieve(id: string, project_id: string): Promise<T.session_recordings_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/session_recordings/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/session_recordings/" + encodePathPart(id) + "/");
   }
 
   async session_recordings_update(id: string, project_id: string, body?: T.session_recordings_updateBody): Promise<T.session_recordings_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/session_recordings/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/session_recordings/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async session_recordings_partial_update(id: string, project_id: string, body?: T.session_recordings_partial_updateBody): Promise<T.session_recordings_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/session_recordings/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/session_recordings/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async session_recordings_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/session_recordings/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/session_recordings/" + encodePathPart(id) + "/");
   }
 
   async session_recordings_sharing_list(recording_id: string, project_id: string): Promise<T.session_recordings_sharing_listResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/session_recordings/" + encodeURIComponent(recording_id) + "/sharing/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/session_recordings/" + encodePathPart(recording_id) + "/sharing/");
   }
 
   async session_recordings_sharing_passwords_create(recording_id: string, project_id: string, body?: T.session_recordings_sharing_passwords_createBody): Promise<T.session_recordings_sharing_passwords_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/session_recordings/" + encodeURIComponent(recording_id) + "/sharing/passwords/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/session_recordings/" + encodePathPart(recording_id) + "/sharing/passwords/", body, 'json');
   }
 
   async session_recordings_sharing_passwords_destroy(password_id: string, recording_id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/session_recordings/" + encodeURIComponent(recording_id) + "/sharing/passwords/" + encodeURIComponent(password_id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/session_recordings/" + encodePathPart(recording_id) + "/sharing/passwords/" + encodePathPart(password_id) + "/");
   }
 
   async session_recordings_sharing_refresh_create(recording_id: string, project_id: string, body?: T.session_recordings_sharing_refresh_createBody): Promise<T.session_recordings_sharing_refresh_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/session_recordings/" + encodeURIComponent(recording_id) + "/sharing/refresh/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/session_recordings/" + encodePathPart(recording_id) + "/sharing/refresh/", body, 'json');
   }
 
   async sessions_property_definitions_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/sessions/property_definitions/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/sessions/property_definitions/");
   }
 
   async sessions_values_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/sessions/values/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/sessions/values/");
   }
 
   async signals_processing_list(project_id: string, query?: Query): Promise<T.signals_processing_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/signals/processing/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/signals/processing/", query));
   }
 
   async signals_processing_pause_update(project_id: string, body?: T.signals_processing_pause_updateBody): Promise<T.signals_processing_pause_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/signals/processing/pause/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/signals/processing/pause/", body, 'json');
   }
 
   async signals_processing_pause_destroy(project_id: string): Promise<T.signals_processing_pause_destroyResponse> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/signals/processing/pause/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/signals/processing/pause/");
   }
 
   async signals_reports_list(project_id: string, query?: Query): Promise<T.signals_reports_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/signals/reports/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/signals/reports/", query));
   }
 
   async signals_reports_retrieve(id: string, project_id: string): Promise<T.signals_reports_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/signals/reports/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/signals/reports/" + encodePathPart(id) + "/");
   }
 
   async signals_scout_project_profile_get(project_id: string, query?: Query): Promise<T.signals_scout_project_profile_getResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/signals/scout/project_profile/current/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/signals/scout/project_profile/current/", query));
   }
 
   async signals_scout_runs_list(project_id: string, query?: Query): Promise<T.signals_scout_runs_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/signals/scout/runs/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/signals/scout/runs/", query));
   }
 
   async signals_scout_runs_retrieve(id: string, project_id: string): Promise<T.signals_scout_runs_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/signals/scout/runs/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/signals/scout/runs/" + encodePathPart(id) + "/");
   }
 
   async signals_scout_emit_signal(id: string, project_id: string, body?: T.signals_scout_emit_signalBody): Promise<T.signals_scout_emit_signalResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/signals/scout/runs/" + encodeURIComponent(id) + "/emit-signal/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/signals/scout/runs/" + encodePathPart(id) + "/emit-signal/", body, 'json');
   }
 
   async signals_scout_scratchpad_search(project_id: string, query?: Query): Promise<T.signals_scout_scratchpad_searchResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/signals/scout/scratchpad/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/signals/scout/scratchpad/", query));
   }
 
   async signals_scout_scratchpad_remember(project_id: string, body?: T.signals_scout_scratchpad_rememberBody): Promise<T.signals_scout_scratchpad_rememberResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/signals/scout/scratchpad/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/signals/scout/scratchpad/", body, 'json');
   }
 
   async signals_scout_scratchpad_forget(project_id: string, body?: T.signals_scout_scratchpad_forgetBody): Promise<T.signals_scout_scratchpad_forgetResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/signals/scout/scratchpad/forget/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/signals/scout/scratchpad/forget/", body, 'json');
   }
 
   async signals_source_configs_list(project_id: string, query?: Query): Promise<T.signals_source_configs_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/signals/source_configs/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/signals/source_configs/", query));
   }
 
   async signals_source_configs_create(project_id: string, body?: T.signals_source_configs_createBody): Promise<T.signals_source_configs_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/signals/source_configs/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/signals/source_configs/", body, 'json');
   }
 
   async signals_source_configs_retrieve(id: string, project_id: string): Promise<T.signals_source_configs_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/signals/source_configs/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/signals/source_configs/" + encodePathPart(id) + "/");
   }
 
   async signals_source_configs_update(id: string, project_id: string, body?: T.signals_source_configs_updateBody): Promise<T.signals_source_configs_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/signals/source_configs/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/signals/source_configs/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async signals_source_configs_partial_update(id: string, project_id: string, body?: T.signals_source_configs_partial_updateBody): Promise<T.signals_source_configs_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/signals/source_configs/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/signals/source_configs/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async signals_source_configs_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/signals/source_configs/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/signals/source_configs/" + encodePathPart(id) + "/");
   }
 
   async subscriptions_list(project_id: string, query?: Query): Promise<T.subscriptions_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/subscriptions/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/subscriptions/", query));
   }
 
   async subscriptions_create(project_id: string, body?: T.subscriptions_createBody): Promise<T.subscriptions_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/subscriptions/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/subscriptions/", body, 'json');
   }
 
   async subscriptions_retrieve(id: string, project_id: string): Promise<T.subscriptions_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/subscriptions/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/subscriptions/" + encodePathPart(id) + "/");
   }
 
   async subscriptions_update(id: string, project_id: string, body?: T.subscriptions_updateBody): Promise<T.subscriptions_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/subscriptions/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/subscriptions/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async subscriptions_partial_update(id: string, project_id: string, body?: T.subscriptions_partial_updateBody): Promise<T.subscriptions_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/subscriptions/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/subscriptions/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async subscriptions_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/subscriptions/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/subscriptions/" + encodePathPart(id) + "/");
   }
 
   async subscriptions_test_delivery_create(id: string, project_id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/subscriptions/" + encodeURIComponent(id) + "/test-delivery/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/subscriptions/" + encodePathPart(id) + "/test-delivery/", body, 'json');
   }
 
   async subscriptions_summary_quota_retrieve(project_id: string): Promise<T.subscriptions_summary_quota_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/subscriptions/summary_quota/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/subscriptions/summary_quota/");
   }
 
   async surveys_list(project_id: string, query?: Query): Promise<T.surveys_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/surveys/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/surveys/", query));
   }
 
   async surveys_create(project_id: string, body?: T.surveys_createBody): Promise<T.surveys_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/surveys/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/surveys/", body, 'json');
   }
 
   async surveys_retrieve(id: string, project_id: string): Promise<T.surveys_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/surveys/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/surveys/" + encodePathPart(id) + "/");
   }
 
   async surveys_update(id: string, project_id: string, body?: T.surveys_updateBody): Promise<T.surveys_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/surveys/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/surveys/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async surveys_partial_update(id: string, project_id: string, body?: T.surveys_partial_updateBody): Promise<T.surveys_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/surveys/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/surveys/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async surveys_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/surveys/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/surveys/" + encodePathPart(id) + "/");
   }
 
   async surveys_activity_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/surveys/" + encodeURIComponent(id) + "/activity/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/surveys/" + encodePathPart(id) + "/activity/");
   }
 
   async surveys_archived_response_uuids_retrieve(id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/surveys/" + encodeURIComponent(id) + "/archived-response-uuids/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/surveys/" + encodePathPart(id) + "/archived-response-uuids/");
   }
 
   async surveys_duplicate_to_projects_create(id: string, project_id: string, body?: T.surveys_duplicate_to_projects_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/surveys/" + encodeURIComponent(id) + "/duplicate_to_projects/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/surveys/" + encodePathPart(id) + "/duplicate_to_projects/", body, 'json');
   }
 
   async surveys_generate_translations_create(id: string, project_id: string, body?: T.surveys_generate_translations_createBody): Promise<T.surveys_generate_translations_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/surveys/" + encodeURIComponent(id) + "/generate_translations/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/surveys/" + encodePathPart(id) + "/generate_translations/", body, 'json');
   }
 
   async surveys_responses_archive_create(id: string, response_uuid: string, project_id: string, body?: T.surveys_responses_archive_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/surveys/" + encodeURIComponent(id) + "/responses/" + encodeURIComponent(response_uuid) + "/archive/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/surveys/" + encodePathPart(id) + "/responses/" + encodePathPart(response_uuid) + "/archive/", body, 'json');
   }
 
   async surveys_responses_unarchive_create(id: string, response_uuid: string, project_id: string, body?: T.surveys_responses_unarchive_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/surveys/" + encodeURIComponent(id) + "/responses/" + encodeURIComponent(response_uuid) + "/unarchive/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/surveys/" + encodePathPart(id) + "/responses/" + encodePathPart(response_uuid) + "/unarchive/", body, 'json');
   }
 
   async surveys_stats_retrieve(id: string, project_id: string, query?: Query): Promise<T.surveys_stats_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/surveys/" + encodeURIComponent(id) + "/stats/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/surveys/" + encodePathPart(id) + "/stats/", query));
   }
 
   async surveys_summarize_responses_create(id: string, project_id: string, body?: T.surveys_summarize_responses_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/surveys/" + encodeURIComponent(id) + "/summarize_responses/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/surveys/" + encodePathPart(id) + "/summarize_responses/", body, 'json');
   }
 
   async surveys_summary_headline_create(id: string, project_id: string, body?: T.surveys_summary_headline_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/surveys/" + encodeURIComponent(id) + "/summary_headline/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/surveys/" + encodePathPart(id) + "/summary_headline/", body, 'json');
   }
 
   async surveys_all_activity_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/surveys/activity/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/surveys/activity/");
   }
 
   async surveys_question_labels(project_id: string): Promise<T.surveys_question_labelsResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/surveys/question_labels/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/surveys/question_labels/");
   }
 
   async surveys_responses_count_retrieve(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/surveys/responses_count/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/surveys/responses_count/");
   }
 
   async surveys_global_stats_retrieve(project_id: string, query?: Query): Promise<T.surveys_global_stats_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/surveys/stats/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/surveys/stats/", query));
   }
 
   async task_automations_list(project_id: string, query?: Query): Promise<T.task_automations_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/task_automations/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/task_automations/", query));
   }
 
   async task_automations_create(project_id: string, body?: T.task_automations_createBody): Promise<T.task_automations_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/task_automations/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/task_automations/", body, 'json');
   }
 
   async task_automations_retrieve(id: string, project_id: string): Promise<T.task_automations_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/task_automations/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/task_automations/" + encodePathPart(id) + "/");
   }
 
   async task_automations_update(id: string, project_id: string, body?: T.task_automations_updateBody): Promise<T.task_automations_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/task_automations/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/task_automations/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async task_automations_partial_update(id: string, project_id: string, body?: T.task_automations_partial_updateBody): Promise<T.task_automations_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/task_automations/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/task_automations/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async task_automations_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/task_automations/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/task_automations/" + encodePathPart(id) + "/");
   }
 
   async task_automations_run_create(id: string, project_id: string, body?: T.task_automations_run_createBody): Promise<T.task_automations_run_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/task_automations/" + encodeURIComponent(id) + "/run/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/task_automations/" + encodePathPart(id) + "/run/", body, 'json');
   }
 
   async tasks_list(project_id: string, query?: Query): Promise<T.tasks_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/", query));
   }
 
   async tasks_create(project_id: string, body?: T.tasks_createBody): Promise<T.tasks_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/", body, 'json');
   }
 
   async tasks_retrieve(id: string, project_id: string): Promise<T.tasks_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/" + encodePathPart(id) + "/");
   }
 
   async tasks_update(id: string, project_id: string, body?: T.tasks_updateBody): Promise<T.tasks_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async tasks_partial_update(id: string, project_id: string, body?: T.tasks_partial_updateBody): Promise<T.tasks_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async tasks_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/" + encodePathPart(id) + "/");
   }
 
   async tasks_presence_create(id: string, project_id: string, body?: T.tasks_presence_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/" + encodeURIComponent(id) + "/presence/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/" + encodePathPart(id) + "/presence/", body, 'json');
   }
 
   async tasks_presence_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/" + encodeURIComponent(id) + "/presence/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/" + encodePathPart(id) + "/presence/");
   }
 
   async tasks_run_create(id: string, project_id: string, body?: T.tasks_run_createBody): Promise<T.tasks_run_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/" + encodeURIComponent(id) + "/run/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/" + encodePathPart(id) + "/run/", body, 'json');
   }
 
   async tasks_staged_artifacts_finalize_upload_create(id: string, project_id: string, body?: T.tasks_staged_artifacts_finalize_upload_createBody): Promise<T.tasks_staged_artifacts_finalize_upload_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/" + encodeURIComponent(id) + "/staged_artifacts/finalize_upload/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/" + encodePathPart(id) + "/staged_artifacts/finalize_upload/", body, 'json');
   }
 
   async tasks_staged_artifacts_prepare_upload_create(id: string, project_id: string, body?: T.tasks_staged_artifacts_prepare_upload_createBody): Promise<T.tasks_staged_artifacts_prepare_upload_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/" + encodeURIComponent(id) + "/staged_artifacts/prepare_upload/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/" + encodePathPart(id) + "/staged_artifacts/prepare_upload/", body, 'json');
   }
 
   async tasks_runs_list(task_id: string, project_id: string, query?: Query): Promise<T.tasks_runs_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/" + encodeURIComponent(task_id) + "/runs/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/" + encodePathPart(task_id) + "/runs/", query));
   }
 
   async tasks_runs_create(task_id: string, project_id: string, body?: T.tasks_runs_createBody): Promise<T.tasks_runs_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/" + encodeURIComponent(task_id) + "/runs/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/" + encodePathPart(task_id) + "/runs/", body, 'json');
   }
 
   async tasks_runs_retrieve(id: string, task_id: string, project_id: string): Promise<T.tasks_runs_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/" + encodeURIComponent(task_id) + "/runs/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/" + encodePathPart(task_id) + "/runs/" + encodePathPart(id) + "/");
   }
 
   async tasks_runs_partial_update(id: string, task_id: string, project_id: string, body?: T.tasks_runs_partial_updateBody): Promise<T.tasks_runs_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/" + encodeURIComponent(task_id) + "/runs/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/" + encodePathPart(task_id) + "/runs/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async tasks_runs_append_log_create(id: string, task_id: string, project_id: string, body?: T.tasks_runs_append_log_createBody): Promise<T.tasks_runs_append_log_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/" + encodeURIComponent(task_id) + "/runs/" + encodeURIComponent(id) + "/append_log/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/" + encodePathPart(task_id) + "/runs/" + encodePathPart(id) + "/append_log/", body, 'json');
   }
 
   async tasks_runs_artifacts_create(id: string, task_id: string, project_id: string, body?: T.tasks_runs_artifacts_createBody): Promise<T.tasks_runs_artifacts_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/" + encodeURIComponent(task_id) + "/runs/" + encodeURIComponent(id) + "/artifacts/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/" + encodePathPart(task_id) + "/runs/" + encodePathPart(id) + "/artifacts/", body, 'json');
   }
 
   async tasks_runs_artifacts_download_create(id: string, task_id: string, project_id: string, body?: T.tasks_runs_artifacts_download_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/" + encodeURIComponent(task_id) + "/runs/" + encodeURIComponent(id) + "/artifacts/download/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/" + encodePathPart(task_id) + "/runs/" + encodePathPart(id) + "/artifacts/download/", body, 'json');
   }
 
   async tasks_runs_artifacts_finalize_upload_create(id: string, task_id: string, project_id: string, body?: T.tasks_runs_artifacts_finalize_upload_createBody): Promise<T.tasks_runs_artifacts_finalize_upload_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/" + encodeURIComponent(task_id) + "/runs/" + encodeURIComponent(id) + "/artifacts/finalize_upload/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/" + encodePathPart(task_id) + "/runs/" + encodePathPart(id) + "/artifacts/finalize_upload/", body, 'json');
   }
 
   async tasks_runs_artifacts_prepare_upload_create(id: string, task_id: string, project_id: string, body?: T.tasks_runs_artifacts_prepare_upload_createBody): Promise<T.tasks_runs_artifacts_prepare_upload_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/" + encodeURIComponent(task_id) + "/runs/" + encodeURIComponent(id) + "/artifacts/prepare_upload/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/" + encodePathPart(task_id) + "/runs/" + encodePathPart(id) + "/artifacts/prepare_upload/", body, 'json');
   }
 
   async tasks_runs_artifacts_presign_create(id: string, task_id: string, project_id: string, body?: T.tasks_runs_artifacts_presign_createBody): Promise<T.tasks_runs_artifacts_presign_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/" + encodeURIComponent(task_id) + "/runs/" + encodeURIComponent(id) + "/artifacts/presign/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/" + encodePathPart(task_id) + "/runs/" + encodePathPart(id) + "/artifacts/presign/", body, 'json');
   }
 
   async tasks_runs_command_create(id: string, task_id: string, project_id: string, body?: T.tasks_runs_command_createBody): Promise<T.tasks_runs_command_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/" + encodeURIComponent(task_id) + "/runs/" + encodeURIComponent(id) + "/command/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/" + encodePathPart(task_id) + "/runs/" + encodePathPart(id) + "/command/", body, 'json');
   }
 
   async tasks_runs_connection_token_retrieve(id: string, task_id: string, project_id: string): Promise<T.tasks_runs_connection_token_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/" + encodeURIComponent(task_id) + "/runs/" + encodeURIComponent(id) + "/connection_token/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/" + encodePathPart(task_id) + "/runs/" + encodePathPart(id) + "/connection_token/");
   }
 
   async tasks_runs_logs_retrieve(id: string, task_id: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/" + encodeURIComponent(task_id) + "/runs/" + encodeURIComponent(id) + "/logs/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/" + encodePathPart(task_id) + "/runs/" + encodePathPart(id) + "/logs/");
   }
 
   async tasks_runs_relay_message_create(id: string, task_id: string, project_id: string, body?: T.tasks_runs_relay_message_createBody): Promise<T.tasks_runs_relay_message_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/" + encodeURIComponent(task_id) + "/runs/" + encodeURIComponent(id) + "/relay_message/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/" + encodePathPart(task_id) + "/runs/" + encodePathPart(id) + "/relay_message/", body, 'json');
   }
 
   async tasks_runs_resume_in_cloud_create(id: string, task_id: string, project_id: string, body?: Record<string, unknown>): Promise<T.tasks_runs_resume_in_cloud_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/" + encodeURIComponent(task_id) + "/runs/" + encodeURIComponent(id) + "/resume_in_cloud/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/" + encodePathPart(task_id) + "/runs/" + encodePathPart(id) + "/resume_in_cloud/", body, 'json');
   }
 
   async tasks_runs_session_logs_retrieve(id: string, task_id: string, project_id: string, query?: Query): Promise<unknown> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/" + encodeURIComponent(task_id) + "/runs/" + encodeURIComponent(id) + "/session_logs/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/" + encodePathPart(task_id) + "/runs/" + encodePathPart(id) + "/session_logs/", query));
   }
 
   async tasks_runs_set_output_partial_update(id: string, task_id: string, project_id: string, body?: T.tasks_runs_set_output_partial_updateBody): Promise<T.tasks_runs_set_output_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/" + encodeURIComponent(task_id) + "/runs/" + encodeURIComponent(id) + "/set_output/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/" + encodePathPart(task_id) + "/runs/" + encodePathPart(id) + "/set_output/", body, 'json');
   }
 
   async tasks_runs_start_create(id: string, task_id: string, project_id: string, body?: T.tasks_runs_start_createBody): Promise<T.tasks_runs_start_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/" + encodeURIComponent(task_id) + "/runs/" + encodeURIComponent(id) + "/start/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/" + encodePathPart(task_id) + "/runs/" + encodePathPart(id) + "/start/", body, 'json');
   }
 
   async tasks_runs_stream_retrieve(id: string, task_id: string, project_id: string): Promise<T.tasks_runs_stream_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/" + encodeURIComponent(task_id) + "/runs/" + encodeURIComponent(id) + "/stream/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/" + encodePathPart(task_id) + "/runs/" + encodePathPart(id) + "/stream/");
   }
 
   async tasks_repositories_retrieve(project_id: string): Promise<T.tasks_repositories_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/repositories/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/repositories/");
   }
 
   async tasks_repository_readiness_retrieve(project_id: string, query?: Query): Promise<T.tasks_repository_readiness_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/repository_readiness/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/repository_readiness/", query));
   }
 
   async tasks_slack_thread_context_retrieve(project_id: string, query?: Query): Promise<T.tasks_slack_thread_context_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/slack_thread_context/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/slack_thread_context/", query));
   }
 
   async tasks_summaries_create(project_id: string, query?: Query, body?: T.tasks_summaries_createBody): Promise<T.tasks_summaries_createResponse> {
-    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/tasks/summaries/", query), body, 'json');
+    return this.request('POST', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/tasks/summaries/", query), body, 'json');
   }
 
   async uploaded_media_create(project_id: string, body?: Record<string, unknown>): Promise<T.uploaded_media_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/uploaded_media/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/uploaded_media/", body, 'json');
   }
 
   async visual_review_repos_list(project_id: string, query?: Query): Promise<T.visual_review_repos_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/visual_review/repos/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/visual_review/repos/", query));
   }
 
   async visual_review_repos_create(project_id: string, body?: T.visual_review_repos_createBody): Promise<T.visual_review_repos_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/visual_review/repos/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/visual_review/repos/", body, 'json');
   }
 
   async visual_review_repos_retrieve(id: string, project_id: string): Promise<T.visual_review_repos_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/visual_review/repos/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/visual_review/repos/" + encodePathPart(id) + "/");
   }
 
   async visual_review_repos_partial_update(id: string, project_id: string, body?: T.visual_review_repos_partial_updateBody): Promise<T.visual_review_repos_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/visual_review/repos/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/visual_review/repos/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async visual_review_repos_baselines_retrieve(id: string, project_id: string): Promise<T.visual_review_repos_baselines_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/visual_review/repos/" + encodeURIComponent(id) + "/baselines/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/visual_review/repos/" + encodePathPart(id) + "/baselines/");
   }
 
   async visual_review_repos_quarantine_list(id: string, project_id: string, query?: Query): Promise<T.visual_review_repos_quarantine_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/visual_review/repos/" + encodeURIComponent(id) + "/quarantine/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/visual_review/repos/" + encodePathPart(id) + "/quarantine/", query));
   }
 
   async visual_review_repos_quarantine_create(id: string, run_type: string, project_id: string, body?: T.visual_review_repos_quarantine_createBody): Promise<T.visual_review_repos_quarantine_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/visual_review/repos/" + encodeURIComponent(id) + "/quarantine/" + encodeURIComponent(run_type) + "/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/visual_review/repos/" + encodePathPart(id) + "/quarantine/" + encodePathPart(run_type) + "/", body, 'json');
   }
 
   async visual_review_repos_quarantine_expire_create(id: string, run_type: string, project_id: string, body?: T.visual_review_repos_quarantine_expire_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/visual_review/repos/" + encodeURIComponent(id) + "/quarantine/" + encodeURIComponent(run_type) + "/expire/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/visual_review/repos/" + encodePathPart(id) + "/quarantine/" + encodePathPart(run_type) + "/expire/", body, 'json');
   }
 
   async visual_review_repos_thumbnails_retrieve(id: string, identifier: string, project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/visual_review/repos/" + encodeURIComponent(id) + "/thumbnails/" + encodeURIComponent(identifier) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/visual_review/repos/" + encodePathPart(id) + "/thumbnails/" + encodePathPart(identifier) + "/");
   }
 
   async visual_review_repos_runs_list(repo_id: string, project_id: string, query?: Query): Promise<T.visual_review_repos_runs_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/visual_review/repos/" + encodeURIComponent(repo_id) + "/runs/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/visual_review/repos/" + encodePathPart(repo_id) + "/runs/", query));
   }
 
   async visual_review_repos_runs_counts_retrieve(repo_id: string, project_id: string): Promise<T.visual_review_repos_runs_counts_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/visual_review/repos/" + encodeURIComponent(repo_id) + "/runs/counts/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/visual_review/repos/" + encodePathPart(repo_id) + "/runs/counts/");
   }
 
   async visual_review_repos_snapshots_list(identifier: string, repo_id: string, run_type: string, project_id: string, query?: Query): Promise<T.visual_review_repos_snapshots_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/visual_review/repos/" + encodeURIComponent(repo_id) + "/snapshots/" + encodeURIComponent(run_type) + "/" + encodeURIComponent(identifier) + "/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/visual_review/repos/" + encodePathPart(repo_id) + "/snapshots/" + encodePathPart(run_type) + "/" + encodePathPart(identifier) + "/", query));
   }
 
   async visual_review_runs_list(project_id: string, query?: Query): Promise<T.visual_review_runs_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/visual_review/runs/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/visual_review/runs/", query));
   }
 
   async visual_review_runs_create(project_id: string, body?: T.visual_review_runs_createBody): Promise<T.visual_review_runs_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/visual_review/runs/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/visual_review/runs/", body, 'json');
   }
 
   async visual_review_runs_retrieve(id: string, project_id: string): Promise<T.visual_review_runs_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/visual_review/runs/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/visual_review/runs/" + encodePathPart(id) + "/");
   }
 
   async visual_review_runs_add_snapshots_create(id: string, project_id: string, body?: T.visual_review_runs_add_snapshots_createBody): Promise<T.visual_review_runs_add_snapshots_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/visual_review/runs/" + encodeURIComponent(id) + "/add-snapshots/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/visual_review/runs/" + encodePathPart(id) + "/add-snapshots/", body, 'json');
   }
 
   async visual_review_runs_approve_create(id: string, project_id: string, body?: T.visual_review_runs_approve_createBody): Promise<T.visual_review_runs_approve_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/visual_review/runs/" + encodeURIComponent(id) + "/approve/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/visual_review/runs/" + encodePathPart(id) + "/approve/", body, 'json');
   }
 
   async visual_review_runs_auto_approve_create(id: string, project_id: string, body?: Record<string, unknown>): Promise<T.visual_review_runs_auto_approve_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/visual_review/runs/" + encodeURIComponent(id) + "/auto-approve/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/visual_review/runs/" + encodePathPart(id) + "/auto-approve/", body, 'json');
   }
 
   async visual_review_runs_complete_create(id: string, project_id: string, body?: Record<string, unknown>): Promise<T.visual_review_runs_complete_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/visual_review/runs/" + encodeURIComponent(id) + "/complete/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/visual_review/runs/" + encodePathPart(id) + "/complete/", body, 'json');
   }
 
   async visual_review_runs_recompute_create(id: string, project_id: string, body?: Record<string, unknown>): Promise<T.visual_review_runs_recompute_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/visual_review/runs/" + encodeURIComponent(id) + "/recompute/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/visual_review/runs/" + encodePathPart(id) + "/recompute/", body, 'json');
   }
 
   async visual_review_runs_snapshot_history_list(id: string, project_id: string, query?: Query): Promise<T.visual_review_runs_snapshot_history_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/visual_review/runs/" + encodeURIComponent(id) + "/snapshot-history/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/visual_review/runs/" + encodePathPart(id) + "/snapshot-history/", query));
   }
 
   async visual_review_runs_snapshots_list(id: string, project_id: string, query?: Query): Promise<T.visual_review_runs_snapshots_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/visual_review/runs/" + encodeURIComponent(id) + "/snapshots/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/visual_review/runs/" + encodePathPart(id) + "/snapshots/", query));
   }
 
   async visual_review_runs_tolerate_create(id: string, project_id: string, body?: T.visual_review_runs_tolerate_createBody): Promise<T.visual_review_runs_tolerate_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/visual_review/runs/" + encodeURIComponent(id) + "/tolerate/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/visual_review/runs/" + encodePathPart(id) + "/tolerate/", body, 'json');
   }
 
   async visual_review_runs_tolerated_hashes_list(id: string, project_id: string, query?: Query): Promise<T.visual_review_runs_tolerated_hashes_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/visual_review/runs/" + encodeURIComponent(id) + "/tolerated-hashes/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/visual_review/runs/" + encodePathPart(id) + "/tolerated-hashes/", query));
   }
 
   async visual_review_runs_counts_retrieve(project_id: string): Promise<T.visual_review_runs_counts_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/visual_review/runs/counts/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/visual_review/runs/counts/");
   }
 
   async warehouse_dag_list(project_id: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_dag/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_dag/");
   }
 
   async warehouse_model_paths_list(project_id: string, query?: Query): Promise<T.warehouse_model_paths_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_model_paths/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_model_paths/", query));
   }
 
   async warehouse_model_paths_retrieve(id: string, project_id: string): Promise<T.warehouse_model_paths_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_model_paths/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_model_paths/" + encodePathPart(id) + "/");
   }
 
   async warehouse_saved_queries_list(project_id: string, query?: Query): Promise<T.warehouse_saved_queries_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_saved_queries/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_saved_queries/", query));
   }
 
   async warehouse_saved_queries_create(project_id: string, body?: T.warehouse_saved_queries_createBody): Promise<T.warehouse_saved_queries_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_saved_queries/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_saved_queries/", body, 'json');
   }
 
   async warehouse_saved_queries_retrieve(id: string, project_id: string): Promise<T.warehouse_saved_queries_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_saved_queries/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_saved_queries/" + encodePathPart(id) + "/");
   }
 
   async warehouse_saved_queries_update(id: string, project_id: string, body?: T.warehouse_saved_queries_updateBody): Promise<T.warehouse_saved_queries_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_saved_queries/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_saved_queries/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async warehouse_saved_queries_partial_update(id: string, project_id: string, body?: T.warehouse_saved_queries_partial_updateBody): Promise<T.warehouse_saved_queries_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_saved_queries/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_saved_queries/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async warehouse_saved_queries_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_saved_queries/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_saved_queries/" + encodePathPart(id) + "/");
   }
 
   async warehouse_saved_queries_activity_retrieve(id: string, project_id: string): Promise<T.warehouse_saved_queries_activity_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_saved_queries/" + encodeURIComponent(id) + "/activity/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_saved_queries/" + encodePathPart(id) + "/activity/");
   }
 
   async warehouse_saved_queries_ancestors_create(id: string, project_id: string, body?: T.warehouse_saved_queries_ancestors_createBody): Promise<T.warehouse_saved_queries_ancestors_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_saved_queries/" + encodeURIComponent(id) + "/ancestors/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_saved_queries/" + encodePathPart(id) + "/ancestors/", body, 'json');
   }
 
   async warehouse_saved_queries_cancel_create(id: string, project_id: string, body?: T.warehouse_saved_queries_cancel_createBody): Promise<T.warehouse_saved_queries_cancel_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_saved_queries/" + encodeURIComponent(id) + "/cancel/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_saved_queries/" + encodePathPart(id) + "/cancel/", body, 'json');
   }
 
   async warehouse_saved_queries_dependencies_retrieve(id: string, project_id: string): Promise<T.warehouse_saved_queries_dependencies_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_saved_queries/" + encodeURIComponent(id) + "/dependencies/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_saved_queries/" + encodePathPart(id) + "/dependencies/");
   }
 
   async warehouse_saved_queries_descendants_create(id: string, project_id: string, body?: T.warehouse_saved_queries_descendants_createBody): Promise<T.warehouse_saved_queries_descendants_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_saved_queries/" + encodeURIComponent(id) + "/descendants/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_saved_queries/" + encodePathPart(id) + "/descendants/", body, 'json');
   }
 
   async warehouse_saved_queries_materialize_create(id: string, project_id: string, body?: T.warehouse_saved_queries_materialize_createBody): Promise<T.warehouse_saved_queries_materialize_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_saved_queries/" + encodeURIComponent(id) + "/materialize/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_saved_queries/" + encodePathPart(id) + "/materialize/", body, 'json');
   }
 
   async warehouse_saved_queries_revert_materialization_create(id: string, project_id: string, body?: T.warehouse_saved_queries_revert_materialization_createBody): Promise<T.warehouse_saved_queries_revert_materialization_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_saved_queries/" + encodeURIComponent(id) + "/revert_materialization/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_saved_queries/" + encodePathPart(id) + "/revert_materialization/", body, 'json');
   }
 
   async warehouse_saved_queries_run_create(id: string, project_id: string, body?: T.warehouse_saved_queries_run_createBody): Promise<T.warehouse_saved_queries_run_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_saved_queries/" + encodeURIComponent(id) + "/run/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_saved_queries/" + encodePathPart(id) + "/run/", body, 'json');
   }
 
   async warehouse_saved_queries_run_history_retrieve(id: string, project_id: string): Promise<T.warehouse_saved_queries_run_history_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_saved_queries/" + encodeURIComponent(id) + "/run_history/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_saved_queries/" + encodePathPart(id) + "/run_history/");
   }
 
   async warehouse_saved_queries_resume_schedules_create(project_id: string, body?: T.warehouse_saved_queries_resume_schedules_createBody): Promise<T.warehouse_saved_queries_resume_schedules_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_saved_queries/resume_schedules/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_saved_queries/resume_schedules/", body, 'json');
   }
 
   async warehouse_saved_query_folders_list(project_id: string): Promise<T.warehouse_saved_query_folders_listResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_saved_query_folders/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_saved_query_folders/");
   }
 
   async warehouse_saved_query_folders_create(project_id: string, body?: T.warehouse_saved_query_folders_createBody): Promise<T.warehouse_saved_query_folders_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_saved_query_folders/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_saved_query_folders/", body, 'json');
   }
 
   async warehouse_saved_query_folders_retrieve(id: string, project_id: string): Promise<T.warehouse_saved_query_folders_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_saved_query_folders/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_saved_query_folders/" + encodePathPart(id) + "/");
   }
 
   async warehouse_saved_query_folders_partial_update(id: string, project_id: string, body?: T.warehouse_saved_query_folders_partial_updateBody): Promise<T.warehouse_saved_query_folders_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_saved_query_folders/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_saved_query_folders/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async warehouse_saved_query_folders_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_saved_query_folders/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_saved_query_folders/" + encodePathPart(id) + "/");
   }
 
   async warehouse_tables_list(project_id: string, query?: Query): Promise<T.warehouse_tables_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_tables/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_tables/", query));
   }
 
   async warehouse_tables_create(project_id: string, body?: T.warehouse_tables_createBody): Promise<T.warehouse_tables_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_tables/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_tables/", body, 'json');
   }
 
   async warehouse_tables_retrieve(id: string, project_id: string): Promise<T.warehouse_tables_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_tables/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_tables/" + encodePathPart(id) + "/");
   }
 
   async warehouse_tables_update(id: string, project_id: string, body?: T.warehouse_tables_updateBody): Promise<T.warehouse_tables_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_tables/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_tables/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async warehouse_tables_partial_update(id: string, project_id: string, body?: T.warehouse_tables_partial_updateBody): Promise<T.warehouse_tables_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_tables/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_tables/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async warehouse_tables_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_tables/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_tables/" + encodePathPart(id) + "/");
   }
 
   async warehouse_tables_refresh_schema_create(id: string, project_id: string, body?: T.warehouse_tables_refresh_schema_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_tables/" + encodeURIComponent(id) + "/refresh_schema/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_tables/" + encodePathPart(id) + "/refresh_schema/", body, 'json');
   }
 
   async warehouse_tables_update_schema_create(id: string, project_id: string, body?: T.warehouse_tables_update_schema_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_tables/" + encodeURIComponent(id) + "/update_schema/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_tables/" + encodePathPart(id) + "/update_schema/", body, 'json');
   }
 
   async warehouse_tables_file_create(project_id: string, body?: T.warehouse_tables_file_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_tables/file/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_tables/file/", body, 'json');
   }
 
   async warehouse_view_link_list(project_id: string, query?: Query): Promise<T.warehouse_view_link_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_view_link/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_view_link/", query));
   }
 
   async warehouse_view_link_create(project_id: string, body?: T.warehouse_view_link_createBody): Promise<T.warehouse_view_link_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_view_link/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_view_link/", body, 'json');
   }
 
   async warehouse_view_link_retrieve(id: string, project_id: string): Promise<T.warehouse_view_link_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_view_link/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_view_link/" + encodePathPart(id) + "/");
   }
 
   async warehouse_view_link_update(id: string, project_id: string, body?: T.warehouse_view_link_updateBody): Promise<T.warehouse_view_link_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_view_link/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_view_link/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async warehouse_view_link_partial_update(id: string, project_id: string, body?: T.warehouse_view_link_partial_updateBody): Promise<T.warehouse_view_link_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_view_link/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_view_link/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async warehouse_view_link_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_view_link/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_view_link/" + encodePathPart(id) + "/");
   }
 
   async warehouse_view_link_validate_create(project_id: string, body?: T.warehouse_view_link_validate_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_view_link/validate/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_view_link/validate/", body, 'json');
   }
 
   async warehouse_view_links_list(project_id: string, query?: Query): Promise<T.warehouse_view_links_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_view_links/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_view_links/", query));
   }
 
   async warehouse_view_links_create(project_id: string, body?: T.warehouse_view_links_createBody): Promise<T.warehouse_view_links_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_view_links/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_view_links/", body, 'json');
   }
 
   async warehouse_view_links_retrieve(id: string, project_id: string): Promise<T.warehouse_view_links_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_view_links/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_view_links/" + encodePathPart(id) + "/");
   }
 
   async warehouse_view_links_update(id: string, project_id: string, body?: T.warehouse_view_links_updateBody): Promise<T.warehouse_view_links_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_view_links/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_view_links/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async warehouse_view_links_partial_update(id: string, project_id: string, body?: T.warehouse_view_links_partial_updateBody): Promise<T.warehouse_view_links_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_view_links/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_view_links/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async warehouse_view_links_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_view_links/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_view_links/" + encodePathPart(id) + "/");
   }
 
   async warehouse_view_links_validate_create(project_id: string, body?: T.warehouse_view_links_validate_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/warehouse_view_links/validate/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/warehouse_view_links/validate/", body, 'json');
   }
 
   async web_experiments_list(project_id: string, query?: Query): Promise<T.web_experiments_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/web_experiments/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/web_experiments/", query));
   }
 
   async web_experiments_create(project_id: string, body?: T.web_experiments_createBody): Promise<T.web_experiments_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/web_experiments/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/web_experiments/", body, 'json');
   }
 
   async web_experiments_retrieve(id: string, project_id: string): Promise<T.web_experiments_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/web_experiments/" + encodeURIComponent(id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/web_experiments/" + encodePathPart(id) + "/");
   }
 
   async web_experiments_update(id: string, project_id: string, body?: T.web_experiments_updateBody): Promise<T.web_experiments_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/web_experiments/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/web_experiments/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async web_experiments_partial_update(id: string, project_id: string, body?: T.web_experiments_partial_updateBody): Promise<T.web_experiments_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/web_experiments/" + encodeURIComponent(id) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/web_experiments/" + encodePathPart(id) + "/", body, 'json');
   }
 
   async web_experiments_destroy(id: string, project_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/web_experiments/" + encodeURIComponent(id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/web_experiments/" + encodePathPart(id) + "/");
   }
 
   async wizard_sessions_list(project_id: string, query?: Query): Promise<T.wizard_sessions_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/wizard/sessions/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/wizard/sessions/", query));
   }
 
   async wizard_sessions_create(project_id: string, body?: T.wizard_sessions_createBody): Promise<T.wizard_sessions_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/wizard/sessions/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/wizard/sessions/", body, 'json');
   }
 
   async wizard_sessions_retrieve(session_id: string, project_id: string): Promise<T.wizard_sessions_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/wizard/sessions/" + encodeURIComponent(session_id) + "/");
+    return this.request('GET', this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/wizard/sessions/" + encodePathPart(session_id) + "/");
   }
 
   async wizard_sessions_stream_retrieve(project_id: string, query?: Query): Promise<T.wizard_sessions_stream_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodeURIComponent(project_id) + "/wizard/sessions/stream/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/projects/" + encodePathPart(project_id) + "/wizard/sessions/stream/", query));
   }
 
   async public_hog_function_templates_list(query?: Query): Promise<T.public_hog_function_templates_listResponse> {
@@ -6812,11 +6821,11 @@ export class PosthogClient {
   }
 
   async user_home_settings_retrieve(uuid: string): Promise<T.user_home_settings_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/user_home_settings/" + encodeURIComponent(uuid) + "/");
+    return this.request('GET', this.baseUrl + "/api/user_home_settings/" + encodePathPart(uuid) + "/");
   }
 
   async user_home_settings_partial_update(uuid: string, body?: T.user_home_settings_partial_updateBody): Promise<T.user_home_settings_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/user_home_settings/" + encodeURIComponent(uuid) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/user_home_settings/" + encodePathPart(uuid) + "/", body, 'json');
   }
 
   async users_list(query?: Query): Promise<T.users_listResponse> {
@@ -6824,115 +6833,115 @@ export class PosthogClient {
   }
 
   async users_signal_autonomy_retrieve(user_id: string): Promise<T.users_signal_autonomy_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/users/" + encodeURIComponent(user_id) + "/signal_autonomy/");
+    return this.request('GET', this.baseUrl + "/api/users/" + encodePathPart(user_id) + "/signal_autonomy/");
   }
 
   async users_signal_autonomy_create(user_id: string, body?: T.users_signal_autonomy_createBody): Promise<T.users_signal_autonomy_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/users/" + encodeURIComponent(user_id) + "/signal_autonomy/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/users/" + encodePathPart(user_id) + "/signal_autonomy/", body, 'json');
   }
 
   async users_signal_autonomy_destroy(user_id: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/users/" + encodeURIComponent(user_id) + "/signal_autonomy/");
+    return this.request('DELETE', this.baseUrl + "/api/users/" + encodePathPart(user_id) + "/signal_autonomy/");
   }
 
   async users_retrieve(uuid: string): Promise<T.users_retrieveResponse> {
-    return this.request('GET', this.baseUrl + "/api/users/" + encodeURIComponent(uuid) + "/");
+    return this.request('GET', this.baseUrl + "/api/users/" + encodePathPart(uuid) + "/");
   }
 
   async users_update(uuid: string, body?: T.users_updateBody): Promise<T.users_updateResponse> {
-    return this.request('PUT', this.baseUrl + "/api/users/" + encodeURIComponent(uuid) + "/", body, 'json');
+    return this.request('PUT', this.baseUrl + "/api/users/" + encodePathPart(uuid) + "/", body, 'json');
   }
 
   async users_partial_update(uuid: string, body?: T.users_partial_updateBody): Promise<T.users_partial_updateResponse> {
-    return this.request('PATCH', this.baseUrl + "/api/users/" + encodeURIComponent(uuid) + "/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/users/" + encodePathPart(uuid) + "/", body, 'json');
   }
 
   async users_destroy(uuid: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/users/" + encodeURIComponent(uuid) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/users/" + encodePathPart(uuid) + "/");
   }
 
   async users_credentials_review_complete_create(uuid: string, body?: Record<string, unknown>): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/users/" + encodeURIComponent(uuid) + "/credentials_review_complete/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/users/" + encodePathPart(uuid) + "/credentials_review_complete/", body, 'json');
   }
 
   async users_github_login_retrieve(uuid: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/users/" + encodeURIComponent(uuid) + "/github_login/");
+    return this.request('GET', this.baseUrl + "/api/users/" + encodePathPart(uuid) + "/github_login/");
   }
 
   async users_hedgehog_config_retrieve(uuid: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/users/" + encodeURIComponent(uuid) + "/hedgehog_config/");
+    return this.request('GET', this.baseUrl + "/api/users/" + encodePathPart(uuid) + "/hedgehog_config/");
   }
 
   async users_hedgehog_config_partial_update(uuid: string, body?: T.users_hedgehog_config_partial_updateBody): Promise<unknown> {
-    return this.request('PATCH', this.baseUrl + "/api/users/" + encodeURIComponent(uuid) + "/hedgehog_config/", body, 'json');
+    return this.request('PATCH', this.baseUrl + "/api/users/" + encodePathPart(uuid) + "/hedgehog_config/", body, 'json');
   }
 
   async users_integrations_list(uuid: string, query?: Query): Promise<T.users_integrations_listResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/users/" + encodeURIComponent(uuid) + "/integrations/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/users/" + encodePathPart(uuid) + "/integrations/", query));
   }
 
   async users_integrations_github_destroy(installation_id: string, uuid: string): Promise<unknown> {
-    return this.request('DELETE', this.baseUrl + "/api/users/" + encodeURIComponent(uuid) + "/integrations/github/" + encodeURIComponent(installation_id) + "/");
+    return this.request('DELETE', this.baseUrl + "/api/users/" + encodePathPart(uuid) + "/integrations/github/" + encodePathPart(installation_id) + "/");
   }
 
   async users_integrations_github_branches_retrieve(installation_id: string, uuid: string, query?: Query): Promise<T.users_integrations_github_branches_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/users/" + encodeURIComponent(uuid) + "/integrations/github/" + encodeURIComponent(installation_id) + "/branches/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/users/" + encodePathPart(uuid) + "/integrations/github/" + encodePathPart(installation_id) + "/branches/", query));
   }
 
   async users_integrations_github_repos_retrieve(installation_id: string, uuid: string, query?: Query): Promise<T.users_integrations_github_repos_retrieveResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/api/users/" + encodeURIComponent(uuid) + "/integrations/github/" + encodeURIComponent(installation_id) + "/repos/", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/api/users/" + encodePathPart(uuid) + "/integrations/github/" + encodePathPart(installation_id) + "/repos/", query));
   }
 
   async users_integrations_github_repos_refresh_create(installation_id: string, uuid: string, body?: Record<string, unknown>): Promise<T.users_integrations_github_repos_refresh_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/users/" + encodeURIComponent(uuid) + "/integrations/github/" + encodeURIComponent(installation_id) + "/repos/refresh/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/users/" + encodePathPart(uuid) + "/integrations/github/" + encodePathPart(installation_id) + "/repos/refresh/", body, 'json');
   }
 
   async users_integrations_github_start_create(uuid: string, body?: T.users_integrations_github_start_createBody): Promise<T.users_integrations_github_start_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/users/" + encodeURIComponent(uuid) + "/integrations/github/start/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/users/" + encodePathPart(uuid) + "/integrations/github/start/", body, 'json');
   }
 
   async users_onboarding_skip_create(uuid: string, body?: T.users_onboarding_skip_createBody): Promise<T.users_onboarding_skip_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/users/" + encodeURIComponent(uuid) + "/onboarding/skip/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/users/" + encodePathPart(uuid) + "/onboarding/skip/", body, 'json');
   }
 
   async users_push_tokens_create(uuid: string, body?: T.users_push_tokens_createBody): Promise<T.users_push_tokens_createResponse> {
-    return this.request('POST', this.baseUrl + "/api/users/" + encodeURIComponent(uuid) + "/push_tokens/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/users/" + encodePathPart(uuid) + "/push_tokens/", body, 'json');
   }
 
   async users_push_tokens_unregister_create(uuid: string, body?: T.users_push_tokens_unregister_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/users/" + encodeURIComponent(uuid) + "/push_tokens/unregister/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/users/" + encodePathPart(uuid) + "/push_tokens/unregister/", body, 'json');
   }
 
   async users_scene_personalisation_create(uuid: string, body?: T.users_scene_personalisation_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/users/" + encodeURIComponent(uuid) + "/scene_personalisation/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/users/" + encodePathPart(uuid) + "/scene_personalisation/", body, 'json');
   }
 
   async users_start_2fa_setup_retrieve(uuid: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/users/" + encodeURIComponent(uuid) + "/start_2fa_setup/");
+    return this.request('GET', this.baseUrl + "/api/users/" + encodePathPart(uuid) + "/start_2fa_setup/");
   }
 
   async users_two_factor_backup_codes_create(uuid: string, body?: T.users_two_factor_backup_codes_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/users/" + encodeURIComponent(uuid) + "/two_factor_backup_codes/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/users/" + encodePathPart(uuid) + "/two_factor_backup_codes/", body, 'json');
   }
 
   async users_two_factor_disable_create(uuid: string, body?: T.users_two_factor_disable_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/users/" + encodeURIComponent(uuid) + "/two_factor_disable/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/users/" + encodePathPart(uuid) + "/two_factor_disable/", body, 'json');
   }
 
   async users_two_factor_start_setup_retrieve(uuid: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/users/" + encodeURIComponent(uuid) + "/two_factor_start_setup/");
+    return this.request('GET', this.baseUrl + "/api/users/" + encodePathPart(uuid) + "/two_factor_start_setup/");
   }
 
   async users_two_factor_status_retrieve(uuid: string): Promise<unknown> {
-    return this.request('GET', this.baseUrl + "/api/users/" + encodeURIComponent(uuid) + "/two_factor_status/");
+    return this.request('GET', this.baseUrl + "/api/users/" + encodePathPart(uuid) + "/two_factor_status/");
   }
 
   async users_two_factor_validate_create(uuid: string, body?: T.users_two_factor_validate_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/users/" + encodeURIComponent(uuid) + "/two_factor_validate/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/users/" + encodePathPart(uuid) + "/two_factor_validate/", body, 'json');
   }
 
   async users_validate_2fa_create(uuid: string, body?: T.users_validate_2fa_createBody): Promise<unknown> {
-    return this.request('POST', this.baseUrl + "/api/users/" + encodeURIComponent(uuid) + "/validate_2fa/", body, 'json');
+    return this.request('POST', this.baseUrl + "/api/users/" + encodePathPart(uuid) + "/validate_2fa/", body, 'json');
   }
 
   async users_cancel_email_change_request_partial_update(body?: T.users_cancel_email_change_request_partial_updateBody): Promise<unknown> {

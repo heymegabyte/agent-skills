@@ -8,6 +8,15 @@ type QueryValue = string | number | boolean;
 type Query = Record<string, QueryValue | readonly QueryValue[] | undefined>;
 type Encoding = 'json' | 'form' | 'stripe' | 'multipart';
 
+// URL parsing normalizes dot segments even after percent encoding.
+function encodePathPart(value: string): string {
+  const part = value == null ? '' : String(value);
+  if (['', '.', '..'].includes(part.trim()) || /\p{Surrogate}/u.test(part)) {
+    throw new TypeError('Invalid path parameter.');
+  }
+  return encodeURIComponent(part);
+}
+
 function fields(input: unknown, indexed = false): URLSearchParams {
   const values = new URLSearchParams();
   function add(key: string, value: unknown): void {
@@ -101,15 +110,15 @@ export class SquareClient {
   }
 
   async V1ListOrders(location_id: string, query?: Query): Promise<T.V1ListOrdersResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v1/" + encodeURIComponent(location_id) + "/orders", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/v1/" + encodePathPart(location_id) + "/orders", query));
   }
 
   async V1RetrieveOrder(location_id: string, order_id: string): Promise<T.V1RetrieveOrderResponse> {
-    return this.request('GET', this.baseUrl + "/v1/" + encodeURIComponent(location_id) + "/orders/" + encodeURIComponent(order_id));
+    return this.request('GET', this.baseUrl + "/v1/" + encodePathPart(location_id) + "/orders/" + encodePathPart(order_id));
   }
 
   async V1UpdateOrder(location_id: string, order_id: string, body: T.V1UpdateOrderBody): Promise<T.V1UpdateOrderResponse> {
-    return this.request('PUT', this.baseUrl + "/v1/" + encodeURIComponent(location_id) + "/orders/" + encodeURIComponent(order_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/v1/" + encodePathPart(location_id) + "/orders/" + encodePathPart(order_id), body, 'json');
   }
 
   async RegisterDomain(body: T.RegisterDomainBody): Promise<T.RegisterDomainResponse> {
@@ -125,15 +134,15 @@ export class SquareClient {
   }
 
   async GetBankAccountByV1Id(v1_bank_account_id: string): Promise<T.GetBankAccountByV1IdResponse> {
-    return this.request('GET', this.baseUrl + "/v2/bank-accounts/by-v1-id/" + encodeURIComponent(v1_bank_account_id));
+    return this.request('GET', this.baseUrl + "/v2/bank-accounts/by-v1-id/" + encodePathPart(v1_bank_account_id));
   }
 
   async GetBankAccount(bank_account_id: string): Promise<T.GetBankAccountResponse> {
-    return this.request('GET', this.baseUrl + "/v2/bank-accounts/" + encodeURIComponent(bank_account_id));
+    return this.request('GET', this.baseUrl + "/v2/bank-accounts/" + encodePathPart(bank_account_id));
   }
 
   async DisableBankAccount(bank_account_id: string): Promise<T.DisableBankAccountResponse> {
-    return this.request('POST', this.baseUrl + "/v2/bank-accounts/" + encodeURIComponent(bank_account_id) + "/disable");
+    return this.request('POST', this.baseUrl + "/v2/bank-accounts/" + encodePathPart(bank_account_id) + "/disable");
   }
 
   async ListBookings(query?: Query): Promise<T.ListBookingsResponse> {
@@ -165,15 +174,15 @@ export class SquareClient {
   }
 
   async RetrieveBookingCustomAttributeDefinition(key: string, query?: Query): Promise<T.RetrieveBookingCustomAttributeDefinitionResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v2/bookings/custom-attribute-definitions/" + encodeURIComponent(key), query));
+    return this.request('GET', appendQuery(this.baseUrl + "/v2/bookings/custom-attribute-definitions/" + encodePathPart(key), query));
   }
 
   async UpdateBookingCustomAttributeDefinition(key: string, body: T.UpdateBookingCustomAttributeDefinitionBody): Promise<T.UpdateBookingCustomAttributeDefinitionResponse> {
-    return this.request('PUT', this.baseUrl + "/v2/bookings/custom-attribute-definitions/" + encodeURIComponent(key), body, 'json');
+    return this.request('PUT', this.baseUrl + "/v2/bookings/custom-attribute-definitions/" + encodePathPart(key), body, 'json');
   }
 
   async DeleteBookingCustomAttributeDefinition(key: string): Promise<T.DeleteBookingCustomAttributeDefinitionResponse> {
-    return this.request('DELETE', this.baseUrl + "/v2/bookings/custom-attribute-definitions/" + encodeURIComponent(key));
+    return this.request('DELETE', this.baseUrl + "/v2/bookings/custom-attribute-definitions/" + encodePathPart(key));
   }
 
   async BulkDeleteBookingCustomAttributes(body: T.BulkDeleteBookingCustomAttributesBody): Promise<T.BulkDeleteBookingCustomAttributesResponse> {
@@ -189,7 +198,7 @@ export class SquareClient {
   }
 
   async RetrieveLocationBookingProfile(location_id: string): Promise<T.RetrieveLocationBookingProfileResponse> {
-    return this.request('GET', this.baseUrl + "/v2/bookings/location-booking-profiles/" + encodeURIComponent(location_id));
+    return this.request('GET', this.baseUrl + "/v2/bookings/location-booking-profiles/" + encodePathPart(location_id));
   }
 
   async ListTeamMemberBookingProfiles(query?: Query): Promise<T.ListTeamMemberBookingProfilesResponse> {
@@ -201,35 +210,35 @@ export class SquareClient {
   }
 
   async RetrieveTeamMemberBookingProfile(team_member_id: string): Promise<T.RetrieveTeamMemberBookingProfileResponse> {
-    return this.request('GET', this.baseUrl + "/v2/bookings/team-member-booking-profiles/" + encodeURIComponent(team_member_id));
+    return this.request('GET', this.baseUrl + "/v2/bookings/team-member-booking-profiles/" + encodePathPart(team_member_id));
   }
 
   async RetrieveBooking(booking_id: string): Promise<T.RetrieveBookingResponse> {
-    return this.request('GET', this.baseUrl + "/v2/bookings/" + encodeURIComponent(booking_id));
+    return this.request('GET', this.baseUrl + "/v2/bookings/" + encodePathPart(booking_id));
   }
 
   async UpdateBooking(booking_id: string, body: T.UpdateBookingBody): Promise<T.UpdateBookingResponse> {
-    return this.request('PUT', this.baseUrl + "/v2/bookings/" + encodeURIComponent(booking_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/v2/bookings/" + encodePathPart(booking_id), body, 'json');
   }
 
   async CancelBooking(booking_id: string, body: T.CancelBookingBody): Promise<T.CancelBookingResponse> {
-    return this.request('POST', this.baseUrl + "/v2/bookings/" + encodeURIComponent(booking_id) + "/cancel", body, 'json');
+    return this.request('POST', this.baseUrl + "/v2/bookings/" + encodePathPart(booking_id) + "/cancel", body, 'json');
   }
 
   async ListBookingCustomAttributes(booking_id: string, query?: Query): Promise<T.ListBookingCustomAttributesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v2/bookings/" + encodeURIComponent(booking_id) + "/custom-attributes", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/v2/bookings/" + encodePathPart(booking_id) + "/custom-attributes", query));
   }
 
   async RetrieveBookingCustomAttribute(booking_id: string, key: string, query?: Query): Promise<T.RetrieveBookingCustomAttributeResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v2/bookings/" + encodeURIComponent(booking_id) + "/custom-attributes/" + encodeURIComponent(key), query));
+    return this.request('GET', appendQuery(this.baseUrl + "/v2/bookings/" + encodePathPart(booking_id) + "/custom-attributes/" + encodePathPart(key), query));
   }
 
   async UpsertBookingCustomAttribute(booking_id: string, key: string, body: T.UpsertBookingCustomAttributeBody): Promise<T.UpsertBookingCustomAttributeResponse> {
-    return this.request('PUT', this.baseUrl + "/v2/bookings/" + encodeURIComponent(booking_id) + "/custom-attributes/" + encodeURIComponent(key), body, 'json');
+    return this.request('PUT', this.baseUrl + "/v2/bookings/" + encodePathPart(booking_id) + "/custom-attributes/" + encodePathPart(key), body, 'json');
   }
 
   async DeleteBookingCustomAttribute(booking_id: string, key: string): Promise<T.DeleteBookingCustomAttributeResponse> {
-    return this.request('DELETE', this.baseUrl + "/v2/bookings/" + encodeURIComponent(booking_id) + "/custom-attributes/" + encodeURIComponent(key));
+    return this.request('DELETE', this.baseUrl + "/v2/bookings/" + encodePathPart(booking_id) + "/custom-attributes/" + encodePathPart(key));
   }
 
   async ListCards(query?: Query): Promise<T.ListCardsResponse> {
@@ -241,11 +250,11 @@ export class SquareClient {
   }
 
   async RetrieveCard(card_id: string): Promise<T.RetrieveCardResponse> {
-    return this.request('GET', this.baseUrl + "/v2/cards/" + encodeURIComponent(card_id));
+    return this.request('GET', this.baseUrl + "/v2/cards/" + encodePathPart(card_id));
   }
 
   async DisableCard(card_id: string): Promise<T.DisableCardResponse> {
-    return this.request('POST', this.baseUrl + "/v2/cards/" + encodeURIComponent(card_id) + "/disable");
+    return this.request('POST', this.baseUrl + "/v2/cards/" + encodePathPart(card_id) + "/disable");
   }
 
   async ListCashDrawerShifts(query: Query & { "location_id": string }): Promise<T.ListCashDrawerShiftsResponse> {
@@ -253,11 +262,11 @@ export class SquareClient {
   }
 
   async RetrieveCashDrawerShift(shift_id: string, query: Query & { "location_id": string }): Promise<T.RetrieveCashDrawerShiftResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v2/cash-drawers/shifts/" + encodeURIComponent(shift_id), query));
+    return this.request('GET', appendQuery(this.baseUrl + "/v2/cash-drawers/shifts/" + encodePathPart(shift_id), query));
   }
 
   async ListCashDrawerShiftEvents(shift_id: string, query: Query & { "location_id": string }): Promise<T.ListCashDrawerShiftEventsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v2/cash-drawers/shifts/" + encodeURIComponent(shift_id) + "/events", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/v2/cash-drawers/shifts/" + encodePathPart(shift_id) + "/events", query));
   }
 
   async BatchDeleteCatalogObjects(body: T.BatchDeleteCatalogObjectsBody): Promise<T.BatchDeleteCatalogObjectsResponse> {
@@ -277,7 +286,7 @@ export class SquareClient {
   }
 
   async UpdateCatalogImage(image_id: string, body: T.UpdateCatalogImageBody): Promise<T.UpdateCatalogImageResponse> {
-    return this.request('PUT', this.baseUrl + "/v2/catalog/images/" + encodeURIComponent(image_id), body, 'multipart');
+    return this.request('PUT', this.baseUrl + "/v2/catalog/images/" + encodePathPart(image_id), body, 'multipart');
   }
 
   async CatalogInfo(): Promise<T.CatalogInfoResponse> {
@@ -293,11 +302,11 @@ export class SquareClient {
   }
 
   async RetrieveCatalogObject(object_id: string, query?: Query): Promise<T.RetrieveCatalogObjectResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v2/catalog/object/" + encodeURIComponent(object_id), query));
+    return this.request('GET', appendQuery(this.baseUrl + "/v2/catalog/object/" + encodePathPart(object_id), query));
   }
 
   async DeleteCatalogObject(object_id: string): Promise<T.DeleteCatalogObjectResponse> {
-    return this.request('DELETE', this.baseUrl + "/v2/catalog/object/" + encodeURIComponent(object_id));
+    return this.request('DELETE', this.baseUrl + "/v2/catalog/object/" + encodePathPart(object_id));
   }
 
   async SearchCatalogObjects(body: T.SearchCatalogObjectsBody): Promise<T.SearchCatalogObjectsResponse> {
@@ -325,7 +334,7 @@ export class SquareClient {
   }
 
   async RetrieveChannel(channel_id: string): Promise<T.RetrieveChannelResponse> {
-    return this.request('GET', this.baseUrl + "/v2/channels/" + encodeURIComponent(channel_id));
+    return this.request('GET', this.baseUrl + "/v2/channels/" + encodePathPart(channel_id));
   }
 
   async ListCustomers(query?: Query): Promise<T.ListCustomersResponse> {
@@ -361,15 +370,15 @@ export class SquareClient {
   }
 
   async RetrieveCustomerCustomAttributeDefinition(key: string, query?: Query): Promise<T.RetrieveCustomerCustomAttributeDefinitionResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v2/customers/custom-attribute-definitions/" + encodeURIComponent(key), query));
+    return this.request('GET', appendQuery(this.baseUrl + "/v2/customers/custom-attribute-definitions/" + encodePathPart(key), query));
   }
 
   async UpdateCustomerCustomAttributeDefinition(key: string, body: T.UpdateCustomerCustomAttributeDefinitionBody): Promise<T.UpdateCustomerCustomAttributeDefinitionResponse> {
-    return this.request('PUT', this.baseUrl + "/v2/customers/custom-attribute-definitions/" + encodeURIComponent(key), body, 'json');
+    return this.request('PUT', this.baseUrl + "/v2/customers/custom-attribute-definitions/" + encodePathPart(key), body, 'json');
   }
 
   async DeleteCustomerCustomAttributeDefinition(key: string): Promise<T.DeleteCustomerCustomAttributeDefinitionResponse> {
-    return this.request('DELETE', this.baseUrl + "/v2/customers/custom-attribute-definitions/" + encodeURIComponent(key));
+    return this.request('DELETE', this.baseUrl + "/v2/customers/custom-attribute-definitions/" + encodePathPart(key));
   }
 
   async BulkUpsertCustomerCustomAttributes(body: T.BulkUpsertCustomerCustomAttributesBody): Promise<T.BulkUpsertCustomerCustomAttributesResponse> {
@@ -385,15 +394,15 @@ export class SquareClient {
   }
 
   async RetrieveCustomerGroup(group_id: string): Promise<T.RetrieveCustomerGroupResponse> {
-    return this.request('GET', this.baseUrl + "/v2/customers/groups/" + encodeURIComponent(group_id));
+    return this.request('GET', this.baseUrl + "/v2/customers/groups/" + encodePathPart(group_id));
   }
 
   async UpdateCustomerGroup(group_id: string, body: T.UpdateCustomerGroupBody): Promise<T.UpdateCustomerGroupResponse> {
-    return this.request('PUT', this.baseUrl + "/v2/customers/groups/" + encodeURIComponent(group_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/v2/customers/groups/" + encodePathPart(group_id), body, 'json');
   }
 
   async DeleteCustomerGroup(group_id: string): Promise<T.DeleteCustomerGroupResponse> {
-    return this.request('DELETE', this.baseUrl + "/v2/customers/groups/" + encodeURIComponent(group_id));
+    return this.request('DELETE', this.baseUrl + "/v2/customers/groups/" + encodePathPart(group_id));
   }
 
   async SearchCustomers(body: T.SearchCustomersBody): Promise<T.SearchCustomersResponse> {
@@ -405,51 +414,51 @@ export class SquareClient {
   }
 
   async RetrieveCustomerSegment(segment_id: string): Promise<T.RetrieveCustomerSegmentResponse> {
-    return this.request('GET', this.baseUrl + "/v2/customers/segments/" + encodeURIComponent(segment_id));
+    return this.request('GET', this.baseUrl + "/v2/customers/segments/" + encodePathPart(segment_id));
   }
 
   async RetrieveCustomer(customer_id: string): Promise<T.RetrieveCustomerResponse> {
-    return this.request('GET', this.baseUrl + "/v2/customers/" + encodeURIComponent(customer_id));
+    return this.request('GET', this.baseUrl + "/v2/customers/" + encodePathPart(customer_id));
   }
 
   async UpdateCustomer(customer_id: string, body: T.UpdateCustomerBody): Promise<T.UpdateCustomerResponse> {
-    return this.request('PUT', this.baseUrl + "/v2/customers/" + encodeURIComponent(customer_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/v2/customers/" + encodePathPart(customer_id), body, 'json');
   }
 
   async DeleteCustomer(customer_id: string, query?: Query): Promise<T.DeleteCustomerResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v2/customers/" + encodeURIComponent(customer_id), query));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v2/customers/" + encodePathPart(customer_id), query));
   }
 
   async CreateCustomerCard(customer_id: string, body: T.CreateCustomerCardBody): Promise<T.CreateCustomerCardResponse> {
-    return this.request('POST', this.baseUrl + "/v2/customers/" + encodeURIComponent(customer_id) + "/cards", body, 'json');
+    return this.request('POST', this.baseUrl + "/v2/customers/" + encodePathPart(customer_id) + "/cards", body, 'json');
   }
 
   async DeleteCustomerCard(customer_id: string, card_id: string): Promise<T.DeleteCustomerCardResponse> {
-    return this.request('DELETE', this.baseUrl + "/v2/customers/" + encodeURIComponent(customer_id) + "/cards/" + encodeURIComponent(card_id));
+    return this.request('DELETE', this.baseUrl + "/v2/customers/" + encodePathPart(customer_id) + "/cards/" + encodePathPart(card_id));
   }
 
   async ListCustomerCustomAttributes(customer_id: string, query?: Query): Promise<T.ListCustomerCustomAttributesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v2/customers/" + encodeURIComponent(customer_id) + "/custom-attributes", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/v2/customers/" + encodePathPart(customer_id) + "/custom-attributes", query));
   }
 
   async RetrieveCustomerCustomAttribute(customer_id: string, key: string, query?: Query): Promise<T.RetrieveCustomerCustomAttributeResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v2/customers/" + encodeURIComponent(customer_id) + "/custom-attributes/" + encodeURIComponent(key), query));
+    return this.request('GET', appendQuery(this.baseUrl + "/v2/customers/" + encodePathPart(customer_id) + "/custom-attributes/" + encodePathPart(key), query));
   }
 
   async UpsertCustomerCustomAttribute(customer_id: string, key: string, body: T.UpsertCustomerCustomAttributeBody): Promise<T.UpsertCustomerCustomAttributeResponse> {
-    return this.request('POST', this.baseUrl + "/v2/customers/" + encodeURIComponent(customer_id) + "/custom-attributes/" + encodeURIComponent(key), body, 'json');
+    return this.request('POST', this.baseUrl + "/v2/customers/" + encodePathPart(customer_id) + "/custom-attributes/" + encodePathPart(key), body, 'json');
   }
 
   async DeleteCustomerCustomAttribute(customer_id: string, key: string): Promise<T.DeleteCustomerCustomAttributeResponse> {
-    return this.request('DELETE', this.baseUrl + "/v2/customers/" + encodeURIComponent(customer_id) + "/custom-attributes/" + encodeURIComponent(key));
+    return this.request('DELETE', this.baseUrl + "/v2/customers/" + encodePathPart(customer_id) + "/custom-attributes/" + encodePathPart(key));
   }
 
   async AddGroupToCustomer(customer_id: string, group_id: string): Promise<T.AddGroupToCustomerResponse> {
-    return this.request('PUT', this.baseUrl + "/v2/customers/" + encodeURIComponent(customer_id) + "/groups/" + encodeURIComponent(group_id));
+    return this.request('PUT', this.baseUrl + "/v2/customers/" + encodePathPart(customer_id) + "/groups/" + encodePathPart(group_id));
   }
 
   async RemoveGroupFromCustomer(customer_id: string, group_id: string): Promise<T.RemoveGroupFromCustomerResponse> {
-    return this.request('DELETE', this.baseUrl + "/v2/customers/" + encodeURIComponent(customer_id) + "/groups/" + encodeURIComponent(group_id));
+    return this.request('DELETE', this.baseUrl + "/v2/customers/" + encodePathPart(customer_id) + "/groups/" + encodePathPart(group_id));
   }
 
   async ListDevices(query?: Query): Promise<T.ListDevicesResponse> {
@@ -465,11 +474,11 @@ export class SquareClient {
   }
 
   async GetDeviceCode(id: string): Promise<T.GetDeviceCodeResponse> {
-    return this.request('GET', this.baseUrl + "/v2/devices/codes/" + encodeURIComponent(id));
+    return this.request('GET', this.baseUrl + "/v2/devices/codes/" + encodePathPart(id));
   }
 
   async GetDevice(device_id: string): Promise<T.GetDeviceResponse> {
-    return this.request('GET', this.baseUrl + "/v2/devices/" + encodeURIComponent(device_id));
+    return this.request('GET', this.baseUrl + "/v2/devices/" + encodePathPart(device_id));
   }
 
   async ListDisputes(query?: Query): Promise<T.ListDisputesResponse> {
@@ -477,35 +486,35 @@ export class SquareClient {
   }
 
   async RetrieveDispute(dispute_id: string): Promise<T.RetrieveDisputeResponse> {
-    return this.request('GET', this.baseUrl + "/v2/disputes/" + encodeURIComponent(dispute_id));
+    return this.request('GET', this.baseUrl + "/v2/disputes/" + encodePathPart(dispute_id));
   }
 
   async AcceptDispute(dispute_id: string): Promise<T.AcceptDisputeResponse> {
-    return this.request('POST', this.baseUrl + "/v2/disputes/" + encodeURIComponent(dispute_id) + "/accept");
+    return this.request('POST', this.baseUrl + "/v2/disputes/" + encodePathPart(dispute_id) + "/accept");
   }
 
   async ListDisputeEvidence(dispute_id: string, query?: Query): Promise<T.ListDisputeEvidenceResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v2/disputes/" + encodeURIComponent(dispute_id) + "/evidence", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/v2/disputes/" + encodePathPart(dispute_id) + "/evidence", query));
   }
 
   async CreateDisputeEvidenceFile(dispute_id: string, body: T.CreateDisputeEvidenceFileBody): Promise<T.CreateDisputeEvidenceFileResponse> {
-    return this.request('POST', this.baseUrl + "/v2/disputes/" + encodeURIComponent(dispute_id) + "/evidence-files", body, 'multipart');
+    return this.request('POST', this.baseUrl + "/v2/disputes/" + encodePathPart(dispute_id) + "/evidence-files", body, 'multipart');
   }
 
   async CreateDisputeEvidenceText(dispute_id: string, body: T.CreateDisputeEvidenceTextBody): Promise<T.CreateDisputeEvidenceTextResponse> {
-    return this.request('POST', this.baseUrl + "/v2/disputes/" + encodeURIComponent(dispute_id) + "/evidence-text", body, 'json');
+    return this.request('POST', this.baseUrl + "/v2/disputes/" + encodePathPart(dispute_id) + "/evidence-text", body, 'json');
   }
 
   async RetrieveDisputeEvidence(dispute_id: string, evidence_id: string): Promise<T.RetrieveDisputeEvidenceResponse> {
-    return this.request('GET', this.baseUrl + "/v2/disputes/" + encodeURIComponent(dispute_id) + "/evidence/" + encodeURIComponent(evidence_id));
+    return this.request('GET', this.baseUrl + "/v2/disputes/" + encodePathPart(dispute_id) + "/evidence/" + encodePathPart(evidence_id));
   }
 
   async DeleteDisputeEvidence(dispute_id: string, evidence_id: string): Promise<T.DeleteDisputeEvidenceResponse> {
-    return this.request('DELETE', this.baseUrl + "/v2/disputes/" + encodeURIComponent(dispute_id) + "/evidence/" + encodeURIComponent(evidence_id));
+    return this.request('DELETE', this.baseUrl + "/v2/disputes/" + encodePathPart(dispute_id) + "/evidence/" + encodePathPart(evidence_id));
   }
 
   async SubmitEvidence(dispute_id: string): Promise<T.SubmitEvidenceResponse> {
-    return this.request('POST', this.baseUrl + "/v2/disputes/" + encodeURIComponent(dispute_id) + "/submit-evidence");
+    return this.request('POST', this.baseUrl + "/v2/disputes/" + encodePathPart(dispute_id) + "/submit-evidence");
   }
 
   async ListEmployees(query?: Query): Promise<T.ListEmployeesResponse> {
@@ -513,7 +522,7 @@ export class SquareClient {
   }
 
   async RetrieveEmployee(id: string): Promise<T.RetrieveEmployeeResponse> {
-    return this.request('GET', this.baseUrl + "/v2/employees/" + encodeURIComponent(id));
+    return this.request('GET', this.baseUrl + "/v2/employees/" + encodePathPart(id));
   }
 
   async SearchEvents(body: T.SearchEventsBody): Promise<T.SearchEventsResponse> {
@@ -557,23 +566,23 @@ export class SquareClient {
   }
 
   async LinkCustomerToGiftCard(gift_card_id: string, body: T.LinkCustomerToGiftCardBody): Promise<T.LinkCustomerToGiftCardResponse> {
-    return this.request('POST', this.baseUrl + "/v2/gift-cards/" + encodeURIComponent(gift_card_id) + "/link-customer", body, 'json');
+    return this.request('POST', this.baseUrl + "/v2/gift-cards/" + encodePathPart(gift_card_id) + "/link-customer", body, 'json');
   }
 
   async UnlinkCustomerFromGiftCard(gift_card_id: string, body: T.UnlinkCustomerFromGiftCardBody): Promise<T.UnlinkCustomerFromGiftCardResponse> {
-    return this.request('POST', this.baseUrl + "/v2/gift-cards/" + encodeURIComponent(gift_card_id) + "/unlink-customer", body, 'json');
+    return this.request('POST', this.baseUrl + "/v2/gift-cards/" + encodePathPart(gift_card_id) + "/unlink-customer", body, 'json');
   }
 
   async RetrieveGiftCard(id: string): Promise<T.RetrieveGiftCardResponse> {
-    return this.request('GET', this.baseUrl + "/v2/gift-cards/" + encodeURIComponent(id));
+    return this.request('GET', this.baseUrl + "/v2/gift-cards/" + encodePathPart(id));
   }
 
   async DeprecatedRetrieveInventoryAdjustment(adjustment_id: string): Promise<T.DeprecatedRetrieveInventoryAdjustmentResponse> {
-    return this.request('GET', this.baseUrl + "/v2/inventory/adjustment/" + encodeURIComponent(adjustment_id));
+    return this.request('GET', this.baseUrl + "/v2/inventory/adjustment/" + encodePathPart(adjustment_id));
   }
 
   async RetrieveInventoryAdjustment(adjustment_id: string): Promise<T.RetrieveInventoryAdjustmentResponse> {
-    return this.request('GET', this.baseUrl + "/v2/inventory/adjustments/" + encodeURIComponent(adjustment_id));
+    return this.request('GET', this.baseUrl + "/v2/inventory/adjustments/" + encodePathPart(adjustment_id));
   }
 
   async DeprecatedBatchChangeInventory(body: T.DeprecatedBatchChangeInventoryBody): Promise<T.DeprecatedBatchChangeInventoryResponse> {
@@ -601,23 +610,23 @@ export class SquareClient {
   }
 
   async DeprecatedRetrieveInventoryPhysicalCount(physical_count_id: string): Promise<T.DeprecatedRetrieveInventoryPhysicalCountResponse> {
-    return this.request('GET', this.baseUrl + "/v2/inventory/physical-count/" + encodeURIComponent(physical_count_id));
+    return this.request('GET', this.baseUrl + "/v2/inventory/physical-count/" + encodePathPart(physical_count_id));
   }
 
   async RetrieveInventoryPhysicalCount(physical_count_id: string): Promise<T.RetrieveInventoryPhysicalCountResponse> {
-    return this.request('GET', this.baseUrl + "/v2/inventory/physical-counts/" + encodeURIComponent(physical_count_id));
+    return this.request('GET', this.baseUrl + "/v2/inventory/physical-counts/" + encodePathPart(physical_count_id));
   }
 
   async RetrieveInventoryTransfer(transfer_id: string): Promise<T.RetrieveInventoryTransferResponse> {
-    return this.request('GET', this.baseUrl + "/v2/inventory/transfers/" + encodeURIComponent(transfer_id));
+    return this.request('GET', this.baseUrl + "/v2/inventory/transfers/" + encodePathPart(transfer_id));
   }
 
   async RetrieveInventoryCount(catalog_object_id: string, query?: Query): Promise<T.RetrieveInventoryCountResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v2/inventory/" + encodeURIComponent(catalog_object_id), query));
+    return this.request('GET', appendQuery(this.baseUrl + "/v2/inventory/" + encodePathPart(catalog_object_id), query));
   }
 
   async RetrieveInventoryChanges(catalog_object_id: string, query?: Query): Promise<T.RetrieveInventoryChangesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v2/inventory/" + encodeURIComponent(catalog_object_id) + "/changes", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/v2/inventory/" + encodePathPart(catalog_object_id) + "/changes", query));
   }
 
   async ListInvoices(query: Query & { "location_id": string }): Promise<T.ListInvoicesResponse> {
@@ -633,31 +642,31 @@ export class SquareClient {
   }
 
   async GetInvoice(invoice_id: string): Promise<T.GetInvoiceResponse> {
-    return this.request('GET', this.baseUrl + "/v2/invoices/" + encodeURIComponent(invoice_id));
+    return this.request('GET', this.baseUrl + "/v2/invoices/" + encodePathPart(invoice_id));
   }
 
   async UpdateInvoice(invoice_id: string, body: T.UpdateInvoiceBody): Promise<T.UpdateInvoiceResponse> {
-    return this.request('PUT', this.baseUrl + "/v2/invoices/" + encodeURIComponent(invoice_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/v2/invoices/" + encodePathPart(invoice_id), body, 'json');
   }
 
   async DeleteInvoice(invoice_id: string, query?: Query): Promise<T.DeleteInvoiceResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v2/invoices/" + encodeURIComponent(invoice_id), query));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v2/invoices/" + encodePathPart(invoice_id), query));
   }
 
   async CreateInvoiceAttachment(invoice_id: string, body: T.CreateInvoiceAttachmentBody): Promise<T.CreateInvoiceAttachmentResponse> {
-    return this.request('POST', this.baseUrl + "/v2/invoices/" + encodeURIComponent(invoice_id) + "/attachments", body, 'multipart');
+    return this.request('POST', this.baseUrl + "/v2/invoices/" + encodePathPart(invoice_id) + "/attachments", body, 'multipart');
   }
 
   async DeleteInvoiceAttachment(invoice_id: string, attachment_id: string): Promise<T.DeleteInvoiceAttachmentResponse> {
-    return this.request('DELETE', this.baseUrl + "/v2/invoices/" + encodeURIComponent(invoice_id) + "/attachments/" + encodeURIComponent(attachment_id));
+    return this.request('DELETE', this.baseUrl + "/v2/invoices/" + encodePathPart(invoice_id) + "/attachments/" + encodePathPart(attachment_id));
   }
 
   async CancelInvoice(invoice_id: string, body: T.CancelInvoiceBody): Promise<T.CancelInvoiceResponse> {
-    return this.request('POST', this.baseUrl + "/v2/invoices/" + encodeURIComponent(invoice_id) + "/cancel", body, 'json');
+    return this.request('POST', this.baseUrl + "/v2/invoices/" + encodePathPart(invoice_id) + "/cancel", body, 'json');
   }
 
   async PublishInvoice(invoice_id: string, body: T.PublishInvoiceBody): Promise<T.PublishInvoiceResponse> {
-    return this.request('POST', this.baseUrl + "/v2/invoices/" + encodeURIComponent(invoice_id) + "/publish", body, 'json');
+    return this.request('POST', this.baseUrl + "/v2/invoices/" + encodePathPart(invoice_id) + "/publish", body, 'json');
   }
 
   async ListBreakTypes(query?: Query): Promise<T.ListBreakTypesResponse> {
@@ -669,15 +678,15 @@ export class SquareClient {
   }
 
   async GetBreakType(id: string): Promise<T.GetBreakTypeResponse> {
-    return this.request('GET', this.baseUrl + "/v2/labor/break-types/" + encodeURIComponent(id));
+    return this.request('GET', this.baseUrl + "/v2/labor/break-types/" + encodePathPart(id));
   }
 
   async UpdateBreakType(id: string, body: T.UpdateBreakTypeBody): Promise<T.UpdateBreakTypeResponse> {
-    return this.request('PUT', this.baseUrl + "/v2/labor/break-types/" + encodeURIComponent(id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/v2/labor/break-types/" + encodePathPart(id), body, 'json');
   }
 
   async DeleteBreakType(id: string): Promise<T.DeleteBreakTypeResponse> {
-    return this.request('DELETE', this.baseUrl + "/v2/labor/break-types/" + encodeURIComponent(id));
+    return this.request('DELETE', this.baseUrl + "/v2/labor/break-types/" + encodePathPart(id));
   }
 
   async ListEmployeeWages(query?: Query): Promise<T.ListEmployeeWagesResponse> {
@@ -685,7 +694,7 @@ export class SquareClient {
   }
 
   async GetEmployeeWage(id: string): Promise<T.GetEmployeeWageResponse> {
-    return this.request('GET', this.baseUrl + "/v2/labor/employee-wages/" + encodeURIComponent(id));
+    return this.request('GET', this.baseUrl + "/v2/labor/employee-wages/" + encodePathPart(id));
   }
 
   async CreateScheduledShift(body: T.CreateScheduledShiftBody): Promise<T.CreateScheduledShiftResponse> {
@@ -701,15 +710,15 @@ export class SquareClient {
   }
 
   async RetrieveScheduledShift(id: string): Promise<T.RetrieveScheduledShiftResponse> {
-    return this.request('GET', this.baseUrl + "/v2/labor/scheduled-shifts/" + encodeURIComponent(id));
+    return this.request('GET', this.baseUrl + "/v2/labor/scheduled-shifts/" + encodePathPart(id));
   }
 
   async UpdateScheduledShift(id: string, body: T.UpdateScheduledShiftBody): Promise<T.UpdateScheduledShiftResponse> {
-    return this.request('PUT', this.baseUrl + "/v2/labor/scheduled-shifts/" + encodeURIComponent(id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/v2/labor/scheduled-shifts/" + encodePathPart(id), body, 'json');
   }
 
   async PublishScheduledShift(id: string, body: T.PublishScheduledShiftBody): Promise<T.PublishScheduledShiftResponse> {
-    return this.request('POST', this.baseUrl + "/v2/labor/scheduled-shifts/" + encodeURIComponent(id) + "/publish", body, 'json');
+    return this.request('POST', this.baseUrl + "/v2/labor/scheduled-shifts/" + encodePathPart(id) + "/publish", body, 'json');
   }
 
   async CreateShift(body: T.CreateShiftBody): Promise<T.CreateShiftResponse> {
@@ -721,15 +730,15 @@ export class SquareClient {
   }
 
   async GetShift(id: string): Promise<T.GetShiftResponse> {
-    return this.request('GET', this.baseUrl + "/v2/labor/shifts/" + encodeURIComponent(id));
+    return this.request('GET', this.baseUrl + "/v2/labor/shifts/" + encodePathPart(id));
   }
 
   async UpdateShift(id: string, body: T.UpdateShiftBody): Promise<T.UpdateShiftResponse> {
-    return this.request('PUT', this.baseUrl + "/v2/labor/shifts/" + encodeURIComponent(id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/v2/labor/shifts/" + encodePathPart(id), body, 'json');
   }
 
   async DeleteShift(id: string): Promise<T.DeleteShiftResponse> {
-    return this.request('DELETE', this.baseUrl + "/v2/labor/shifts/" + encodeURIComponent(id));
+    return this.request('DELETE', this.baseUrl + "/v2/labor/shifts/" + encodePathPart(id));
   }
 
   async ListTeamMemberWages(query?: Query): Promise<T.ListTeamMemberWagesResponse> {
@@ -737,7 +746,7 @@ export class SquareClient {
   }
 
   async GetTeamMemberWage(id: string): Promise<T.GetTeamMemberWageResponse> {
-    return this.request('GET', this.baseUrl + "/v2/labor/team-member-wages/" + encodeURIComponent(id));
+    return this.request('GET', this.baseUrl + "/v2/labor/team-member-wages/" + encodePathPart(id));
   }
 
   async CreateTimecard(body: T.CreateTimecardBody): Promise<T.CreateTimecardResponse> {
@@ -749,15 +758,15 @@ export class SquareClient {
   }
 
   async RetrieveTimecard(id: string): Promise<T.RetrieveTimecardResponse> {
-    return this.request('GET', this.baseUrl + "/v2/labor/timecards/" + encodeURIComponent(id));
+    return this.request('GET', this.baseUrl + "/v2/labor/timecards/" + encodePathPart(id));
   }
 
   async UpdateTimecard(id: string, body: T.UpdateTimecardBody): Promise<T.UpdateTimecardResponse> {
-    return this.request('PUT', this.baseUrl + "/v2/labor/timecards/" + encodeURIComponent(id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/v2/labor/timecards/" + encodePathPart(id), body, 'json');
   }
 
   async DeleteTimecard(id: string): Promise<T.DeleteTimecardResponse> {
-    return this.request('DELETE', this.baseUrl + "/v2/labor/timecards/" + encodeURIComponent(id));
+    return this.request('DELETE', this.baseUrl + "/v2/labor/timecards/" + encodePathPart(id));
   }
 
   async ListWorkweekConfigs(query?: Query): Promise<T.ListWorkweekConfigsResponse> {
@@ -765,7 +774,7 @@ export class SquareClient {
   }
 
   async UpdateWorkweekConfig(id: string, body: T.UpdateWorkweekConfigBody): Promise<T.UpdateWorkweekConfigResponse> {
-    return this.request('PUT', this.baseUrl + "/v2/labor/workweek-configs/" + encodeURIComponent(id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/v2/labor/workweek-configs/" + encodePathPart(id), body, 'json');
   }
 
   async ListLocations(): Promise<T.ListLocationsResponse> {
@@ -785,15 +794,15 @@ export class SquareClient {
   }
 
   async RetrieveLocationCustomAttributeDefinition(key: string, query?: Query): Promise<T.RetrieveLocationCustomAttributeDefinitionResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v2/locations/custom-attribute-definitions/" + encodeURIComponent(key), query));
+    return this.request('GET', appendQuery(this.baseUrl + "/v2/locations/custom-attribute-definitions/" + encodePathPart(key), query));
   }
 
   async UpdateLocationCustomAttributeDefinition(key: string, body: T.UpdateLocationCustomAttributeDefinitionBody): Promise<T.UpdateLocationCustomAttributeDefinitionResponse> {
-    return this.request('PUT', this.baseUrl + "/v2/locations/custom-attribute-definitions/" + encodeURIComponent(key), body, 'json');
+    return this.request('PUT', this.baseUrl + "/v2/locations/custom-attribute-definitions/" + encodePathPart(key), body, 'json');
   }
 
   async DeleteLocationCustomAttributeDefinition(key: string): Promise<T.DeleteLocationCustomAttributeDefinitionResponse> {
-    return this.request('DELETE', this.baseUrl + "/v2/locations/custom-attribute-definitions/" + encodeURIComponent(key));
+    return this.request('DELETE', this.baseUrl + "/v2/locations/custom-attribute-definitions/" + encodePathPart(key));
   }
 
   async BulkDeleteLocationCustomAttributes(body: T.BulkDeleteLocationCustomAttributesBody): Promise<T.BulkDeleteLocationCustomAttributesResponse> {
@@ -805,47 +814,47 @@ export class SquareClient {
   }
 
   async RetrieveLocation(location_id: string): Promise<T.RetrieveLocationResponse> {
-    return this.request('GET', this.baseUrl + "/v2/locations/" + encodeURIComponent(location_id));
+    return this.request('GET', this.baseUrl + "/v2/locations/" + encodePathPart(location_id));
   }
 
   async UpdateLocation(location_id: string, body: T.UpdateLocationBody): Promise<T.UpdateLocationResponse> {
-    return this.request('PUT', this.baseUrl + "/v2/locations/" + encodeURIComponent(location_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/v2/locations/" + encodePathPart(location_id), body, 'json');
   }
 
   async CreateCheckout(location_id: string, body: T.CreateCheckoutBody): Promise<T.CreateCheckoutResponse> {
-    return this.request('POST', this.baseUrl + "/v2/locations/" + encodeURIComponent(location_id) + "/checkouts", body, 'json');
+    return this.request('POST', this.baseUrl + "/v2/locations/" + encodePathPart(location_id) + "/checkouts", body, 'json');
   }
 
   async ListLocationCustomAttributes(location_id: string, query?: Query): Promise<T.ListLocationCustomAttributesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v2/locations/" + encodeURIComponent(location_id) + "/custom-attributes", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/v2/locations/" + encodePathPart(location_id) + "/custom-attributes", query));
   }
 
   async RetrieveLocationCustomAttribute(location_id: string, key: string, query?: Query): Promise<T.RetrieveLocationCustomAttributeResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v2/locations/" + encodeURIComponent(location_id) + "/custom-attributes/" + encodeURIComponent(key), query));
+    return this.request('GET', appendQuery(this.baseUrl + "/v2/locations/" + encodePathPart(location_id) + "/custom-attributes/" + encodePathPart(key), query));
   }
 
   async UpsertLocationCustomAttribute(location_id: string, key: string, body: T.UpsertLocationCustomAttributeBody): Promise<T.UpsertLocationCustomAttributeResponse> {
-    return this.request('POST', this.baseUrl + "/v2/locations/" + encodeURIComponent(location_id) + "/custom-attributes/" + encodeURIComponent(key), body, 'json');
+    return this.request('POST', this.baseUrl + "/v2/locations/" + encodePathPart(location_id) + "/custom-attributes/" + encodePathPart(key), body, 'json');
   }
 
   async DeleteLocationCustomAttribute(location_id: string, key: string): Promise<T.DeleteLocationCustomAttributeResponse> {
-    return this.request('DELETE', this.baseUrl + "/v2/locations/" + encodeURIComponent(location_id) + "/custom-attributes/" + encodeURIComponent(key));
+    return this.request('DELETE', this.baseUrl + "/v2/locations/" + encodePathPart(location_id) + "/custom-attributes/" + encodePathPart(key));
   }
 
   async ListTransactions(location_id: string, query?: Query): Promise<T.ListTransactionsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v2/locations/" + encodeURIComponent(location_id) + "/transactions", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/v2/locations/" + encodePathPart(location_id) + "/transactions", query));
   }
 
   async RetrieveTransaction(location_id: string, transaction_id: string): Promise<T.RetrieveTransactionResponse> {
-    return this.request('GET', this.baseUrl + "/v2/locations/" + encodeURIComponent(location_id) + "/transactions/" + encodeURIComponent(transaction_id));
+    return this.request('GET', this.baseUrl + "/v2/locations/" + encodePathPart(location_id) + "/transactions/" + encodePathPart(transaction_id));
   }
 
   async CaptureTransaction(location_id: string, transaction_id: string): Promise<T.CaptureTransactionResponse> {
-    return this.request('POST', this.baseUrl + "/v2/locations/" + encodeURIComponent(location_id) + "/transactions/" + encodeURIComponent(transaction_id) + "/capture");
+    return this.request('POST', this.baseUrl + "/v2/locations/" + encodePathPart(location_id) + "/transactions/" + encodePathPart(transaction_id) + "/capture");
   }
 
   async VoidTransaction(location_id: string, transaction_id: string): Promise<T.VoidTransactionResponse> {
-    return this.request('POST', this.baseUrl + "/v2/locations/" + encodeURIComponent(location_id) + "/transactions/" + encodeURIComponent(transaction_id) + "/void");
+    return this.request('POST', this.baseUrl + "/v2/locations/" + encodePathPart(location_id) + "/transactions/" + encodePathPart(transaction_id) + "/void");
   }
 
   async CreateLoyaltyAccount(body: T.CreateLoyaltyAccountBody): Promise<T.CreateLoyaltyAccountResponse> {
@@ -857,15 +866,15 @@ export class SquareClient {
   }
 
   async RetrieveLoyaltyAccount(account_id: string): Promise<T.RetrieveLoyaltyAccountResponse> {
-    return this.request('GET', this.baseUrl + "/v2/loyalty/accounts/" + encodeURIComponent(account_id));
+    return this.request('GET', this.baseUrl + "/v2/loyalty/accounts/" + encodePathPart(account_id));
   }
 
   async AccumulateLoyaltyPoints(account_id: string, body: T.AccumulateLoyaltyPointsBody): Promise<T.AccumulateLoyaltyPointsResponse> {
-    return this.request('POST', this.baseUrl + "/v2/loyalty/accounts/" + encodeURIComponent(account_id) + "/accumulate", body, 'json');
+    return this.request('POST', this.baseUrl + "/v2/loyalty/accounts/" + encodePathPart(account_id) + "/accumulate", body, 'json');
   }
 
   async AdjustLoyaltyPoints(account_id: string, body: T.AdjustLoyaltyPointsBody): Promise<T.AdjustLoyaltyPointsResponse> {
-    return this.request('POST', this.baseUrl + "/v2/loyalty/accounts/" + encodeURIComponent(account_id) + "/adjust", body, 'json');
+    return this.request('POST', this.baseUrl + "/v2/loyalty/accounts/" + encodePathPart(account_id) + "/adjust", body, 'json');
   }
 
   async SearchLoyaltyEvents(body: T.SearchLoyaltyEventsBody): Promise<T.SearchLoyaltyEventsResponse> {
@@ -877,27 +886,27 @@ export class SquareClient {
   }
 
   async RetrieveLoyaltyProgram(program_id: string): Promise<T.RetrieveLoyaltyProgramResponse> {
-    return this.request('GET', this.baseUrl + "/v2/loyalty/programs/" + encodeURIComponent(program_id));
+    return this.request('GET', this.baseUrl + "/v2/loyalty/programs/" + encodePathPart(program_id));
   }
 
   async CalculateLoyaltyPoints(program_id: string, body: T.CalculateLoyaltyPointsBody): Promise<T.CalculateLoyaltyPointsResponse> {
-    return this.request('POST', this.baseUrl + "/v2/loyalty/programs/" + encodeURIComponent(program_id) + "/calculate", body, 'json');
+    return this.request('POST', this.baseUrl + "/v2/loyalty/programs/" + encodePathPart(program_id) + "/calculate", body, 'json');
   }
 
   async ListLoyaltyPromotions(program_id: string, query?: Query): Promise<T.ListLoyaltyPromotionsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v2/loyalty/programs/" + encodeURIComponent(program_id) + "/promotions", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/v2/loyalty/programs/" + encodePathPart(program_id) + "/promotions", query));
   }
 
   async CreateLoyaltyPromotion(program_id: string, body: T.CreateLoyaltyPromotionBody): Promise<T.CreateLoyaltyPromotionResponse> {
-    return this.request('POST', this.baseUrl + "/v2/loyalty/programs/" + encodeURIComponent(program_id) + "/promotions", body, 'json');
+    return this.request('POST', this.baseUrl + "/v2/loyalty/programs/" + encodePathPart(program_id) + "/promotions", body, 'json');
   }
 
   async RetrieveLoyaltyPromotion(promotion_id: string, program_id: string): Promise<T.RetrieveLoyaltyPromotionResponse> {
-    return this.request('GET', this.baseUrl + "/v2/loyalty/programs/" + encodeURIComponent(program_id) + "/promotions/" + encodeURIComponent(promotion_id));
+    return this.request('GET', this.baseUrl + "/v2/loyalty/programs/" + encodePathPart(program_id) + "/promotions/" + encodePathPart(promotion_id));
   }
 
   async CancelLoyaltyPromotion(promotion_id: string, program_id: string): Promise<T.CancelLoyaltyPromotionResponse> {
-    return this.request('POST', this.baseUrl + "/v2/loyalty/programs/" + encodeURIComponent(program_id) + "/promotions/" + encodeURIComponent(promotion_id) + "/cancel");
+    return this.request('POST', this.baseUrl + "/v2/loyalty/programs/" + encodePathPart(program_id) + "/promotions/" + encodePathPart(promotion_id) + "/cancel");
   }
 
   async CreateLoyaltyReward(body: T.CreateLoyaltyRewardBody): Promise<T.CreateLoyaltyRewardResponse> {
@@ -909,15 +918,15 @@ export class SquareClient {
   }
 
   async RetrieveLoyaltyReward(reward_id: string): Promise<T.RetrieveLoyaltyRewardResponse> {
-    return this.request('GET', this.baseUrl + "/v2/loyalty/rewards/" + encodeURIComponent(reward_id));
+    return this.request('GET', this.baseUrl + "/v2/loyalty/rewards/" + encodePathPart(reward_id));
   }
 
   async DeleteLoyaltyReward(reward_id: string): Promise<T.DeleteLoyaltyRewardResponse> {
-    return this.request('DELETE', this.baseUrl + "/v2/loyalty/rewards/" + encodeURIComponent(reward_id));
+    return this.request('DELETE', this.baseUrl + "/v2/loyalty/rewards/" + encodePathPart(reward_id));
   }
 
   async RedeemLoyaltyReward(reward_id: string, body: T.RedeemLoyaltyRewardBody): Promise<T.RedeemLoyaltyRewardResponse> {
-    return this.request('POST', this.baseUrl + "/v2/loyalty/rewards/" + encodeURIComponent(reward_id) + "/redeem", body, 'json');
+    return this.request('POST', this.baseUrl + "/v2/loyalty/rewards/" + encodePathPart(reward_id) + "/redeem", body, 'json');
   }
 
   async ListMerchants(query?: Query): Promise<T.ListMerchantsResponse> {
@@ -933,15 +942,15 @@ export class SquareClient {
   }
 
   async RetrieveMerchantCustomAttributeDefinition(key: string, query?: Query): Promise<T.RetrieveMerchantCustomAttributeDefinitionResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v2/merchants/custom-attribute-definitions/" + encodeURIComponent(key), query));
+    return this.request('GET', appendQuery(this.baseUrl + "/v2/merchants/custom-attribute-definitions/" + encodePathPart(key), query));
   }
 
   async UpdateMerchantCustomAttributeDefinition(key: string, body: T.UpdateMerchantCustomAttributeDefinitionBody): Promise<T.UpdateMerchantCustomAttributeDefinitionResponse> {
-    return this.request('PUT', this.baseUrl + "/v2/merchants/custom-attribute-definitions/" + encodeURIComponent(key), body, 'json');
+    return this.request('PUT', this.baseUrl + "/v2/merchants/custom-attribute-definitions/" + encodePathPart(key), body, 'json');
   }
 
   async DeleteMerchantCustomAttributeDefinition(key: string): Promise<T.DeleteMerchantCustomAttributeDefinitionResponse> {
-    return this.request('DELETE', this.baseUrl + "/v2/merchants/custom-attribute-definitions/" + encodeURIComponent(key));
+    return this.request('DELETE', this.baseUrl + "/v2/merchants/custom-attribute-definitions/" + encodePathPart(key));
   }
 
   async BulkDeleteMerchantCustomAttributes(body: T.BulkDeleteMerchantCustomAttributesBody): Promise<T.BulkDeleteMerchantCustomAttributesResponse> {
@@ -953,31 +962,31 @@ export class SquareClient {
   }
 
   async RetrieveMerchant(merchant_id: string): Promise<T.RetrieveMerchantResponse> {
-    return this.request('GET', this.baseUrl + "/v2/merchants/" + encodeURIComponent(merchant_id));
+    return this.request('GET', this.baseUrl + "/v2/merchants/" + encodePathPart(merchant_id));
   }
 
   async ListMerchantCustomAttributes(merchant_id: string, query?: Query): Promise<T.ListMerchantCustomAttributesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v2/merchants/" + encodeURIComponent(merchant_id) + "/custom-attributes", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/v2/merchants/" + encodePathPart(merchant_id) + "/custom-attributes", query));
   }
 
   async RetrieveMerchantCustomAttribute(merchant_id: string, key: string, query?: Query): Promise<T.RetrieveMerchantCustomAttributeResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v2/merchants/" + encodeURIComponent(merchant_id) + "/custom-attributes/" + encodeURIComponent(key), query));
+    return this.request('GET', appendQuery(this.baseUrl + "/v2/merchants/" + encodePathPart(merchant_id) + "/custom-attributes/" + encodePathPart(key), query));
   }
 
   async UpsertMerchantCustomAttribute(merchant_id: string, key: string, body: T.UpsertMerchantCustomAttributeBody): Promise<T.UpsertMerchantCustomAttributeResponse> {
-    return this.request('POST', this.baseUrl + "/v2/merchants/" + encodeURIComponent(merchant_id) + "/custom-attributes/" + encodeURIComponent(key), body, 'json');
+    return this.request('POST', this.baseUrl + "/v2/merchants/" + encodePathPart(merchant_id) + "/custom-attributes/" + encodePathPart(key), body, 'json');
   }
 
   async DeleteMerchantCustomAttribute(merchant_id: string, key: string): Promise<T.DeleteMerchantCustomAttributeResponse> {
-    return this.request('DELETE', this.baseUrl + "/v2/merchants/" + encodeURIComponent(merchant_id) + "/custom-attributes/" + encodeURIComponent(key));
+    return this.request('DELETE', this.baseUrl + "/v2/merchants/" + encodePathPart(merchant_id) + "/custom-attributes/" + encodePathPart(key));
   }
 
   async RetrieveLocationSettings(location_id: string): Promise<T.RetrieveLocationSettingsResponse> {
-    return this.request('GET', this.baseUrl + "/v2/online-checkout/location-settings/" + encodeURIComponent(location_id));
+    return this.request('GET', this.baseUrl + "/v2/online-checkout/location-settings/" + encodePathPart(location_id));
   }
 
   async UpdateLocationSettings(location_id: string, body: T.UpdateLocationSettingsBody): Promise<T.UpdateLocationSettingsResponse> {
-    return this.request('PUT', this.baseUrl + "/v2/online-checkout/location-settings/" + encodeURIComponent(location_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/v2/online-checkout/location-settings/" + encodePathPart(location_id), body, 'json');
   }
 
   async RetrieveMerchantSettings(): Promise<T.RetrieveMerchantSettingsResponse> {
@@ -997,15 +1006,15 @@ export class SquareClient {
   }
 
   async RetrievePaymentLink(id: string): Promise<T.RetrievePaymentLinkResponse> {
-    return this.request('GET', this.baseUrl + "/v2/online-checkout/payment-links/" + encodeURIComponent(id));
+    return this.request('GET', this.baseUrl + "/v2/online-checkout/payment-links/" + encodePathPart(id));
   }
 
   async UpdatePaymentLink(id: string, body: T.UpdatePaymentLinkBody): Promise<T.UpdatePaymentLinkResponse> {
-    return this.request('PUT', this.baseUrl + "/v2/online-checkout/payment-links/" + encodeURIComponent(id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/v2/online-checkout/payment-links/" + encodePathPart(id), body, 'json');
   }
 
   async DeletePaymentLink(id: string): Promise<T.DeletePaymentLinkResponse> {
-    return this.request('DELETE', this.baseUrl + "/v2/online-checkout/payment-links/" + encodeURIComponent(id));
+    return this.request('DELETE', this.baseUrl + "/v2/online-checkout/payment-links/" + encodePathPart(id));
   }
 
   async CreateOrder(body: T.CreateOrderBody): Promise<T.CreateOrderResponse> {
@@ -1033,15 +1042,15 @@ export class SquareClient {
   }
 
   async RetrieveOrderCustomAttributeDefinition(key: string, query?: Query): Promise<T.RetrieveOrderCustomAttributeDefinitionResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v2/orders/custom-attribute-definitions/" + encodeURIComponent(key), query));
+    return this.request('GET', appendQuery(this.baseUrl + "/v2/orders/custom-attribute-definitions/" + encodePathPart(key), query));
   }
 
   async UpdateOrderCustomAttributeDefinition(key: string, body: T.UpdateOrderCustomAttributeDefinitionBody): Promise<T.UpdateOrderCustomAttributeDefinitionResponse> {
-    return this.request('PUT', this.baseUrl + "/v2/orders/custom-attribute-definitions/" + encodeURIComponent(key), body, 'json');
+    return this.request('PUT', this.baseUrl + "/v2/orders/custom-attribute-definitions/" + encodePathPart(key), body, 'json');
   }
 
   async DeleteOrderCustomAttributeDefinition(key: string): Promise<T.DeleteOrderCustomAttributeDefinitionResponse> {
-    return this.request('DELETE', this.baseUrl + "/v2/orders/custom-attribute-definitions/" + encodeURIComponent(key));
+    return this.request('DELETE', this.baseUrl + "/v2/orders/custom-attribute-definitions/" + encodePathPart(key));
   }
 
   async BulkDeleteOrderCustomAttributes(body: T.BulkDeleteOrderCustomAttributesBody): Promise<T.BulkDeleteOrderCustomAttributesResponse> {
@@ -1057,31 +1066,31 @@ export class SquareClient {
   }
 
   async RetrieveOrder(order_id: string): Promise<T.RetrieveOrderResponse> {
-    return this.request('GET', this.baseUrl + "/v2/orders/" + encodeURIComponent(order_id));
+    return this.request('GET', this.baseUrl + "/v2/orders/" + encodePathPart(order_id));
   }
 
   async UpdateOrder(order_id: string, body: T.UpdateOrderBody): Promise<T.UpdateOrderResponse> {
-    return this.request('PUT', this.baseUrl + "/v2/orders/" + encodeURIComponent(order_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/v2/orders/" + encodePathPart(order_id), body, 'json');
   }
 
   async ListOrderCustomAttributes(order_id: string, query?: Query): Promise<T.ListOrderCustomAttributesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v2/orders/" + encodeURIComponent(order_id) + "/custom-attributes", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/v2/orders/" + encodePathPart(order_id) + "/custom-attributes", query));
   }
 
   async RetrieveOrderCustomAttribute(order_id: string, custom_attribute_key: string, query?: Query): Promise<T.RetrieveOrderCustomAttributeResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v2/orders/" + encodeURIComponent(order_id) + "/custom-attributes/" + encodeURIComponent(custom_attribute_key), query));
+    return this.request('GET', appendQuery(this.baseUrl + "/v2/orders/" + encodePathPart(order_id) + "/custom-attributes/" + encodePathPart(custom_attribute_key), query));
   }
 
   async UpsertOrderCustomAttribute(order_id: string, custom_attribute_key: string, body: T.UpsertOrderCustomAttributeBody): Promise<T.UpsertOrderCustomAttributeResponse> {
-    return this.request('POST', this.baseUrl + "/v2/orders/" + encodeURIComponent(order_id) + "/custom-attributes/" + encodeURIComponent(custom_attribute_key), body, 'json');
+    return this.request('POST', this.baseUrl + "/v2/orders/" + encodePathPart(order_id) + "/custom-attributes/" + encodePathPart(custom_attribute_key), body, 'json');
   }
 
   async DeleteOrderCustomAttribute(order_id: string, custom_attribute_key: string): Promise<T.DeleteOrderCustomAttributeResponse> {
-    return this.request('DELETE', this.baseUrl + "/v2/orders/" + encodeURIComponent(order_id) + "/custom-attributes/" + encodeURIComponent(custom_attribute_key));
+    return this.request('DELETE', this.baseUrl + "/v2/orders/" + encodePathPart(order_id) + "/custom-attributes/" + encodePathPart(custom_attribute_key));
   }
 
   async PayOrder(order_id: string, body: T.PayOrderBody): Promise<T.PayOrderResponse> {
-    return this.request('POST', this.baseUrl + "/v2/orders/" + encodeURIComponent(order_id) + "/pay", body, 'json');
+    return this.request('POST', this.baseUrl + "/v2/orders/" + encodePathPart(order_id) + "/pay", body, 'json');
   }
 
   async ListPayments(query?: Query): Promise<T.ListPaymentsResponse> {
@@ -1097,19 +1106,19 @@ export class SquareClient {
   }
 
   async GetPayment(payment_id: string): Promise<T.GetPaymentResponse> {
-    return this.request('GET', this.baseUrl + "/v2/payments/" + encodeURIComponent(payment_id));
+    return this.request('GET', this.baseUrl + "/v2/payments/" + encodePathPart(payment_id));
   }
 
   async UpdatePayment(payment_id: string, body: T.UpdatePaymentBody): Promise<T.UpdatePaymentResponse> {
-    return this.request('PUT', this.baseUrl + "/v2/payments/" + encodeURIComponent(payment_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/v2/payments/" + encodePathPart(payment_id), body, 'json');
   }
 
   async CancelPayment(payment_id: string): Promise<T.CancelPaymentResponse> {
-    return this.request('POST', this.baseUrl + "/v2/payments/" + encodeURIComponent(payment_id) + "/cancel");
+    return this.request('POST', this.baseUrl + "/v2/payments/" + encodePathPart(payment_id) + "/cancel");
   }
 
   async CompletePayment(payment_id: string, body: T.CompletePaymentBody): Promise<T.CompletePaymentResponse> {
-    return this.request('POST', this.baseUrl + "/v2/payments/" + encodeURIComponent(payment_id) + "/complete", body, 'json');
+    return this.request('POST', this.baseUrl + "/v2/payments/" + encodePathPart(payment_id) + "/complete", body, 'json');
   }
 
   async ListPayouts(query?: Query): Promise<T.ListPayoutsResponse> {
@@ -1117,11 +1126,11 @@ export class SquareClient {
   }
 
   async GetPayout(payout_id: string): Promise<T.GetPayoutResponse> {
-    return this.request('GET', this.baseUrl + "/v2/payouts/" + encodeURIComponent(payout_id));
+    return this.request('GET', this.baseUrl + "/v2/payouts/" + encodePathPart(payout_id));
   }
 
   async ListPayoutEntries(payout_id: string, query?: Query): Promise<T.ListPayoutEntriesResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v2/payouts/" + encodeURIComponent(payout_id) + "/payout-entries", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/v2/payouts/" + encodePathPart(payout_id) + "/payout-entries", query));
   }
 
   async ListPaymentRefunds(query?: Query): Promise<T.ListPaymentRefundsResponse> {
@@ -1133,7 +1142,7 @@ export class SquareClient {
   }
 
   async GetPaymentRefund(refund_id: string): Promise<T.GetPaymentRefundResponse> {
-    return this.request('GET', this.baseUrl + "/v2/refunds/" + encodeURIComponent(refund_id));
+    return this.request('GET', this.baseUrl + "/v2/refunds/" + encodePathPart(refund_id));
   }
 
   async ListSites(): Promise<T.ListSitesResponse> {
@@ -1141,15 +1150,15 @@ export class SquareClient {
   }
 
   async RetrieveSnippet(site_id: string): Promise<T.RetrieveSnippetResponse> {
-    return this.request('GET', this.baseUrl + "/v2/sites/" + encodeURIComponent(site_id) + "/snippet");
+    return this.request('GET', this.baseUrl + "/v2/sites/" + encodePathPart(site_id) + "/snippet");
   }
 
   async UpsertSnippet(site_id: string, body: T.UpsertSnippetBody): Promise<T.UpsertSnippetResponse> {
-    return this.request('POST', this.baseUrl + "/v2/sites/" + encodeURIComponent(site_id) + "/snippet", body, 'json');
+    return this.request('POST', this.baseUrl + "/v2/sites/" + encodePathPart(site_id) + "/snippet", body, 'json');
   }
 
   async DeleteSnippet(site_id: string): Promise<T.DeleteSnippetResponse> {
-    return this.request('DELETE', this.baseUrl + "/v2/sites/" + encodeURIComponent(site_id) + "/snippet");
+    return this.request('DELETE', this.baseUrl + "/v2/sites/" + encodePathPart(site_id) + "/snippet");
   }
 
   async CreateSubscription(body: T.CreateSubscriptionBody): Promise<T.CreateSubscriptionResponse> {
@@ -1165,39 +1174,39 @@ export class SquareClient {
   }
 
   async RetrieveSubscription(subscription_id: string, query?: Query): Promise<T.RetrieveSubscriptionResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v2/subscriptions/" + encodeURIComponent(subscription_id), query));
+    return this.request('GET', appendQuery(this.baseUrl + "/v2/subscriptions/" + encodePathPart(subscription_id), query));
   }
 
   async UpdateSubscription(subscription_id: string, body: T.UpdateSubscriptionBody): Promise<T.UpdateSubscriptionResponse> {
-    return this.request('PUT', this.baseUrl + "/v2/subscriptions/" + encodeURIComponent(subscription_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/v2/subscriptions/" + encodePathPart(subscription_id), body, 'json');
   }
 
   async DeleteSubscriptionAction(subscription_id: string, action_id: string): Promise<T.DeleteSubscriptionActionResponse> {
-    return this.request('DELETE', this.baseUrl + "/v2/subscriptions/" + encodeURIComponent(subscription_id) + "/actions/" + encodeURIComponent(action_id));
+    return this.request('DELETE', this.baseUrl + "/v2/subscriptions/" + encodePathPart(subscription_id) + "/actions/" + encodePathPart(action_id));
   }
 
   async ChangeBillingAnchorDate(subscription_id: string, body: T.ChangeBillingAnchorDateBody): Promise<T.ChangeBillingAnchorDateResponse> {
-    return this.request('POST', this.baseUrl + "/v2/subscriptions/" + encodeURIComponent(subscription_id) + "/billing-anchor", body, 'json');
+    return this.request('POST', this.baseUrl + "/v2/subscriptions/" + encodePathPart(subscription_id) + "/billing-anchor", body, 'json');
   }
 
   async CancelSubscription(subscription_id: string): Promise<T.CancelSubscriptionResponse> {
-    return this.request('POST', this.baseUrl + "/v2/subscriptions/" + encodeURIComponent(subscription_id) + "/cancel");
+    return this.request('POST', this.baseUrl + "/v2/subscriptions/" + encodePathPart(subscription_id) + "/cancel");
   }
 
   async ListSubscriptionEvents(subscription_id: string, query?: Query): Promise<T.ListSubscriptionEventsResponse> {
-    return this.request('GET', appendQuery(this.baseUrl + "/v2/subscriptions/" + encodeURIComponent(subscription_id) + "/events", query));
+    return this.request('GET', appendQuery(this.baseUrl + "/v2/subscriptions/" + encodePathPart(subscription_id) + "/events", query));
   }
 
   async PauseSubscription(subscription_id: string, body: T.PauseSubscriptionBody): Promise<T.PauseSubscriptionResponse> {
-    return this.request('POST', this.baseUrl + "/v2/subscriptions/" + encodeURIComponent(subscription_id) + "/pause", body, 'json');
+    return this.request('POST', this.baseUrl + "/v2/subscriptions/" + encodePathPart(subscription_id) + "/pause", body, 'json');
   }
 
   async ResumeSubscription(subscription_id: string, body: T.ResumeSubscriptionBody): Promise<T.ResumeSubscriptionResponse> {
-    return this.request('POST', this.baseUrl + "/v2/subscriptions/" + encodeURIComponent(subscription_id) + "/resume", body, 'json');
+    return this.request('POST', this.baseUrl + "/v2/subscriptions/" + encodePathPart(subscription_id) + "/resume", body, 'json');
   }
 
   async SwapPlan(subscription_id: string, body: T.SwapPlanBody): Promise<T.SwapPlanResponse> {
-    return this.request('POST', this.baseUrl + "/v2/subscriptions/" + encodeURIComponent(subscription_id) + "/swap-plan", body, 'json');
+    return this.request('POST', this.baseUrl + "/v2/subscriptions/" + encodePathPart(subscription_id) + "/swap-plan", body, 'json');
   }
 
   async CreateTeamMember(body: T.CreateTeamMemberBody): Promise<T.CreateTeamMemberResponse> {
@@ -1221,11 +1230,11 @@ export class SquareClient {
   }
 
   async RetrieveJob(job_id: string): Promise<T.RetrieveJobResponse> {
-    return this.request('GET', this.baseUrl + "/v2/team-members/jobs/" + encodeURIComponent(job_id));
+    return this.request('GET', this.baseUrl + "/v2/team-members/jobs/" + encodePathPart(job_id));
   }
 
   async UpdateJob(job_id: string, body: T.UpdateJobBody): Promise<T.UpdateJobResponse> {
-    return this.request('PUT', this.baseUrl + "/v2/team-members/jobs/" + encodeURIComponent(job_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/v2/team-members/jobs/" + encodePathPart(job_id), body, 'json');
   }
 
   async SearchTeamMembers(body: T.SearchTeamMembersBody): Promise<T.SearchTeamMembersResponse> {
@@ -1233,19 +1242,19 @@ export class SquareClient {
   }
 
   async RetrieveTeamMember(team_member_id: string): Promise<T.RetrieveTeamMemberResponse> {
-    return this.request('GET', this.baseUrl + "/v2/team-members/" + encodeURIComponent(team_member_id));
+    return this.request('GET', this.baseUrl + "/v2/team-members/" + encodePathPart(team_member_id));
   }
 
   async UpdateTeamMember(team_member_id: string, body: T.UpdateTeamMemberBody): Promise<T.UpdateTeamMemberResponse> {
-    return this.request('PUT', this.baseUrl + "/v2/team-members/" + encodeURIComponent(team_member_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/v2/team-members/" + encodePathPart(team_member_id), body, 'json');
   }
 
   async RetrieveWageSetting(team_member_id: string): Promise<T.RetrieveWageSettingResponse> {
-    return this.request('GET', this.baseUrl + "/v2/team-members/" + encodeURIComponent(team_member_id) + "/wage-setting");
+    return this.request('GET', this.baseUrl + "/v2/team-members/" + encodePathPart(team_member_id) + "/wage-setting");
   }
 
   async UpdateWageSetting(team_member_id: string, body: T.UpdateWageSettingBody): Promise<T.UpdateWageSettingResponse> {
-    return this.request('PUT', this.baseUrl + "/v2/team-members/" + encodeURIComponent(team_member_id) + "/wage-setting", body, 'json');
+    return this.request('PUT', this.baseUrl + "/v2/team-members/" + encodePathPart(team_member_id) + "/wage-setting", body, 'json');
   }
 
   async CreateTerminalAction(body: T.CreateTerminalActionBody): Promise<T.CreateTerminalActionResponse> {
@@ -1257,15 +1266,15 @@ export class SquareClient {
   }
 
   async GetTerminalAction(action_id: string): Promise<T.GetTerminalActionResponse> {
-    return this.request('GET', this.baseUrl + "/v2/terminals/actions/" + encodeURIComponent(action_id));
+    return this.request('GET', this.baseUrl + "/v2/terminals/actions/" + encodePathPart(action_id));
   }
 
   async CancelTerminalAction(action_id: string): Promise<T.CancelTerminalActionResponse> {
-    return this.request('POST', this.baseUrl + "/v2/terminals/actions/" + encodeURIComponent(action_id) + "/cancel");
+    return this.request('POST', this.baseUrl + "/v2/terminals/actions/" + encodePathPart(action_id) + "/cancel");
   }
 
   async DismissTerminalAction(action_id: string): Promise<T.DismissTerminalActionResponse> {
-    return this.request('POST', this.baseUrl + "/v2/terminals/actions/" + encodeURIComponent(action_id) + "/dismiss");
+    return this.request('POST', this.baseUrl + "/v2/terminals/actions/" + encodePathPart(action_id) + "/dismiss");
   }
 
   async CreateTerminalCheckout(body: T.CreateTerminalCheckoutBody): Promise<T.CreateTerminalCheckoutResponse> {
@@ -1277,15 +1286,15 @@ export class SquareClient {
   }
 
   async GetTerminalCheckout(checkout_id: string): Promise<T.GetTerminalCheckoutResponse> {
-    return this.request('GET', this.baseUrl + "/v2/terminals/checkouts/" + encodeURIComponent(checkout_id));
+    return this.request('GET', this.baseUrl + "/v2/terminals/checkouts/" + encodePathPart(checkout_id));
   }
 
   async CancelTerminalCheckout(checkout_id: string): Promise<T.CancelTerminalCheckoutResponse> {
-    return this.request('POST', this.baseUrl + "/v2/terminals/checkouts/" + encodeURIComponent(checkout_id) + "/cancel");
+    return this.request('POST', this.baseUrl + "/v2/terminals/checkouts/" + encodePathPart(checkout_id) + "/cancel");
   }
 
   async DismissTerminalCheckout(checkout_id: string): Promise<T.DismissTerminalCheckoutResponse> {
-    return this.request('POST', this.baseUrl + "/v2/terminals/checkouts/" + encodeURIComponent(checkout_id) + "/dismiss");
+    return this.request('POST', this.baseUrl + "/v2/terminals/checkouts/" + encodePathPart(checkout_id) + "/dismiss");
   }
 
   async CreateTerminalRefund(body: T.CreateTerminalRefundBody): Promise<T.CreateTerminalRefundResponse> {
@@ -1297,15 +1306,15 @@ export class SquareClient {
   }
 
   async GetTerminalRefund(terminal_refund_id: string): Promise<T.GetTerminalRefundResponse> {
-    return this.request('GET', this.baseUrl + "/v2/terminals/refunds/" + encodeURIComponent(terminal_refund_id));
+    return this.request('GET', this.baseUrl + "/v2/terminals/refunds/" + encodePathPart(terminal_refund_id));
   }
 
   async CancelTerminalRefund(terminal_refund_id: string): Promise<T.CancelTerminalRefundResponse> {
-    return this.request('POST', this.baseUrl + "/v2/terminals/refunds/" + encodeURIComponent(terminal_refund_id) + "/cancel");
+    return this.request('POST', this.baseUrl + "/v2/terminals/refunds/" + encodePathPart(terminal_refund_id) + "/cancel");
   }
 
   async DismissTerminalRefund(terminal_refund_id: string): Promise<T.DismissTerminalRefundResponse> {
-    return this.request('POST', this.baseUrl + "/v2/terminals/refunds/" + encodeURIComponent(terminal_refund_id) + "/dismiss");
+    return this.request('POST', this.baseUrl + "/v2/terminals/refunds/" + encodePathPart(terminal_refund_id) + "/dismiss");
   }
 
   async CreateTransferOrder(body: T.CreateTransferOrderBody): Promise<T.CreateTransferOrderResponse> {
@@ -1317,27 +1326,27 @@ export class SquareClient {
   }
 
   async RetrieveTransferOrder(transfer_order_id: string): Promise<T.RetrieveTransferOrderResponse> {
-    return this.request('GET', this.baseUrl + "/v2/transfer-orders/" + encodeURIComponent(transfer_order_id));
+    return this.request('GET', this.baseUrl + "/v2/transfer-orders/" + encodePathPart(transfer_order_id));
   }
 
   async UpdateTransferOrder(transfer_order_id: string, body: T.UpdateTransferOrderBody): Promise<T.UpdateTransferOrderResponse> {
-    return this.request('PUT', this.baseUrl + "/v2/transfer-orders/" + encodeURIComponent(transfer_order_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/v2/transfer-orders/" + encodePathPart(transfer_order_id), body, 'json');
   }
 
   async DeleteTransferOrder(transfer_order_id: string, query?: Query): Promise<T.DeleteTransferOrderResponse> {
-    return this.request('DELETE', appendQuery(this.baseUrl + "/v2/transfer-orders/" + encodeURIComponent(transfer_order_id), query));
+    return this.request('DELETE', appendQuery(this.baseUrl + "/v2/transfer-orders/" + encodePathPart(transfer_order_id), query));
   }
 
   async CancelTransferOrder(transfer_order_id: string, body: T.CancelTransferOrderBody): Promise<T.CancelTransferOrderResponse> {
-    return this.request('POST', this.baseUrl + "/v2/transfer-orders/" + encodeURIComponent(transfer_order_id) + "/cancel", body, 'json');
+    return this.request('POST', this.baseUrl + "/v2/transfer-orders/" + encodePathPart(transfer_order_id) + "/cancel", body, 'json');
   }
 
   async ReceiveTransferOrder(transfer_order_id: string, body: T.ReceiveTransferOrderBody): Promise<T.ReceiveTransferOrderResponse> {
-    return this.request('POST', this.baseUrl + "/v2/transfer-orders/" + encodeURIComponent(transfer_order_id) + "/receive", body, 'json');
+    return this.request('POST', this.baseUrl + "/v2/transfer-orders/" + encodePathPart(transfer_order_id) + "/receive", body, 'json');
   }
 
   async StartTransferOrder(transfer_order_id: string, body: T.StartTransferOrderBody): Promise<T.StartTransferOrderResponse> {
-    return this.request('POST', this.baseUrl + "/v2/transfer-orders/" + encodeURIComponent(transfer_order_id) + "/start", body, 'json');
+    return this.request('POST', this.baseUrl + "/v2/transfer-orders/" + encodePathPart(transfer_order_id) + "/start", body, 'json');
   }
 
   async BulkCreateVendors(body: T.BulkCreateVendorsBody): Promise<T.BulkCreateVendorsResponse> {
@@ -1361,11 +1370,11 @@ export class SquareClient {
   }
 
   async RetrieveVendor(vendor_id: string): Promise<T.RetrieveVendorResponse> {
-    return this.request('GET', this.baseUrl + "/v2/vendors/" + encodeURIComponent(vendor_id));
+    return this.request('GET', this.baseUrl + "/v2/vendors/" + encodePathPart(vendor_id));
   }
 
   async UpdateVendor(vendor_id: string, body: T.UpdateVendorBody): Promise<T.UpdateVendorResponse> {
-    return this.request('PUT', this.baseUrl + "/v2/vendors/" + encodeURIComponent(vendor_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/v2/vendors/" + encodePathPart(vendor_id), body, 'json');
   }
 
   async ListWebhookEventTypes(query?: Query): Promise<T.ListWebhookEventTypesResponse> {
@@ -1381,23 +1390,23 @@ export class SquareClient {
   }
 
   async RetrieveWebhookSubscription(subscription_id: string): Promise<T.RetrieveWebhookSubscriptionResponse> {
-    return this.request('GET', this.baseUrl + "/v2/webhooks/subscriptions/" + encodeURIComponent(subscription_id));
+    return this.request('GET', this.baseUrl + "/v2/webhooks/subscriptions/" + encodePathPart(subscription_id));
   }
 
   async UpdateWebhookSubscription(subscription_id: string, body: T.UpdateWebhookSubscriptionBody): Promise<T.UpdateWebhookSubscriptionResponse> {
-    return this.request('PUT', this.baseUrl + "/v2/webhooks/subscriptions/" + encodeURIComponent(subscription_id), body, 'json');
+    return this.request('PUT', this.baseUrl + "/v2/webhooks/subscriptions/" + encodePathPart(subscription_id), body, 'json');
   }
 
   async DeleteWebhookSubscription(subscription_id: string): Promise<T.DeleteWebhookSubscriptionResponse> {
-    return this.request('DELETE', this.baseUrl + "/v2/webhooks/subscriptions/" + encodeURIComponent(subscription_id));
+    return this.request('DELETE', this.baseUrl + "/v2/webhooks/subscriptions/" + encodePathPart(subscription_id));
   }
 
   async UpdateWebhookSubscriptionSignatureKey(subscription_id: string, body: T.UpdateWebhookSubscriptionSignatureKeyBody): Promise<T.UpdateWebhookSubscriptionSignatureKeyResponse> {
-    return this.request('POST', this.baseUrl + "/v2/webhooks/subscriptions/" + encodeURIComponent(subscription_id) + "/signature-key", body, 'json');
+    return this.request('POST', this.baseUrl + "/v2/webhooks/subscriptions/" + encodePathPart(subscription_id) + "/signature-key", body, 'json');
   }
 
   async TestWebhookSubscription(subscription_id: string, body: T.TestWebhookSubscriptionBody): Promise<T.TestWebhookSubscriptionResponse> {
-    return this.request('POST', this.baseUrl + "/v2/webhooks/subscriptions/" + encodeURIComponent(subscription_id) + "/test", body, 'json');
+    return this.request('POST', this.baseUrl + "/v2/webhooks/subscriptions/" + encodePathPart(subscription_id) + "/test", body, 'json');
   }
 
 }
