@@ -21,6 +21,14 @@ Do not recycle identifiers for a different behavior. Renames preserve the identi
 4. **Sync:** after behavior is integrated, sync delta specifications to main specs and retain the ledger evidence bound to the exact commit.
 5. **Archive:** archive only after every required edge is complete, or after an external blocker is recorded with owner, evidence, and exact next action. Archiving never upgrades `pending`, `unverified`, controlled, or local evidence into remote/live proof.
 
+## Historical workflow replay
+
+Run `npm run check:release-probe` from a full Git checkout. Set `THEME_TOOLS_CHECKOUT` to the matching full repository to include the two external task trees.
+
+The operational workflow compiler verifies its checklist, specifications and referenced evidence against archive revision `d999861800c6cf5efb71314b460c9655b30a93ea`. It uses the same bytes in the active and archived layouts. If a file differs, preserve local edits and compare it with the recorded blob in a separate checkout. Keep subsequent observations in a separate report.
+
+Reproducing the 56 historical records does not rerun their CI jobs. Reconcile the ledger to see outstanding checks. Files added after integration remain later evidence.
+
 ## Executable examples
 
 Run the snippets in order in the same Bash session at the repository root with Node 24 and installed dependencies. Use a fresh scratch directory each time. Reusing an independent regular output file replaces its contents.

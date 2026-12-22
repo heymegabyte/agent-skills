@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
@@ -69,6 +70,39 @@ test('compiler output is reproducible and independent of the mutable review rece
   assert.deepEqual(compileOperationalChangeTrace(root, ledger.sourceRevision, schema), ledger);
   assert.equal(JSON.stringify(ledger).includes('task-10.4-architecture-verification-codex.json'), false);
   assert.throws(() => compileOperationalChangeTrace(root, 'a'.repeat(40), schema), /must be integrated main/);
+});
+
+test('only the recorded inputs can reproduce the historical trace in either layout', t => {
+  const scratch = mkdtempSync(join(tmpdir(), 'operational-replay-'));
+  t.after(() => rmSync(scratch, { recursive: true, force: true }));
+  execFileSync('git', ['clone', '--quiet', '--shared', '--no-checkout', '--', root, scratch]);
+  const change = 'operational-prompt-hydration-workflow';
+  const active = join(scratch, 'openspec/changes', change);
+  const archived = join(scratch, 'openspec/changes/archive', '2026-11-29-' + change);
+  cpSync(operationalChangeDirectory(root), archived, { recursive: true });
+  const compile = () => compileOperationalChangeTrace(scratch, ledger.sourceRevision, schema);
+  for (const file of [
+    'evidence/task-2.1-review.json',
+    'evidence/task-8.3-current-release-blocker.json',
+    'evidence/task-10.7-current-reconciliation.md',
+    'specs/evidence-integrity/spec.md',
+    'tasks.md',
+  ]) {
+    const path = join(archived, file);
+    const original = readFileSync(path);
+    writeFileSync(path, Buffer.concat([original, Buffer.from('\n')]));
+    assert.throws(compile, (error: Error) => error.message.includes(file), file);
+    writeFileSync(path, original);
+  }
+  writeFileSync(join(archived, 'evidence/task-10.4-architecture-verification-codex.json'), '{}');
+  assert.deepEqual(compile(), ledger);
+  renameSync(archived, active);
+  assert.deepEqual(compile(), ledger);
+  const release = join(active, 'evidence/task-8.3-current-release-blocker.json');
+  const altered = JSON.parse(readFileSync(release, 'utf8'));
+  altered.consumer.integratedCommit = 'a'.repeat(40);
+  writeFileSync(release, JSON.stringify(altered));
+  assert.throws(compile, /task-8.3-current-release-blocker/);
 });
 
 test('external delivery edge persists once and resumes idempotently', () => {

@@ -20,6 +20,20 @@ export function operationalChangeDirectory(root: string): string {
   if (matches.length !== 1) throw new Error('Expected one archived operational prompt hydration workflow change');
   return join(archive, matches[0].name);
 }
+
+// Later evidence and archive formatting postdate the integration being replayed.
+const archiveRevision = 'd999861800c6cf5efb71314b460c9655b30a93ea';
+const archivedChange = `openspec/changes/archive/2026-11-29-${changeId}`;
+
+function recordedInput(root: string, file: string): string {
+  const recorded = execFileSync('git', [
+    '--no-replace-objects', 'cat-file', 'blob', `${archiveRevision}:${archivedChange}/${file}`,
+  ], { cwd: root });
+  const current = readFileSync(join(operationalChangeDirectory(root), file));
+  if (!current.equals(recorded)) throw new Error(`Historical input differs from ${archiveRevision}: ${file}`);
+  return current.toString('utf8');
+}
+
 const integratedAgentSkillsRevision = 'b57f593caa92835d166aa7024944582887bc4ed2';
 const integratedThemeToolsRevision = '43e1cd10c3cc5bf0b76f06ddcdcd179e511a3295';
 const postReviewValidationRevision = '04490ce5d118939a051b0c6fb51c786bec96c2f9';
@@ -41,7 +55,7 @@ const blocked: Record<string, { edge: 'verification' | 'release' | 'consumer' | 
 
 const sha = (text: string) => `sha256:${createHash('sha256').update(text).digest('hex')}`;
 const cleanPath = (value: string) => value.replaceAll('`', '').replace(/^\.?\//, '').replace(/[;,]+$/, '').trim();
-function taskLines(root: string) { return readFileSync(join(operationalChangeDirectory(root), 'tasks.md'), 'utf8').split('\n').filter((line) => /^- \[[ x]\] \d+\.\d+ /.test(line)); }
+function taskLines(root: string) { return recordedInput(root, 'tasks.md').split('\n').filter((line) => /^- \[[ x]\] \d+\.\d+ /.test(line)); }
 function taskId(line: string) { return line.match(/^- \[[ x]\] (\d+\.\d+)/)![1]; }
 function parsePaths(line: string, id: string): string[] {
   const text = line.match(/affected paths:\s*(.*?);\s*acceptance:/i)?.[1] ?? '';
@@ -155,12 +169,11 @@ function verificationForTask(root: string, id: string, phaseDigests: Map<string,
     observedAt: '2026-11-25T07:34:56.000Z'
   }];
   if (evidenceFile && id !== '1.1') {
-    const path = join(operationalChangeDirectory(root), 'evidence', evidenceFile);
     receipts.push({
       id: `VERIFY:TASK-${id}:ARTIFACT`,
       command: `inspect ${changeRelative}/evidence/${evidenceFile}`,
       status: 'pass',
-      evidenceDigest: sha(readFileSync(path, 'utf8')),
+      evidenceDigest: sha(recordedInput(root, `evidence/${evidenceFile}`)),
       observedAt: '2026-11-25T07:34:56.000Z'
     });
   }
@@ -187,10 +200,10 @@ function integratedEvidence(id: string) {
 }
 function requirements(root: string): Array<{ title: string; behavior: string; scenarios: Array<{ title: string; when: string; then: string }> }> {
   const specsRoot = join(operationalChangeDirectory(root), 'specs');
-  const specs = readdirSync(specsRoot, { withFileTypes: true }).filter((item) => item.isDirectory()).map((item) => join(specsRoot, item.name, 'spec.md')).sort();
+  const specs = readdirSync(specsRoot, { withFileTypes: true }).filter((item) => item.isDirectory()).map((item) => `specs/${item.name}/spec.md`).sort();
   const found: Array<{ title: string; behavior: string; scenarios: Array<{ title: string; when: string; then: string }> }> = [];
   for (const path of specs) {
-    const text = readFileSync(path, 'utf8'); const chunks = text.split(/^### Requirement: /m).slice(1);
+    const text = recordedInput(root, path); const chunks = text.split(/^### Requirement: /m).slice(1);
     for (const chunk of chunks) {
       const lines = chunk.split('\n'); const title = lines.shift()!.trim(); const scenarioChunks = lines.join('\n').split(/^#### Scenario: /m);
       const behavior = scenarioChunks.shift()!.trim().replace(/\s+/g, ' ');
@@ -228,7 +241,7 @@ function requirementForTask(id: string, titles: string[]): number {
 
 export function compileOperationalChangeTrace(root: string, sourceRevision: string, schema: Record<string, unknown>) {
   const releaseEvidenceFile = evidenceByTask['8.3'];
-  const releaseEvidence = JSON.parse(readFileSync(join(operationalChangeDirectory(root), 'evidence', releaseEvidenceFile), 'utf8'));
+  const releaseEvidence = JSON.parse(recordedInput(root, `evidence/${releaseEvidenceFile}`));
   const releaseEvidenceId = `EVIDENCE:${releaseEvidenceFile}`;
   const published = releaseEvidence.publicationStatus === 'published';
   const adopted = published && releaseEvidence.consumer?.status === 'adopted';
@@ -279,7 +292,7 @@ export function compileOperationalChangeTrace(root: string, sourceRevision: stri
       item.verification = { status: 'pass', receipts: [{
         id: 'VERIFY:OPERATIONAL-WORKFLOW:ARCHIVE-READINESS',
         command: 'Validate eight canonical OpenSpec capabilities and run the evidence suites in both change layouts',
-        status: 'pass', evidenceDigest: sha(readFileSync(join(operationalChangeDirectory(root), 'evidence', 'task-10.7-current-reconciliation.md'), 'utf8')), observedAt,
+        status: 'pass', evidenceDigest: sha(recordedInput(root, 'evidence/task-10.7-current-reconciliation.md')), observedAt,
       }] };
       item.integration = { status: 'integrated', integratedCommit: commit, testedTree: commit,
         remote: { status: 'observed-main', repository: agentSkillsRemote, branch: 'main',
