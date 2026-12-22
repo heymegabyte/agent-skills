@@ -54,5 +54,6 @@
     "./paperclip-operations",
     "./paperclip-stage-verdict"
   ],
+  "lspServers": "./.claude-plugin/.lsp.json",
   "outputStyles": ["./output-styles/emdash-concise.md"]
 }

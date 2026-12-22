@@ -94,3 +94,28 @@ test('marketplace entry guards its source, description and allowed keys', () => 
   }
   assert.ok(checkMarketplace({ plugins: [{ name: entry.name, source: './' }] }).includes('$.plugins[0].description: required'));
 });
+
+test('Claude resolves the packaged TypeScript server without runtime package installation', () => {
+  assert.equal(plugin.lspServers, './.claude-plugin/.lsp.json');
+  assert.deepEqual(read(plugin.lspServers).typescript, {
+    command: 'vtsls',
+    args: ['--stdio'],
+    extensionToLanguage: { '.ts': 'typescript', '.tsx': 'typescriptreact' },
+  });
+});
+
+test('the release profile requires the packaged server path', () => {
+  const copy = { ...plugin };
+  delete copy.lspServers;
+  assert.ok(validateSchemaInstance(schema, copy).includes('$.lspServers: required'));
+  for (const path of ['../other.json', './.lsp.json', null]) {
+    assert.ok(validateSchemaInstance(schema, { ...plugin, lspServers: path }).length);
+  }
+});
+
+test('Cloudflare uses explicit HTTP transport without embedded credentials', () => {
+  assert.deepEqual(read('.mcp.json').mcpServers['cloudflare-api'], {
+    type: 'http',
+    url: 'https://mcp.cloudflare.com/mcp',
+  });
+});
