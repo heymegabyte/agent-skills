@@ -1,7 +1,8 @@
 {
   "id": "fleet-cli",
+  "version": "1.0.36",
   "name": "Megabyte Fleet CLI",
-  "description": "Official subscription CLIs through Claw Router; direct DeepSeek through OpenCode",
+  "description": "Runs subscription CLIs through Claw Router and DeepSeek through OpenCode. Registers the fleet graph harness when a valid private configuration is supplied.",
   "cliBackends": ["fleet-cli"],
   "activation": { "onStartup": true, "onAgentHarnesses": ["fleet-graph"] },
   "setup": { "cliBackends": ["fleet-cli"], "requiresRuntime": false },

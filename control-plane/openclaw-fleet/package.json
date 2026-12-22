@@ -1,10 +1,19 @@
 {
   "name": "@heymegabyte/openclaw-fleet",
-  "version": "1.0.35",
+  "version": "1.0.36",
   "type": "module",
   "openclaw": {
     "extensions": [
       "./index.js"
     ]
-  }
+  },
+  "files": [
+    "index.js",
+    "openclaw.plugin.json",
+    "cli.mjs",
+    "graph-admission.mjs",
+    "graph-harness.mjs",
+    "graph-worker.mjs",
+    "provider-relay.mjs"
+  ]
 }

@@ -1,5 +1,6 @@
 {
   "id": "voicekit",
+  "version": "1.0.1",
   "name": "VoiceKit planning settings",
   "description": "Stores fleet planning defaults. The separate voicekit-mcp server previews settings. This plugin does not generate audio, transcribe media or check a live balance.",
   "activation": {
