@@ -104,6 +104,20 @@ class XerjQueryTests(unittest.TestCase):
         self.assertEqual(text[hit["snippet"]["start"] : hit["snippet"]["end"]], hit["_source"]["text"])
         self.assertEqual(hit["snippet"]["source_characters"], len(text))
 
+    def test_exact_anchor_fits_the_window_and_preserves_character_offsets(self):
+        token = "x" * 80
+        text = "🎵 " * 60 + token + " end" * 60
+        hit = {"_source": {"text": text}}
+        xerj.limit_search_presentation({"hits": {"hits": [hit]}}, 1, 80, "", ["missing", token])
+        self.assertEqual(hit["_source"]["text"], token)
+        self.assertEqual((hit["snippet"]["start"], hit["snippet"]["end"]), (120, 200))
+
+    def test_ordinary_query_preserves_case_insensitive_context(self):
+        text = "start " * 40 + "Recovery" + " end" * 50
+        hit = {"_source": {"text": text}}
+        xerj.limit_search_presentation({"hits": {"hits": [hit]}}, 1, 80, "recovery", None)
+        self.assertIn("Recovery", hit["_source"]["text"])
+
     def test_current_receipt_requires_revision_workspace_port_and_clean_scope(self):
         revision = "a" * 40
         with tempfile.TemporaryDirectory() as temp:
@@ -227,7 +241,7 @@ class XerjQueryTests(unittest.TestCase):
         from http.server import BaseHTTPRequestHandler, HTTPServer
         from threading import Thread
 
-        text = "context " * 40 + "use --reconnect"
+        text = "--RECONNECT --reconnect-all " + "context " * 40 + "use --reconnect"
         hit = {"_source": {"path": "docs/help.md", "text": text, "literals": ["--reconnect"]}}
         reply = {"hits": {"hits": [hit]}}
 
@@ -300,7 +314,9 @@ class XerjQueryTests(unittest.TestCase):
                 ok = query()
                 self.assertEqual(ok.returncode, 0, ok.stderr)
                 result = json.loads(ok.stdout)
-                self.assertEqual(len(result["hits"]["hits"][0]["_source"]["text"]), 80)
+                displayed = result["hits"]["hits"][0]
+                self.assertEqual(displayed["_source"]["text"], text[-80:])
+                self.assertEqual(displayed["snippet"]["start"], len(text) - 80)
                 self.assertEqual(
                     result["local_evidence"]["source_verified"],
                     {"revision": revision, "sha256": sha256(text.encode()).hexdigest()},

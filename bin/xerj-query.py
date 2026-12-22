@@ -197,6 +197,11 @@ def managed_vector(host, workspace, text, contract):
     return result["embedding"], 0
 
 
+def literal_match(text, token):
+    """Use the same case and identifier boundaries for evidence and excerpts."""
+    return re.search(rf"(?<![A-Za-z0-9_.:-]){re.escape(token)}(?![A-Za-z0-9_-]|[.:-][A-Za-z0-9_-])", text)
+
+
 def local_evidence(result, literals):
     """Return the source path of a hit containing every requested exact literal."""
     hits = result["hits"].get("hits")
@@ -212,14 +217,7 @@ def local_evidence(result, literals):
         path, text, indexed = source.get("path"), source.get("text"), source.get("literals")
         if not isinstance(path, str) or not path.strip() or not isinstance(text, str) or not isinstance(indexed, list):
             continue
-        if paths.count(path) == 1 and all(
-            token in indexed
-            and re.search(
-                rf"(?<![A-Za-z0-9_.:-]){re.escape(token)}(?![A-Za-z0-9_-]|[.:-][A-Za-z0-9_-])",
-                text,
-            )
-            for token in literals
-        ):
+        if paths.count(path) == 1 and all(token in indexed and literal_match(text, token) for token in literals):
             return path
     return None
 
@@ -235,10 +233,16 @@ def limit_search_presentation(result, limit, snippet_chars, query, literals):
         text = source.get("text") if isinstance(source, dict) else None
         if not isinstance(text, str) or len(text) <= snippet_chars:
             continue
-        anchor = next(
-            (match.start() for term in terms if (match := re.search(re.escape(term), text, re.IGNORECASE))), 0
-        )
-        start = min(max(0, anchor - snippet_chars // 4), len(text) - snippet_chars)
+        exact = next((match for token in literals or () if (match := literal_match(text, token))), None)
+        if exact:
+            anchor = exact.start()
+            context = min(snippet_chars // 4, snippet_chars - len(exact.group()))
+        else:
+            anchor = next(
+                (match.start() for term in terms if (match := re.search(re.escape(term), text, re.IGNORECASE))), 0
+            )
+            context = snippet_chars // 4
+        start = min(max(0, anchor - context), len(text) - snippet_chars)
         end = start + snippet_chars
         source["text"] = text[start:end]
         hit["snippet"] = {"start": start, "end": end, "source_characters": len(text), "truncated": True}
