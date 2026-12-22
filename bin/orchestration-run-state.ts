@@ -7,7 +7,7 @@ import { isRecordedInstant, validateSchemaInstance } from './validate-schema-ins
 import { assertContextCheckpoint, type ContextCheckpoint } from './context-checkpoint.ts';
 import { assertContextWorktree, captureContextWorktree } from './context-worktree.ts';
 import type { AssumptionLedgerEntry } from './prompt-hydrator.ts';
-import { planConcurrentResponsibilities, type ConcurrentResponsibilityPlan } from './documentation-learning-responsibilities.ts';
+import { planConcurrentResponsibilities, verifyResolvedResponsibilities, type ConcurrentResponsibilityReceipt, type ConcurrentResponsibilityPlan } from './documentation-learning-responsibilities.ts';
 export { recordGitIntegration } from './git-reconciliation.ts';
 
 export const RUN_PHASES = ['intake', 'estate-inventory', 'research', 'saturation-gate', 'independent-briefs', 'heterogeneous-conference', 'architecture-fixed-point', 'architect-assignment', 'openspec-compilation', 'contract-freeze', 'swarm-execution', 'integration', 'adversarial-verification', 'complete'] as const;
@@ -624,7 +624,7 @@ export function dispatchReadyTaskInRun(state: RunState, input: ReadyTaskDispatch
   return { state: checked, launched: true, disposition: 'launched', execution };
 }
 
-export function completeTaskDispatch(state: RunState, input: { dispatchId: string; workerId: string; receiptRef: string; documentationReceiptRef?: string; learningReceiptRef?: string; now: string }, expectedStateDigest = state.stateDigest): RunState {
+export function completeTaskDispatch(state: RunState, input: { dispatchId: string; workerId: string; receiptRef: string; documentationReceiptRef?: string; learningReceiptRef?: string; responsibilityReceipts?: Readonly<Record<string, ConcurrentResponsibilityReceipt>>; now: string }, expectedStateDigest = state.stateDigest): RunState {
   verifyRunState(state);
   if (expectedStateDigest !== state.stateDigest) throw new Error('stale state transition');
   if (!input.receiptRef.trim()) throw new Error('completed dispatch requires a receipt reference');
@@ -632,8 +632,7 @@ export function completeTaskDispatch(state: RunState, input: { dispatchId: strin
   const current = state.dispatchExecutions[index];
   if (!current || current.status !== 'running' || current.workerId !== input.workerId) throw new Error('running dispatch is not held by worker');
   if (leaseTimestamp(input.now, 'completion time') < Date.parse(current.lastHeartbeatAt)) throw new Error('completion predates dispatch heartbeat');
-  if (current.brief.concurrentResponsibilities.responsibilities.some((item) => item.kind === 'documentation' && item.applicability === 'required') && !input.documentationReceiptRef?.trim()) throw new Error('behavioral task completion requires documentation receipt');
-  if (current.brief.concurrentResponsibilities.responsibilities.some((item) => item.kind === 'learning' && item.applicability === 'required') && !input.learningReceiptRef?.trim()) throw new Error('behavioral task completion requires learning receipt');
+  verifyResolvedResponsibilities(current.brief.concurrentResponsibilities, input);
   const executions = state.dispatchExecutions.map((execution, candidate) => candidate === index ? { ...execution, status: 'completed' as const, completedReceiptRef: input.receiptRef, lastHeartbeatAt: input.now } : execution);
   const completionRefs = [input.receiptRef, input.documentationReceiptRef, input.learningReceiptRef].filter((item): item is string => Boolean(item));
   const tasks = withReadiness(state.taskStates.map((task) => task.taskId === current.taskId ? { ...task, status: 'succeeded' as const, evidenceRefs: [...new Set([...task.evidenceRefs, ...completionRefs])] } : task));

@@ -1,3 +1,4 @@
+import { fixtureResponsibilities } from './fixtures/responsibility-receipts.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -34,7 +35,7 @@ test('duplicate event returns the existing execution without a second launch', (
 test('completed receipt is reused by duplicate delivery', () => {
   const registered = registerDurableTask(createRunState('run-complete', 'dispatch'), { taskId: 'a', taskDigest: taskA, owner: 'worker-a' });
   const launched = dispatchReadyTaskInRun(registered, baseInput('a', taskA, 'worker-a', '2026-11-25T12:00:00.000Z'));
-  const completed = completeTaskDispatch(launched.state, { dispatchId: launched.execution.dispatchId, workerId: 'worker-a', receiptRef: 'test:a:pass', documentationReceiptRef: 'docs:a:pass', learningReceiptRef: 'learning:a:pass', now: '2026-11-25T12:00:10.000Z' });
+  const completed = completeTaskDispatch(launched.state, { dispatchId: launched.execution.dispatchId, workerId: 'worker-a', receiptRef: 'test:a:pass', ...fixtureResponsibilities('docs:a:pass', 'learning:a:pass', '2026-11-25T12:00:10.000Z'), now: '2026-11-25T12:00:10.000Z' });
   const duplicate = dispatchReadyTaskInRun(completed, baseInput('a', taskA, 'worker-a', '2026-11-25T12:00:11.000Z'));
   assert.equal(duplicate.launched, false);
   assert.equal(duplicate.disposition, 'completed-receipt-reused');
@@ -77,7 +78,7 @@ test('dependency DAG blocks downstream dispatch until completion evidence exists
   state = registerDurableTask(state, { taskId: 'b', taskDigest: taskB, owner: 'worker-b', dependsOn: ['a'] });
   assert.throws(() => dispatchReadyTaskInRun(state, baseInput('b', taskB, 'worker-b', '2026-11-25T12:00:00.000Z')), /not ready/);
   const a = dispatchReadyTaskInRun(state, baseInput('a', taskA, 'worker-a', '2026-11-25T12:00:01.000Z'));
-  state = completeTaskDispatch(a.state, { dispatchId: a.execution.dispatchId, workerId: 'worker-a', receiptRef: 'test:a:pass', documentationReceiptRef: 'docs:a:pass', learningReceiptRef: 'learning:a:pass', now: '2026-11-25T12:00:02.000Z' });
+  state = completeTaskDispatch(a.state, { dispatchId: a.execution.dispatchId, workerId: 'worker-a', receiptRef: 'test:a:pass', ...fixtureResponsibilities('docs:a:pass', 'learning:a:pass', '2026-11-25T12:00:02.000Z'), now: '2026-11-25T12:00:02.000Z' });
   const b = dispatchReadyTaskInRun(state, baseInput('b', taskB, 'worker-b', '2026-11-25T12:00:03.000Z'));
   assert.equal(b.launched, true);
 });
@@ -100,5 +101,5 @@ test('managed dispatch completion requires the worker receipt and a bounded brie
   }
   const active = dispatchReadyTaskInRun(state, input);
   assert.throws(() => transitionDurableTask(active.state, 'a', 'succeeded', ['fake'], now), /dispatch/);
-  verifyRunState(completeTaskDispatch(active.state, { dispatchId: active.execution.dispatchId, workerId: 'worker', receiptRef: 'verified', documentationReceiptRef: 'docs', learningReceiptRef: 'learning', now }));
+  verifyRunState(completeTaskDispatch(active.state, { dispatchId: active.execution.dispatchId, workerId: 'worker', receiptRef: 'verified', ...fixtureResponsibilities('docs', 'learning', now), now }));
 });

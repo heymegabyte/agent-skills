@@ -13,7 +13,9 @@ For behavioral changes, plan documentation and learning together. The worker bri
 - For each required kind, use `issueConcurrentResponsibilityReceipt` with targets, evidence IDs, rationale, obsolete guidance removed, recording time and the full 40-character lowercase Git revision.
 - Use `updated` for a verified change. For `verified-no-change`, identify what was checked, explain why it stays current and leave the removal list empty.
 - A missing or `blocked` required receipt keeps work open. Preserve the blocker, evidence and next authorized action for the next worker.
-- Check the receipt digest with `verifyConcurrentResponsibilityReceipts`. Independently match each kind to its plan, resolve evidence at the stated revision and reject duplicate or conflicting records.
+- Use `verifyConcurrentResponsibilityReceipts` to check status, calendar time, digest and one record per required kind. Match explicit targets as sets and replace generic planning labels with concrete destinations.
+- Pass the resolved records to `completeTaskDispatch` in `responsibilityReceipts`, keyed by the documentation and learning references. Digest references must identify the supplied payloads.
+- Keep the underlying records in the evidence store. Checkpoints retain references. Verify the source revision, task ownership and underlying evidence independently before dispatch completion.
 - Recheck examples after a revision change. A matching digest alone cannot establish that the referenced files exist or the reported action succeeded.
 
 ## Executable checks

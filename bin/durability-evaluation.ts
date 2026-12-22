@@ -1,6 +1,7 @@
 #!/usr/bin/env -S node --experimental-strip-types
 
 import assert from 'node:assert/strict';
+import { issueConcurrentResponsibilityReceipt } from './documentation-learning-responsibilities.ts';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -54,7 +55,13 @@ function interruptionResume() {
   state = registerDurableTask(state, { taskId: 'completed', taskDigest: completedDigest, owner: 'worker-completed' }, '2026-11-25T15:00:00.000Z');
   state = registerDurableTask(state, { taskId: 'ready', taskDigest: readyDigest, owner: 'worker-ready' }, '2026-11-25T15:00:01.000Z');
   const dispatched = dispatchReadyTaskInRun(state, taskInput('completed', completedDigest, 'worker-completed', '2026-11-25T15:00:02.000Z'));
+  const review = (kind: 'documentation' | 'learning') => issueConcurrentResponsibilityReceipt({
+    kind, status: 'verified-no-change', targets: [kind === 'documentation' ? 'README.md' : 'project:simulation'],
+    evidenceIds: ['simulation:' + kind], obsoleteGuidanceRemoved: [], rationale: 'Controlled replay fixture',
+    sourceRevision: '3'.repeat(40), recordedAt: '2026-11-25T15:00:03.000Z',
+  });
   state = completeTaskDispatch(dispatched.state, {
+    responsibilityReceipts: { 'receipt:completed:docs': review('documentation'), 'receipt:completed:learning': review('learning') },
     dispatchId: dispatched.execution.dispatchId, workerId: 'worker-completed', receiptRef: 'receipt:completed:pass',
     documentationReceiptRef: 'receipt:completed:docs', learningReceiptRef: 'receipt:completed:learning',
     now: '2026-11-25T15:00:03.000Z',

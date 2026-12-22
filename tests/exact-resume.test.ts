@@ -1,3 +1,4 @@
+import { fixtureResponsibilities } from './fixtures/responsibility-receipts.ts';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -74,7 +75,7 @@ test('stalled execution reassigns exactly once from its persisted brief', () => 
 test('completed receipt is reused and never relaunched', () => {
   const registered = registerDurableTask(createRunState('resume-complete', 'resume'), { taskId: 'a', taskDigest, owner: 'worker-a' }, '2026-11-25T13:00:00.000Z');
   const launched = dispatchReadyTaskInRun(registered, brief('2026-11-25T13:00:01.000Z'));
-  const completed = completeTaskDispatch(launched.state, { dispatchId: launched.execution.dispatchId, workerId: 'worker-a', receiptRef: 'receipt:a:pass', documentationReceiptRef: 'docs:a:pass', learningReceiptRef: 'learning:a:pass', now: '2026-11-25T13:00:02.000Z' });
+  const completed = completeTaskDispatch(launched.state, { dispatchId: launched.execution.dispatchId, workerId: 'worker-a', receiptRef: 'receipt:a:pass', ...fixtureResponsibilities('docs:a:pass', 'learning:a:pass', '2026-11-25T13:00:02.000Z'), now: '2026-11-25T13:00:02.000Z' });
   const result = resume(completed);
   assert.deepEqual({ launched: result.launched.length, reused: result.reused.length, inFlight: result.inFlight.length }, expected('after-completion-receipt'));
   assert.deepEqual(result.reused, ['receipt:a:pass']);
