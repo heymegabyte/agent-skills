@@ -1,6 +1,6 @@
 # OpenSpec delivery trace operations
 
-The machine-readable `delivery-trace.json` is the delivery ledger. Proposal, design, specification, and task Markdown remain human-readable OpenSpec artifacts; checkboxes are planning state only. Never maintain a second manual trace table.
+The machine-readable `delivery-trace.json` is the delivery ledger. Proposal, design, specification, and task Markdown remain human-readable OpenSpec artifacts. Checkboxes reflect planning state only. Never maintain a second manual trace table.
 
 ## Stable identifiers
 
@@ -11,7 +11,7 @@ The machine-readable `delivery-trace.json` is the delivery ledger. Proposal, des
 - `VERIFY:*`, `EVIDENCE:*`, `BLOCKER:*`, `CONSUMER:*`, and deployment identifiers bind observed evidence to the record.
 - `MCP:*` identifies one selected MCP. `MCP-SELECTION-*` is selection-pending scope and MUST NOT be presented as a selected or executable MCP record.
 
-Do not recycle identifiers for a different behavior. Renames preserve the identifier; splits create new identifiers and retain an explicit dependency or supersession edge.
+Do not recycle identifiers for a different behavior. Renames preserve the identifier. Splits create new identifiers and retain an explicit dependency or supersession edge.
 
 ## Artifact lifecycle
 
@@ -23,17 +23,17 @@ Do not recycle identifiers for a different behavior. Renames preserve the identi
 
 ## Executable examples
 
-Compile the fixture into a temporary output directory:
+Run the snippets in order in the same Bash session at the repository root with Node 24 and installed dependencies. Use a fresh scratch directory each time. Output files can be replaced.
 
 ```bash
-trace_tmp="$(mktemp -d)"
+trace_tmp="$(mktemp -d)" || exit 1
 node --experimental-strip-types bin/openspec-delivery-trace.ts compile \
   --scope fixtures/delivery-trace/hydrated-scope.json \
   --schema schemas/delivery-trace.schema.json \
   --output "$trace_tmp"
 ```
 
-Validate and query without copying rows into Markdown:
+Validate before querying. The query filters records without validating the ledger. These examples inspect a separate complete fixture.
 
 ```bash
 node --experimental-strip-types bin/openspec-delivery-trace.ts validate \
@@ -45,7 +45,7 @@ node --experimental-strip-types bin/openspec-delivery-trace.ts query \
   --requirement REQ-001
 ```
 
-Reconcile a run by supplying a JSON array of task evidence; write the result to a new receipt rather than overwriting the input ledger:
+Reconcile the compiled fixture with a JSON array of task evidence. Keep the new receipt separate from the input ledger.
 
 ```bash
 node --experimental-strip-types bin/openspec-delivery-trace.ts reconcile \
@@ -53,6 +53,14 @@ node --experimental-strip-types bin/openspec-delivery-trace.ts reconcile \
   --evidence fixtures/delivery-trace/task-evidence.json \
   --schema schemas/delivery-trace.schema.json \
   --output "$trace_tmp/reconciliation-receipt.json"
+```
+
+Check the receipt after a successful command. A valid reconciliation can still have `complete: false`. Inspect each incomplete record in `completion` and preserve its `missingEdges`. Fixture success establishes only fixture behavior.
+
+```bash
+node -e 'const r = require(process.argv[1])
+  if (r.valid !== true || r.complete !== true) process.exitCode = 1' \
+  "$trace_tmp/reconciliation-receipt.json"
 ```
 
 ## Strict MCP inventory authoring

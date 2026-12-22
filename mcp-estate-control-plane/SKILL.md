@@ -15,51 +15,55 @@ triggers:
 
 <!-- budget: ~2000 -->
 
-Use `heymegabyte/mcp.megabyte.space` as the secret-free source of truth for server ownership, routes, profiles, portals, generated client templates, LiteLLM policy, and Cloudflare infrastructure. Read its current `AGENTS.md`, registry, and active OpenSpec change before material work.
+Use `heymegabyte/mcp.megabyte.space` for intended routes and grants. Read its current `AGENTS.md`, registry and relevant OpenSpec change. Compare with authorized live inventory before claiming an upstream is enabled. Report missing live evidence explicitly.
 
 ## Authorized project writes
 
-- For an approved implementation, default to a write-capable interactive MCP identity scoped to the requested project and operations. Use existing grants for routine reversible edits without repeat approval.
-- Keep discovery and review read-only. If provisioning is authorized, grant only the needed tools to the named project identity. Keep shared profiles, unattended workloads and model-only keys unchanged.
-- Prefer MCP tools for recurring interactive work. Call the authenticated API on demand for an occasional operation within the same authorization. Respect explicit denials and service policy across both paths.
-- Keep the usual safeguards for irreversible changes, spending, external communications and access changes. Verify the target, retain rollback and read back the result.
-- Once the workflow works end to end, optimize it and review key scope, owners, expiry and rotation needs. Resolve exposed credentials, expired access and authorization failures immediately.
-- Read [references/service-routing.md](references/service-routing.md) for the write verification and rotation checklist.
+- Start inventory and review read-only. Identify the caller, project, target, operation and expected effect before any change.
+- For approved implementation, use an existing write-capable interactive identity scoped to the project and operations. Reuse valid grants for routine reversible edits.
+- Provision only when authorized. Limit grants to the named identity and tools. Keep shared profiles, unattended workloads and model-only keys unchanged.
+- Prefer MCP for recurring work. Use a scoped API for an occasional gap only within the same authorization. Honor denials across both paths.
+- Check spending, external communication, irreversible effects and access changes separately. Retain rollback and verify writes by readback before retrying.
+- Review owners, scope, exposure, expiry and rotation with the [service checklist](references/service-routing.md). Contain exposure within granted authority and surface remaining remediation.
 
 ## Routing contract
 
-0. Use the endpoint by caller and risk: `mcp.megabyte.space/mcp` for approved humans, `automation.mcp.megabyte.space/mcp` for unattended workloads with a unique Access service token, `sandbox.mcp.megabyte.space/mcp` for non-production human testing, `ops.mcp.megabyte.space/mcp` for narrow privileged human operations, and `canary.mcp.megabyte.space/mcp` before promotion. Never substitute one endpoint merely because it has a broader tool list.
-1. Put shared remote HTTP MCPs behind Cloudflare Access MCP Portal when they benefit from centralized OAuth, device posture, tool curation, context optimization, DLP, or audit.
-2. Use LiteLLM for model routing and narrowly scoped application-side MCP execution. Enable `require_key_mcp_access_defined`; give model-only keys no MCP servers.
-3. Do not route the same upstream through both planes unless caller identity survives both authorization decisions.
-4. Keep CUA, local BrowserMCP, filesystem, shell, and other host-control servers local and lazy.
-5. Keep Cloudflare's own Code Mode MCP direct; nested Code Mode is unsupported. Start portal Code Mode opt-in.
-6. The Cloudflare-native baseline must establish protocol readiness, discover tools, execute an allowed read-only call, and deny an unauthorized call when home Internet, Coolify, Proxmox, LAN origins, tunnels to those origins, and workstation sessions are unavailable. Keep those dependencies in explicitly extended/local profiles, never the baseline.
-7. Select an install manifest from `heymegabyte/mcp.megabyte.space/generated/profiles/index.json`; do not invent a universal profile. `macos-human` and `ubuntu-human` are interactive OAuth profiles. `macos-automation` and `ubuntu-automation` use different Infisical projects and different Access service tokens. `canary-human`, `sandbox-human`, and `ops-human` are explicit-only.
-8. Record inventory and registration separately from authorization. A discovered public GitHub MCP endpoint or repository receives zero portal, profile, server, and tool grants until the canonical registry records a reviewed grant and live authorization evidence.
-9. Brandfetch remains canary-only: per-human OAuth/DCR, default-disabled, with only `brand_search`, `get_brand_data`, `get_brand_context`, and `build_logo_urls` enabled. Do not promote it or enable newly synchronized tools implicitly.
+Choose the endpoint by caller and risk. Never fall back to a broader portal when selection or authorization fails.
+
+| Caller and purpose | Endpoint | Access |
+| --- | --- | --- |
+| Approved interactive development | `https://mcp.megabyte.space/mcp` | Human OAuth and posture |
+| Unattended workload | `https://automation.mcp.megabyte.space/mcp` | Unique workload token |
+| Non-production human testing | `https://sandbox.mcp.megabyte.space/mcp` | Explicit installation |
+| Privileged operator | `https://ops.mcp.megabyte.space/mcp` | Explicit installation and upstream step-up |
+| Human promotion checks | `https://canary.mcp.megabyte.space/mcp` | Explicit installation |
+
+- Put shared remote HTTP servers behind [Cloudflare MCP portals](https://developers.cloudflare.com/cloudflare-one/access-controls/ai-controls/mcp-portals/) for centralized policy, OAuth and audit. Keep host GUI, BrowserMCP, filesystem and shell tools local and lazy.
+- Keep Cloudflare API Code Mode direct. Avoid nesting it in portal Code Mode. The operations portal disables Code Mode and the other four use opt-in.
+- Use [LiteLLM](https://docs.litellm.ai/docs/proxy/access_management/mcp) for model routing and scoped application execution. Check `require_key_mcp_access_defined` and assign model-only keys the estate's `no-mcp-servers` group.
+- Preserve caller identity at both authorization decisions before combining planes. Managed app connectors need separate endpoint and scope qualification.
+- Select by host class and client kind in `generated/profiles/index.json`. The `macos-human`, `ubuntu-human`, `macos-automation` and `ubuntu-automation` manifests are `canary-opt-in`.
+- The `canary-human`, `sandbox-human` and `ops-human` profiles are `explicit-only`. Reject selector or source digest drift. Keep machine Infisical projects and tokens separate.
+- Record registration separately from authorization. Public GitHub endpoint or repository discovery grants no portal, server, tool or profile access. Require a reviewed grant and live authorization evidence.
+- Brandfetch is a paid read, default-disabled and canary-only with per-human OAuth/DCR. Allow only `brand_search`, `get_brand_data`, `get_brand_context` and `build_logo_urls`. Recheck new tools before any grant.
 
 ## Identity contract
 
-- WARP is a device-posture/private-routing signal, not an MCP credential. Humans complete Cloudflare Access browser OAuth.
-- Use one Access service token per machine workload. Require Service Auth at the portal and every linked upstream; set `on_behalf=false` only for explicitly approved admin-credential execution.
-- Service-token headers must be resolved at process launch from the exact runtime references in the selected generated profile. Missing, empty, expired, cross-host, or shared-fleet references fail closed.
-- Protect upstream endpoints independently. Portal policy alone does not prevent direct URL bypass.
-- Keep credentials out of generated files and Git; inject machine headers through the approved secret broker.
+- WARP supplies device posture and private routing. Humans authenticate through Access browser OAuth and complete required upstream grants.
+- Require Service Auth for each workload at the portal and each linked upstream. A service token cannot supply per-user OAuth. Use `on_behalf=false` only for approved admin credentials.
+- Resolve the selected manifest's machine headers at launch through the approved broker. Reject missing, empty, expired, shared or cross-host references.
+- Enforce direct upstream protection independently. Keep credentials out of generated files, Git, logs and verification receipts.
 
 ## Change workflow
 
-Verify [protocol readiness](references/architecture.md#protocol-readiness) using per-request metadata on MCP 2026-07-28 and the initialization handshake on legacy clients. Check the negotiated tool result as well as the transport response. An `isError: true` result means tool failure even on a successful HTTP response.
-
-- Begin with a sanitized inventory of every actual client registration and running process. Never print secret values.
-- Update the canonical registry first, regenerate, and validate deterministic output.
-- Install only the exact host/client manifest selected by the canonical index, pinned to its recorded source digest or revision. Consumers merge that manifest; they do not copy endpoint tables or reconstruct grants.
-- Migrate one upstream at a time through shadow and canary. Prove protocol readiness, tool discovery, an allowed call, forbidden discovery, a forced forbidden call, expiry/revocation, failure handling, and rollback before removing a local route.
-- Retire no local or predecessor route until every named live consumer has used the replacement successfully and rollback evidence is retained. Repository declarations, generated manifests, and a single canary client are not consumer proof.
-- Operations that may exceed Cloudflare's 60-second upstream timeout use job/status/cancel/result tools.
-- Preserve unrelated client entries and make installation atomic with a rollback copy.
-
-Read [references/architecture.md](references/architecture.md) for profiles, plane ownership, limitations, and verification gates when designing or changing infrastructure. Read [references/service-routing.md](references/service-routing.md) when adding or migrating a server.
+1. Inventory actual client registrations and running processes using sanitized fields. Identify each consumer, its transport and the predecessor route.
+2. Edit the canonical registry first. In the control-plane checkout run `npm run generate`, `npm run check` and `npm test`. Review drift and preserve unrelated entries.
+3. Merge the selected manifest atomically, pinned to the recorded digest or revision. Keep a protected rollback copy. Do not reconstruct grants from endpoint lists.
+4. Verify [protocol readiness](references/architecture.md#protocol-readiness) using per-request metadata on MCP 2026-07-28 and the initialization handshake on legacy clients. Check JSON-RPC errors and tool results. An `isError: true` result means tool failure even on a successful HTTP response.
+5. Shadow one upstream at a time, then test the canary. Check `tools/list` and one allowed read. Confirm a forbidden tool is absent and a direct call is denied using a harmless test fixture.
+6. Test expiry, revocation, outages and rollback. Use job, status, cancel and result tools for work that may exceed the portal's 60-second upstream timeout.
+7. Prove the Cloudflare-native baseline with home Internet, LAN origins, their tunnels, Coolify, Proxmox and workstation sessions unavailable. Repeat readiness, discovery, allowed read and denial checks.
+8. Keep the predecessor until every named live consumer has a [cutover receipt](references/architecture.md#required-evidence) with the manifest digest, endpoint, protocol, authorization outcomes and tested rollback.
 
 ## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
 

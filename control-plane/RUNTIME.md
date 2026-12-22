@@ -4,19 +4,23 @@
 
 Architecture review follows the role, fallback, and evidence-strength contract in `control-plane/CONFERENCE-REVIEW.md`. A simulated adapter proves mechanics only; a `live` claim requires an observed approved provider invocation receipt. Combined-role and sequential-single-agent modes remain explicitly non-independent, and protected-risk work blocks rather than degrading its authority or review gate.
 
-The shared execution envelope, Paperclip reconciliation plan, exact-cent budget reservation, durable event inbox, OpenClaw wake, trace receipt, terminal outcome, and evaluation scorecard are exercised by `node --test tests/control-plane-canary.integration.test.ts`. Paperclip lifecycle and assignment remain authoritative. Disable authoritative writes and event dispatch to return to shadow mode; receipts remain immutable diagnostic evidence.
+Use the offline checks below for orchestration and Paperclip reconciliation. Paperclip owns lifecycle and assignment. Keep authoritative writes and event dispatch disabled in shadow mode. Verify live budgets, inbox persistence, wake delivery and terminal outcomes through separate host receipts.
 
-Run `node bin/paperclip-upgrade.ts --host-inventory ubuntu.megabyte.space` for read-only version and backup evidence. Upgrade promotion requires the guarded scratch-rehearsal receipt in `control-plane/PAPERCLIP-UPGRADE.md`; rollback retains both prior application and data references. Unknown live capabilities remain `UNVERIFIED`, never `PASS`.
+```bash
+node --test tests/orchestration-pipeline.integration.test.ts tests/openspec-paperclip-sync.test.ts
+```
 
-For GitHub-triggered coding turns, Actions owns that trigger and its run history. The local evidence-gated coordinator schedules its own ready changes and records their receipts. Work in the provided isolated worktree; repository-local AGENTS.md, CLAUDE.md, requirements and loop command define the task. Main is normal. Commit verified work; the outer wrapper performs ordinary fast-forward publication. Never reset unrelated state or force-push.
+For Paperclip upgrades, obtain the running version and backup receipt from the authorized host inventory. Verify a restore in isolation and retain both application and data rollback references before promotion. Leave unavailable observations unverified. See [recovery controls](https://github.com/heymegabyte/agent-skills/blob/main/control-plane/RECOVERY.md).
 
-Read only relevant skills/resources on demand. Website deployment, SEO and visual gates apply to website delivery, not machine setup, documentation or unrelated native applications. Machine preferences come from ~/.config/agent-fleet/machine.json; inspect the full machine profile only when the task needs host configuration.
+Keep GitHub Actions disabled by default. For an explicitly authorized manual dispatch, Actions owns that trigger and its run history. The local evidence-gated coordinator schedules its own ready changes and records their receipts. Work in the provided isolated worktree; repository-local AGENTS.md, CLAUDE.md, requirements and loop command define the task. Main is normal. Commit verified work and verify the wrapper’s publication receipt against the remote branch. Never reset unrelated state or force-push.
 
-OpenClaw delegates through official Codex/Claude CLIs and Claw Router; native CLI tools, auth and compaction remain available. For bounded implementation, use the approved OpenCode DeepSeek launcher through LiteLLM by default. The direct DeepSeek route uses the separate DEEPSEEK_API_KEY via get-secret as a fallback. Follow `rules/agent-provider-policy.md` and record the route actually observed. Never use paid OpenAI/Anthropic API fallbacks or Cloudflare AI Gateway for local compute. Simple interactive work may use the native CLI directly without orchestration.
+Read only relevant skills/resources on demand. Website deployment, SEO and visual gates apply to website delivery, not machine setup, documentation or unrelated native applications. Machine preferences come from `~/.config/agent-fleet/machine.json`; inspect the full machine profile only when the task needs host configuration.
 
-Use context.json as a bounded index of project surfaces, previous receipts and retained worktrees. Verify current files/commits; prior success is not publication evidence. Do not bulk-read ledgers, other projects' transcripts or credentials. If interrupted, preserve actual state for the originating coordinator or trigger. Resume from recorded evidence and the next authorized action.
+OpenClaw delegates through official Codex/Claude CLIs and Claw Router; native CLI tools, auth and compaction remain available. For bounded implementation, use the approved OpenCode DeepSeek launcher through LiteLLM by default. The direct DeepSeek route uses the separate DEEPSEEK_API_KEY via get-secret as a fallback. Follow `rules/agent-provider-policy.md` and record the route actually observed. Never use paid OpenAI/Anthropic API fallbacks or Cloudflare AI Gateway for local compute. Launch subscription clients through `bin/with-subscription-cli.sh`, including for interactive checks.
 
-Write the required JSON report with observed majorActions, tests (command/status/evidence), deployment (status/url), warnings and nextActions. Empty/unknown stays unknown. Do not export secrets to Actions command files; do not expose keys, raw CLI transcripts or command arguments in reports. Stop by the propagated deadline. The adapter also enforces this deadline on child processes.
+Use `context.json` as a bounded index of project surfaces, previous receipts and retained worktrees. Verify current files/commits before relying on prior receipts. Do not bulk-read ledgers, other projects' transcripts or credentials. If interrupted, preserve actual state for the originating coordinator or trigger. Resume from recorded evidence and the next authorized action.
+
+Write the required JSON report with observed majorActions, tests (command/status/evidence), deployment (status/url), warnings and nextActions. Empty/unknown stays unknown. Do not export secrets to Actions command files. Omit keys, raw CLI transcripts and sensitive command arguments in reports. Stop by the propagated deadline. The adapter also enforces this deadline on child processes.
 
 ## Scoped platform convergence
 
@@ -39,13 +43,13 @@ bun bin/evidence-gated-orchestrator.ts \
 ```
 
 ```bash
-cat /absolute/path/to/pipeline-input.json | bun bin/evidence-gated-orchestrator.ts \
+bun bin/evidence-gated-orchestrator.ts \
   --adapters /absolute/path/to/host-adapters.ts \
-  --input -
+  --input - < /absolute/path/to/pipeline-input.json
 ```
 
 With `--input -` the coordinator reads the pipeline input JSON from standard
-input instead of a file. The command emits the run result as JSON after integration and verification.
+input instead of a file. Inspect the exit status and returned verification receipts before claiming success.
 Keep adapter diagnostics on stderr. Select the adapter module from trusted
 local configuration. Its code runs with the host process's permissions.
 
@@ -56,6 +60,7 @@ prompt on stdin, and returns a provider result only after observing a completed
 turn and its session ID. Route other model families through their own approved
 adapters.
 
+Import the router from `bin/local-slice-skill-router.ts`.
 Set `routeSliceSkills: createLocalSliceSkillRouter(skillsRoot)` in the host adapter
 module to use the installed Python skill router. Choose the trusted skills
 checkout explicitly. The adapter reads up to six trigger-matched documents
@@ -174,11 +179,13 @@ Use `createProviderReadiness` from `bin/provider-readiness.ts` with a
 host-approved probe that returns HTTP status and the optional `Retry-After`
 header. Concurrent preflights share the in-flight request. HTTP 429 cooldowns
 apply until the reported timestamp. The host owns the authenticated probe
-and its timeout, and may omit probes for providers it does not actively check.
+and its timeout. A missing probe yields `ok: true` without checking the provider.
+Only a valid future retry time creates a cached cooldown. An undated 429 still
+marks this attempt throttled.
 
 For a local OpenCode host, `createLocalDeepSeekReadiness` from
 `bin/local-deepseek-readiness.ts` supplies that callback. It makes a bounded
-authenticated DeepSeek Flash inference request through the configured curl
+authenticated, potentially billable DeepSeek Flash inference request through the configured curl
 executable. Provide the same credential broker used by the worker. The probe
 passes the credential through stdin and returns only readiness data.
 
@@ -228,8 +235,8 @@ excerpts from Git and cites each by commit and repository-relative path.
 The adapter adds these entries to the local delivery evidence under the
 `host:` prefix for independent review.
 
-The prior stdin verification observed the same parsed payload at
-`createPipelineAdapters(input)` through three paths:
+Verify that `createPipelineAdapters(input)` receives equivalent parsed input
+through all three paths using a trusted fixture adapter before enabling writes.
 
 - Direct file input to `bin/evidence-gated-orchestrator.ts` via `--input <file>`.
 - Direct stdin to the same coordinator via `--input -`.

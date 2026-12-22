@@ -21,7 +21,7 @@ Terminal work is never relaunched. A duplicate event returns the existing runnin
 
 ## Integration-writer lease
 
-Before repository integration, call `claimRepositoryIntegrationWriterLease` or its path-backed atomic variant. Exactly one active lease exists per repository.
+Before repository integration, call `claimRepositoryIntegrationWriterLease` or its path-backed atomic variant. At most one active lease exists per repository in a shared run state. Use the same authoritative state path for competing writers. Independent copies cannot coordinate leases.
 
 ```text
 unclaimed -> active generation 1
@@ -35,7 +35,7 @@ Claims, heartbeats and releases use the state digest as optimistic concurrency c
 
 ## Checkpoint, interruption and exact resume
 
-Every governed mutation appends a digest-bound checkpoint with task, maintenance, lease, dispatch and evidence snapshots. Persist through `saveRunState`; it writes a private temporary file and atomically renames it. A fresh coordinator loads through `loadRunState`, which rejects tampering.
+Every governed mutation appends a digest-bound checkpoint with task, maintenance, lease, dispatch and evidence snapshots. Persist through `saveRunState`; it writes a private temporary file and atomically renames it. A fresh coordinator loads through `loadRunState`, which checks internal consistency. Keep the expected digest and latest checkpoint ID in an independent trusted receipt.
 
 Call `resumeRunFromCheckpoint` with the exact state digest and latest checkpoint ID. Resume dispositions are deliberately distinct:
 
@@ -48,7 +48,7 @@ Call `resumeRunFromCheckpoint` with the exact state digest and latest checkpoint
 
 Resume does not invent evidence, a worker, a brief or release completion.
 
-File-backed coordinators can use `recordContextCheckpointAtPath`, `rebindContextCheckpointAtPath`, and `resumeRunFromCheckpointAtPath` for context-bearing runs. These share the writer lock and atomic state write. Pass the authoritative digest or checkpoint ID from the current run receipt. Supply the destination checkout and evidence resolver from trusted host configuration. A failed scope or evidence check leaves the durable state unchanged. A successful resume persists its dispatch decision before the caller acts on it.
+File-backed coordinators can use `recordContextCheckpointAtPath`, `rebindContextCheckpointAtPath`, and `resumeRunFromCheckpointAtPath` for context-bearing runs. These share the writer lock and atomic state write. Use the current digest to record and the latest checkpoint ID to rebind. Resume requires both from the same receipt. Supply the destination checkout and evidence resolver from trusted host configuration. A failed scope or evidence check leaves the durable state unchanged. A successful resume persists its dispatch decision before the caller acts on it.
 
 ## Worker handoff
 
@@ -66,7 +66,7 @@ The edit checkout may be dirty and is never rebased, reset, stashed or blanket-s
 4. Verification records the exact integration commit as the tested commit.
 5. `planTestedTreePush` re-observes remote main and produces a normal push plan without force flags.
 6. `executeTestedTreePush` pushes only when worktree HEAD equals the tested commit and remote main has not advanced.
-7. `observeRemoteAndCi` closes delivery only when the remote SHA equals the tested commit and applicable CI is successful.
+7. `observeRemoteAndCi` closes delivery only when the remote SHA equals the tested commit and the supplied CI status is `success` for that same commit. Missing CI remains blocked in this helper. Keep local checks separate and never manufacture a CI result.
 
 If remote main advances, discard no work: create a new clean reconciliation worktree, replay the same task commits, and rerun invalidated checks. A cherry-pick conflict records only the unresolved paths and aborts the replay cleanly.
 
@@ -95,10 +95,21 @@ the frozen base from the attempt and the owner from the contract. Keep the
 worktree if it contains unpublished working-tree edits.
 
 ```sh
-git update-ref "refs/recovery/$run_id/$node_id/$attempt" "$snapshot"
-git diff --name-only --no-renames "$frozen_base" "$snapshot" --
-git diff --check "$frozen_base" "$snapshot" --
+(
+  set -eu
+  ref="refs/recovery/${run_id:?}/${node_id:?}/${attempt:?}"
+  git check-ref-format "$ref"
+  for oid in "${snapshot:?}" "${frozen_base:?}"; do
+    resolved=$(git rev-parse --verify --end-of-options "$oid^{commit}")
+    test "$resolved" = "$oid"
+  done
+  git update-ref "$ref" "$snapshot" ""
+  git diff --name-only --no-renames "$frozen_base" "$snapshot" --
+  git diff --check "$frozen_base" "$snapshot" --
+)
 ```
+
+Use full commit IDs from the receipt and trusted identifiers. The empty old value makes the reference create-only. Stop on any failure and inspect an existing reference before reusing it. A whitespace failure leaves the new recovery reference intact.
 
 Compare the listed paths against the original ownership boundary. Give the
 owner the rejection and the preserved commit. For a corrected attempt, run
