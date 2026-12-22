@@ -31,14 +31,14 @@ test('the checkout routes both profiles with a real temporary index', () => {
   assert.match(result.stdout, /default.*7\/7/);
 });
 
-test('the prompt hook exposes all recovery entries inside the lean shortlist', t => {
+function siteHookSection(t, prompt, model) {
   const dir = mkdtempSync(join(tmpdir(), 'site-hook-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const result = spawnSync(process.execPath, ['bin/prompt-hydration-hook.mjs'], {
     cwd: root, encoding: 'utf8', timeout: 20000,
-    input: JSON.stringify({ prompt: 'build a website for acme dental in newark nj', cwd: dir }),
+    input: JSON.stringify({ prompt, cwd: dir }),
     env: {
-      PATH: process.env.PATH, HOME: process.env.HOME, ANTHROPIC_MODEL: 'deepseek',
+      PATH: process.env.PATH, HOME: process.env.HOME, ANTHROPIC_MODEL: model,
       AGENT_SKILLS_ROOT: root, AGENT_SKILLS_STATE_ROOT: dir, AGENT_SKILLS_DISABLE_EMBEDDINGS: '1',
     },
   });
@@ -52,7 +52,23 @@ test('the prompt hook exposes all recovery entries inside the lean shortlist', t
     'rules/competitor-research', 'rules/verification-loop', 'rules/projectsites-cloudflare-first']) {
     assert.ok(entries.includes(id), id);
   }
+  return section;
+}
+
+test('the prompt hook exposes all recovery entries inside the lean shortlist', t => {
+  siteHookSection(t, 'build a website for acme dental in newark nj', 'deepseek');
 });
+
+for (const model of ['', 'deepseek']) {
+  test(`Stripe checkout guidance stays visible alongside social login on ${model || 'default'}`, t => {
+    const section = siteHookSection(t, 'Build a website with Stripe checkout and social login', model);
+    const selected = section.includes('- `rules/payments` — trigger-match');
+    const deferred = section.split('\n').some(line =>
+      line.startsWith('Deferred for budget.') && line.includes('`rules/payments`'));
+    assert.notEqual(selected, deferred);
+    if (!model) assert.ok(selected);
+  });
+}
 
 function nativeHookFixture(t) {
   const dir = mkdtempSync(join(tmpdir(), 'native hook # '));

@@ -6,6 +6,16 @@ import net from 'node:net';
 import { homedir } from 'node:os';
 import { delimiter, join, sep } from 'node:path';
 
+// Never export launch parameters, URL components or arbitrary exception text.
+const networkCodes = new Set([
+  'ECONNREFUSED', 'ECONNRESET', 'ENOTFOUND', 'EAI_AGAIN', 'ENETUNREACH', 'EHOSTUNREACH', 'ETIMEDOUT',
+]);
+
+function displayName(name) {
+  return name.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, (char) =>
+    '\\u{' + char.codePointAt(0).toString(16) + '}');
+}
+
 function checkCommand(command) {
   const paths = command.includes(sep)
     ? [command]
@@ -28,8 +38,7 @@ async function checkHttpUrl(server, url) {
   }
   const host = parsed.hostname.replace(/^\[|\]$/g, '');
   const port = Number(parsed.port || (parsed.protocol === 'https:' ? 443 : 80));
-  const endpoint = { server, type: 'http', url };
-  const label = `TCP ${parsed.hostname}:${port}`;
+  const endpoint = { server, type: 'http' };
   try {
     await new Promise((resolve, reject) => {
       const socket = net.createConnection({ host, port }, () => {
@@ -42,10 +51,11 @@ async function checkHttpUrl(server, url) {
       });
       socket.once('error', reject);
     });
-    return { ...endpoint, status: 'ACTIVE', detail: `${label} reachable (TCP only)` };
+    return { ...endpoint, status: 'ACTIVE', detail: 'Reachable (TCP only)' };
   } catch (error) {
-    const reason = error.message === 'timeout' ? 'timed out' : error.code || 'connection failed';
-    return { ...endpoint, status: 'UNREACHABLE', detail: `${label} unreachable: ${reason}` };
+    const reason = error.message === 'timeout' ? 'timed out' :
+      networkCodes.has(error.code) ? error.code : 'connection failed';
+    return { ...endpoint, status: 'UNREACHABLE', detail: `TCP unreachable: ${reason}` };
   }
 }
 
@@ -70,12 +80,8 @@ function checkServer(server, config) {
   return {
     server,
     type,
-    command,
-    args,
     status: found ? 'ACTIVE' : 'UNREACHABLE',
-    detail: found
-      ? `Executable "${command}" found (launcher only)`
-      : `Executable "${command}" unavailable`,
+    detail: found ? 'Executable found (launcher only)' : 'Executable unavailable',
   };
 }
 
@@ -101,7 +107,7 @@ function printTable(results) {
   for (const r of results) {
     counts[r.status]++;
     console.log(
-      ` ${icons[r.status]} ${r.server.padEnd(24)}`,
+      ` ${icons[r.status]} ${displayName(r.server).padEnd(24)}`,
       r.type.padEnd(10),
       r.status.padEnd(14),
       r.detail,

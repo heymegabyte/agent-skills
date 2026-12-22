@@ -4,6 +4,7 @@ priority: 2
 pack: "payments"
 triggers:
   - "stripe"
+  - "stripe checkout"
   - "square"
   - "payment"
   - "billing"

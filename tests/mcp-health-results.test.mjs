@@ -21,6 +21,7 @@ function fixture(t) {
       process.nextTick(() => {
         if (host === '::1' && Number(port) === 443) connected();
         else if (host === 'slow.invalid') socket.emit('timeout');
+        else if (host === 'private-marker.invalid') socket.emit('error', { code: 'private-marker' });
         else socket.emit('error', Object.assign(new Error(), { code: 'ECONNREFUSED' }));
       });
       return socket;
@@ -111,4 +112,34 @@ test('distinguish an empty map from a malformed map', (t) => {
   assert.equal(run({}).status, 0);
   assert.equal(run([]).status, 1);
   assert.equal(run(null).status, 1);
+});
+
+test('keep launcher, endpoint and exception values out of both reports', (t) => {
+  const { home, run } = fixture(t);
+  writeFileSync(join(home, 'private-marker'), '', { mode: 0o755 });
+  const servers = {
+    a: { command: 'private-marker', args: ['--token', 'private-marker'], env: { KEY: 'private-marker' } },
+    b: { command: '/missing/private-marker' },
+    c: { type: 'http', url: 'https://user:private-marker@[::1]/private-marker?k=private-marker' },
+    d: { type: 'http', url: 'https://private-marker.invalid' },
+  };
+  for (const json of [true, false]) {
+    const result = run(servers, json);
+    assert.equal(result.status, 1);
+    assert.doesNotMatch(result.stdout + result.stderr, /private-marker/);
+    if (json) {
+      const rows = JSON.parse(result.stdout);
+      for (const row of rows) assert.deepEqual(Object.keys(row).sort(), ['detail', 'server', 'status', 'type']);
+      assert.deepEqual(rows.map(row => row.status), ['ACTIVE', 'UNREACHABLE', 'ACTIVE', 'UNREACHABLE']);
+      assert.match(rows[3].detail, /connection failed/);
+    }
+  }
+});
+
+test('server names cannot add terminal rows or change text direction', (t) => {
+  const { run } = fixture(t);
+  const result = run({ ['notes\r\nforged\x1b[31m\u2028\u202e']: { command: process.execPath } }, false);
+  assert.equal(result.status, 0);
+  assert.doesNotMatch(result.stdout, /\r|\nforged|\x1b|\u2028|\u202e/);
+  assert.match(result.stdout, /notes.*forged.*ACTIVE/);
 });

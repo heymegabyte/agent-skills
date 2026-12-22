@@ -1,26 +1,51 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { linkSync, renameSync, statSync, symlinkSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, linkSync, renameSync, statSync, symlinkSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = file => readFileSync(file, 'utf8');
 const plugin = JSON.parse(read(join(root, '.claude-plugin/plugin.json')));
+function copyFixture(source, target) {
+  cpSync(source, target, { recursive: true, filter: path => basename(path) !== 'node_modules' });
+}
+
 function fixture(t) {
   const dir = mkdtempSync(join(tmpdir(), 'catalog-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   for (const path of ['bin/gen-codex-skills.mjs', 'bin/gen-harness-manifests.mjs', 'bin/lib',
     '.claude-plugin', '.codex-plugin', '.opencode', '.kimi-plugin', '.agents', 'policies', 'rules', ...plugin.skills]) {
-    cpSync(join(root, path), join(dir, path), { recursive: true });
+    copyFixture(join(root, path), join(dir, path));
   }
   return dir;
 }
 function run(cwd, name, ...args) {
   return spawnSync(process.execPath, ['bin/gen-' + name + '.mjs', ...args], { cwd, encoding: 'utf8' });
 }
+
+test('catalog fixtures skip installed dependencies while preserving similar names', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'catalog-copy-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const source = join(dir, 'source');
+  const target = join(dir, 'target');
+  const installs = ['node_modules', '.opencode/node_modules'];
+  for (const path of installs) {
+    mkdirSync(join(source, path), { recursive: true });
+    writeFileSync(join(source, path, 'installed'), 'local');
+  }
+  writeFileSync(join(source, '.opencode/package.json'), '{}');
+  writeFileSync(join(source, 'node_modules.md'), 'guide');
+  copyFixture(source, target);
+  for (const path of installs) {
+    assert.throws(() => statSync(join(target, path)), { code: 'ENOENT' });
+    assert.equal(read(join(source, path, 'installed')), 'local');
+  }
+  assert.equal(read(join(target, '.opencode/package.json')), '{}');
+  assert.equal(read(join(target, 'node_modules.md')), 'guide');
+});
 
 test('every Claude entry has a portable directory and a source link', () => {
   for (const path of plugin.skills) {
@@ -178,7 +203,7 @@ test('audit commands handle quoted fields, CRLF and flow lists without skipping 
 
 test('pack audit counts every category and resolves quoted pack claims', t => {
   const cwd = fixture(t);
-  cpSync(join(root, '_packs'), join(cwd, '_packs'), { recursive: true });
+  copyFixture(join(root, '_packs'), join(cwd, '_packs'));
   const script = 'bin/check-skill-pack-claim.sh';
   cpSync(join(root, script), join(cwd, script));
   const check = () => spawnSync('bash', [script, '--json'], { cwd, encoding: 'utf8' });

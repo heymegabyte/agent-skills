@@ -46,11 +46,19 @@ test('dashboard accounts for each producer and preserves confidence', t => {
     'dead-paths': { summary: { dead: 1 }, findings: [high] },
     'always-load-budget': { tier1: { tokens: 3, budget: 2, over: true }, eligible: { tokens: 4, budget: 4, over: false } },
   });
-  const { rows, totals } = JSON.parse(run('--json'));
+  const { rows, totals, totalsBasis } = JSON.parse(run('--json'));
+  assert.equal(totalsBasis, 'mixed');
+  assert.deepEqual(rows.map(row => row.ratingBasis), [
+    'review', 'confidence', 'confidence', 'severity', 'review', 'confidence',
+    'review', 'confidence', 'confidence', 'confidence', 'confidence', 'budget',
+  ]);
   assert.equal(rows.length, 12);
   assert.ok(rows.every(r => r.status === 'ok' && r.total === r.high + r.medium + r.low));
   assert.deepEqual(totals, { total: 13, high: 6, medium: 6, low: 1 });
-  assert.match(run(), /contradictions\s+:\s+2 findings \(H:1 M:1 L:0\)/);
+  const output = run();
+  assert.match(output, /trigger-collisions.*H:1.*confidence/);
+  assert.match(output, /TOTAL.*mixed/);
+  assert.match(output, /contradictions\s+:\s+2 findings \(H:1 M:1 L:0\)/);
 });
 
 test('failed, inconsistent, missing and malformed children stay skipped', t => {
@@ -69,7 +77,7 @@ test('failed, inconsistent, missing and malformed children stay skipped', t => {
   });
   const { rows, totals } = JSON.parse(run('--json'));
   assert.deepEqual(rows.filter(r => r.status === 'ok').map(r => r.name), ['skill-discoverability', 'dead-paths']);
-  assert.ok(rows.filter(r => r.status === 'skipped').every(r => r.skipReason && !r.total));
+  assert.ok(rows.filter(r => r.status === 'skipped').every(r => r.ratingBasis && r.skipReason && !r.total));
   assert.deepEqual(totals, { total: 1, high: 1, medium: 0, low: 0 });
   assert.match(run(), /skipped:/);
 });

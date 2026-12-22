@@ -6,18 +6,18 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const AUDITS = [
-  { script: 'audit-crosslink-graph.mjs',      label: 'crosslink-graph' },
-  { script: 'audit-mcp-fleet.mjs',            label: 'mcp-fleet' },
-  { script: 'audit-rule-metadata.mjs',        label: 'rule-metadata' },
-  { script: 'audit-skill-authoring.mjs',      label: 'skill-authoring' },
-  { script: 'skill-health-report.mjs',        label: 'skill-health' },
-  { script: 'audit-contradictions.mjs',       label: 'contradictions' },
-  { script: 'audit-near-duplicates.mjs',      label: 'near-duplicates' },
-  { script: 'audit-trigger-collisions.mjs',   label: 'trigger-collisions' },
-  { script: 'audit-skill-discoverability.mjs', label: 'skill-discoverability' },
-  { script: 'audit-path-scope.mjs',            label: 'path-scope' },
-  { script: 'audit-dead-paths.mjs',            label: 'dead-paths' },
-  { script: 'audit-always-load-budget.mjs',    label: 'always-load' },
+  { script: 'audit-crosslink-graph.mjs',      label: 'crosslink-graph', ratingBasis: 'review' },
+  { script: 'audit-mcp-fleet.mjs',            label: 'mcp-fleet', ratingBasis: 'confidence' },
+  { script: 'audit-rule-metadata.mjs',        label: 'rule-metadata', ratingBasis: 'confidence' },
+  { script: 'audit-skill-authoring.mjs',      label: 'skill-authoring', ratingBasis: 'severity' },
+  { script: 'skill-health-report.mjs',        label: 'skill-health', ratingBasis: 'review' },
+  { script: 'audit-contradictions.mjs',       label: 'contradictions', ratingBasis: 'confidence' },
+  { script: 'audit-near-duplicates.mjs',      label: 'near-duplicates', ratingBasis: 'review' },
+  { script: 'audit-trigger-collisions.mjs',   label: 'trigger-collisions', ratingBasis: 'confidence' },
+  { script: 'audit-skill-discoverability.mjs', label: 'skill-discoverability', ratingBasis: 'confidence' },
+  { script: 'audit-path-scope.mjs',            label: 'path-scope', ratingBasis: 'confidence' },
+  { script: 'audit-dead-paths.mjs',            label: 'dead-paths', ratingBasis: 'confidence' },
+  { script: 'audit-always-load-budget.mjs',    label: 'always-load', ratingBasis: 'budget' },
 ];
 
 function check(condition) {
@@ -134,21 +134,23 @@ function runAudit({ label: name, script }) {
   }
 }
 
-const rows = AUDITS.map(runAudit);
+const rows = AUDITS.map(audit => ({ ...runAudit(audit), ratingBasis: audit.ratingBasis }));
 const totals = counts();
+const totalsBasis = 'mixed';
 for (const row of rows) {
   if (row.status === 'ok') {
     for (const key of Object.keys(totals)) totals[key] += row[key];
   }
 }
 if (process.argv.includes('--json')) {
-  console.log(JSON.stringify({ rows, totals }, null, 2));
+  console.log(JSON.stringify({ rows, totals, totalsBasis }, null, 2));
 } else {
   console.log('\n── Advisory Audit Dashboard ─────────────────────────────────────────────');
-  for (const row of [...rows, { name: 'TOTAL', ...totals }]) {
+  console.log('  H/M/L use the scale shown on each row. Shared triggers measure confidence in a phrase match.');
+  for (const row of [...rows, { name: 'TOTAL', ...totals, ratingBasis: totalsBasis }]) {
     const summary = row.status === 'skipped'
       ? `(skipped: ${row.skipReason})`
       : `${String(row.total).padStart(4)} findings (H:${row.high} M:${row.medium} L:${row.low})`;
-    console.log(`  ${row.name.padEnd(28)}: ${summary}`);
+    console.log(`  ${row.name.padEnd(28)}: ${summary}  [${row.ratingBasis}]`);
   }
 }
