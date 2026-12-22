@@ -45,12 +45,14 @@ class ReporterReadiness(unittest.TestCase):
         specs = []
         for i in range(21):
             failing = i == 20
-            result = {"status": "failed" if failing else "passed"}
+            result = {"status": "failed" if failing else "passed", "errors": []}
             if failing:
-                result["error"] = {"message": 'Received "actual" instead of "expected"'}
+                result["error"] = {"message": 'Expected: "expected"\nReceived: "actual"'}
+                result["errors"] = [result["error"]]
             test = {"expectedStatus": "passed", "status": "unexpected" if failing else "expected", "results": [result]}
             specs.append(
                 {
+                    "file": "contract.spec.cjs",
                     "title": "RTK assertion fixture" if failing else f"passing fixture {i}",
                     "ok": not failing,
                     "tests": [test],
@@ -58,7 +60,21 @@ class ReporterReadiness(unittest.TestCase):
             )
         report = {"stats": self.stats, "errors": [], "suites": [{"file": "contract.spec.cjs", "specs": specs}]}
         self.assertTrue(self.playwright(json.dumps(report).encode())["passed"])
+        error = {"message": 'Expected: "actual"\nReceived: "expected"'}
+        for index, changes in [
+            (0, {"error": error}),
+            (0, {"errors": [error]}),
+            (-1, {"error": error}),
+            (-1, {"errors": []}),
+            (-1, {"errors": [error]}),
+            (-1, {"errors": [error, error]}),
+        ]:
+            with self.subTest(index=index, changes=changes):
+                bad = json.loads(json.dumps(report))
+                bad["suites"][0]["specs"][index]["tests"][0]["results"][0].update(changes)
+                self.assertFalse(self.playwright(json.dumps(bad).encode())["passed"])
         for replacement in [
+            dict(specs[-1], file="unrelated.spec.cjs"),
             specs[0],
             None,
             dict(specs[-1], title=[]),
@@ -98,12 +114,16 @@ class ReporterReadiness(unittest.TestCase):
                 "numTodoTests": 0,
                 "wasInterrupted": False,
                 "numRuntimeErrorTestSuites": 0,
+                "numFailedTestSuites": code,
+                "numPassedTestSuites": 1 - code,
+                "numTotalTestSuites": 1,
+                "numPendingTestSuites": 0,
             }
             status = "failed" if code else "passed"
             test = {
                 "fullName": "RTK assertion fixture" if code else "pass fixture",
                 "status": status,
-                "failureMessages": ["actual-fixture expected-fixture"] if code else [],
+                "failureMessages": ['Expected: "expected-fixture"\nReceived: "actual-fixture"'] if code else [],
             }
             name = "failure.test.js" if code else "pass.test.js"
             data["testResults"] = [
@@ -125,6 +145,10 @@ class ReporterReadiness(unittest.TestCase):
     def test_jest_requires_precise_types_and_totals(self):
         self.assertTrue(self.jest({})["passed"])
         for override in (
+            {"numFailedTestSuites": 1},
+            {"numPassedTestSuites": False},
+            {"numTotalTestSuites": 2},
+            {"numPendingTestSuites": 1},
             {"numPassedTests": True},
             {"numFailedTests": False},
             {"success": 1},
@@ -164,10 +188,16 @@ class ReporterReadiness(unittest.TestCase):
             case = {
                 "fullName": "RTK assertion fixture",
                 "status": "failed",
-                "failureMessages": ["actual-fixture expected-fixture"],
+                "failureMessages": ['Expected: "expected-fixture"\nReceived: "actual-fixture"'],
             }
             suite = {"name": str(root.resolve() / "failure.test.js"), "status": "failed", "assertionResults": [case]}
             for bad in (
+                dict(
+                    suite,
+                    assertionResults=[
+                        dict(case, failureMessages=['Expected: "actual-fixture"\nReceived: "expected-fixture"'])
+                    ],
+                ),
                 dict(suite, name="other.test.js"),
                 dict(suite, status="passed"),
                 dict(suite, assertionResults=[case, case]),
@@ -176,3 +206,9 @@ class ReporterReadiness(unittest.TestCase):
                 dict(suite, assertionResults=[dict(case, failureMessages=["setup error"])]),
             ):
                 self.assertFalse(contract._jest_fixture({"testResults": [bad]}, 1, root))
+
+    def test_assertion_labels_are_unique_and_ignore_only_ansi_color(self):
+        text = 'Expected: \x1b[32m"expected"\x1b[39m\r\nReceived: "actual"'
+        self.assertTrue(contract._fixture_assertion(text))
+        self.assertFalse(contract._fixture_assertion(text + '\nReceived: "other"'))
+        self.assertFalse(contract._fixture_assertion('test source contains "actual" and "expected"'))

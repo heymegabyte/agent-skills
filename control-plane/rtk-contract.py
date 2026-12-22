@@ -1045,6 +1045,14 @@ def _only_object(items):
     return {}
 
 
+def _fixture_assertion(message, suffix=""):
+    if not isinstance(message, str):
+        return False
+    plain = re.sub(r"\x1b\[[0-9;]*m", "", message)
+    labels = [line.strip() for line in plain.splitlines() if line.lstrip().startswith(("Expected:", "Received:"))]
+    return labels == [f'Expected: "expected{suffix}"', f'Received: "actual{suffix}"']
+
+
 def _playwright_fixture(report, filename):
     suite = _only_object(report.get("suites"))
     specs = suite.get("specs")
@@ -1060,7 +1068,8 @@ def _playwright_fixture(report, filename):
         test = _only_object(spec.get("tests"))
         result = _only_object(test.get("results"))
         if (
-            spec.get("ok") is not (not failing)
+            spec.get("file") != filename
+            or spec.get("ok") is not (not failing)
             or test.get("expectedStatus") != "passed"
             or test.get("status") != ("unexpected" if failing else "expected")
             or result.get("status") != ("failed" if failing else "passed")
@@ -1068,9 +1077,13 @@ def _playwright_fixture(report, filename):
             return False
         if failing:
             error = result.get("error")
-            message = error.get("message") if isinstance(error, dict) else None
-            if not isinstance(message, str) or not all(marker in message for marker in ('"actual"', '"expected"')):
+            detail = _only_object(result.get("errors"))
+            if not isinstance(error, dict) or not all(
+                _fixture_assertion(item.get("message")) for item in (error, detail)
+            ):
                 return False
+        elif "error" in result or result.get("errors") != []:
+            return False
     return not expected
 
 
@@ -1089,12 +1102,7 @@ def _jest_fixture(report, expected_exit, workspace):
         return False
     if not expected_exit:
         return messages == []
-    return (
-        isinstance(messages, list)
-        and len(messages) == 1
-        and isinstance(messages[0], str)
-        and all(marker in messages[0] for marker in ("actual-fixture", "expected-fixture"))
-    )
+    return isinstance(messages, list) and len(messages) == 1 and _fixture_assertion(messages[0], "-fixture")
 
 
 def probe_playwright(binary, root, playwright):
@@ -1211,6 +1219,10 @@ def probe_jest(binary, root, jest, pnpm=None):
                 numPendingTests=0,
                 numTodoTests=0,
                 numRuntimeErrorTestSuites=0,
+                numPassedTestSuites=1 - expected_exit,
+                numFailedTestSuites=expected_exit,
+                numTotalTestSuites=1,
+                numPendingTestSuites=0,
             )
         )
 
