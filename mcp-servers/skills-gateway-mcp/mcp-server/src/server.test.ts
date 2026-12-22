@@ -137,3 +137,34 @@ test('ready means the gateway can already shut down gracefully', {
   }
   assert.deepEqual(await closed, [0, null]);
 });
+
+test('overlapping section requests return each source range once', async t => {
+  const root = fixture(t);
+  const parent = '## Parent\nA\n### Details\nB\n#### Notes\nC';
+  const sibling = '### Details\nB';
+  writeFileSync(join(root, 'rules/blue.md'), parent + '\n## Other\nSkip\n' + sibling);
+  const client = await connect(t, buildIndex(root));
+  for (const sections of [
+    ['Parent', 'Details', 'Notes', ' PARENT ', 'Absent', 'ABSENT'],
+    ['Details', 'Notes', 'parent', 'Absent'],
+  ]) {
+    const result = await client.callTool({ name: 'load_skill', arguments: { name: 'rules/blue.md', sections } });
+    assert.ok(!result.isError);
+    const text = (result.content as { text: string }[])[0].text;
+    const parts = sections[0] === 'Parent' ? [parent, sibling] : [sibling, parent];
+    assert.equal(text.slice(text.indexOf('\n\n') + 2), parts.join('\n\n') + '\n\n_(sections not found: Absent)_');
+  }
+});
+
+test('repeating one section cannot manufacture a second page', async t => {
+  const root = fixture(t);
+  const body = '## Long\n' + 'x'.repeat(32_000);
+  writeFileSync(join(root, 'rules/blue.md'), body);
+  const client = await connect(t, buildIndex(root));
+  const result = await client.callTool({
+    name: 'load_skill', arguments: { name: 'rules/blue.md', sections: ['Long', ' long '] },
+  });
+  assert.ok(!result.isError);
+  assert.equal(result.structuredContent, undefined);
+  assert.ok((result.content as { text: string }[])[0].text.endsWith(body));
+});

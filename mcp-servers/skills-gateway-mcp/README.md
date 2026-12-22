@@ -51,6 +51,7 @@ Check that the client lists all three tools and can read a known path. Keep requ
 | `load_skill` | Supply an indexed path or exact name. Optionally request up to 20 headings in `sections`. Matching ATX headings include subsections, skip fenced examples and retain repeated titles in document order. |
 | `find_rule` | Supply `topic` and optionally `max_results` from 1 to 10 (default 3). Only rules qualify. Follow a truncated result with a path-based load. |
 
+- Section titles ignore casing and surrounding spaces. A selected parent includes its children once. Independent titles follow request order, with repeated matches for each title in document order.
 - Search misses return a normal response. A missing document or invalid arguments for a known tool produce `isError: true`. An unknown tool returns JSON-RPC error `-32602`.
 - Enter nonblank strings and omit unknown fields. A full load preserves body whitespace after the metadata delimiter.
 - Load pages fit within 60,000 UTF-16 code units. Repeat the same name and sections with `cursor` set to `structuredContent.nextCursor` (at most 64 characters).

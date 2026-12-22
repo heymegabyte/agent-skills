@@ -197,13 +197,7 @@ export function createServer(index: IndexFile | (() => IndexFile)): Server {
         }
         content = stripFrontmatter(content);
         if (sections && sections.length > 0) {
-          const parts: string[] = [];
-          const missing: string[] = [];
-          for (const wanted of sections) {
-            const body = extractSection(content, wanted);
-            if (body === null) missing.push(wanted);
-            else parts.push(body);
-          }
+          const { parts, missing } = selectSections(content, sections);
           if (parts.length === 0) {
             return toolError(
               `None of the requested sections exist in ${entry.name}. Available: ${entry.sections.slice(0, 20).join(', ') || 'none'}.`,
@@ -244,19 +238,37 @@ export function createServer(index: IndexFile | (() => IndexFile)): Server {
   return server;
 }
 
-/** Extract a heading section (any level) by case-insensitive title. */
-export function extractSection(markdown: string, title: string): string | null {
-  const wanted = title.trim().toLowerCase();
+function selectSections(markdown: string, titles: readonly string[]) {
+  const requested = new Map<string, string[]>();
+  const missing = new Map<string, string>();
+  for (const title of titles) {
+    const key = title.trim().toLowerCase();
+    if (requested.has(key)) continue;
+    requested.set(key, []);
+    missing.set(key, title.trim());
+  }
+
   const lines = markdown.split('\n');
   const headings = markdownHeadings(lines);
-  const matches: string[] = [];
   for (let i = 0; i < headings.length;) {
     const start = headings[i++];
-    if (start.title.toLowerCase() !== wanted) continue;
-    while (i < headings.length && headings[i].level > start.level) i++;
+    const key = start.title.toLowerCase();
+    const matches = requested.get(key);
+    if (!matches) continue;
+    missing.delete(key);
+    // Descendants are already in this range, but still satisfy requested titles.
+    while (i < headings.length && headings[i].level > start.level) {
+      missing.delete(headings[i++].title.toLowerCase());
+    }
     matches.push(lines.slice(start.line, headings[i]?.line).join('\n').trimEnd());
   }
-  return matches.length ? matches.join('\n\n') : null;
+  return { parts: [...requested.values()].flat(), missing: [...missing.values()] };
+}
+
+/** Extract a heading section (any level) by case-insensitive title. */
+export function extractSection(markdown: string, title: string): string | null {
+  const { parts } = selectSections(markdown, [title]);
+  return parts.length ? parts.join('\n\n') : null;
 }
 
 /** Keep short responses unchanged. Bind continuation positions to the exact rendered document. */
