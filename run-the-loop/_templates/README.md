@@ -1,6 +1,9 @@
 # Project improvement loop
 
-Read the [operating constitution](./CONSTITUTION.md) alongside this repository’s current instructions and OpenSpec. Installation supplies guidance. It starts no jobs.
+Read the [operating constitution](../_shared/CONSTITUTION.md) alongside the project instructions and OpenSpec. Installation starts no jobs.
+
+- In the agent-skills checkout, open `run-the-loop/_shared/CONSTITUTION.md`.
+- In an initialized project, open `.claude/run-the-loop/CONSTITUTION.md` from the project root.
 
 ## First run
 

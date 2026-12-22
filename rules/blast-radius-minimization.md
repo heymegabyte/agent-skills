@@ -26,6 +26,8 @@ paths:
 
 # Blast Radius Minimization
 
+Identify who could be affected by a failed change and limit the initial rollout to a recoverable scope.
+
 ## The "5-minute thought experiment"
 
 Limit each change to the minimum surface that can possibly fail. Before merging, estimate affected users and tenants during the first five minutes. Include shared storage, background jobs, irreversible messages and external effects.

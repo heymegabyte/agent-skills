@@ -32,6 +32,8 @@ paths:
 
 <!-- budget: ~3000 -->
 
+Use approved artwork, source pages and customer evidence to define the brand’s visual language, copy and publishing checks.
+
 ## Shared blog implementation boundary
 
 - Build React + Vite routes with `@theme.tools/blog` and `@theme.tools/ui`. Verify installed package names and exports, then test with Vitest.

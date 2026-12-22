@@ -11,7 +11,6 @@ metadata:
 
 Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../../paperclip-stage-verdict/SKILL.md).
 
-
 # Paperclip stage verdict
 
 <!-- budget: ~500 -->

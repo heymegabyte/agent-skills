@@ -298,3 +298,24 @@ test('broken loop assets cannot abort remaining validation', (t) => {
     assert.ok(result.stderr.includes(name), result.stderr);
   }
 });
+
+test('only the designated README constitution link is rebased once', (t) => {
+  const { put, run } = fixture(t);
+  loopFixture(put);
+  const source = '[operating constitution](../_shared/CONSTITUTION.md)';
+  const seed = 'run-the-loop/_templates/README.md';
+  put('run-the-loop/_shared/CONSTITUTION.md', 'Shared instructions');
+  put('run-the-loop/_templates/UNKNOWN.md', 'Other template');
+  put(seed, source);
+  const valid = run();
+  assert.equal(valid.status, 0, valid.stderr);
+  put(seed, source + '\n' + source);
+  const duplicate = run();
+  assert.equal(duplicate.status, 1);
+  assert.match(duplicate.stderr, /broken installed link/);
+  put(seed, source);
+  put('run-the-loop/_templates/UNKNOWN.md', source);
+  const other = run();
+  assert.equal(other.status, 1);
+  assert.match(other.stderr, /UNKNOWN\.md: broken installed link/);
+});

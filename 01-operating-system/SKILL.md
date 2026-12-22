@@ -28,6 +28,8 @@ submodules:
 
 <!-- budget: ~2400 -->
 
+Turn the request into an authorized plan by selecting the relevant skills, assigning ownership and defining what will prove completion.
+
 ## Scope and authority
 
 Apply platform instructions and the user's authorized request first. This skill coordinates other skills when loaded. Verify discovery in the active client.
@@ -98,7 +100,7 @@ Phrase → action:
 - TEXT response: 100-160 chars descriptions, 4-8 word headlines, 2 sentences max
 - CODE: full files never truncated, no `...` ever
 - Tool calls: batch 3-5 in parallel where independent
-- Subagent prompts: 100-300 words per `rules/full-autonomy.md`
+- Give each subagent its scope, evidence, permissions, acceptance checks and stop conditions per `rules/full-autonomy.md`
 
 ## Cross-skill coordination
 

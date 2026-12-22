@@ -16,6 +16,8 @@ superseded_by: null
 
 # Eval Mock-Mode Discipline
 
+Use local golden cases to verify MCP requests and responses. Test routing and live provider access separately.
+
 ## When to use mock vs. live
 
 - From a source checkout with Node 24, install locked dependencies with `npm ci --ignore-scripts`.

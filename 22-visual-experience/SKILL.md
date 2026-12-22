@@ -16,6 +16,8 @@ stage: stable
 
 <!-- budget: ~1600 -->
 
+Review the primary journey across screen sizes and motion preferences to find where visual choices hide content or impede interaction.
+
 ## The bar
 
 - Use black and cyan, legible annotations and cited evidence. Tie one memorable composition to the primary task.

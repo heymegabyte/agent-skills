@@ -16,6 +16,8 @@ stage: stable
 
 <!-- budget: ~800 -->
 
+Plan a Cloudflare release from the target bindings through deployment, live verification and recovery of the serving version.
+
 ## Hosting (Cloudflare-first, non-inferable)
 
 Prefer ProjectSites.dev when the capability exists. Use Workers and Hono with only the required bindings.

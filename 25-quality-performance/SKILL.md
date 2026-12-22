@@ -16,6 +16,8 @@ stage: stable
 
 <!-- budget: ~900 -->
 
+Use field metrics, accessibility checks and repeatable browser journeys to decide whether a specific release meets its quality targets.
+
 ## Core Web Vitals (per route)
 
 - Project budgets are LCP ≤2.0s, CLS ≤0.05 and INP target ≤100ms, ceiling ≤200ms. Enforce per-route asset limits.

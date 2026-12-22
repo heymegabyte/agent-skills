@@ -13,7 +13,6 @@ metadata:
 
 Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../02-goal-and-brief/SKILL.md).
 
-
 # 02 — Goal and Brief
 
 <!-- budget: ~1200 -->

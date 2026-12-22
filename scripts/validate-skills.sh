@@ -135,6 +135,10 @@ for path in sorted(documents | routers):
 
     if path in aliases:
         continue
+    if relative.as_posix() == "run-the-loop/_templates/README.md":
+        # Only this exact link is rewritten once by sync-run-the-loop.mjs.
+        text = text.replace("[operating constitution](../_shared/CONSTITUTION.md)",
+                            "[operating constitution](./CONSTITUTION.md)", 1)
     for line in prose(text):
         for match in link.finditer(line):
             ref = match.group(1) or match.group(2)

@@ -7,6 +7,8 @@ pack: "ai"
 triggers:
   - "quota"
   - "fallback"
+  - "Claude rate limit"
+  - "Opus usage limit"
 ---
 
 # Opus Quota Fallback
@@ -38,7 +40,7 @@ Never enable paid overages, mint keys, switch accounts to evade limits or change
 - The wrapper allows those two Antigravity diagnostics only. Gemini CLI authentication, Antigravity authentication and loading GEMINI.md are distinct checks.
 - Repository fields `model_fallback` and `effort_fallback` describe local preferences. Confirm that a dispatcher consumes them and that the host supports the requested settings.
 - Check actual [Claude model controls](https://code.claude.com/docs/en/model-config) and [profile fields](https://code.claude.com/docs/en/sub-agents). Verify fast mode separately.
-- For a retryable interruption use bounded backoff with jitter. Share the remaining time budget across attempts and reduce concurrency when throttled.
+- For a retryable interruption use bounded backoff with jitter. If the retry delay exceeds the remaining deadline, record a resume point instead. Share the remaining time budget across attempts and reduce concurrency when throttled.
 
 ## Return to service
 

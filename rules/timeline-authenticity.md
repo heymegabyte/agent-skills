@@ -14,6 +14,8 @@ paths:
 
 # Timeline Photo Authenticity
 
+Verify that each historical photograph depicts the claimed place, people and period before publishing it.
+
 ## Mandate
 
 - Historical timelines (about/history/founder pages, museum-style scroll narratives, year-by-year scrolls, "Our Story" components) MUST use real, primary-sourced photographs for every entry that gets imagery.

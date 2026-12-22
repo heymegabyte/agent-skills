@@ -11,10 +11,11 @@ metadata:
 
 Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../26-platform-delivery/SKILL.md).
 
-
 # Platform & Delivery — how every app ships + stays up
 
 <!-- budget: ~800 -->
+
+Plan a Cloudflare release from the target bindings through deployment, live verification and recovery of the serving version.
 
 ## Hosting (Cloudflare-first, non-inferable)
 

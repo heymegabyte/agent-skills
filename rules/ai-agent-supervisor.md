@@ -1,24 +1,26 @@
 ---
-last_reviewed: 2026-10-06
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "ai-agent-supervisor"
 priority: 3
 pack: "ai"
 triggers:
   - "agent supervisor"
+  - "validate model output"
+  - "guard AI tool calls"
 paths:
   - "concern:ai-features"
 ---
 
 # AI + Agent Supervisor
 
-AI is foundational to the platform per `ai-permanence` — never a bolt-on, never optional-as-in-second-class. AND every AI output is Zod-validated, every AI feature ships a deterministic fallback, every AI action is logged/traced. The two are not in tension: validation + fallback are boundary hygiene applied to a load-bearing layer, exactly like typing an HTTP response. The AI arm of the supervisor system.
+Treat model output as untrusted input. Validate it at each boundary and preserve a usable path when inference is unavailable.
 
 ## Framing
 
-- **AI is foundational** (`ai-permanence`) — reach for AI wherever it makes the surface easier/faster/safer/clearer.
-- **Deterministic fallback is hygiene, NOT demotion** — "not AI-dependent" means the UX degrades gracefully when a model is down/slow/refuses, the same way a typed boundary handles a malformed input. It does NOT mean AI is an accessory.
-- A brief that argues AI should move from foundation to accessory gets pushed back on per `prompt-as-training-signal` §8. A brief that asks for fallbacks + validation (this one) is aligned.
+- Apply `ai-permanence` where AI improves a user outcome. Specify what success means and how to measure it.
+- Separate a model's proposed action from authorization. Recheck actor, tenant, resource and operation in the server handler before execution.
+- For a refusal, respect the restriction. Offer a permitted alternative without rerouting the same prohibited action.
 
 ## When this fires
 
@@ -26,8 +28,8 @@ AI is foundational to the platform per `ai-permanence` — never a bolt-on, neve
 
 ## Tooling + when to use
 
-- **Vercel AI SDK** — streaming, structured outputs, tool calling, provider abstraction (has Angular hooks)
-- **assistant-ui** — ONLY where an assistant UI genuinely fits
+- **Vercel AI SDK** — streaming, structured outputs, tool calling, provider abstraction with the approved React stack
+- **Assistant interfaces** — compose approved `@theme.tools/ui` controls for the relevant journey
 - **Ollama** / **vLLM** — local / self-hosted inference (prefer where practical)
 - **transformers.js** — browser/JS-native ML where practical
 - **LangChain.js** / **LlamaIndex.js** — ONLY where they reduce complexity (not by default)
@@ -39,9 +41,9 @@ AI is foundational to the platform per `ai-permanence` — never a bolt-on, neve
 
 ## Rules
 
-- **Validate every AI output with Zod** per `contract-first-ai` — structured output / tool call, parse-then-type, repair-or-reject, never raw-through
-- **Every AI feature has a deterministic fallback** — model down/slow/refusing → the workflow still completes (cached result, manual path, or graceful empty state)
+- **Validate every AI output with Zod** under `contract-first-ai`. Never execute partial streamed arguments. Reject invalid final payloads before side effects.
+- **Every AI feature has a deterministic fallback** — on timeout or outage use a manual path or an explicit unavailable state. Reuse cached output only after scope and freshness checks.
 - **Every AI action is logged + traced** — `ai_trace_id` flows to `observability-ops-supervisor`; prompt template version + Dynamic Route name/version + model config logged safely (no secrets). Long-running Worker surfaces are Tail-Worker-friendly.
 - **Prefer local/self-hostable** AI where practical (Ollama/vLLM/transformers.js) per cost + privacy
 - **Tenant-scoped + permission-aware + flag-gated** — every AI feature behind a server flag + killswitch + budget/timeout/truncation per `feature-flags`
-- **Evals** for AI-heavy behavior per `evals` — generation quality is tracked like any load-bearing layer
+- **Evals** cover normal, malformed, interrupted, refused and cross-tenant requests. Assert that failed attempts cause no unauthorized writes.

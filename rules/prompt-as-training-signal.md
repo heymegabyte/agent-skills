@@ -11,6 +11,8 @@ paths:
 
 # Prompt as Training Signal
 
+Use the wording and context of a request to decide whether to update project requirements, personal preferences or shared rules.
+
 ## The principle
 
 Extract durable lessons in the same turn at the narrowest justified scope. Store the decision and evidence without private prompt text.

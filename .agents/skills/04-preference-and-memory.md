@@ -13,7 +13,6 @@ metadata:
 
 Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../04-preference-and-memory/SKILL.md) · [brian-decision-model.md](../../04-preference-and-memory/brian-decision-model.md) · [brian-voc-data.md](../../04-preference-and-memory/brian-voc-data.md) · [wisdom-and-human-psychology.md](../../04-preference-and-memory/wisdom-and-human-psychology.md).
 
-
 # 04 — Preference and Memory
 
 <!-- budget: ~1300 -->

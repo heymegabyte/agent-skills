@@ -11,10 +11,11 @@ metadata:
 
 Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../25-quality-performance/SKILL.md).
 
-
 # Quality & Performance — every app must clear these bars
 
 <!-- budget: ~900 -->
+
+Use field metrics, accessibility checks and repeatable browser journeys to decide whether a specific release meets its quality targets.
 
 ## Core Web Vitals (per route)
 

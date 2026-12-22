@@ -13,6 +13,8 @@ triggers:
 
 # Error Recovery
 
+Classify the failure and check whether the operation already took effect before retrying it.
+
 ## Failure classification
 
 - For retryable reads only, allow at most three total attempts within the deadline. Respect Retry-After, add jitter and check SDK retries first.

@@ -16,6 +16,8 @@ stage: stable
 
 <!-- budget: ~1500 -->
 
+Map the product brief to its required pages, data stores, identity, payments and notification channels before building the app.
+
 ## Platform (exact, non-inferable)
 
 - Ships on Cloudflare: Workers + Hono (edge) · D1 (system of record) · R2 (storage) · KV (cache) · Durable Objects (state/coordination) · Queues/Workflows (async). Never AWS/GCP/Vercel/Supabase/Firebase by default.

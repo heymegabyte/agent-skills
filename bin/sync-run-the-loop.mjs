@@ -73,7 +73,14 @@ function readPackage() {
       if (!stat(path)?.isFile()) throw new Error('Missing regular source: ' + path);
       const data = readFileSync(path);
       if (!data.toString().trim()) throw new Error('Empty source: ' + path);
-      assets.set(name, data);
+      // The shared constitution becomes a sibling of the README after installation.
+      const seed = kind === 'templates' && name === 'README.md'
+        ? Buffer.from(data.toString('utf8').replace(
+            '[operating constitution](../_shared/CONSTITUTION.md)',
+            '[operating constitution](./CONSTITUTION.md)',
+          ))
+        : data;
+      assets.set(name, seed);
       digest.update(createHash('sha256').update(data).digest());
     }
   }

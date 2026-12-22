@@ -11,7 +11,6 @@ metadata:
 
 Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../../16-cinematic-website-prime-directive/SKILL.md).
 
-
 # Cinematic Website Prime Directive
 
 <!-- budget: ~3100 -->

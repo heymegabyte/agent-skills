@@ -13,10 +13,11 @@ metadata:
 
 Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../09-brand-and-content-system/SKILL.md) · [ai-search-geo.md](../../09-brand-and-content-system/ai-search-geo.md) · [build-breaking-rules.md](../../09-brand-and-content-system/build-breaking-rules.md) · [documentation-and-codebase-hygiene.md](../../09-brand-and-content-system/documentation-and-codebase-hygiene.md) · [email-templates.md](../../09-brand-and-content-system/email-templates.md) · [grammar-audit.md](../../09-brand-and-content-system/grammar-audit.md) · [per-route-metadata.md](../../09-brand-and-content-system/per-route-metadata.md) · [seo-and-keywords.md](../../09-brand-and-content-system/seo-and-keywords.md) · [social-automation.md](../../09-brand-and-content-system/social-automation.md).
 
-
 # 09 — Brand and Content System
 
 <!-- budget: ~3000 -->
+
+Use approved artwork, source pages and customer evidence to define the brand’s visual language, copy and publishing checks.
 
 ## Shared blog implementation boundary
 

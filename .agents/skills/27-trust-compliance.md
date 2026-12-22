@@ -11,10 +11,11 @@ metadata:
 
 Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../27-trust-compliance/SKILL.md).
 
-
 # Trust, Security & Compliance — every app must satisfy
 
 <!-- budget: ~1300 -->
+
+Check how the app collects data, enforces tenant boundaries and handles errors against its public promises and security controls.
 
 ## Legal & policy
 
@@ -30,7 +31,8 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 - CSP Level 3 `strict-dynamic` + per-request nonce · Trusted Types · HSTS. No inline script without a nonce.
 - Zod validation at EVERY runtime boundary (env · API in/out · params · forms · webhooks · queue/DO messages · AI outputs) — validation is a security control, not just typing.
-- Forms gated by Turnstile. All hyperlinks valid (no dead/hostile links).
+- Validate Turnstile tokens server-side with Siteverify before processing forms. Reject failed checks and request a fresh token after expiry or reuse.
+- Verify all links and reject unsafe destinations.
 - Tenant isolation: `org_id` on every row + query; 404 (never 403) on cross-tenant access.
 
 ## AI-agent security

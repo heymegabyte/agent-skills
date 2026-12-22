@@ -13,7 +13,6 @@ metadata:
 
 Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../../14-independent-idea-engine/SKILL.md).
 
-
 # 14 — Independent Idea Engine
 
 <!-- budget: ~1200 -->

@@ -23,12 +23,14 @@ superseded_by: null
 
 # Compliance — license review and data deletion
 
+Review source obligations before integrating AGPL software and verify deletion requests against applicable law before changing data.
+
 ## AGPL integration
 
 - Inventory dependencies, modifications, notices, distribution and network use. Review the applicable license version and the interaction between components.
 - The local design preference is a separate service, independently defined HTTP client and separate data ownership. Avoid importing third-party implementation code or shared schemas into proprietary apps.
 - An HTTP boundary alone cannot resolve license scope. Review the [GNU guidance on separate works](https://www.gnu.org/licenses/gpl-faq.html#MereAggregation) and seek qualified advice for uncertain combinations.
-- For a modified network service, assess the corresponding source offer for remote users under [AGPLv3 section 13](https://opensource.org/license/agpl-3.0). Record fulfillment before deployment.
+- When [AGPLv3 section 13](https://opensource.org/license/agpl-3-0) applies to a modification, prominently offer remote users access to its corresponding source at no charge. Test that path before release.
 - Keep service tokens in managed secrets. Preserve applicable notices and independently verify reused examples and development dependencies.
 
 ## Right to deletion
@@ -43,7 +45,7 @@ superseded_by: null
 
 ### Intake
 
-- Web requests use an authenticated account, an explicit confirmation and a proportionate identity check. Turnstile can reduce automation. It cannot establish account ownership.
+- For signed-in requests, confirm the intended account and use proportionate verification. Provide alternatives where required, including for people without accounts. Turnstile can reduce automation. It cannot establish account ownership.
 - Route email requests to a verified intake queue. A subject line, model classification or sender address alone cannot authorize deletion.
 - Restrict admin actions to authorized operators in the correct tenant. Log the decision by request ID. Keep an accessible intake path available when the dashboard is disabled.
 
@@ -52,5 +54,5 @@ superseded_by: null
 - Follow [the deletion reference](../reference/right-to-deletion.md) to bind requests to a stable subject, inventory destinations before deletion and reconcile provider outcomes.
 - Use Cloudflare Workflows for durable orchestration. Confirm ownership and legal scope before destructive actions. Handle holds, timeouts, retries and partial failures explicitly.
 - Verify completion by request ID and preserve a minimal decision record under [the audit policy](pii-handling-discipline.md).
-- Send an accurate receipt through the approved transactional mail route. Report retained data and reasons, unresolved items and contact options. Track notification delivery separately.
+- Use the approved transactional mail route for authorized receipts. Report retained data and reasons, unresolved items and contact options. Track notification delivery separately.
 - Extend the deletion plan when adding a data store. Review blocked requests against deadlines and rehearse recovery using a synthetic tenant before rollout.

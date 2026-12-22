@@ -12,6 +12,8 @@ triggers:
 
 # Quality Thresholds
 
+Use these thresholds to evaluate release evidence and identify checks that still need a real measurement.
+
 ## Readability
 
 - Flesch ≥ 60

@@ -11,7 +11,6 @@ metadata:
 
 Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../mcp-estate-control-plane/SKILL.md) · [architecture.md](../../mcp-estate-control-plane/references/architecture.md) · [service-routing.md](../../mcp-estate-control-plane/references/service-routing.md).
 
-
 # MCP Estate Control Plane
 
 <!-- budget: ~2000 -->

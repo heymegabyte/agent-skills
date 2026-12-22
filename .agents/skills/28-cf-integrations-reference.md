@@ -11,12 +11,11 @@ metadata:
 
 Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../28-cf-integrations-reference/SKILL.md).
 
-
 # CF Integrations Reference — the world-class edge stack
 
 <!-- budget: ~2600 -->
 
-> Consolidated reference (merged from the former architecture/media/observability/site-gen packs). The non-inferable Cloudflare-specific + vendor choices. Requirements own the "what"; this owns the "which CF primitive + which vendor."
+Match each product requirement to a Cloudflare service or approved vendor, then verify its bindings and limits in the target environment.
 
 ## Cloudflare platform + data
 

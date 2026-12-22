@@ -11,10 +11,11 @@ metadata:
 
 Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../../22-visual-experience/SKILL.md).
 
-
 # Visual & Experience — every app's UI must be gorgeous
 
 <!-- budget: ~1600 -->
+
+Review the primary journey across screen sizes and motion preferences to find where visual choices hide content or impede interaction.
 
 ## The bar
 

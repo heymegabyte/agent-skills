@@ -11,10 +11,11 @@ metadata:
 
 Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../21-app-foundation/SKILL.md).
 
-
 # App Foundation — every delivered app must satisfy
 
 <!-- budget: ~1500 -->
+
+Map the product brief to its required pages, data stores, identity, payments and notification channels before building the app.
 
 ## Platform (exact, non-inferable)
 

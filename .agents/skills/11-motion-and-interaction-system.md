@@ -13,7 +13,6 @@ metadata:
 
 Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../11-motion-and-interaction-system/SKILL.md) · [build-breaking-rules.md](../../11-motion-and-interaction-system/build-breaking-rules.md).
 
-
 # 11 — Motion and Interaction System
 
 <!-- budget: ~2300 -->

@@ -13,10 +13,11 @@ metadata:
 
 Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../01-operating-system/SKILL.md) · [ai-native-coding.md](../../01-operating-system/ai-native-coding.md) · [architecture-thought-loop.md](../../01-operating-system/architecture-thought-loop.md) · [autonomous-orchestrator.md](../../01-operating-system/autonomous-orchestrator.md) · [context-engineering.md](../../01-operating-system/context-engineering.md) · [one-line-saas.md](../../01-operating-system/one-line-saas.md) · [output-compression.md](../../01-operating-system/output-compression.md).
 
-
 # 01 — Operating System
 
 <!-- budget: ~2400 -->
+
+Turn the request into an authorized plan by selecting the relevant skills, assigning ownership and defining what will prove completion.
 
 ## Scope and authority
 
@@ -88,7 +89,7 @@ Phrase → action:
 - TEXT response: 100-160 chars descriptions, 4-8 word headlines, 2 sentences max
 - CODE: full files never truncated, no `...` ever
 - Tool calls: batch 3-5 in parallel where independent
-- Subagent prompts: 100-300 words per `rules/full-autonomy.md`
+- Give each subagent its scope, evidence, permissions, acceptance checks and stop conditions per `rules/full-autonomy.md`
 
 ## Cross-skill coordination
 

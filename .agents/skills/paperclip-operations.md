@@ -11,10 +11,11 @@ metadata:
 
 Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../paperclip-operations/SKILL.md).
 
-
 # Paperclip operations
 
 <!-- budget: ~2600 -->
+
+Verify the company and eligible owner before assigning a Paperclip issue, then trace the resulting run to a reviewable outcome.
 
 ## 1. Verify the destination before assigning work
 

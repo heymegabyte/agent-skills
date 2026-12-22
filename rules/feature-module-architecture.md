@@ -1,16 +1,18 @@
 ---
-last_reviewed: 2026-06-29
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "feature-module-architecture"
 priority: 2
 pack: "backend"
 triggers:
   - "feature module"
+  - "scaffold a product capability"
+  - "register a feature manifest"
 ---
 
 # Feature Module Architecture
 
-Every meaningful new product capability lands as a **feature module**. A scattered service file, a loose route handler, or a bare UI component without a flag is drift — and drift is a merge-blocker.
+Organize a product capability around a **feature module**. Keep reusable services, controls and schemas in the appropriate `@theme.tools/*` package. The consuming project owns its routes, bindings and composition.
 
 ## Folder shape (`libs/features/<slug>/`)
 
@@ -40,7 +42,7 @@ Every `manifest.ts` exports a `FeatureManifest` object with ALL of:
 - `stage` — `experimental | beta | stable | deprecated | killswitch`
 - `createdAt` — ISO date string
 
-Build gate: `npm run validate:features` rejects any module missing these fields.
+Validate every field at build time. Check the key against the migration, enforce uniqueness and reject invalid dates or stages.
 
 ## When to create a module (auto-fire)
 
@@ -60,8 +62,10 @@ Every module ships with `enabled=0, rollout_percent=0, stage='experimental'`. No
 - D1 migration seed row in `migrations/XXXX_feature_flags.sql`
 - Server guard: `if (!await isFlagOn(env, slug, user, anonId)) return 404` — never 403
 - UI guard: `if (!useFeatureFlag(slug)) return null`
-- Auto-appears in `/admin/feature-flags` with zero extra code
+- Verify the key appears in `/admin/feature-flags`. Test an authorized override and confirm unrelated tenants remain disabled.
 - `risk_notes` field: one sentence describing what breaks when disabled
+
+Check authorization independently for each request, including direct API calls with the UI hidden. Keep feature rollout separate from permissions.
 
 See `feature-flags` for full promotion lifecycle (experimental → beta → stable → deprecated → killswitch).
 
@@ -71,7 +75,7 @@ See `feature-flags` for full promotion lifecycle (experimental → beta → stab
 npm run validate:features        # local
 ```
 
-Run this check for every revision before push and deployment, locally or on an approved runner. It fails when any of these conditions holds.
+Inspect the package scripts first. Run the installed validator before push and deployment. Verify coverage with a failing fixture and add missing checks for these cases.
 
 - Module folder exists but `manifest.ts` is missing or has <7 fields
 - API handler references a slug with no D1 seed row
@@ -87,5 +91,5 @@ Fix drift before landing — never defer to a follow-up PR.
 1. `npm run validate:features` — confirm no existing drift
 2. `grep -r "slug" libs/features/*/manifest.ts` — check if capability extends an existing module
 3. Grep `src/routes/` for partial implementations that should be colocated
-4. New module: `npm run gen:feature -- --slug <name>`
-5. Register handlers in root `src/index.ts` via `app.route('/api/<slug>', module.handlers)`
+4. For a new module, use `npm run gen:feature -- --slug <name>` where installed or follow the existing project layout.
+5. Define handlers on the child router before mounting via `app.route('/api/<slug>', module.handlers)`. Exercise the full URL with rollout off and on.

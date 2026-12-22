@@ -11,6 +11,8 @@ triggers:
 
 # Solo Rituals Eliminated
 
+Replace routine meetings with concise records of decisions, risks and verified outcomes.
+
 ## Keep the evidence
 
 Track repetitive manual work and its cost. Automate recurring steps when the savings justify maintenance and verify the measured reduction.

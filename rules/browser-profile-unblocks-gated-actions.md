@@ -6,6 +6,8 @@ triggers: ["blocked on credential", "owner-gated key", "mint api key", "create n
 
 # Browser access to owner dashboards
 
+Use this when an authorized account action requires a vendor dashboard or an interactive sign-in.
+
 ## Confirm the requested action
 
 - Use an established session for an authorized dashboard task. Match the origin, account, tenant, environment, action and destination first.

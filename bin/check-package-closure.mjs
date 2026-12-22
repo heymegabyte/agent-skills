@@ -263,7 +263,19 @@ try {
   for (const kind of ['shared', 'templates']) {
     for (const name of loop[kind]) {
       const installed = readFileSync(join(project, loop.targetDir, name));
-      if (!installed.equals(readFileSync(join(ROOT, 'run-the-loop', loop[kind + 'Dir'], name)))) {
+      const original = readFileSync(join(ROOT, 'run-the-loop', loop[kind + 'Dir'], name));
+      let restored = installed;
+      if (kind === 'templates' && name === 'README.md') {
+        const link = '(./CONSTITUTION.md)';
+        const index = installed.indexOf(link);
+        if (index < 0) throw new Error('Missing installed constitution link');
+        // Reverse only the expected path change and compare all remaining bytes.
+        restored = Buffer.concat([
+          installed.subarray(0, index), Buffer.from('(../_shared/CONSTITUTION.md)'),
+          installed.subarray(index + link.length),
+        ]);
+      }
+      if (!restored.equals(original)) {
         throw new Error('Installed loop document mismatch: ' + name);
       }
     }

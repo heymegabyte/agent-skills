@@ -18,7 +18,7 @@ stage: stable
 
 <!-- budget: ~2600 -->
 
-> Consolidated reference (merged from the former architecture/media/observability/site-gen packs). The non-inferable Cloudflare-specific + vendor choices. Requirements own the "what"; this owns the "which CF primitive + which vendor."
+Match each product requirement to a Cloudflare service or approved vendor, then verify its bindings and limits in the target environment.
 
 ## Cloudflare platform + data
 

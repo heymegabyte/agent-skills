@@ -39,7 +39,11 @@ test('preview and initialization install complete shared guidance in a blank pro
   for (const [folder, files] of [[manifest.sharedDir, manifest.shared], [manifest.templatesDir, manifest.templates]]) {
     for (const name of files) {
       const document = readFileSync(join(loop, name));
-      assert.deepEqual(document, readFileSync(join(source, folder, name)), name);
+      const original = readFileSync(join(source, folder, name));
+      const expected = name === 'README.md'
+        ? Buffer.from(original.toString('utf8').replace('(../_shared/CONSTITUTION.md)', '(./CONSTITUTION.md)'))
+        : original;
+      assert.deepEqual(document, expected, name);
       const text = document.toString('utf8');
       assert.doesNotMatch(text, /@gmail\.com|@megabyte\.space|~\/\.claude\/projects|pkill -f|git add -f|ng build|CLOUDFLARE_API_KEY/i, name);
       for (const [, destination] of text.matchAll(/\]\((\.{1,2}\/[^)#]+)\)/g)) {
@@ -76,4 +80,22 @@ test('preview is inert and sync refreshes the constitution without replacing pro
     assert.deepEqual(readFileSync(target), master);
     checkState();
   }
+});
+
+test('the README identifies the constitution in source and installed layouts', (t) => {
+  const { repo, loop, sync } = fixture(t);
+  const name = 'README.md';
+  const seed = readFileSync(join(source, manifest.templatesDir, name), 'utf8');
+  for (const [, link] of seed.matchAll(/\]\((\.{1,2}\/[^)#]+)\)/g)) {
+    assert.ok(readFileSync(join(source, manifest.templatesDir, link)).length, link);
+  }
+  const canonical = `run-the-loop/${manifest.sharedDir}/${file}`;
+  const installed = `${manifest.targetDir}/${file}`;
+  assert.ok(seed.includes(canonical), canonical);
+  assert.ok(seed.includes(`(../${manifest.sharedDir}/${file})`));
+  sync('--init', true);
+  const result = readFileSync(join(loop, name), 'utf8');
+  assert.ok(result.includes(installed), installed);
+  assert.ok(result.includes(`(./${file})`));
+  assert.deepEqual(readFileSync(join(repo, installed)), readFileSync(join(root, canonical)));
 });

@@ -13,7 +13,6 @@ metadata:
 
 Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../../10-experience-and-design-system/SKILL.md) · [build-breaking-rules.md](../../../10-experience-and-design-system/build-breaking-rules.md) · [cinematic-doctrine.md](../../../10-experience-and-design-system/cinematic-doctrine.md) · [design-tokens.md](../../../10-experience-and-design-system/design-tokens.md).
 
-
 # 10 — Experience and Design System
 
 <!-- budget: ~3200 -->

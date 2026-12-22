@@ -1,18 +1,23 @@
 ---
-last_reviewed: 2026-06-29
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "drift-detection"
 priority: 2
 pack: "core"
 triggers:
   - "drift"
+  - "audit architecture boundaries"
+  - "check generated artifacts"
 ---
 
 # Architecture Drift Detection
 
-Drift is the gap between how the system is SUPPOSED to be structured and how it actually is. Fix IMMEDIATELY, in the same turn it surfaces — never deferred. A scattered route, an unflagged feature, an untyped AI output: all drift, all merge-blockers.
+Drift is the gap between how the system is SUPPOSED to be structured and how it actually is. Check suspected violations against the governing contract. Correct confirmed structural drift before integration.
 
 ## What counts as drift
+
+Treat matches as candidates. Check public exports, framework entry points, dynamic imports and external clients before declaring code dead.
+Compare schema meaning and ownership before merging identical shapes.
 
 - Route handler without an owning feature module
 - Feature module without a `manifest.ts`
@@ -43,14 +48,14 @@ Drift is the gap between how the system is SUPPOSED to be structured and how it 
 
 ## Per-repo enforcement
 
-- Validators live at `tools/architecture-validation/`
+- Inspect package scripts, `tools/architecture-validation/` and project docs. Run the actual equivalent when example scripts differ.
 - Run `pnpm validate:architecture` locally or on an approved independent runner before push and deployment.
 - Block integration and release on serious drift (missing manifest, unguarded route, untyped AI output, untyped tool).
 - Cosmetic drift (missing README, unused export) warns; structural drift blocks
 
 ## Canonical implementation (projectsites.dev)
 
-- `scripts/validate-feature-manifests.mjs` — asserts every module has all 7 manifest fields + colocated tests
+- `scripts/validate-feature-manifests.mjs` — checks the seven manifest fields and colocated tests where installed
 - `scripts/validate-feature-drift.mjs` — asserts route↔flag↔manifest↔e2e↔FEATURES.md coherence, flags dead flags/routes/folders
 - Run both validators before every push. Wire them into the project's verification and `predeploy` commands. Preserve both checks when starting a new project.
 
@@ -60,7 +65,7 @@ Any artifact GENERATED at build (sitemap, RSS/JSON feed, service-worker precache
 
 ### The rule
 
-- **One source of truth per route/asset set**, imported by BOTH the app and every validator (Node ≥23 can `import` a `.ts` directly). No hand-maintained second copy.
+- **One source of truth per route/asset set**, imported by BOTH the app and every validator (Node 24 can strip erasable types in supported TypeScript modules. Run type checks separately). No hand-maintained second copy.
 - Write a gate that asserts coverage/validity, wired into the build chain. Exit 1 on drift.
 - When a gate's class first bites, fix the instance AND ship the gate same turn (per `prompt-as-training-signal`).
 
@@ -68,7 +73,7 @@ Any artifact GENERATED at build (sitemap, RSS/JSON feed, service-worker precache
 
 - **sitemap ↔ route source** — `generate-sitemap.mjs` imports `pageMeta`, fails if any public SEO route absent from `STATIC_ROUTES`.
 - **SW precache ↔ public/** — `validate-links.mjs` parses `sw.js` `STATIC_ASSETS`, asserts every asset-extension entry exists in `public/`.
-- **JSON-LD structural** — `validate-jsonld.mjs` asserts each block has `@context` + `@type` + type-specific required fields (`HowTo→step`, `FAQPage→mainEntity`, `WebPage→name`, …).
+- **JSON-LD structural** — `validate-jsonld.mjs` checks local requirements for `@context`, `@type`, visible content and type-specific fields (`HowTo→step`, `FAQPage→mainEntity`, `WebPage→name`, …).
 - **route manifest ↔ worker soft-404** — shared `known-routes.ts` (`KNOWN_ROUTES` + `isKnownRoute`) imported by link validator AND Worker; unknown HTML paths return real 404 (not 200 soft-404).
 - **SPA route ↔ manifest ↔ page-meta** — `validate-spa-routes.mjs` (one gate, two checks): every non-dynamic `KNOWN_ROUTES` entry needs a matching `app.tsx` `<Route>` (else the 200 shell renders the 404 page — a soft-404 on an indexed URL); every INDEXABLE entry needs a `page-meta` block (else wrong title/canonical/OG). A shared `NOINDEX_ROUTES` SSOT (also driving the worker noindex header) is the meta exemption, so the two can't drift. njsk.org `/grants` (no Route) + `/login` (no meta) shipped broken until caught.
 - **fabricated-people** — `validate-no-fabricated-people.mjs` flags person-name paired with quote/testimonial lacking a `_confirmations.json` entry. See `copy-writing.md § Fabricated-people build gate`.
@@ -86,7 +91,7 @@ Any artifact GENERATED at build (sitemap, RSS/JSON feed, service-worker precache
 
 ## Agent drift signals
 
-Owned by `agent-diversity-reviewer` role + `/drift-check` and `/agent-diversity-review` commands. Run on every multi-agent turn before DONE. Each is a merge-blocker when found.
+Use the designated reviewer and drift commands where installed. Otherwise review the diff, scope and evidence directly. Block on confirmed ownership, authorization or verification defects.
 
 - Too many generic agents — undifferentiated agents where named specialists exist
 - Agents with overlapping scope — two agents touching same files / owning same concern
@@ -95,6 +100,6 @@ Owned by `agent-diversity-reviewer` role + `/drift-check` and `/agent-diversity-
 - Agents that skip tests — no failing-test-first, no regression spec, no `e2e/<feature>/` coverage
 - Agents that ignore user stack preferences — drift from mandated stack
 - Agents that fail to update docs — touched surface but left CLAUDE.md / README / `FEATURES.md` stale
-- Agents that propose global changes but don't implement them
+- Global changes applied without checking authority or consumer compatibility
 - Agents that make architectural changes without a review agent
-- Agents that defer obvious in-scope work — push <2h ship-able items to Recs per `auto-integrate-recs`
+- Agents that leave verified in-scope work unfinished without recording a concrete blocker

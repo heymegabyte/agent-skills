@@ -16,6 +16,8 @@ stage: stable
 
 <!-- budget: ~1300 -->
 
+Check how the app collects data, enforces tenant boundaries and handles errors against its public promises and security controls.
+
 ## Legal & policy
 
 - Ship real `/privacy`, `/terms`, `/accessibility` pages accurate to the ACTUAL data practices — never boilerplate that lies. Publish the tested scope, standard, test date, known barriers and a feedback channel. Use WCAG 2.2 AA as the project target. Determine applicable obligations separately.
@@ -30,7 +32,8 @@ stage: stable
 
 - CSP Level 3 `strict-dynamic` + per-request nonce · Trusted Types · HSTS. No inline script without a nonce.
 - Zod validation at EVERY runtime boundary (env · API in/out · params · forms · webhooks · queue/DO messages · AI outputs) — validation is a security control, not just typing.
-- Forms gated by Turnstile. All hyperlinks valid (no dead/hostile links).
+- Validate Turnstile tokens server-side with Siteverify before processing forms. Reject failed checks and request a fresh token after expiry or reuse.
+- Verify all links and reject unsafe destinations.
 - Tenant isolation: `org_id` on every row + query; 404 (never 403) on cross-tenant access.
 
 ## AI-agent security

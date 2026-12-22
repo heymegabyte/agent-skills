@@ -25,6 +25,8 @@ paths:
 
 # PII Handling Discipline
 
+Collect only the audit fields needed to verify an event and define how to protect, retain and erase each identifier.
+
 ## Minimize audit records
 
 - Define the event purpose and an allowlist of columns before collecting identifiers. Exclude raw requests, credentials, free text and direct identifiers from logs.
@@ -50,6 +52,7 @@ paths:
 - Pass a fresh, flat allowlisted object and explicit field list to `await scrubPii(row, fields)`. Unlisted data passes through, including nested objects. Never spread a raw request into an audit record.
 - Selected nullish values are omitted. Unsupported types, blank values and conflicting columns reject the operation. Reject the event or report a fixed diagnostic without logging the input.
 - Free-text masking recognizes common formats only. Prefer controlled event names and reason codes over attempting to sanitize arbitrary messages.
+- Bind values in prepared statements. Allowlist field names separately and never interpolate request keys into SQL.
 - Follow the [audit examples](../reference/pii-handling-discipline.md) for D1 bindings, review checks and retention.
 
 ## Erasure and retention

@@ -13,7 +13,6 @@ metadata:
 
 Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../15-site-generation/SKILL.md) · [bolt-artifact-protocol.md](../../15-site-generation/bolt-artifact-protocol.md) · [build-breaking-rules.md](../../15-site-generation/build-breaking-rules.md) · [build-prompts.md](../../15-site-generation/build-prompts.md) · [domain-features.md](../../15-site-generation/domain-features.md) · [homepage-block-library.md](../../15-site-generation/homepage-block-library.md) · [local-seo.md](../../15-site-generation/local-seo.md) · [media-acquisition.md](../../15-site-generation/media-acquisition.md) · [non-technical-owner-onboarding.md](../../15-site-generation/non-technical-owner-onboarding.md) · [page-set-expansion.md](../../15-site-generation/page-set-expansion.md) · [pseo-templates.md](../../15-site-generation/pseo-templates.md) · [quality-gates.md](../../15-site-generation/quality-gates.md) · [research-pipeline.md](../../15-site-generation/research-pipeline.md) · [small-business-mode.md](../../15-site-generation/small-business-mode.md) · [source-fidelity-loop.md](../../15-site-generation/source-fidelity-loop.md) · [template-improvements-100.md](../../15-site-generation/template-improvements-100.md) · [template-system.md](../../15-site-generation/template-system.md).
 
-
 # 15 — Site Generation
 
 <!-- budget: ~2900 -->

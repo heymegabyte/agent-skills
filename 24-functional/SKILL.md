@@ -15,6 +15,8 @@ stage: stable
 
 <!-- budget: ~1300 -->
 
+Trace each visible action through validation, storage and feedback so users can confirm success or recover from failure.
+
 ## Anti-placeholder (NON-NEGOTIABLE)
 
 - No lorem ipsum · no TODO/FIXME/TBD in shipped user-visible strings · no gray placeholder boxes/silhouettes · no "coming soon" without a firm date · no stub/generic images · no "John Doe"/"example.com" · no `[bracket placeholders]` · no single-char labels. Real content, real images, real interactions only.
@@ -26,7 +28,7 @@ stage: stable
 
 ## Forms
 
-- Submit through the real handler with approved test data. Validate Turnstile server-side and parse fields with Zod. Keep entered values on recoverable errors.
+- Submit through the real handler with approved test data. Validate Turnstile server-side and parse fields with Zod. Keep non-sensitive entries on recoverable errors and refresh expired or spent tokens.
 - Verify the stored result, duplicate submission behavior and accessible status messages. Distinguish a queued message from confirmed delivery. Never trigger real customer outreach as a test.
 
 ## Notifications

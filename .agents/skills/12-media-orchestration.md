@@ -13,7 +13,6 @@ metadata:
 
 Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../12-media-orchestration/SKILL.md) · [30-ideogram-methods.md](../../12-media-orchestration/30-ideogram-methods.md) · [build-breaking-rules.md](../../12-media-orchestration/build-breaking-rules.md) · [compression-pipeline.md](../../12-media-orchestration/compression-pipeline.md) · [image-optimization.md](../../12-media-orchestration/image-optimization.md) · [image-profiling.md](../../12-media-orchestration/image-profiling.md) · [lightbox-classifier.md](../../12-media-orchestration/lightbox-classifier.md) · [media-prompts.md](../../12-media-orchestration/media-prompts.md) · [notebooklm-pipeline.md](../../12-media-orchestration/notebooklm-pipeline.md) · [og-card-pipeline.md](../../12-media-orchestration/og-card-pipeline.md) · [og-image-generation.md](../../12-media-orchestration/og-image-generation.md) · [social-brand-hex.md](../../12-media-orchestration/social-brand-hex.md) · [technical-diagramming.md](../../12-media-orchestration/technical-diagramming.md).
 
-
 # 12 — Media Orchestration
 
 <!-- budget: ~2000 -->

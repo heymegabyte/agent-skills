@@ -25,12 +25,13 @@ superseded_by: null
 
 # First-Time Excellence — Prompt-Independent ("it" factor first pass, "wow" after)
 
+Turn a brief product request into a complete user journey and check the first screen, interaction states and accessibility before release.
+
 ## Prime Axiom (non-negotiable)
 
 - **Output quality NEVER tracks input quality.** A thin, vague, lazy, or outright
   bad prompt must still yield an excellent, polished, complete product — first pass.
-- A weak prompt is not an excuse; it is the test. Re-prompting on the same surface
-  means the prior pass under-delivered (see [[prompt-as-training-signal]]).
+- Check repeated prompts for missed outcomes, changes in scope or duplicates before recording a lesson (see [[prompt-as-training-signal]]).
 - The bar every ship must clear: **"Would a discerning user rave? Would Linear /
   Stripe / Vercel ship this?"** If no, it is not done.
 - Two ordered promises: the **"it" factor** on first render (first 5 seconds), then
@@ -50,8 +51,7 @@ superseded_by: null
 4. **Decide, don't interrogate.** State explicit assumptions and proceed. Reserve
    questions for high-impact, irreversible, or goal-ambiguous forks only. Endless
    clarifying questions is itself a failure mode.
-5. **Scope with appetite.** Fix effort, vary scope: cut *features* ruthlessly, never
-   *finish*. One or two complete, delightful things beat many half-built ones.
+5. Preserve requested outcomes. Defer optional extras before sacrificing a verified, complete journey.
 6. **Minimum LOVABLE, never a skeleton.** Zero placeholders / stubs / TODOs / "polish
    later." A rough version tests burnt pizza, not pizza. Design the intended emotion.
 7. **De-risk before "done":** value, usability, feasibility, viability.
@@ -64,20 +64,19 @@ superseded_by: null
   aspiration.
 - **Type as craft:** fluid `clamp()` scale (rem-anchored), a variable font with
   `font-optical-sizing: auto`, ONE bespoke-feeling display face (never stock Inter
-  alone), `text-wrap: balance` on headings / `pretty` on body, `max-inline-size: ~65ch`.
+  alone), `text-wrap: balance` on headings / `pretty` on body, `max-inline-size: 65ch`.
 - **Color & depth:** 2–3 hues max (mono base + one accent doing the work); OKLCH tokens
   with lightness pinned per role; layered shadows sharing ONE light source; a 3–5%
   SVG-noise overlay on gradients/dark surfaces to kill banding (see [[text-contrast]],
   [[image-quality]]).
-- **Perceived speed = polish:** LCP ≤2.0s, CLS ≤0.05; dimension-matched skeletons
+- **Local performance targets** at the 75th percentile by device class include LCP ≤2.0s, CLS ≤0.05; dimension-matched skeletons
   (never spinners) for 300ms–1s waits; one purposeful entry/text-reveal via
   `@starting-style` + View Transitions — not effects-for-effects.
 
 ## C) The "Wow" Factor — sustained delight (apply to EVERY build)
 
-- **Feedback:** every action responds ≤100ms, at the trigger (inline check, shaking
-  field) — not a distant toast. Toggles apply instantly; optimistic UI + visible
-  rollback; undo over confirm modals; disable buttons post-submit.
+- Acknowledge actions within 100ms. Announce status changes accessibly. Offer undo for reversible changes and confirm destructive actions.
+- Guard repeat submissions on the server. Restore controls after recoverable errors and show how to retry.
 - **Motion, earned:** 150–200ms ease-out; springs for drag/gesture; tasteful stagger;
   `transform`/`opacity` only; pause offscreen loops; prefer native CSS scroll-driven +
   View Transitions (0 KB) over JS. No animation-for-its-own-sake.
@@ -86,9 +85,9 @@ superseded_by: null
 - **Keyboard-first:** ⌘K palette; arrows navigate; focus discipline.
 - **AI-native:** stream tokens, optimistic echo, skeleton before first token, render
   answers as widgets not walls of text; per-feature kill-switch.
-- **Perf + a11y as craft:** INP ≤200ms (target <150 mobile), tabular-nums to kill
-  shift; global `prefers-reduced-motion` (reduce, don't strip); box-shadow focus rings
-  that respect radius; `@media (hover:hover)`; 16px+ inputs; icon-only → `aria-label`.
+- Measure INP ≤200ms at the 75th percentile and aim for ≤100ms. Avoid layout shifts with tabular numerals.
+- Respect reduced motion by disabling nonessential animation. Preserve feedback with static state changes.
+- Keep keyboard focus visible with an outline in forced colors, where box shadows may disappear. Give every icon button an accessible name.
 
 ## D) Taste Gate (run before declaring done)
 
@@ -107,11 +106,8 @@ superseded_by: null
   best by ≥15%) · [[website-build-doctrine]] (phase sequence). This rule is the
   FLOOR beneath all of them: it fires even when the prompt is one careless line.
 
-## Sources (2024–2026, verified)
+## Sources
 
-- NN/g aesthetic-usability & 50ms first impressions; Stripe/Linear/Vercel premium-UI
-  teardowns; Josh Comeau (shadows, color); OKLCH (Evil Martians); fluid type (OddBird).
-- Rauno Freiberg *Web Interface Guidelines*; Emil Kowalski *Animations on the Web*;
-  web.dev INP / Core Web Vitals; generative-UI streaming patterns.
-- JTBD (Ulwick/Christensen); Shape Up (Basecamp); Cagan/SVPG discovery; IDEO reframing;
-  Minimum Lovable Product (First Round); Linear "why quality is rare."
+- [Web Vitals](https://web.dev/articles/vitals) explains field measurement. Stricter targets above are local goals.
+- Check [forced colors](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/forced-colors) and [motion preferences](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html).
+- Use [Shape Up](https://basecamp.com/shapeup/1.2-chapter-03) to bound optional work.

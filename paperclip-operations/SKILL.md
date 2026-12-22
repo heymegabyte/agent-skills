@@ -16,6 +16,8 @@ triggers:
 
 <!-- budget: ~2600 -->
 
+Verify the company and eligible owner before assigning a Paperclip issue, then trace the resulting run to a reviewable outcome.
+
 ## 1. Verify the destination before assigning work
 
 - Start with the authorized conversation and operator profile. Confirm the server, installed version, company, project, repository, current membership and return destination. Check each company separately.

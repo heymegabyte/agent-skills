@@ -16,6 +16,8 @@ paths:
 
 # Website Page & Site Gates
 
+Check site-wide requirements once per release, then verify each page and its interactive elements in the running build.
+
 > Use React components from `@theme.tools/ui` for mandatory rolling counters and first-load reveals per `[[cinematic-ui-patterns]]`.
 
 ## Every page

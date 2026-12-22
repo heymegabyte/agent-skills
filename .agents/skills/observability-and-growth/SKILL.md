@@ -13,7 +13,6 @@ metadata:
 
 Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../../13-observability-and-growth/SKILL.md) · [activation-funnel.md](../../../13-observability-and-growth/activation-funnel.md) · [analytics-configuration.md](../../../13-observability-and-growth/analytics-configuration.md) · [conversion-optimization.md](../../../13-observability-and-growth/conversion-optimization.md) · [email-marketing-and-listmonk.md](../../../13-observability-and-growth/email-marketing-and-listmonk.md) · [feature-flags-and-experiments.md](../../../13-observability-and-growth/feature-flags-and-experiments.md) · [mcp-server-registry.md](../../../13-observability-and-growth/mcp-server-registry.md) · [sentry-alert-rules.md](../../../13-observability-and-growth/sentry-alert-rules.md) · [square-payments.md](../../../13-observability-and-growth/square-payments.md) · [stripe-billing.md](../../../13-observability-and-growth/stripe-billing.md) · [user-feedback-collection.md](../../../13-observability-and-growth/user-feedback-collection.md) · [workers-tracing-otlp.md](../../../13-observability-and-growth/workers-tracing-otlp.md).
 
-
 # 13 — Observability and Growth
 
 <!-- budget: ~2100 -->

@@ -1,18 +1,20 @@
 ---
-last_reviewed: 2026-10-27
+last_reviewed: 2026-12-21
 superseded_by: null
 name: "cloudflare-hostable-supervisor"
 priority: 2
 pack: "backend"
 triggers:
   - "cloudflare"
+  - "choose a Workers binding"
+  - "place a product workload"
 paths:
   - "concern:cloudflare-workers"
 ---
 
 # Cloudflare-Hostable Supervisor
 
-Prefer Cloudflare primitives for product runtime, data, AI edge, browser automation and agent capability fabric. Do not force Cloudflare into heavy engineering-compute jobs better handled by Daytona/Coolify/GitHub runners.
+Prefer Cloudflare primitives for product runtime, data, AI edge, browser automation and agent capability fabric. Do not force Cloudflare into heavy engineering-compute jobs better handled by approved isolated runners.
 
 ## Doctrine
 
@@ -20,14 +22,14 @@ Prefer Cloudflare primitives for product runtime, data, AI edge, browser automat
 - Cloudflare Agents SDK for product agents that benefit from durable identity/state/connections. It is a runtime/framework, not Claude Code/Codex.
 - Official knowledge/control: `cloudflare/skills` upstream + direct Cloudflare API MCP (`https://mcp.cloudflare.com/mcp`).
 - `@cloudflare/computer` for lightweight Cloudflare-hosted agent filesystem/shell/Git work; adapter-isolate because it is preview.
-- Heavy compute: Daytona → Coolify MCP runner → GitHub runner on Ubuntu Desktop VM/Proxmox. Cloudflare Sandbox is not the coding-agent default.
-- Bindings before REST inside Workers.
+- Place heavy compute on an approved runner under fleet policy. Keep GitHub Actions disabled by default.
+- Prefer bindings inside Workers. Grant only the resources needed per environment and check deployed binding names.
 - AI Gateway Dynamic Routes own product-runtime model policy.
 - AI Search owns durable unstructured knowledge retrieval.
 - MCP Server Portal centralizes appropriate remote MCP fleets.
 - Browser Run owns Cloudflare-native headless/CDP production verification.
 - Tail Workers are the preferred sidecar observability shape for long-running/multi-step Worker execution.
-- No Worker Previews; verify the production link.
+- Verify the running production revision and user outcome on the approved URL. Keep preview deployments disabled.
 
 ## On-demand native compute and integrations
 
@@ -38,6 +40,9 @@ Prefer Cloudflare primitives for product runtime, data, AI edge, browser automat
 - Apply Rust/WASM only under the measured selection rule in `05-architecture-and-stack/SKILL.md`. Preserve the product's configured model/provider policy and the separate internal fleet policy in `[[agent-provider-policy]]`.
 
 ## Adapter ports
+
+Test the guarantees each consumer needs. Workers KV reads can be stale across locations. Use a strongly consistent authority for coordination.
+Cloudflare Queues can redeliver messages. Deduplicate by operation and test retry after partial failure before relying on a local substitute.
 
 - `StoragePort` — R2 | S3 | local-fs
 - `KvPort` — Workers KV | Upstash | in-memory

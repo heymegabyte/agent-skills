@@ -11,7 +11,6 @@ metadata:
 
 Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../23-content-seo/SKILL.md).
 
-
 # Content and SEO
 
 <!-- budget: ~2100 -->

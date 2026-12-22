@@ -11,6 +11,8 @@ paths:
 
 # Always
 
+Apply these defaults to resource cleanup, authorization, verification and reporting throughout each task.
+
 ## Periodic resource cleanup
 
 - Before opening another tab or window, launching a program or process, or starting a service, review existing resources. Reuse a suitable task-owned resource first.

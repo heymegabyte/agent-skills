@@ -11,6 +11,8 @@ paths:
 
 # Full Autonomy
 
+Use these boundaries to decide which actions to take independently and when a decision belongs to the user.
+
 ## Core grant
 
 - Complete authorized work across relevant computers, networks, APIs and MCPs. Use standing permission without asking twice.

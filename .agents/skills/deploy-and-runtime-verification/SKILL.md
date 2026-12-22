@@ -13,7 +13,6 @@ metadata:
 
 Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../../08-deploy-and-runtime-verification/SKILL.md) · [backup-and-disaster-recovery.md](../../../08-deploy-and-runtime-verification/backup-and-disaster-recovery.md) · [changelog-and-releases.md](../../../08-deploy-and-runtime-verification/changelog-and-releases.md) · [ci-cd-pipeline.md](../../../08-deploy-and-runtime-verification/ci-cd-pipeline.md) · [critical-css.md](../../../08-deploy-and-runtime-verification/critical-css.md) · [font-subsetting.md](../../../08-deploy-and-runtime-verification/font-subsetting.md) · [gh-fix-ci.md](../../../08-deploy-and-runtime-verification/gh-fix-ci.md) · [launch-day-sequence.md](../../../08-deploy-and-runtime-verification/launch-day-sequence.md) · [pipeline-health-check.md](../../../08-deploy-and-runtime-verification/pipeline-health-check.md) · [r2-lifecycle.md](../../../08-deploy-and-runtime-verification/r2-lifecycle.md) · [service-worker.md](../../../08-deploy-and-runtime-verification/service-worker.md) · [uptime-and-health.md](../../../08-deploy-and-runtime-verification/uptime-and-health.md).
 
-
 # 08 — Deploy and Runtime Verification
 
 <!-- budget: ~2100 -->

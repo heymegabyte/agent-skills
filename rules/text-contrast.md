@@ -14,6 +14,8 @@ paths:
 
 # Text Contrast on Backgrounds
 
+Verify readable text and visible controls across themes, changing imagery and interaction states before shipping.
+
 ## Acceptance criteria
 
 - Measure text against its rendered background in every supported theme and state, including runtime palettes.
@@ -21,7 +23,7 @@ paths:
 - Large text starts at 18 pt (24 CSS px) or 14 pt bold (about 18.67 CSS px), with equivalent sizes for CJK. Device pixel ratio does not set these thresholds.
 - Use 4.5:1 for step numbers, counters and meaningful oversized numerals as a stricter local target. Document genuine decorative exceptions.
 - Check 3:1 against adjacent colors for essential control boundaries, states and graphical information under [SC 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html).
-- Pair color-coded status with a label or another meaningful cue.
+- Pair color-coded status with a label or another meaningful cue. Keep a focus outline visible when forced colors suppress shadows.
 
 ## Themed components
 

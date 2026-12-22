@@ -146,7 +146,7 @@ test('both mirror layouts decode YAML and retain compatibility and guide links',
     '---', 'name: experience-and-design-system # routing', 'description: >-',
     '  Build pages', '  with 🚀 and #colors.', "license: 'Reader''s license' # details",
     'compatibility: "Node 24"', 'submodules:', '  # always include the guide',
-    '  - "design-tokens.md" # tokens', '---', 'Body', '---', 'name: example',
+    '  - "design-tokens.md" # tokens', '---', '', '  ', '    Body', '---', 'name: example',
   ];
   writeFileSync(src, header.join('\r\n'));
   for (const script of ['codex-skills', 'harness-manifests']) {
@@ -159,7 +159,7 @@ test('both mirror layouts decode YAML and retain compatibility and guide links',
     assert.match(body, /^license: "Reader's license"$/m);
     assert.match(body, /^compatibility: "Node 24"$/m);
     assert.ok(body.includes('[design-tokens.md](' + prefix + dir + '/design-tokens.md)'));
-    assert.ok(body.endsWith('Body\n---\nname: example'));
+    assert.match(body, /^Resolve bundled files[^\n]+\n\n    Body\n---\nname: example$/m);
   }
 });
 
