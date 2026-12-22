@@ -186,6 +186,19 @@ test('real report step binds rows, status and revision to one checkout', (t) => 
   };
   const valid = JSON.stringify(report);
   assert.equal(run(valid).status, 0);
+  for (const [label, body] of [
+    ['checkout', valid.replace('"project":', '"project":"private-marker","project":')],
+    ['row', valid.replace('"status":', '"status":"fail","sta\\u0074us":')],
+    ['summary', valid.replace('"exit":', '"exit":1,"exit":')],
+    ['fraction', valid.replace('"pass":5', '"pass":5.000000000000000001')],
+    ['boolean', valid.replace('"fail":0', '"fail":false')],
+    ['constant', valid.replace('"checked"', 'NaN')],
+  ]) {
+    assert.notEqual(body, valid);
+    const result = run(body);
+    assert.ok(result.status > 0, label);
+    assert.doesNotMatch(result.stdout + result.stderr, /private-marker/);
+  }
   const skipped = structuredClone(report);
   skipped.checks[2].status = skipped.checks[3].status = 'skip';
   skipped.summary.pass = 3;

@@ -53,20 +53,47 @@ jobs:
           [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
           status=0
           bash bin/security-supply-chain.sh "$PWD" --json > "$report" || status=$?
-          jq -se --arg sha "$(git rev-parse --short HEAD)" --arg root "$(pwd -P)" '
-            length == 1 and (.[0] |
-              .meta.git_sha == $sha and .meta.project == $root and .meta.skills_root == $root and
-              (.checks | type == "array") and
-              ([.checks[].name] | sort) == ["gitleaks","no-git-deps","sha-pin","trufflehog","validate-packs"] and
-              all(.checks[];
-                .status == "pass" or
-                (.status == "skip" and (.name == "gitleaks" or .name == "trufflehog"))
-              ) and
-              .summary.pass == ([.checks[] | select(.status == "pass")] | length) and
-              .summary.skip == ([.checks[] | select(.status == "skip")] | length) and
-              .summary.exit == 0 and .summary.fail == 0
-            )
-          ' "$report" >/dev/null
+          python3 -I - "$report" "$(git rev-parse --short HEAD)" "$(pwd -P)" <<'PY'
+          import json
+          import sys
+
+          def unique(pairs):
+              result = dict(pairs)
+              if len(result) != len(pairs):
+                  raise ValueError
+              return result
+
+          def invalid_number(_):
+              raise ValueError
+
+          def valid(report, revision, root):
+              meta = report["meta"]
+              if (meta["git_sha"], meta["project"], meta["skills_root"]) != (revision, root, root):
+                  return False
+              scanners = {"gitleaks", "trufflehog"}
+              remaining = scanners | {"no-git-deps", "sha-pin", "validate-packs"}
+              counts = {"pass": 0, "skip": 0, "fail": 0, "exit": 0}
+              if not isinstance(report["checks"], list):
+                  return False
+              for row in report["checks"]:
+                  name, status = row["name"], row["status"]
+                  remaining.remove(name)
+                  if status != "pass" and not (status == "skip" and name in scanners):
+                      return False
+                  counts[status] += 1
+              summary = report["summary"]
+              return not remaining and all(
+                  type(summary[key]) is int and summary[key] == count for key, count in counts.items()
+              )
+
+          try:
+              with open(sys.argv[1], encoding="utf-8") as stream:
+                  report = json.load(stream, object_pairs_hook=unique, parse_constant=invalid_number)
+              if not valid(report, sys.argv[2], sys.argv[3]):
+                  raise ValueError
+          except (KeyError, TypeError, ValueError, OSError, RecursionError):
+              sys.exit("Invalid supply chain evidence")
+          PY
           exit "$status"
 
       - name: Require successful checks
