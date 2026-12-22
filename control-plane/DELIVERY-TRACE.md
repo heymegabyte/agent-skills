@@ -23,7 +23,12 @@ Do not recycle identifiers for a different behavior. Renames preserve the identi
 
 ## Executable examples
 
-Run the snippets in order in the same Bash session at the repository root with Node 24 and installed dependencies. Use a fresh scratch directory each time. Output files can be replaced.
+Run the snippets in order in the same Bash session at the repository root with Node 24 and installed dependencies. Use a fresh scratch directory each time. Reusing an independent regular output file replaces its contents.
+
+- Supply each flag once with a nonblank value. Use a command's documented options only.
+- Query accepts optional `--task`, `--requirement` and `--output`. Omit `--output` or use `--output -` for query or reconciliation JSON on standard output.
+- Keep inputs separate from all outputs. The CLI rejects input aliases, linked output files and linked subdirectories inside a compiled bundle.
+- Use a private, stable workspace. Compilation stages all files before replacing them individually, with the ledger last. If interrupted during publication, regenerate the bundle in a fresh directory.
 
 ```bash
 trace_tmp="$(mktemp -d)" || exit 1

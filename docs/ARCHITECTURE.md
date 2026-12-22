@@ -495,7 +495,7 @@ The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files 
 
 ## Validators and tools
 
-227 top-level JavaScript, TypeScript, shell, Python and extensionless Emdash scripts in `bin/`. This includes tests and helpers.
+228 top-level JavaScript, TypeScript, shell, Python and extensionless Emdash scripts in `bin/`. This includes tests and helpers.
 
 - [`__init__.py`](../bin/__init__.py)
 - [`agent-mcp-map.mjs`](../bin/agent-mcp-map.mjs)
@@ -587,6 +587,7 @@ The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files 
 - [`deep-check-knip-jscpd.sh`](../bin/deep-check-knip-jscpd.sh)
 - [`deepseek-cost-model.py`](../bin/deepseek-cost-model.py)
 - [`deepseek-routing.sh`](../bin/deepseek-routing.sh)
+- [`delivery-output.ts`](../bin/delivery-output.ts)
 - [`doc-url-audit.ts`](../bin/doc-url-audit.ts)
 - [`doctor.mjs`](../bin/doctor.mjs)
 - [`documentation-learning-responsibilities.ts`](../bin/documentation-learning-responsibilities.ts)

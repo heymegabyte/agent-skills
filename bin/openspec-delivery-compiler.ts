@@ -1,5 +1,4 @@
-import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { writeDeliveryFiles } from './delivery-output.ts';
 
 import type { CompiledArtifact } from './swarm-execution-kernel.ts';
 import type { McpCatalogScope } from './mcp-catalog-scope.ts';
@@ -117,13 +116,13 @@ export function compileHydratedDeliveryScope(scope: HydratedDeliveryScope, schem
   return { artifacts, ledgerPath: 'delivery-trace.json', ledger: structuredClone(ledger) };
 }
 
-export function writeCompiledDeliveryBundle(output: string, bundle: CompiledDeliveryBundle): void {
-  for (const artifact of bundle.artifacts) {
-    const target = join(output, artifact.path); mkdirSync(dirname(target), { recursive: true });
-    const temporary = `${target}.${process.pid}.tmp`; writeFileSync(temporary, artifact.content); renameSync(temporary, target);
-  }
-  const ledgerTarget = join(output, bundle.ledgerPath); mkdirSync(dirname(ledgerTarget), { recursive: true });
-  const temporary = `${ledgerTarget}.${process.pid}.tmp`; writeFileSync(temporary, `${JSON.stringify(bundle.ledger, null, 2)}\n`); renameSync(temporary, ledgerTarget);
+export function writeCompiledDeliveryBundle(
+  output: string, bundle: CompiledDeliveryBundle, inputs: readonly string[] = [],
+): void {
+  writeDeliveryFiles(output, [
+    ...bundle.artifacts,
+    { path: bundle.ledgerPath, content: JSON.stringify(bundle.ledger, null, 2) + '\n' },
+  ], inputs);
 }
 
 export function reconcileDeliveryTrace(ledger: Record<string, any>, evidence: TaskDeliveryEvidence[], schema: Record<string, unknown>) {
