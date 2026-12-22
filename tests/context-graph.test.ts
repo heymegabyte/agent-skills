@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { directTestCallers, testFilesFromGraph } from '../bin/context-graph-test-candidates.ts';
 import { bindCodebaseMemoryCli, GraphIndexUnavailableError, observeContextGraph, queryContextGraph, refreshContextGraph } from '../bin/context-graph.ts';
 import { orderedGraphSlices } from '../bin/context-graph-plan.ts';
 import { captureContextWorktree } from '../bin/context-worktree.ts';
@@ -111,4 +112,41 @@ test('only explicit CLI status errors qualify for an index fallback', async (t) 
     await assert.rejects(call('index_status', {}), (error) =>
       isError === true ? error instanceof GraphIndexUnavailableError : (error as { code?: unknown }).code === 1);
   }
+});
+
+const names = Array.from({ length: 13 }, (_, index) => String(index));
+function callers(values: string[]) {
+  return directTestCallers({ callers: {
+    cols: ['name', 'hop', 'test'],
+    groups: [{ qn_prefix: 'suite', rows: values.map(name => [name, 1, true]) }],
+  } });
+}
+
+test('the caller budget applies after deduplication without truncating coverage', () => {
+  assert.equal(callers([...names.slice(0, 12), '0']).length, 12);
+  assert.deepEqual(callers(names), []);
+});
+
+test('every requested caller needs a test file, including when callers share a file', () => {
+  const requested = callers(['1', '2']);
+  const lookup = (file: string) => testFilesFromGraph({
+    cols: ['name'],
+    groups: [
+      { qn_prefix: 'suite', file: 'a.test.ts', rows: [['1'], ['unrelated']] },
+      { qn_prefix: 'suite', file, rows: [['2']] },
+    ],
+  }, requested);
+  assert.deepEqual(lookup('a.test.ts'), ['a.test.ts']);
+  assert.deepEqual(lookup('b.spec.mjs'), ['a.test.ts', 'b.spec.mjs']);
+  assert.deepEqual(lookup('source.ts'), []);
+});
+
+test('truncated graph results always require broader coverage', () => {
+  const table = { cols: ['name', 'hop', 'test'], groups: [
+    { qn_prefix: 'suite', file: 'a.test.ts', rows: [['1', 1, true]] },
+  ] };
+  assert.deepEqual(directTestCallers({ callers: table, truncated: true }), []);
+  assert.deepEqual(directTestCallers({ callers: table, callers_total: 2 }), []);
+  assert.deepEqual(testFilesFromGraph({ ...table, has_more: true }, ['suite.1']), []);
+  assert.deepEqual(testFilesFromGraph({ ...table, truncated: true }, ['suite.1']), []);
 });

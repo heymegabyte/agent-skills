@@ -359,8 +359,10 @@ python3 bin/context-graph-test-run.py --workspace "$WORKTREE" \
 ```
 
 The runner checks the worktree and base commit, then runs the selected
-tests. A failing targeted run or an empty plan emits a fallback and
-runs the specified existing npm suite. The report preserves the
+tests. A failing run, an empty or incomplete plan, or more than twelve
+distinct direct callers or files triggers the broader npm suite. Each
+submitted path must resolve to a test inside the workspace. The suite
+must have a nonblank script. The report preserves the
 targeted failure if the suite passes and gives private log paths.
 Use Context Mode for bulky log inspection. Complete the task's required
 verification regardless of the advisory test selection.
