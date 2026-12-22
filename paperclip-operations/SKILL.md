@@ -2,7 +2,7 @@
 name: paperclip-operations
 description: "Use when coordinating Paperclip CEO campaigns, checking company routing or live agent capacity, syncing issues, verifying wake evidence or preparing a production handoff. For formal stage verdicts use paperclip-stage-verdict."
 priority: 3
-version: "2.1.1"
+version: "2.1.2"
 triggers:
   - Paperclip CEO
   - CEO campaign in Paperclip
@@ -80,11 +80,20 @@ Verify the company and eligible owner before assigning a Paperclip issue, then t
 
 ## 6. Verify GitHub issue sync
 
-1. Start read-only. Confirm the intended direction and company. Match the repository path and immutable GitHub ID to one active project, its primary workspace and the enabled mapping. Check archived duplicates, issue links and project grants separately. Hold conflicting cross-project or cross-company links for review. Never infer write authority from a mapping.
-2. Record the effective scheduler cadence, next run, plugin version and company interval. Compare the stored schedule with the installed manifest after any authorized reload. A reload may restore manifest defaults. Recheck the next actual start before reporting the cadence.
-3. Check job history, worker activity and the company's checkpoint together. If a worker is busy or its scope is unclear, wait and reconcile before retrying. A timeout can leave work running. Never overlap syncs, reset a checkpoint or clear a shared cancellation flag to unblock a probe. Cancel only an explicitly authorized, identified run with verified scope and confirm it stopped.
-4. Compare the same company's checkpoint before and after a natural run. Record timestamps, progress, skips and errors. Scheduler success alone proves only job completion. Global or copied progress cannot establish company delivery.
-5. Trace an eligible source change through its stable link to the intended destination and verify the expected revision appears exactly once. Check replay for duplicates and verify each requested direction independently. Without a qualifying change, report delivery unverified. Use a separately authorized fixture only within its approved scope. Keep evidence to redacted metadata.
+1. Start read-only. Verify company, direction, repository path and immutable ID against one active project, primary workspace and enabled mapping. Review archived duplicates, links and grants separately. Hold project or company conflicts. Mappings grant no writes.
+2. Record cadence, next start, plugin version and company interval. Authorized reloads may restore defaults. Compare stored and manifest schedules, then verify actual start.
+3. Reconcile history, worker and checkpoint before retry. Wait on busy or uncertain runs, including timeouts. Never overlap syncs, reset checkpoints or clear shared cancellation flags. Cancel only an explicitly authorized run after verifying identity and scope. Confirm termination.
+4. Compare company checkpoints across a natural run. Record times, progress, skips and errors. Scheduler success and global or copied progress cannot prove delivery.
+5. Verify each direction independently. Trace an eligible revision by stable link to its destination exactly once, including replay. Without a change, report unverified. Use only authorized, scoped fixtures and redacted metadata.
+
+### Diagnose a failed GitHub run
+
+- An unchanged checkpoint may reflect cached evidence. Verify fresh requests.
+- Trace installed logging. The controller journal may contain warnings absent from `plugin_logs`.
+- Filter locally by company, plugin, run window, operation, trigger, method and canonical repository. Exclude ambiguous matches.
+- Report aggregate statuses, distinct repositories and unclassified errors. Keep no raw logs, URLs, headers or bodies.
+- HTTP 401 confirms rejection but cannot distinguish expiry from revocation. Check dedicated binding and rotation metadata. Never substitute personal credentials.
+- After authorized recovery verify checkpoint progress on the next natural run and each missed change by stable link exactly once.
 
 ## Multi-Swarm Parallelization & OpenCode (DeepSeek) Offload Mandate
 

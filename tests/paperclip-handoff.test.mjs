@@ -23,4 +23,19 @@ for (const file of [
     assert.match(section, /do not pause, resume or retry/i);
     assert.match(section, /raw.*errors.*private/i);
   });
+
+  test(`${file} scopes scheduled GitHub failures and verifies recovery`, () => {
+    const text = readFileSync(new URL('../' + file, import.meta.url), 'utf8');
+    const start = text.indexOf('### Diagnose a failed GitHub run');
+    assert.ok(start > text.indexOf('## 6. Verify GitHub issue sync'));
+    const section = text.slice(start).split(/^##+ /m)[1];
+    assert.match(section, /unchanged checkpoint.*cached/i);
+    assert.match(section, /installed.*controller.*plugin_logs/s);
+    assert.match(section, /company.*plugin.*run window.*operation.*trigger.*method.*repository/);
+    assert.match(section, /aggregate.*distinct repositories.*unclassified/i);
+    assert.match(section, /no raw.*headers.*bodies/i);
+    assert.match(section, /401.*cannot distinguish expiry from revocation/);
+    assert.match(section, /dedicated.*never substitute.*personal/i);
+    assert.match(section, /next natural run.*stable link.*exactly once/);
+  });
 }
