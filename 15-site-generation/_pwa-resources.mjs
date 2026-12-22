@@ -150,12 +150,21 @@ export function resources() {
   );
   const errors = [];
   const fail = (message) => errors.push(message);
-  function pathFor(ref, base = origin) {
+  function localURL(ref, base) {
     if (!nonblank(ref)) return;
     try {
       const url = new URL(ref, base);
       if (url.origin !== new URL(base).origin || !['http:', 'https:'].includes(url.protocol))
         return;
+      return url;
+    } catch {
+      return;
+    }
+  }
+  function pathFor(ref, base = origin) {
+    const url = localURL(ref, base);
+    if (!url) return;
+    try {
       return decodeURIComponent(url.pathname);
     } catch {
       return;
@@ -172,6 +181,9 @@ export function resources() {
   const manifestPath = files.has('/site.webmanifest')
     ? '/site.webmanifest'
     : '/manifest.webmanifest';
+  const manifestURL = new URL(manifestPath, origin);
+  // Scope uses the serialized URL path. An encoded slash is not a path separator.
+  const navigationPath = (ref) => localURL(ref, manifestURL)?.pathname;
   const raw = read(manifestPath);
   let manifest;
   try {
@@ -240,5 +252,5 @@ export function resources() {
           ' static checks passed. Verify rendered installation and offline behavior separately.',
       );
   }
-  return { dist, files, read, pathFor, manifestPath, manifest, fail, image, finish };
+  return { dist, files, read, pathFor, navigationPath, manifestPath, manifest, fail, image, finish };
 }

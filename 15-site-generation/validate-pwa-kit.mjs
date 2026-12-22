@@ -4,7 +4,8 @@
 import { spawnSync } from 'node:child_process';
 import { inspectDocument, isOfflineFallback } from './_offline-document.mjs';
 import { resources, origin, nonblank, tokens, pngSize } from './_pwa-resources.mjs';
-const { dist, files, read, manifest: m, manifestPath, pathFor, image, fail, finish } = resources();
+const { dist, files, read, manifest: m, manifestPath, pathFor, navigationPath, image, fail, finish } =
+  resources();
 for (const key of [
   'name',
   'short_name',
@@ -18,10 +19,10 @@ for (const key of [
 ]) {
   if (!nonblank(m[key])) fail('Manifest needs nonempty ' + key);
 }
-const scope = pathFor(m.scope);
+const scope = navigationPath(m.scope);
 if (!scope) fail('Invalid or cross-origin scope');
 function inScope(value, label) {
-  const path = pathFor(value);
+  const path = navigationPath(value);
   if (!path || !scope || !path.startsWith(scope))
     fail(label + ': URL missing, cross-origin or outside scope');
 }

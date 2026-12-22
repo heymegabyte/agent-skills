@@ -306,3 +306,38 @@ test('offline recovery must navigate home without a forced refresh', (t) => {
     pwa(1);
   }
 });
+
+for (const field of ['start_url', 'shortcuts']) {
+  test(field + ' cannot enter manifest scope through percent decoding', (t) => {
+    const { manifest, save, pwa } = fixture(t);
+    const base = { ...manifest, scope: '/app/', start_url: '/app/home', shortcuts: [] };
+    for (const url of ['/app%2Fpage', '/%61pp/page', '/app/../outside', '//other.example/app/']) {
+      save({ ...base, [field]: field === 'start_url' ? url : [{ name: 'Launch', url }] });
+      pwa(1);
+    }
+  });
+}
+
+test('manifest navigation preserves encoded prefixes and resolves local asset filenames', (t) => {
+  const { manifest, save, put, pwa } = fixture(t);
+  put('screen one.png', png(360, 640));
+  manifest.screenshots[0].src = 'screen%20one.png';
+  for (const [scope, start_url] of [
+    ['/app%2F', '/app%2Fpage?x=1#intro'],
+    ['/app', '/application'],
+    ['/app/?v=1', './app/deep/../start'],
+    ['/site.webmanifest', '?launch=1'],
+  ]) {
+    save({ ...manifest, scope, start_url, shortcuts: [{ name: 'Open', url: start_url }] });
+    pwa(0);
+  }
+});
+
+test('encoded scope does not admit decoded paths or malformed file references', (t) => {
+  const { manifest, save, pwa } = fixture(t);
+  save({ ...manifest, scope: '/app%2F', start_url: '/app/page', shortcuts: [] });
+  pwa(1);
+  manifest.screenshots[0].src = '/bad%escape.png';
+  save();
+  pwa(1);
+});
