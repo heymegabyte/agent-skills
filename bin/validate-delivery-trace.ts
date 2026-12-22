@@ -18,7 +18,7 @@ interface TraceRecord {
   };
   delivery: {
     release: { package: string; status: string; applicability: string; version: string; artifactDigest: string };
-    consumers: Array<Identity & { status: string; integratedCommit: string; resolvedVersion: string; verificationReceiptIds: string[] }>;
+    consumers: Array<Identity & { status: string; integratedCommit: string; resolvedVersion: string; lockfilePath: string; verificationReceiptIds: string[] }>;
     production: { status: string; applicability: string; deploymentId: string };
   };
   blockers: Identity[];

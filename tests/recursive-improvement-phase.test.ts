@@ -332,3 +332,22 @@ it("rejects a missing ranked row even when an empty array has the same legacy en
   const altered = { ...state, rankedCandidates: new Array(1) };
   assert.throws(() => acceptedImprovementRequirements(altered), /sparse|digest/);
 });
+
+it("rejects the null Git revision before ranking improvements", () => {
+  assert.throws(() => evaluateImprovementPhase({ ...fixture, sourceRevision: "0".repeat(40) }), /revision/i);
+});
+
+it("rejects the null Git revision in rounds and reopenings while allowing leading zeroes", () => {
+  const zero = "0".repeat(40);
+  const sourceRevision = zero.slice(1) + "1";
+  const initial = createImprovementConvergenceState(evaluateImprovementPhase({ ...fixture, sourceRevision }));
+  const [first, second] = convergenceFixture.stableNoWinnerRounds;
+  assert.throws(() => recordImprovementConvergenceRound(initial, { ...first, sourceRevision: zero }), /revision/i);
+  const one = recordImprovementConvergenceRound(initial, { ...first, sourceRevision });
+  const done = recordImprovementConvergenceRound(one, { ...second, sourceRevision });
+  assert.equal(done.status, "converged");
+  assert.throws(() => reopenImprovementConvergence(done, {
+    ...second, sourceRevision: zero, refreshedAt: "2026-11-27T00:00:00Z",
+  }), /revision/i);
+  verifyImprovementConvergenceState(done);
+});

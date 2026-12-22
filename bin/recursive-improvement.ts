@@ -77,8 +77,8 @@ export function runImprovementWave(candidates: readonly ImprovementCandidate[], 
     if (reason) Object.assign(item, { accepted: false, reasons: [reason] });
     else accepted.push(item);
   }
-  const ledger = scored.map((item) => ({ ...item, disposition: item.accepted ? "completed" as const : "rejected-with-evidence" as const }));
-  return { accepted, ledger, terminated: accepted.length === 0, reason: accepted.length === 0 ? "confidence-floor" as const : "wave-integrated" as const };
+  const ledger = scored.map((item) => ({ ...item, disposition: item.accepted ? "accepted" as const : "rejected-with-evidence" as const }));
+  return { accepted, ledger, terminated: accepted.length === 0, reason: accepted.length === 0 ? "no-selection" as const : "candidates-selected" as const };
 }
 
 export function runBoundedImprovementRounds(initial: readonly ImprovementCandidate[], proposeNext: (round: number, prior: readonly ScoredImprovement[]) => readonly ImprovementCandidate[], policy: ImprovementPolicy, maxRounds = 5) {
@@ -91,7 +91,8 @@ export function runBoundedImprovementRounds(initial: readonly ImprovementCandida
     const wave = runImprovementWave(candidates, policy, fingerprints);
     ledger.push(...wave.ledger);
     for (const item of wave.accepted) fingerprints.add(item.fingerprint);
-    if (wave.terminated) {
+    // The initial list predates the first refresh.
+    if (round > 1 && wave.terminated) {
       consecutiveNoWinnerRounds += 1;
       if (consecutiveNoWinnerRounds >= 2) return { rounds: round, terminated: true, reason: "two-refreshed-no-winner-rounds" as const, ledger };
     } else consecutiveNoWinnerRounds = 0;
@@ -184,6 +185,9 @@ function convergenceDigest(state: Omit<ImprovementConvergenceState, "stateDigest
   return `sha256:${createHash("sha256").update(canonical(payload)).digest("hex")}`;
 }
 function requireText(value: string, label: string): void { if (typeof value !== "string" || !value.trim()) throw new Error(`${label} is required`); }
+function isImprovementRevision(value: unknown): value is string {
+  return typeof value === "string" && /^(?!0{40})[a-f0-9]{40}$/.test(value);
+}
 function dense(items: readonly unknown[]): boolean {
   if (!Array.isArray(items)) return false;
   for (let index = 0; index < items.length; index++) {
@@ -209,7 +213,7 @@ export function evaluateImprovementPhase(input: {
   requireText(input.runId, "runId"); requireText(input.changeId, "changeId"); requireText(input.evaluatedAt, "evaluatedAt");
   if (!isRecordedInstant(input.evaluatedAt)) throw new Error("invalid evaluation timestamp");
   if (typeof input.runStateDigest !== "string" || !/^sha256:[a-f0-9]{64}$/.test(input.runStateDigest)) throw new Error("runStateDigest must bind an exact orchestration state");
-  if (typeof input.sourceRevision !== "string" || !/^[a-f0-9]{40}$/.test(input.sourceRevision)) throw new Error("sourceRevision must be an exact 40-character commit");
+  if (!isImprovementRevision(input.sourceRevision)) throw new Error("sourceRevision must be an exact 40-character commit");
   validatePolicy(input.policy);
   const prior = new Set(input.priorFingerprints);
   const ids = new Set<string>();
@@ -310,7 +314,7 @@ function checkRefresh(state: ImprovementConvergenceState, refresh: ImprovementRe
   const previous = state.reopenings.at(-1)?.afterRound === state.rounds.length ? state.reopenings.at(-1) : state.rounds.at(-1);
   if (refresh.sourceRevision === undefined) {
     if (previous?.sourceRevision !== undefined) throw new Error("missing improvement refresh revision");
-  } else if (typeof refresh.sourceRevision !== "string" || !/^[a-f0-9]{40}$/.test(refresh.sourceRevision)) {
+  } else if (!isImprovementRevision(refresh.sourceRevision)) {
     throw new Error("invalid improvement refresh revision");
   }
   if (typeof refresh.refreshedAt !== "string" || !isRecordedInstant(refresh.refreshedAt) ||
