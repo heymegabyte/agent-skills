@@ -156,6 +156,59 @@ class Recovery(unittest.TestCase):
             self.assertEqual(run.returncode, 2)
             self.assertNotIn(b"Traceback", run.stderr)
 
+    def invoke(self, *args):
+        return subprocess.run([sys.executable, "-B", RECOVER, *args], cwd=self.root, capture_output=True, timeout=5)
+
+    def test_private_failures_and_repeated_arguments_have_no_observations(self):
+        ref = self.store.retain(b"PRIVATE_FIXTURE\n")
+        missing = self.root / "PRIVATE_FIXTURE"
+        for args, status in [
+            (["--store", missing, ref], 1),
+            (["--stats-store", missing], 1),
+            (["--stats-s", self.folder], 2),
+            (["--stats-store", missing, "--stats-store", self.folder], 2),
+            (["--store", missing, "--store", self.folder, ref], 2),
+            (["--store", self.folder, "--contains", "x", "--contains", "PRIVATE_FIXTURE", ref], 2),
+            (["--store", self.folder, "--PRIVATE_FIXTURE", ref], 2),
+        ]:
+            with self.subTest(args=args):
+                result = self.invoke(*args)
+                self.assertEqual(result.returncode, status)
+                self.assertEqual(result.stdout, b"")
+                self.assertTrue(result.stderr)
+                self.assertNotIn(b"PRIVATE_FIXTURE", result.stderr)
+                self.assertNotIn(b"Traceback", result.stderr)
+        self.assertIsNone(self.store.recovery_stats())
+
+    def test_duplicate_cleanup_never_removes_an_expired_run(self):
+        with subprocess.Popen([sys.executable, "-c", "pass"]) as child:
+            child.wait(timeout=5)
+        run = stores.create_run(self.folder, child.pid)
+        old = time.time() - stores.LIFETIME_SECONDS - 100
+        for item in [*run.iterdir(), run]:
+            os.utime(item, (old, old))
+        for args in [["--prune-root", self.root, "--prune-root", self.folder], ["--prune", self.folder]]:
+            self.assertEqual(self.invoke(*args).returncode, 2)
+            self.assertTrue(run.is_dir())
+        result = self.invoke("--prune-root", self.folder)
+        self.assertEqual(result.returncode, 0)
+        self.assertFalse(run.exists())
+
+    def test_failed_output_never_counts_as_a_retrieval(self):
+        ref = self.store.retain(b"private" * 20000)
+        read_end, write_end = os.pipe()
+        os.close(read_end)
+        with os.fdopen(write_end, "wb") as sink:
+            result = subprocess.run(
+                [sys.executable, "-B", RECOVER, "--store", self.folder, ref],
+                stdout=sink,
+                stderr=subprocess.PIPE,
+                timeout=5,
+            )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn(b"Traceback", result.stderr)
+        self.assertIsNone(self.store.recovery_stats())
+
 
 if __name__ == "__main__":
     unittest.main()

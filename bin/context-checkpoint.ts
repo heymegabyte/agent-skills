@@ -35,6 +35,13 @@ export function assertContextCheckpoint(value: unknown, recordedAt: string): ass
     && nonempty(item.reference) && sha256(item.sha256) && typeof item.complete === 'boolean')) {
     throw new Error('Invalid context checkpoint evidence references');
   }
+  const references = new Set<string>();
+  for (const { reference } of evidence) {
+    if (references.has(reference) || (reference.startsWith('rtk:') && !/^rtk:[a-f0-9]{32}$/.test(reference))) {
+      throw new Error('Duplicate or malformed context evidence reference');
+    }
+    references.add(reference);
+  }
   for (const key of ['decisions', 'failedAttempts', 'uncertainties', 'tests']) {
     const entries = value[key];
     if (!Array.isArray(entries) || !entries.every(nonempty)) throw new Error(`Invalid context checkpoint ${key}`);

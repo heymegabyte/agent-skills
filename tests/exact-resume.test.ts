@@ -1,3 +1,4 @@
+import { assertContextCheckpoint } from '../bin/context-checkpoint.ts';
 import { fixtureResponsibilities } from './fixtures/responsibility-receipts.ts';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -211,4 +212,37 @@ test('context evidence resolver recovers exact bytes from the existing RTK store
   assert.equal(bindRtkContextEvidence(new Map())(`rtk:${artifact}`), undefined);
   rmSync(join(root, artifact));
   assert.equal(resolve(`rtk:${artifact}`), undefined);
+});
+
+test('checkpoint evidence cannot repeat a reference or use malformed RTK names', () => {
+  const sha256 = 'a'.repeat(64);
+  const reference = 'rtk:' + 'f'.repeat(32);
+  const entry = { sha256, reference, complete: true };
+  const context = {
+    taskId:'test', worktree:{repoId:'r',worktreeRoot:'/repo',commit:'a'.repeat(40),dirtyFingerprint:sha256},
+    policyVersion:'test', toolVersions:{rtk:'1.2.1'}, decisions:[], failedAttempts:[], uncertainties:[], tests:[],
+    nextAction:'verify', expiresAt:'2026-02-01T00:00:00Z',
+  };
+  const check = (evidence: unknown[]) => assertContextCheckpoint({ ...context, evidence },'2026-01-01T00:00:00Z');
+  check([entry, { ...entry, reference:'artifact:diagnostic' }]);
+  assert.throws(() => check([entry, { ...entry, complete:false }]), /evidence/);
+  assert.throws(() => check([{ ...entry, reference:'rtk:invalid' }]), /evidence/);
+});
+
+test('bound RTK recovery ignores Python startup output and malformed host paths', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'context-rtk-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const id = 'b'.repeat(32);
+  const key = 'rtk:' + id;
+  writeFileSync(join(root, id), Buffer.from([255,0,10]), { mode: 0o600 });
+  writeFileSync(join(root,'sitecustomize.py'), 'print("unrelated startup output")\n');
+  const prior = process.env.PYTHONPATH;
+  try {
+    process.env.PYTHONPATH = root;
+    assert.deepEqual(bindRtkContextEvidence(new Map([[id, root]]))(key), Buffer.from([255,0,10]));
+    assert.equal(bindRtkContextEvidence(new Map([[id, root+'\0bad']]))(key), undefined);
+  } finally {
+    if (prior === undefined) delete process.env.PYTHONPATH;
+    else process.env.PYTHONPATH = prior;
+  }
 });
