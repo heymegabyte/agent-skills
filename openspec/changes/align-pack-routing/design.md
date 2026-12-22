@@ -10,6 +10,8 @@
 
 ## Section research
 
+These ranges describe `66bbec92`. The subsequent [release checks](../verify-pack-review-sources/design.md) also inspect member paths and overlap decisions. Local routing only selects the eligible declared IDs.
+
 ### bin/skill-router.py
 
 - Lines 53–65. Load the shared reader from the checkout alongside skill metadata. [docs.python.org](https://docs.python.org/3/library/sys.html).

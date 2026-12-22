@@ -1,6 +1,6 @@
 ## Why
 
-- The hook scans list lines without checking pack identity or uniqueness. A malformed local declaration can affect selection even though validation rejects it.
+- Before `66bbec92`, the hook scanned list lines without checking pack identity or uniqueness. A malformed local declaration could affect selection even when validation rejected it.
 
 ## What changes
 

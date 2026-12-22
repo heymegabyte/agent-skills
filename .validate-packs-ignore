@@ -1,9 +1,12 @@
-# One rule slug followed by the exact reviewed pack names. Changes reopen review.
+# Each record names one rule stem and its complete set of at least three distinct packs.
+# Recheck the reason against _packs/*.yml when membership changes, including removals.
 # Payment processing spans service integration, storefronts and billing.
 payments backend ecommerce payments
 # Historical evidence applies to writing, asset selection and site generation.
 timeline-authenticity content media website-build
-# Visual requirements apply from design through implementation and site assembly.
+# Shared components apply from design through implementation and site assembly.
 theme-tools-canonical-components design frontend website-build
+# Review readable foreground and background pairs in designs, components and assembled pages.
 text-contrast design frontend website-build
+# Evaluate visual quality during design, frontend implementation and final page review.
 gorgeous-by-default design frontend website-build

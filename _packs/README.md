@@ -9,7 +9,15 @@ A pack groups skill, rule and helper files that ship together. Its name can also
 - Use a numbered category directory with a `SKILL.md`, a `rules/<slug>` Markdown file or an extensionless `bin/<command>` ID that resolves to one file.
 - Each member occurs once per pack. Every numbered category and rule must appear in at least one pack. A declared `pack` must include its owner.
 - Run `npm run validate:packs` and `npm run check:catalog` from the repository root. Release validation requires Python 3.9+ with PyYAML 6.
-- Review any rule used by three or more packs. Record intentional overlap in `.validate-packs-ignore` with the rule slug and exact pack names. Any membership change reopens review.
+- Keep pack declarations, member files, their immediate directories and the overlap record local. The release check rejects symbolic links at those paths.
+- Run `npm run check:platform-policy` to check the scoped platform list. Every member of the platform pack needs a reviewed rule record.
+
+## Reviewing shared rules
+
+- Review any rule used by three or more packs. Compare each pack's purpose with the rule. Record the reason in a comment in [the overlap list](../.validate-packs-ignore).
+- Write the rule filename stem followed by all current pack names, each once. Order is immaterial. Never list a wildcard or path. Remove obsolete decisions when fewer than three owners remain.
+- Adding, replacing or removing an owner reopens review. Missing decisions and expired sets produce warnings. Malformed records fail validation.
+- For automation, run `node scripts/validate-packs.mjs --files`. Read the JSON array from standard output and review warnings on standard error. A successful exit can include warnings.
 
 ## Pack list
 

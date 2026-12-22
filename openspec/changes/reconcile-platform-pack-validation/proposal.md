@@ -1,6 +1,6 @@
 ## Why
 
-The approved parallel-delivery rule moved into the platform pack in source commit d791e90d. The scoped policy manifest and validation allowlist still describe the previous membership, which rejects the current pack.
+The approved parallel-delivery rule moved into the platform pack in source commit `d791e90d`. Before `42a5c851`, the scoped policy manifest and validation list still described the previous membership and rejected the updated pack.
 
 ## What Changes
 

@@ -122,16 +122,32 @@ def claims(packs, paths):
     return count, drift
 
 
+def regular_source(path, kind):
+    try:
+        mode = path.lstat().st_mode
+    except FileNotFoundError:
+        return False
+    if not stat.S_ISREG(mode):
+        raise ValueError(f"{path}: expected a regular {kind} file")
+    return True
+
+
 def check_overlaps(owners):
     reviewed = {}
     path = Path(".validate-packs-ignore")
-    if path.is_file():
+    if regular_source(path, "review"):
         for line in path.read_text(encoding="utf-8").splitlines():
             words = line.partition("#")[0].split()
             if not words:
                 continue
             slug, *names = words
-            if slug in reviewed or len(set(names)) < 3 or len(names) != len(set(names)):
+            if (
+                not re.fullmatch(r"[a-zA-Z0-9_-]+", slug)
+                or slug in reviewed
+                or len(names) < 3
+                or len(names) != len(set(names))
+                or not all(PACK_NAME.fullmatch(name) for name in names)
+            ):
                 raise ValueError(f"{path}: invalid overlap review for {slug}")
             reviewed[slug] = set(names)
     warnings = []
@@ -157,7 +173,10 @@ def verify(packs):
                 candidates = [member + ext for ext in ("", ".mjs", ".js", ".ts", ".py", ".sh")]
             else:
                 candidates = [member + "/SKILL.md"]
-            matches = [p for p in candidates if Path(p).is_file()]
+            parent = Path(candidates[0]).parent
+            if not stat.S_ISDIR(parent.lstat().st_mode):
+                raise ValueError(f"{name}.yml: {parent}: expected a local directory")
+            matches = [p for p in candidates if regular_source(Path(p), "member")]
             if len(matches) != 1:
                 raise ValueError(f"{name}.yml: expected one file for {member}, found {matches}")
             files.add(matches[0])

@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
@@ -19,7 +19,7 @@ function fixture(t) {
   }
   const pack = (name, members) => put('_packs/' + name + '.yml',
     'name: ' + name + '\ndescription: Fixture\nmembers:\n' + members.map(x => '  - ' + x + '\n').join(''));
-  const run = () => spawnSync(process.execPath, ['scripts/validate-packs.mjs'], { cwd: root, encoding: 'utf8' });
+  const run = (...args) => spawnSync(process.execPath, ['scripts/validate-packs.mjs', ...args], { cwd: root, encoding: 'utf8', timeout: 5000 });
   const claims = (args = ['--json']) => spawnSync('bash', ['bin/check-pack-frontmatter.sh', ...args], {
     cwd: root, encoding: 'utf8', timeout: 5000,
   });
@@ -152,3 +152,56 @@ test('pack claims withhold reports when metadata or parser output is missing', t
   assert.notEqual(malformed.status, 0);
   assert.doesNotMatch(malformed.stderr, /0 drift|claims match/);
 });
+
+test('review records must be local files with distinct canonical owners', t => {
+  const { root, run, put } = fixture(t);
+  const name = '.validate-packs-ignore';
+  const file = join(root, name);
+  const copy = join(root, 'review-copy');
+  put('review-copy', 'shared a b core\n');
+  symlinkSync(copy, file);
+  for (const kind of ['linked', 'dangling', 'directory']) {
+    if (kind === 'dangling') rmSync(copy);
+    if (kind === 'directory') {
+      rmSync(file);
+      mkdirSync(file);
+    }
+    const result = run();
+    assert.equal(result.status, 1, kind);
+    assert.match(result.stderr, /regular.*review/);
+  }
+  rmSync(file, { recursive: true });
+  for (const text of ['../shared a b core', 'shared a b ../core', 'shared a a b core',
+    'shared a b', 'shared a b core\nshared a b core']) {
+    put(name, text + '\n');
+    assert.equal(run().status, 1, text);
+  }
+});
+
+test('files mode reports changed ownership and keeps stdout machine readable', t => {
+  const { run, put, pack } = fixture(t);
+  pack('a', ['rules/shared']);
+  pack('b', ['rules/shared']);
+  put('.validate-packs-ignore', 'shared core a c # old owner\n');
+  const result = run('--files');
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(JSON.parse(result.stdout).includes('rules/shared.md'));
+  assert.match(result.stderr, /shared: review expired/);
+  put('.validate-packs-ignore', 'shared b core a\n');
+  assert.equal(run('--files').stderr, '');
+  assert.equal(run('--file').status, 2);
+  assert.equal(run('--files', '--files').status, 2);
+});
+
+for (const path of ['01-example/SKILL.md', '01-example', 'bin/check.mjs']) {
+  test('release rejects a linked pack member at ' + path, t => {
+    const { root, run } = fixture(t);
+    const entry = join(root, path);
+    const copy = join(root, 'relocated');
+    renameSync(entry, copy);
+    symlinkSync(copy, entry, path === '01-example' ? 'dir' : 'file');
+    const result = run();
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /local directory|regular member/);
+  });
+}

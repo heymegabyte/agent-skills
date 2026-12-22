@@ -12,6 +12,7 @@ from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bin/lib"))
+from pack_contract import named_pack
 from skill_metadata import decode_header, yaml
 
 EXPECTED = {
@@ -209,7 +210,13 @@ def validate(root: Path) -> list[str]:
     errors.extend(decisions(manifest))
     if manifest.get("upstream") != "reference/remotion-upstream.json":
         errors.append("Remotion upstream path drift")
-    memberships = {pack: re.findall(r"^\s*-\s+(rules/[\w-]+)\s*$", read(path), re.M) for pack, path in PACKS.items()}
+    memberships: dict[str, list[str]] = {}
+    for pack, path in PACKS.items():
+        try:
+            memberships[pack] = named_pack(root / "_packs", pack)
+        except (OSError, ValueError) as exc:
+            errors.append(f"{path}: invalid pack declaration ({exc})")
+            memberships[pack] = []
     for path, (pack, review_date) in RULE_OWNERS.items():
         lines = read(path).splitlines()
         try:
@@ -224,8 +231,6 @@ def validate(root: Path) -> list[str]:
         member_count = memberships[pack].count(path[:-3])
         if member_count == 0:
             errors.append(f"{path}: absent from {pack} pack")
-        elif member_count > 1:
-            errors.append(f"{path}: duplicate in {pack} pack")
         reviewed = fields.get("last_reviewed")
         if type(reviewed) is date:
             reviewed = reviewed.isoformat()
@@ -234,7 +239,6 @@ def validate(root: Path) -> list[str]:
     for member in memberships["platform"]:
         if member + ".md" not in RULE_OWNERS or RULE_OWNERS[member + ".md"][0] != "platform":
             errors.append(f"{member}: unexpected platform pack member")
-            read(member + ".md")
     referenced = ["reference/platform-stack.json"]
     for key in ("prompt", "research", "upstream"):
         path = manifest.get(key)
@@ -272,10 +276,12 @@ def validate(root: Path) -> list[str]:
         *ENTRYPOINTS,
         "scripts/check-platform-policy.py",
         "bin/lib/skill_metadata.py",
+        "bin/lib/pack_contract.py",
         *dict.fromkeys(referenced + distribution),
     ]
     for path in needed:
-        read(path)
+        if path not in PACKS.values():
+            read(path)
         if not any(fnmatch.fnmatchcase(path, pattern) for pattern in include):
             errors.append(f"Distribution excludes {path}")
     scripts = package.get("scripts")

@@ -209,7 +209,8 @@ const validationFiles = [
 ];
 for (const file of validationFiles) required.add(file);
 const packCheck = 'scripts/validate-packs.mjs';
-for (const file of [packCheck, 'bin/lib/pack_contract.py', '.validate-packs-ignore']) required.add(file);
+const platformCheck = 'scripts/check-platform-policy.py';
+for (const file of [packCheck, platformCheck, 'bin/lib/pack_contract.py', '.validate-packs-ignore']) required.add(file);
 const packFiles = JSON.parse(execFileSync(process.execPath, [join(ROOT, packCheck), '--files'], { encoding: 'utf8' }));
 for (const file of packFiles) required.add(file);
 
@@ -291,6 +292,7 @@ try {
   execFileSync('python3', [join(unpacked, 'bin/audit-doctrine.py'), '--gate'], { cwd: destination });
   execFileSync(process.execPath, [join(unpacked, routeHealth), '--ci'], { cwd: unpacked, stdio: 'inherit' });
   execFileSync(process.execPath, [join(unpacked, packCheck)], { cwd: unpacked, stdio: 'inherit' });
+  execFileSync('python3', ['-B', join(unpacked, platformCheck)], { cwd: unpacked, stdio: 'inherit' });
   execFileSync(process.execPath, ['--test', join(unpacked, 'bin/forge-skill-from-openapi.test.mjs')], { cwd: unpacked, stdio: 'inherit' });
   execFileSync('bash', [join(unpacked, 'scripts/validate-skills.sh'), unpacked, '--archive-content'], { cwd: unpacked, stdio: 'inherit' });
   const fleet = JSON.parse(execFileSync(process.execPath, [join(unpacked, 'bin/sync-paperclip-fleet.mjs')], { cwd: unpacked, encoding: 'utf8' }));

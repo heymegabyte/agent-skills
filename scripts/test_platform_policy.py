@@ -30,6 +30,7 @@ class PolicyTests(unittest.TestCase):
             "package.json",
             "scripts/check-platform-policy.py",
             "bin/lib/skill_metadata.py",
+            "bin/lib/pack_contract.py",
         ]
         for path in paths:
             target = self.root / path
@@ -178,6 +179,29 @@ class PolicyTests(unittest.TestCase):
     def test_manifest_distribution_omission(self):
         self.patch_json("reference/platform-stack.json", lambda d: d["distributionFiles"].remove(d["prompt"]))
         self.assertIn("Policy distributionFiles omits prompts/platform-convergence.md", MODULE.validate(self.root))
+
+    def test_platform_checks_the_complete_declaration(self):
+        path = self.root / "_packs/platform.yml"
+        source = path.read_text()
+        for candidate in [
+            source.replace("name: platform", "name: core"),
+            source + "  - rules/platform-agent-ui\n",
+            source + "  - bin/check-skill-length\n",
+            source + "  - 01-example\n",
+        ]:
+            with self.subTest(member=candidate.splitlines()[-1]):
+                path.write_text(candidate)
+                self.assertTrue(MODULE.validate(self.root))
+
+    def test_platform_rejects_a_linked_pack_and_missing_shared_reader(self):
+        path = self.root / "_packs/platform.yml"
+        moved = path.rename(self.root / "copy.yml")
+        path.symlink_to(moved)
+        self.assertTrue(any("invalid pack declaration" in error for error in MODULE.validate(self.root)))
+        path.unlink()
+        moved.rename(path)
+        (self.root / "bin/lib/pack_contract.py").unlink()
+        self.assertTrue(any(e.startswith("bin/lib/pack_contract.py:") for e in MODULE.validate(self.root)))
 
     def test_missing_pack_member(self):
         path = self.root / "_packs/platform.yml"
