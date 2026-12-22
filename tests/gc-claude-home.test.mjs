@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, truncateSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, linkSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, truncateSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -81,4 +81,35 @@ test('linked Claude roots and linked descendants leave the original data intact'
   symlinkSync(path(), linked.path());
   assert.notEqual(linked.run('--apply').status, 0);
   assert.ok(existsSync(old) && existsSync(target));
+});
+
+test('hard-linked snapshots protect the entire session without blocking independent cleanup', t => {
+  const { run, file, path } = fixture(t);
+  const sibling = file('file-history/shared', 'first', 1);
+  const first = file('file-history/shared/nested', 'a', 1);
+  const second = path('file-history/shared/nested/b');
+  linkSync(first, second);
+  const expired = file('file-history/expired', 'ordinary', 1);
+  const preview = run();
+  assert.equal(preview.status, 0, preview.stderr);
+  assert.ok(existsSync(expired));
+  const result = run('--apply');
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok([sibling, first, second].every(existsSync));
+  assert.ok(!existsSync(expired));
+  for (const output of [preview.stdout, result.stdout]) assert.match(output, /file-history: .*1 skipped/);
+});
+
+test('externally linked backups are excluded before counting the twenty retention slots', t => {
+  const { run, file, path } = fixture(t);
+  const outside = file('projects', 'original', 1);
+  const sibling = file('backups/shared', 'sibling', 1);
+  const linked = path('backups/shared/link');
+  linkSync(outside, linked);
+  const ordinary = Array.from({ length: 21 }, (_, i) => file('backups', String(i), i + 1));
+  const result = run('--apply');
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(!existsSync(ordinary[0]));
+  assert.ok([outside, sibling, linked, ...ordinary.slice(1)].every(existsSync));
+  assert.match(result.stdout, /backups: .*1 skipped/);
 });

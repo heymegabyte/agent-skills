@@ -2,6 +2,7 @@
 /** Local retention override for ~/.claude. Run without arguments to preview.
  * --apply permanently prunes whole history sessions older than 30 days or
  * beyond 100 MiB, and keeps the newest 20 entries in each backup directory.
+ * Entries containing hard-linked files, symlinks or special files are skipped.
  * Stop concurrent writers before applying. Pruned snapshots cannot be rewound.
  */
 import { lstatSync, readdirSync, rmdirSync, unlinkSync } from 'node:fs';
@@ -20,6 +21,8 @@ function directory(path) {
 
 function inspect(path) {
   const stat = lstatSync(path);
+  // Unlinking one name changes ctime for all remaining names of that inode.
+  if (stat.isFile() && stat.nlink !== 1) return null;
   if (stat.isFile()) return { path, stat, bytes: stat.size, newest: stat.mtimeMs };
   if (!stat.isDirectory()) return null;
   const children = readdirSync(path).map(name => inspect(join(path, name)));
@@ -40,7 +43,8 @@ function plan(name, cutoff) {
   if (!stat) return null;
   const history = name === 'file-history';
   const reportOnly = name === 'cache' || name === 'paste-cache';
-  const entries = readdirSync(path).map(file => inspect(join(path, file))).filter(Boolean);
+  const names = readdirSync(path);
+  const entries = names.map(file => inspect(join(path, file))).filter(Boolean);
   const time = item => history ? item.newest : item.stat.mtimeMs;
   entries.sort((a, b) => time(b) - time(a) || a.path.localeCompare(b.path));
   let kept = 0;
@@ -50,7 +54,7 @@ function plan(name, cutoff) {
     if (!reportOnly && expired) remove.push(item);
     else kept += item.bytes;
   }
-  return { path, name, stat, kept, remove, reportOnly };
+  return { path, name, stat, kept, remove, reportOnly, skipped: names.length - entries.length };
 }
 
 function unchanged({ path, stat }) {
@@ -79,12 +83,12 @@ function main(args) {
   console.log(apply ? 'APPLYING local retention' : 'DRY-RUN (use --apply to prune)');
   let total = 0;
   for (const group of plans) {
-    const { name, kept, remove, reportOnly } = group;
+    const { name, kept, remove, reportOnly, skipped } = group;
     if (apply) for (const item of remove) prune(item, [{ path: root, stat }, group]);
     const bytes = remove.reduce((sum, item) => sum + item.bytes, 0);
     total += bytes;
     console.log(name + ': ' + format(kept) + (reportOnly ? ' (informational)' :
-      ' kept, ' + remove.length + ' entries ' + (apply ? 'removed' : 'removable') + ', ' + format(bytes)));
+      ' kept, ' + remove.length + ' entries ' + (apply ? 'removed' : 'removable') + ', ' + format(bytes)) + (skipped ? ', ' + skipped + ' skipped' : ''));
   }
   console.log('TOTAL logical size ' + (apply ? 'removed' : 'removable') + ': ' + format(total));
 }
