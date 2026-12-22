@@ -55,6 +55,8 @@ test('controlled registry closes source, publication, consumer, behavior, and co
     assert.equal(receipt.state, 'closed');
     assert.equal(receipt.evidenceStrength, 'controlled-local-fixture');
     assert.equal(receipt.evidence.commitEvidence, 'simulated-fixture-identifiers');
+    assert.equal(receipt.evidence.sourceRepository, 'heymegabyte/theme.tools');
+    assert.equal(receipt.evidence.consumerRepository, 'heymegabyte/prompt-hydration-consumer');
     assert.ok(receipt.evidence.archiveBytes > 0);
     assert.deepEqual(JSON.parse(receipt.evidence.behaviorOutput), {
       name: '@theme.tools/prompt-hydration-probe', version: '1.0.1', consumer: 'agent-skills', behavior: 'verified',
@@ -128,8 +130,10 @@ test('release evidence fails closed at the missing stage', async t => {
   const scenario = JSON.parse(readFileSync(scenarioFile, 'utf8'));
   const metadata = JSON.parse(readFileSync(join(fixture, 'registry-metadata.json'), 'utf8'));
   const archive = readFileSync(join(fixture, 'theme.tools-prompt-hydration-probe-1.0.1.tgz'));
+  let requests = 0;
   let payload: Buffer | undefined;
   const server = createServer((request, response) => {
+    requests++;
     if (request.url === scenario.release.registryPath) response.end(JSON.stringify(metadata));
     else if (payload && request.url === metadata.versions['1.0.1'].dist.tarball) response.end(payload);
     else response.writeHead(404).end();
@@ -147,6 +151,30 @@ test('release evidence fails closed at the missing stage', async t => {
     assert.equal(receipt.state, 'blocked');
     assert.deepEqual(receipt.pendingExternalEdge.missing, [stage]);
   }
+  payload = archive;
+  for (const [replacement, stage] of [
+    [{ consumer: { ...scenario.consumer, repository: 'other/consumer' } }, 'consumer-manifest'],
+    [{ source: { ...scenario.source, repository: 'other/source' } }, 'source-validation'],
+    [{ source: { ...scenario.source, commit: 'a'.repeat(40) } }, 'source-commit'],
+    [{ consumer: { ...scenario.consumer, expectedCommit: 'b'.repeat(40) } }, 'consumer-commit'],
+    [{ schemaVersion: '2.0.0' }, 'source-validation'],
+    [{ requiredEvidence: [] }, 'source-validation'],
+    [{ requiredEvidence: [...scenario.requiredEvidence.slice(1), 'source-commit'] }, 'source-validation'],
+  ] as const) {
+    writeFileSync(scenarioFile, JSON.stringify({ ...scenario, ...replacement }));
+    await expectBlocked(stage);
+  }
+  writeFileSync(scenarioFile, JSON.stringify(scenario));
+  for (const extra of [
+    ['--evidence-level'], ['--evidence-level', 'source-only', '--evidence-level'],
+    ['--registry', registry], ['--scenario', scenarioFile], ['--json'], ['--registry', ' '],
+  ]) {
+    const run = await runVerifier(['verify', '--scenario', scenarioFile, '--registry', registry, '--json', ...extra], scratch);
+    assert.equal(run.status, 2, extra.join(' '));
+    assert.equal(run.stdout, '');
+  }
+  assert.equal(requests, 0);
+  payload = undefined;
   await expectBlocked('registry-publication');
   payload = Buffer.from('wrong archive');
   await expectBlocked('published-version-observation');

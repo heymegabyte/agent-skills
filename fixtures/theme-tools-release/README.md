@@ -6,6 +6,10 @@ Run `npm run check:release-probe` at the root of a full Git checkout. This suite
 
 The test serves the checked-in archive created with `npm pack ./probe --ignore-scripts` inside `controlled-registry`. The verifier compares the downloaded SHA-512 with the archive, registry record, scenario and consumer lock. It installs those bytes, checks the installed files against the local probe and verifies the imported function's result.
 
+Keep the scenario at version `1.0.0` with all eight evidence stages exactly once. The source is `heymegabyte/theme.tools` and the recipient is `heymegabyte/prompt-hydration-consumer`. The verifier checks these identities and the synthetic revisions against the fixture contract.
+
+Use each CLI flag once. With `--evidence-level source-only`, a valid source produces a blocked receipt and exit code 1 without a registry request. Invalid CLI options exit with code 2.
+
 The source and consumer commit IDs are synthetic. A closed run proves the fixture behavior only. To change the probe, rebuild its archive, update the three integrity pins, and rerun the positive and negative cases.
 
 ## Historical SDK 1.0.4

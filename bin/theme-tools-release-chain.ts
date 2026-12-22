@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
+import { parseArgs as parseOptions } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { isCliEntrypoint } from './cli-entrypoint.ts';
 
@@ -27,19 +28,24 @@ interface Args { command: string; scenario: string; registry?: string; evidenceL
 
 function parseArgs(argv: readonly string[]): Args {
   const [command = ''] = argv;
-  let scenario = '';
-  let registry: string | undefined;
-  let evidenceLevel: string | undefined;
-  let json = false;
-  for (let index = 1; index < argv.length; index += 1) {
-    const value = argv[index];
-    if (value === '--scenario') scenario = argv[++index] ?? '';
-    else if (value === '--registry') registry = argv[++index];
-    else if (value === '--evidence-level') evidenceLevel = argv[++index];
-    else if (value === '--json') json = true;
-    else throw new Error(`unknown argument: ${value}`);
+  const { values, tokens } = parseOptions({
+    args: argv.slice(1),
+    options: {
+      scenario: { type: 'string' },
+      registry: { type: 'string' },
+      'evidence-level': { type: 'string' },
+      json: { type: 'boolean', default: false },
+    },
+    tokens: true,
+  });
+  const seen = new Set<string>();
+  for (const token of tokens) {
+    if (token.kind !== 'option' || seen.has(token.name) || (token.value !== undefined && !token.value.trim())) {
+      throw new Error('Expected each option once with a nonblank value');
+    }
+    seen.add(token.name);
   }
-  if (evidenceLevel !== undefined && evidenceLevel !== 'source-only') throw new Error('Unknown evidence level');
+  const { scenario, registry, json, 'evidence-level': evidenceLevel } = values;
   if (command !== 'verify' || !scenario) throw new Error('usage: theme-tools-release-chain.ts verify --scenario PATH [--registry URL] [--evidence-level source-only] [--json]');
   return { command, scenario: resolve(scenario), registry, evidenceLevel, json };
 }
@@ -49,6 +55,11 @@ const fixture = resolve(root, 'fixtures/theme-tools-release/controlled-registry'
 const consumer = resolve(fixture, 'consumer');
 const archive = 'theme.tools-prompt-hydration-probe-1.0.1.tgz';
 const packageName = '@theme.tools/prompt-hydration-probe';
+
+const requiredStages = [
+  'source-validation', 'source-commit', 'registry-publication', 'published-version-observation',
+  'consumer-manifest', 'consumer-lockfile', 'consumer-behavior', 'consumer-commit',
+];
 
 interface Manifest {
   name: string;
@@ -122,17 +133,21 @@ function blockedReceipt(scenario: Scenario, missing: readonly string[]) {
 }
 
 export async function verifyReleaseChain(args: Args) {
+  if (args.evidenceLevel !== undefined && args.evidenceLevel !== 'source-only') throw new Error('Unknown evidence level');
   const scenario = readJson<Scenario>(args.scenario);
+  if (!scenario?.source || !scenario.release || !scenario.consumer) throw new Error('Incomplete release scenario');
   const blocked = (...missing: string[]) => ({ ok: false, receipt: blockedReceipt(scenario, missing) });
+  if (scenario.schemaVersion !== '1.0.0' || !Array.isArray(scenario.requiredEvidence) ||
+      scenario.requiredEvidence.length !== requiredStages.length ||
+      !requiredStages.every(stage => scenario.requiredEvidence.includes(stage))) return blocked('source-validation');
   const expected = scenario.release.expectedVersion;
   const source = readJson<Manifest>(resolve(fixture, 'probe/package.json'));
-  if (scenario.source.validated !== true || source.name !== scenario.package || scenario.package !== packageName ||
+  if (scenario.source.repository !== 'heymegabyte/theme.tools' || scenario.source.validated !== true || source.name !== scenario.package || scenario.package !== packageName ||
       source.version !== scenario.source.version || expected !== scenario.source.version) return blocked('source-validation');
-  if (!/^[a-f0-9]{40}$/.test(scenario.source.commit)) return blocked('source-commit');
-  if (args.evidenceLevel === 'source-only') {
-    return blocked('registry-publication', 'published-version-observation', 'consumer-manifest',
-      'consumer-lockfile', 'consumer-behavior', 'consumer-commit');
-  }
+  if (scenario.source.commit !== '1'.repeat(40)) return blocked('source-commit');
+  if (args.evidenceLevel === 'source-only') return blocked(...requiredStages.slice(2));
+  if (scenario.consumer.repository !== 'heymegabyte/prompt-hydration-consumer') return blocked('consumer-manifest');
+  if (scenario.consumer.expectedCommit !== '2'.repeat(40)) return blocked('consumer-commit');
   if (!args.registry) return blocked('registry-publication', 'published-version-observation');
   const registry = new URL(args.registry);
   if (registry.protocol !== 'http:' || registry.hostname !== '127.0.0.1' || !registry.port ||
@@ -179,7 +194,6 @@ export async function verifyReleaseChain(args: Args) {
   if (scenario.consumer.verificationCommand !== 'node verify.mjs') return blocked('consumer-behavior');
   const behaviorOutput = observeConsumer(bytes, expected);
   if (!behaviorOutput) return blocked('consumer-behavior');
-  if (!/^[a-f0-9]{40}$/.test(scenario.consumer.expectedCommit)) return blocked('consumer-commit');
 
   return {
     ok: true,
