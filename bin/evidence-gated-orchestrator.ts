@@ -17,6 +17,7 @@ import { isCliEntrypoint } from './cli-entrypoint.ts';
 import {
   convergeArchitecture,
   discoverProviderSlotCapabilities,
+  isProviderAvailable,
   evaluateConferenceRiskGate,
   evaluateSaturation,
   executeResearch,
@@ -80,7 +81,7 @@ interface PromptSliceBrief {
 }
 
 function requireAvailableArchitect(assignment: ArchitectAssignmentReceipt, snapshot?: ProviderCapabilitySnapshot): void {
-  if (snapshot?.[assignment.architectFamily]?.available === false) {
+  if (snapshot !== undefined && !isProviderAvailable(snapshot, assignment.architectFamily)) {
     throw new Error(`Architect provider is unavailable: ${assignment.architectFamily}`);
   }
 }
@@ -516,6 +517,10 @@ function validateIntake(input: PipelineInput): void {
   if (!text(input.checkout) || !text(input.trustedAuthoritySourceDigest) || !/^[0-9a-f]{64}$/.test(input.trustedAuthoritySourceDigest)) {
     throw new Error('A checkout and trusted authority source digest are required');
   }
+  const snapshot = input.providerCapabilitySnapshot;
+  if (snapshot !== undefined && (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot))) {
+    throw new Error('Invalid provider capability snapshot');
+  }
   if (!strings(input.requiredEvidence)) throw new Error('Expected a list of evidence domains');
   for (const domain of mandatoryEvidence) {
     if (!input.requiredEvidence.includes(domain)) throw new Error(`Production pipeline requires evidence domain: ${domain}`);
@@ -563,6 +568,7 @@ function verifyReviewBase(original: PipelineInput, next: PipelineInput, executio
 
 export async function runEvidenceGatedPipeline(input: PipelineInput, configured: Partial<PipelineAdapters>): Promise<PipelineResult> {
   validateIntake(input);
+  const snapshot = structuredClone(input.providerCapabilitySnapshot);
   requireAdapters(configured);
   const captureReuse = configured.captureReuseProposal ?? (configured.reuseProposalRoots && createReuseProposalWriter(configured.reuseProposalRoots));
   const readAccepted = configured.readAcceptedReuseEvidence
@@ -573,7 +579,7 @@ export async function runEvidenceGatedPipeline(input: PipelineInput, configured:
   const inventory = inventoryRepository(input.checkout, input.sourceRevision);
   const intake = { prompt: input.prompt, sourceRevision: input.sourceRevision };
   state = advance(state, 'estate-inventory', { inventory, intake });
-  const { roster, capabilityPlan, ceilings } = conferenceFor(input, input.conferenceSeed ?? state.runId);
+  const { roster, capabilityPlan, ceilings } = conferenceFor({ ...input, providerCapabilitySnapshot: snapshot }, input.conferenceSeed ?? state.runId);
   const provider = limitProviderSlots(configured.provider, capabilityPlan);
   const riskGate = evaluateConferenceRiskGate(input.prompt, input.riskReview, capabilityPlan);
   if (riskGate.decision === 'block') throw new Error(`High-risk conference blocked: ${riskGate.blockers.join('; ')}`);
@@ -619,7 +625,7 @@ export async function runEvidenceGatedPipeline(input: PipelineInput, configured:
     fixedPointDigest,
   });
   verifyArchitectAssignment(assignment, input.changeId, input.trustedAuthoritySourceDigest);
-  requireAvailableArchitect(assignment, input.providerCapabilitySnapshot);
+  requireAvailableArchitect(assignment, snapshot);
   state = advance(state, 'architect-assignment', { assignment, evidenceDigest });
 
   const conferenceExecution: OpenSpecCompilerInput['conferenceExecution'] = {
@@ -665,7 +671,7 @@ export async function runEvidenceGatedPipeline(input: PipelineInput, configured:
     }
   }
   const changes = plans.map((change) => {
-    requireAvailableArchitect(change.assignment, input.providerCapabilitySnapshot);
+    requireAvailableArchitect(change.assignment, snapshot);
     const changeId = change.assignment.changeId;
     if (change.nodes.length !== 1) {
       throw new Error('OpenSpec compilation must assign exactly one implementation node to the whole change');

@@ -84,6 +84,7 @@ export interface ProviderCapabilitySnapshot {
   codex?: { installed?: boolean; authenticated?: boolean; available?: boolean };
   gemini?: { installed?: boolean; authenticated?: boolean; available?: boolean };
   antigravity?: { installed?: boolean; authenticated?: boolean; available?: boolean };
+  agy?: ProviderCapabilitySnapshot['antigravity'];
 }
 export interface ConferenceCapabilityPlan {
   mode: ConferenceExecutionMode;
@@ -591,13 +592,28 @@ export function planConferenceCapabilities(capabilities: ProviderSlotCapability[
   };
 }
 
+export function isProviderAvailable(snapshot: ProviderCapabilitySnapshot, family: keyof ProviderCapabilitySnapshot): boolean {
+  if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) return false;
+  const keys: (keyof ProviderCapabilitySnapshot)[] = family === 'antigravity' || family === 'agy'
+    ? ['antigravity', 'agy'] : [family];
+  const reported = keys.filter(key => Object.hasOwn(snapshot, key));
+  return reported.length > 0 && reported.every(key => {
+    const status = snapshot[key];
+    if (!status || typeof status !== 'object' || Array.isArray(status)) return false;
+    for (const field of ['installed', 'authenticated', 'available'] as const) {
+      if (Object.hasOwn(status, field) && status[field] !== true) return false;
+    }
+    return Object.hasOwn(status, 'available') ||
+      (Object.hasOwn(status, 'installed') && Object.hasOwn(status, 'authenticated'));
+  });
+}
+
 export function discoverProviderSlotCapabilities(snapshot: ProviderCapabilitySnapshot, slotLimits: Partial<Record<ModelFamily, number>> = {}): ProviderSlotCapability[] {
   return (['claude', 'codex', 'gemini'] as ModelFamily[]).map((family) => {
     const observed = snapshot[family];
     const limit = slotLimits[family] ?? 1;
     if (!Number.isSafeInteger(limit) || limit < 0) throw new Error(`Invalid provider slot limit for ${family}`);
-    const available = limit > 0 && (observed?.available === true ||
-      (observed?.available === undefined && observed?.installed === true && observed.authenticated === true));
+    const available = limit > 0 && isProviderAvailable(snapshot, family);
     return {
       family,
       available,

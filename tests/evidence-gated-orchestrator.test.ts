@@ -654,20 +654,29 @@ test('an authorized but unavailable architect cannot start OpenSpec compilation'
     const { changeId, architectIdentity, assignedBy, authorityEvidence, authoritySourceDigest, assignedAt } = assignment;
     return issueArchitectAssignment({ changeId, architectFamily: 'antigravity', architectIdentity, assignedBy, authorityEvidence, authoritySourceDigest, assignedAt }, { digest: authoritySourceDigest });
   };
-  await assert.rejects(() => runEvidenceGatedPipeline({
-    ...input(checkout, specialists),
-    providerCapabilitySnapshot: { codex: { available: true }, antigravity: { available: false } },
-  }, adapters), /Architect provider is unavailable: antigravity/);
-  assert.ok(!calls.includes('compile:openspec'));
+  for (const status of [
+    {}, { antigravity: { available: false } }, { agy: { available: false } },
+    { agy: { available: true, authenticated: false } },
+    { agy: { available: false }, antigravity: { available: true } },
+    { agy: { available: true }, antigravity: { installed: false } },
+  ]) {
+    await assert.rejects(() => runEvidenceGatedPipeline({
+      ...input(checkout, specialists),
+      providerCapabilitySnapshot: { codex: { available: true }, ...status },
+    }, adapters), /Architect provider is unavailable: antigravity/);
+    assert.ok(!calls.includes('compile:openspec'));
+  }
 });
 
 test('an unavailable architect on an additional change prevents all worker launches', async () => {
   const { checkout, paths, specialists } = fixture();
   const calls: string[] = [];
   const adapters = configured(checkout, paths, calls);
+  const snapshot = { codex: { available: true }, agy: { available: false } };
   const compile = adapters.compileOpenSpec;
   adapters.compileOpenSpec = async (request) => {
     const primary = await compile(request);
+    snapshot.agy.available = true;
     const { schemaVersion: _, receiptDigest: __, ...authority } = request.assignment;
     const assignment = issueArchitectAssignment({
       ...authority, changeId: 'follow-up', architectFamily: 'antigravity', architectIdentity: 'antigravity-architect',
@@ -677,7 +686,7 @@ test('an unavailable architect on an additional change prevents all worker launc
 
   await assert.rejects(() => runEvidenceGatedPipeline({
     ...input(checkout, specialists),
-    providerCapabilitySnapshot: { codex: { available: true }, antigravity: { available: false } },
+    providerCapabilitySnapshot: snapshot,
   }, adapters), /Architect provider is unavailable: antigravity/);
   assert.ok(calls.includes('compile:openspec'));
   assert.ok(calls.every((call) => !call.startsWith('launch:')));

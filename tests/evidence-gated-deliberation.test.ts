@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  assignConferenceResponsibilities, convergeArchitecture, discoverProviderSlotCapabilities, evaluateConferenceRiskGate, evaluateSaturation, executeResearch, inventoryRepository,
+  isProviderAvailable, assignConferenceResponsibilities, convergeArchitecture, discoverProviderSlotCapabilities, evaluateConferenceRiskGate, evaluateSaturation, executeResearch, inventoryRepository,
   invokeIndependentBriefs, invokeProviderCritiqueRound, planConferenceCapabilities, resolveCodexLedConference, selectConferenceRoster, type ModelFamily, type Specialist,
 } from '../bin/evidence-gated-deliberation.ts';
 import { validateSchemaInstance } from '../bin/validate-schema-instance.ts';
@@ -215,6 +215,24 @@ test('explicit inference unavailability overrides installation and authenticatio
   assert.equal(gemini.available, false);
   assert.equal(gemini.slots, 0);
   assert.match(gemini.evidence, /available=false$/);
+});
+
+test('provider discovery rejects inconsistent and malformed availability', () => {
+  for (const status of [
+    { available: true, authenticated: false }, { available: true, installed: false },
+    { available: true, authenticated: 'false' }, { available: true, installed: null },
+    Object.create({ available: true }), [true],
+  ]) {
+    const [claude] = discoverProviderSlotCapabilities({ claude: status });
+    assert.equal(claude.slots, 0);
+  }
+});
+
+test('native Antigravity status grants no separate Gemini slot', () => {
+  const snapshot = { agy: { installed: true, authenticated: true } };
+  assert.equal(isProviderAvailable(snapshot, 'antigravity'), true);
+  assert.equal(isProviderAvailable({ ...snapshot, antigravity: { available: true } }, 'antigravity'), true);
+  assert.equal(discoverProviderSlotCapabilities(snapshot)[2].slots, 0);
 });
 
 test('cross-critique preserves dissent and blocks compilation until architecture fixed point', async () => {
