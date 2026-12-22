@@ -2,6 +2,13 @@
 
 Use `github-hardened-mcp` for new registrations. The [generated tool list](mcp-server/README.md#tools-57) covers 57 operations, including repository deletion, merges and workflow dispatch. The [allowlist](.mcp-prune-rules.json) governs which tools ship. GitHub permissions and client approvals govern what you can do.
 
+## Local call budget
+
+- Set `MCP_STDIO_CALLS_PER_MINUTE` to an integer from 1 to 60000 before launch. Omit it to disable the limit. Invalid values stop startup.
+- All tools share one rolling minute per process. Invalid attempts count. Listing tools and rejected excess calls consume no slots.
+- Check `isError` for `LOCAL_RATE_LIMITED` and wait at least `retryAfterMs` before retrying. The server never replays a blocked call.
+- Restarting resets the window. Coordinate account quotas across processes and follow upstream throttling separately.
+
 ## Build and check locally
 
 From the repository root, with the repository development dependencies installed, run the static validator and build the server.
@@ -47,7 +54,7 @@ The server returns [tool errors](https://modelcontextprotocol.io/specification/2
 
 ## Operational limits
 
-- The [rate limiter file](mcp-server/src/rate-limiter.ts) contains comments only. Pace requests in the caller and follow [GitHub retry guidance](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api).
+- Pace requests in the caller and follow [GitHub retry guidance](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api).
 - The stdio handler does not invoke the [audit helper](mcp-server/src/audit-log.ts) or [scrubber](mcp-server/src/scrub-pii.ts). Audit integration requires a dispatch wrapper, an `AUDIT_DB` binding and the [migration](mcp-server/migrations/0001_mcp_tool_calls.sql). Keep raw arguments and results out of telemetry.
 
 ## Maintain the catalog

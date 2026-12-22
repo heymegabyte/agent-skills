@@ -3,6 +3,7 @@
 // Hardened from posthog-mcp — adds: resource limits, 30s timeouts, strict Zod, audit scaffolds
 // 13 tools (pre-pruned from posthog-mcp — already the curated allowlist)
 
+import { createCallBudget } from './rate-limiter.js';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ErrorCode, ListToolsRequestSchema, McpError, type Tool } from '@modelcontextprotocol/sdk/types.js';
@@ -510,7 +511,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
 
 // ── CallTool ──────────────────────────────────────────────────────────────────
 
+const checkCallBudget = createCallBudget(process.env.MCP_STDIO_CALLS_PER_MINUTE);
 server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
+  const limited = checkCallBudget();
+  if (limited) return limited;
   if (!toolNames.has(request.params.name)) throw new McpError(ErrorCode.InvalidParams, 'Unknown tool');
   const rawArgs = request.params.arguments ?? {};
   if (Buffer.byteLength(JSON.stringify(rawArgs)) > MAX_ARGS_BYTES)

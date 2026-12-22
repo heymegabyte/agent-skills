@@ -2,6 +2,13 @@
 
 This local stdio server exposes 83 tools from a generated snapshot. Use [Resend’s API reference](https://resend.com/docs/api-reference/introduction) to check current fields and endpoint availability. Tool discovery alone cannot verify account access, compatibility or delivery.
 
+## Local call budget
+
+- Set `MCP_STDIO_CALLS_PER_MINUTE` to an integer from 1 to 60000 before launch. Omit it to disable the limit. Invalid values stop startup.
+- All tools share one rolling minute per process. Invalid attempts count. Listing tools and rejected excess calls consume no slots.
+- Check `isError` for `LOCAL_RATE_LIMITED` and wait at least `retryAfterMs` before retrying. The server never replays a blocked call.
+- Restarting resets the window. Coordinate account quotas across processes and follow upstream throttling separately.
+
 ## Shipped checks
 
 Paths in this section are relative to [mcp-server](mcp-server/).
@@ -16,7 +23,7 @@ Paths in this section are relative to [mcp-server](mcp-server/).
 
 ## Operator responsibilities
 
-- `src/rate-limiter.ts` contains comments only. Coordinate [team-wide limits](https://resend.com/docs/api-reference/rate-limit) across callers. Handle HTTP 429 with bounded backoff.
+- Coordinate [team-wide limits](https://resend.com/docs/api-reference/rate-limit) across callers. Handle HTTP 429 with bounded backoff.
 - The generated send handlers omit the [Idempotency-Key header](https://resend.com/docs/dashboard/emails/idempotency-keys). Reconcile uncertain sends before retrying. Use an approved idempotent path for automated retries.
 - The entrypoint does not invoke `src/audit-log.ts`. Its optional integration needs `AUDIT_DB`, `migrations/0001_mcp_tool_calls.sql` and a handler wrapper.
 - Treat results, including addresses, attachments, logs and newly issued keys, as sensitive. The optional `src/scrub-pii.ts` helper masks selected patterns. Keep raw payloads out of logs.

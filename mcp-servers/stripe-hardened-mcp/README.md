@@ -4,6 +4,13 @@ Use `stripe-hardened-mcp` for new registrations. The [generated catalog](mcp-ser
 
 The server can create payouts, issue refunds, confirm payments and delete customers. Require approval for writes and restrict the credentials and client permissions to the intended operations.
 
+## Local call budget
+
+- Set `MCP_STDIO_CALLS_PER_MINUTE` to an integer from 1 to 60000 before launch. Omit it to disable the limit. Invalid values stop startup.
+- All tools share one rolling minute per process. Invalid attempts count. Listing tools and rejected excess calls consume no slots.
+- Check `isError` for `LOCAL_RATE_LIMITED` and wait at least `retryAfterMs` before retrying. The server never replays a blocked call.
+- Restarting resets the window. Coordinate account quotas across processes and follow upstream throttling separately.
+
 ## Build and register
 
 From the repository root, use Node.js 24 and npm. This package has no checked-in lockfile. Review resolved versions before distributing a build.
@@ -46,7 +53,7 @@ Check `result.isError` before parsing `result.content[0].text` as JSON. Confirm 
 - `VALIDATION_ERROR` indicates invalid input. `HTTP_ERROR` includes a numeric status. The [response helper](mcp-server/src/mcp-error-response.ts) suppresses upstream error bodies, maps 204 and 205 to `{}` and reports malformed JSON as `INVALID_JSON`.
 - A 30-second deadline covers fetch and body reads. Transport failures return `FETCH_ERROR`. A timeout, malformed result or oversized success response can follow a completed write.
 - Reconcile uncertain writes against Stripe before retrying. This adapter sends no `Idempotency-Key`. For retryable POST workflows use an approved integration that supports [Stripe idempotency](https://docs.stripe.com/api/idempotent_requests).
-- The [rate limiter](mcp-server/src/rate-limiter.ts) is a placeholder. The [audit helper](mcp-server/src/audit-log.ts) and [scrubber](mcp-server/src/scrub-pii.ts) are outside dispatch. Audit writes require the [migration](mcp-server/migrations/0001_mcp_tool_calls.sql), an `AUDIT_DB` binding and explicit integration.
+- The [audit helper](mcp-server/src/audit-log.ts) and [scrubber](mcp-server/src/scrub-pii.ts) are outside dispatch. Audit writes require the [migration](mcp-server/migrations/0001_mcp_tool_calls.sql), an `AUDIT_DB` binding and explicit integration.
 
 ## Migration and maintenance
 

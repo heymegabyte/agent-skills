@@ -2,6 +2,13 @@
 
 **This server targets production.** The [entry point](mcp-server/src/index.ts) sends requests to `https://connect.squareup.com`. A sandbox token cannot switch the host. Use offline tests during setup.
 
+## Local call budget
+
+- Set `MCP_STDIO_CALLS_PER_MINUTE` to an integer from 1 to 60000 before launch. Omit it to disable the limit. Invalid values stop startup.
+- All tools share one rolling minute per process. Invalid attempts count. Listing tools and rejected excess calls consume no slots.
+- Check `isError` for `LOCAL_RATE_LIMITED` and wait at least `retryAfterMs` before retrying. The server never replays a blocked call.
+- Restarting resets the window. Coordinate account quotas across processes and follow upstream throttling separately.
+
 ## Build and register
 
 Run from the repository root with Node.js 24 and npm in a disposable checkout. This nested package has no tracked lockfile. Review resolved versions before distribution.
@@ -52,4 +59,4 @@ The server omits `Square-Version`. Check the application's [default API version]
 - Strict top-level schemas reject unknown keys with `VALIDATION_ERROR`. Generic body records still need endpoint-specific checks. Serialized inputs over 65,536 UTF-8 bytes and responses over 1,048,576 bytes return `SIZE_LIMIT_EXCEEDED`.
 - [Response handling](mcp-server/src/mcp-error-response.ts) reports `HTTP_ERROR` with status, `FETCH_ERROR` for transport failures and `INVALID_JSON` for malformed responses. Empty 204 and 205 responses yield `{}`.
 - A 30-second timeout leaves the write outcome uncertain. Reconcile the transaction before retrying. For supported operations reuse the [idempotency key](https://developer.squareup.com/docs/build-basics/common-api-patterns/idempotency) for the same request.
-- Require explicit authorization for payments, refunds and other mutations. The stdio entry point does not activate the optional rate limiter, audit log or PII scrubber. Keep sensitive arguments and results out of logs.
+- Require explicit authorization for payments, refunds and other mutations. The stdio entry point does not activate the optional audit log or PII scrubber. Keep sensitive arguments and results out of logs.

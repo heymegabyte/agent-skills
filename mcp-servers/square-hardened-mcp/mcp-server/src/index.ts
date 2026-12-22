@@ -2,6 +2,7 @@
 // API: square-hardened-mcp
 // DO NOT EDIT — re-run forge to regenerate
 
+import { createCallBudget } from './rate-limiter.js';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ErrorCode, ListToolsRequestSchema, McpError } from '@modelcontextprotocol/sdk/types.js';
@@ -1157,7 +1158,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
 
 // ── CallTool ──────────────────────────────────────────────────────────────────
 
+const checkCallBudget = createCallBudget(process.env.MCP_STDIO_CALLS_PER_MINUTE);
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
+  const limited = checkCallBudget();
+  if (limited) return limited;
 
 
 

@@ -2,6 +2,13 @@
 
 Use `bitwarden-hardened-mcp` for approved organization administration. Retain the base package for paired regression tests. Disable any duplicate client registration.
 
+## Local call budget
+
+- Set `MCP_STDIO_CALLS_PER_MINUTE` to an integer from 1 to 60000 before launch. Omit it to disable the limit. Invalid values stop startup.
+- All tools share one rolling minute per process. Invalid attempts count. Listing tools and rejected excess calls consume no slots.
+- Check `isError` for `LOCAL_RATE_LIMITED` and wait at least `retryAfterMs` before retrying. The server never replays a blocked call.
+- Restarting resets the window. Coordinate account quotas across processes and follow upstream throttling separately.
+
 ## Check the API boundary
 
 The [local catalog](mcp-server/README.md#tools-23) advertises 23 names. The [Bitwarden Public API](https://bitwarden.com/help/public-api/) covers collections, members, groups, events and policies. Check each operation against the provider contract before enabling it.
@@ -52,6 +59,6 @@ Check [`isError`](https://modelcontextprotocol.io/specification/2025-11-25/serve
 
 ## Optional controls
 
-The stdio handler does not activate [audit logging](mcp-server/src/audit-log.ts), [argument masking](mcp-server/src/scrub-pii.ts) or [rate limiting](mcp-server/src/rate-limiter.ts). Enforce limits externally until implemented.
+The stdio handler does not activate [audit logging](mcp-server/src/audit-log.ts) or [argument masking](mcp-server/src/scrub-pii.ts).
 
 For a separate audit integration, review the [migration](mcp-server/migrations/0001_mcp_tool_calls.sql), bind `AUDIT_DB` in the intended runtime and wrap validated calls with `withAuditLog`. Test success and failure records using synthetic arguments and opaque actor IDs. Writes are best effort. Never record raw requests, responses or tokens.

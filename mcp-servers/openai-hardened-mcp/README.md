@@ -2,6 +2,13 @@
 
 This [stdio server](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) exposes 12 OpenAI operations. Use it for an approved API integration. Discovery checks the local interface. It cannot confirm account permissions, model availability or billing.
 
+## Local call budget
+
+- Set `MCP_STDIO_CALLS_PER_MINUTE` to an integer from 1 to 60000 before launch. Omit it to disable the limit. Invalid values stop startup.
+- All tools share one rolling minute per process. Invalid attempts count. Listing tools and rejected excess calls consume no slots.
+- Check `isError` for `LOCAL_RATE_LIMITED` and wait at least `retryAfterMs` before retrying. The server never replays a blocked call.
+- Restarting resets the window. Coordinate account quotas across processes and follow upstream throttling separately.
+
 ## Tools in this build
 
 The [generated catalog](mcp-server/README.md) lists tools in server order. Compare it with the [pruning policy](.mcp-prune-rules.json) and [active handlers](mcp-server/src/index.ts).
@@ -74,7 +81,7 @@ After reviewing the build, merge this entry into a trusted project's [`.mcp.json
 - Unknown top-level keys fail validation. Several `body` fields are open records. Check each endpoint's required fields before calling it.
 - The handler caps serialized arguments at 65,536 UTF-8 bytes. For [file uploads](https://developers.openai.com/api/reference/resources/files/methods/create), use the argument shape below. The base64 text and JSON overhead both count toward the cap. The handler builds multipart data in memory.
 - The [response helper](mcp-server/src/mcp-error-response.ts) reads up to 1,048,576 bytes of successful response data with a 30-second fetch deadline. Large image and embedding results can exceed this budget. Request JSON and leave streaming disabled.
-- Rate limiting, audit logging and PII scrubbing are separate support modules. The stdio handlers do not invoke them. Restrict client permissions and keep sensitive data out of logs.
+- Audit logging and PII scrubbing are separate support modules. The stdio handlers do not invoke them. Restrict client permissions and keep sensitive data out of logs.
 
 Example `createFile` arguments with a synthetic text file containing `hello` and a newline. This example is for local inspection only.
 

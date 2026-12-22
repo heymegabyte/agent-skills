@@ -3,6 +3,13 @@
 The [tool inventory](mcp-server/README.md) covers 13 operations. This adapter can change live flags, experiments, cohorts and insights.
 Use a scoped [personal API key](https://posthog.com/docs/api/personal-api-keys) and grant only the permissions needed for the task.
 
+## Local call budget
+
+- Set `MCP_STDIO_CALLS_PER_MINUTE` to an integer from 1 to 60000 before launch. Omit it to disable the limit. Invalid values stop startup.
+- All tools share one rolling minute per process. Invalid attempts count. Listing tools and rejected excess calls consume no slots.
+- Check `isError` for `LOCAL_RATE_LIMITED` and wait at least `retryAfterMs` before retrying. The server never replays a blocked call.
+- Restarting resets the window. Coordinate account quotas across processes and follow upstream throttling separately.
+
 ## Build and verify offline
 
 From this directory with Node.js 24, run the following commands.
@@ -31,4 +38,4 @@ For normal use, configure a stdio client to run Node with the absolute path to t
 - Flag edits use PATCH with a positive ID and at least one changed field. Check current state before retrying a timed-out write.
 - The 30-second fetch deadline includes body reads. Responses over 1 MiB fail without returning partial content.
 - Check `isError` before parsing results. Errors use a code and message or the legacy detail fields for throttling and missing flags.
-- Successful results can contain personal data. The stdio handler does not apply the separate audit, rate limit or PII helpers.
+- Successful results can contain personal data. The stdio handler does not apply the separate audit or PII helpers.
