@@ -39,6 +39,12 @@ The next authorized run inspects actual git/worktree state, available run histor
 
 Git/files are canonical memory. `python3 control-plane/fleet.py index` derives a local SQLite FTS index from skills, requirements/context and run summaries; `search 'query'` retrieves provenance-bearing excerpts. Delete/rebuild it at any time. Cloudflare AI Search/D1/R2 can be introduced if a concrete retrieval need justifies them; they are not canonical ledger replacements. No Cloudflare database is required; the fleet dashboard uses a dedicated Cloudflare Tunnel and owner-only Access application.
 
+### Reading search results
+
+- From the source checkout, run `python3 control-plane/fleet.py search "payment routing"`. Results show up to 20 matches. Known historical records follow the other matches and carry a `[Historical record]` prefix.
+- Add `--history-only` to inspect the legacy campaign and pruning ledgers, retrospectives, archived OpenSpec changes, October OpenClaw research and prior run summaries. The search uses the existing local index.
+- Treat excerpts as leads. The label comes from known source paths. Its absence cannot establish authority or freshness. Check current project instructions and the full source before acting on a match.
+
 ## Operator commands
 
 Run the following commands from the trusted fleet host with a full source checkout. The packaged guide omits host profiles, private configuration and rollout tools.

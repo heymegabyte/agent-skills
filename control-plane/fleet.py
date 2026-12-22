@@ -1059,20 +1059,38 @@ def index():
     print(json.dumps({"indexed": count, "database": str(database), "canonical": False}))
 
 
-def search(query):
+def historical_record(path):
+    """Classify stored paths without opening the source or following any links."""
+    source = Path(path)
+    if source.is_relative_to(AI / "logs"):
+        return source.name == "summary.md"
+    if not source.is_relative_to(ROOT):
+        return False
+    relative = source.relative_to(ROOT)
+    return relative.as_posix() in {"_PCC_UPGRADE.md", "_REARCH_LEDGER.md", "_pruned-2026-05-23.md"} or any(
+        relative.is_relative_to(folder)
+        for folder in ("retrospectives", "openspec/changes/archive", "control-plane/research/openclaw-optimization")
+    )
+
+
+def search(query, *, history_only=False):
     # Phrase tokens are escaped so punctuation cannot supply MATCH operators.
     term = " AND ".join('"' + word.replace('"', '""') + '"' for word in query.split())
     database = AI / "state/search.sqlite"
     if not term or checked_index(database) is None:
         return []
     with closing(open_index(database)) as db:
+        # Classify before LIMIT so dense archive matches cannot crowd out guidance.
+        db.create_function("historical_record", 1, historical_record, deterministic=True)
+        rows = db.execute(
+            "SELECT path, snippet(documents,1,'','',' … ',32), historical_record(path) AS historical "
+            "FROM documents WHERE documents MATCH ? AND (? = 0 OR historical_record(path)) "
+            "ORDER BY historical, rank, path LIMIT 20",
+            (term, history_only),
+        )
         return [
-            {"path": p, "excerpt": s}
-            for p, s in db.execute(
-                "SELECT path, snippet(documents,1,'','',' … ',32) FROM documents "
-                "WHERE documents MATCH ? ORDER BY rank, path LIMIT 20",
-                (term,),
-            )
+            {"path": path, "excerpt": ("[Historical record] " if historical else "") + excerpt}
+            for path, excerpt, historical in rows
         ]
 
 
@@ -1091,6 +1109,7 @@ def main():
     commands.add_parser("index")
     s = commands.add_parser("search")
     s.add_argument("query")
+    s.add_argument("--history-only", action="store_true", help="Search only known historical records and run summaries")
     a = p.parse_args()
     if a.action == "run":
         graph_plan = json.loads(a.graph_plan.read_text()) if a.graph_plan else None
@@ -1104,7 +1123,7 @@ def main():
     if a.action == "index":
         index()
     if a.action == "search":
-        print(json.dumps(search(a.query), indent=2))
+        print(json.dumps(search(a.query, history_only=a.history_only), indent=2))
 
 
 if __name__ == "__main__":

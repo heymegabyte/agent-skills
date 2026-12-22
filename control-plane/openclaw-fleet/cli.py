@@ -408,6 +408,35 @@ def parse_output_stream(output_file):
     return events, parts, session, failures, saw_tool
 
 
+def stop_cli_group(child):
+    """Stop this session and distinguish a vanished group from denied cleanup."""
+    try:
+        os.killpg(child.pid, signal.SIGTERM)
+        try:
+            child.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            pass
+        os.killpg(child.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    except PermissionError:
+        if child.poll() is None:
+            raise
+        # During teardown a group may briefly be inaccessible. Only probe for
+        # disappearance after denial. Never send it another destructive signal.
+        for delay in (0.01, 0.02, 0.04, 0.08):
+            time.sleep(delay)
+            try:
+                os.killpg(child.pid, 0)
+            except ProcessLookupError:
+                return
+            except PermissionError:
+                continue
+            break
+        raise
+    child.wait(timeout=2)
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument(
@@ -571,26 +600,6 @@ def main():
     active_model = a.provider_model
     started = time.monotonic()
 
-    def settle():
-        nonlocal child
-        if child is None:
-            return
-        try:
-            os.killpg(child.pid, signal.SIGTERM)
-        except ProcessLookupError:
-            child = None
-            return
-        try:
-            child.wait(timeout=2)
-        except subprocess.TimeoutExpired:
-            pass
-        try:
-            os.killpg(child.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-        child.wait(timeout=2)
-        child = None
-
     def interrupted(signum, frame):
         raise InterruptedError("CLI adapter interrupted")
 
@@ -639,7 +648,8 @@ def main():
                 output = exchange(child, stdin_payload, min(remaining, 300.0), diagnostics)
                 code = child.returncode
             finally:
-                settle()
+                stopping, child = child, None
+                stop_cli_group(stopping)
 
             c_events, c_parts, c_session, c_failures, saw_tool = parse_output_stream(output)
             if code == 124:
@@ -675,13 +685,27 @@ def main():
                 code = code or 1
                 if saw_tool:
                     break
-    except (OSError, ValueError, TimeoutError, InterruptedError, OverflowError, RecursionError) as error:
+    except (
+        OSError,
+        ValueError,
+        TimeoutError,
+        InterruptedError,
+        OverflowError,
+        RecursionError,
+        subprocess.TimeoutExpired,
+    ) as error:
         failures.append(
             f"{active_model}: CLI exceeded run deadline" if isinstance(error, TimeoutError) else type(error).__name__
         )
         code = 124 if isinstance(error, TimeoutError) else 1
     finally:
-        settle()
+        # An interrupt can arrive between Popen returning and exchange starting.
+        if child is not None:
+            try:
+                stop_cli_group(child)
+            except (OSError, subprocess.TimeoutExpired) as error:
+                failures.append(type(error).__name__)
+                code = 1
         try:
             revision = subprocess.check_output(
                 ["git", "rev-parse", "HEAD"],

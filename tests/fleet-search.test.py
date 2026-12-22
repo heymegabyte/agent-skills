@@ -34,6 +34,57 @@ class FleetState(unittest.TestCase):
             fleet.index()
         return json.loads(output.getvalue())
 
+    def test_history_cannot_displace_other_matches_before_limit(self):
+        self.source.write_text("needle " + "ordinary " * 400)
+        folder = self.root / "retrospectives"
+        folder.mkdir()
+        for number in range(24):
+            (folder / f"{number:02}.md").write_text("needle " * 5)
+        self.build()
+        before = self.db.read_bytes()
+        results = fleet.search("needle")
+        self.assertEqual(len(results), 20)
+        self.assertEqual(results[0]["path"], str(self.source))
+        for row in results[1:]:
+            self.assertEqual(set(row), {"path", "excerpt"})
+            self.assertTrue(row["excerpt"].startswith("[Historical record] "))
+        history = fleet.search("needle", history_only=True)
+        self.assertEqual(len(history), 20)
+        self.assertEqual(results[1:], history[:19])
+        self.assertEqual(self.db.read_bytes(), before)
+
+    def test_history_scope_and_cli(self):
+        records = [
+            self.root / "_PCC_UPGRADE.md",
+            self.root / "_REARCH_LEDGER.md",
+            self.root / "_pruned-2026-05-23.md",
+            self.root / "openspec/changes/archive/old/proposal.md",
+            self.root / "control-plane/research/openclaw-optimization/_ideas.md",
+            self.ai / "logs/run/summary.md",
+        ]
+        other = [
+            self.ai / "repos/project/docs/_PCC_UPGRADE.md",
+            self.root / "retrospectives-new/notes.md",
+            self.root / "openspec/changes/archive-example/proposal.md",
+        ]
+        for path in records + other:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("prior guidance")
+        self.build()
+        output = io.StringIO()
+        with (
+            patch.object(sys, "argv", ["fleet.py", "search", "prior guidance", "--history-only"]),
+            redirect_stdout(output),
+        ):
+            fleet.main()
+        hits = json.loads(output.getvalue())
+        self.assertEqual({row["path"] for row in hits}, set(map(str, records)))
+        self.assertTrue(all(row["excerpt"] == "[Historical record] prior guidance" for row in hits))
+        mixed = fleet.search("prior guidance")
+        self.assertEqual({row["path"] for row in mixed[:3]}, set(map(str, other)))
+        self.assertTrue(all(row["excerpt"] == "prior guidance" for row in mixed[:3]))
+        self.assertFalse(fleet.search('prior" OR unknown', history_only=True))
+
     def test_excludes_external_files_and_linked_projects(self):
         external = self.ai / "outside"
         external.mkdir()
