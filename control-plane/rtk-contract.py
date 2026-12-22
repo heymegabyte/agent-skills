@@ -1533,6 +1533,13 @@ def probe_ripgrep(binary, root, rg):
     def invoke(*args):
         return subprocess.run(args, cwd=workspace, env=native_env, capture_output=True, timeout=10)
 
+    # This single-file ASCII fixture permits only the documented native differences.
+    # Keep the bypass comparison independent and strictly byte-for-byte.
+    def numbered(lines, prefix, shorten=False):
+        return "".join(
+            f"{prefix}{number}:{line[:80] + '...' if shorten else line}\n" for number, line in enumerate(lines, 1)
+        ).encode()
+
     configured = invoke(binary, "config", "recall", "sqlite")
     exact_paths = []
     marker = "middle marker 8f2a781a"
@@ -1547,6 +1554,13 @@ def probe_ripgrep(binary, root, rg):
         hint = re.search(rb"rtk recall ([a-f0-9]{16})", preview.stdout)
         replay = invoke(binary, "recall", hint[1].decode(), "--full") if hint else None
         bypass = invoke(binary, "bypass", "rg", *args)
+        filename = wide.name + ":"
+        expected = numbered(lines, filename if flag == "-nH" else "")
+        permitted = {expected}
+        if flag == "-n":
+            permitted.add(numbered(lines, filename))
+        if width == 81:
+            permitted.add(numbered(lines, filename, shorten=True))
         exact_paths.append(
             {
                 "source_width": width,
@@ -1554,6 +1568,9 @@ def probe_ripgrep(binary, root, rg):
                 "raw_includes_filename": raw.stdout.startswith(wide.name.encode() + b":"),
                 "native_recall_includes_filename": replay is not None
                 and replay.stdout.startswith(wide.name.encode() + b":"),
+                "native_recall_content_valid": raw.stdout == expected
+                and replay is not None
+                and replay.stdout in permitted,
                 "native_recall_equals_raw": replay is not None and replay.stdout == raw.stdout,
                 "native_recall_has_middle_marker": replay is not None and marker.encode() in replay.stdout,
                 "exact_bypass": raw.returncode == bypass.returncode == 0
@@ -1569,7 +1586,9 @@ def probe_ripgrep(binary, root, rg):
         "presented_bytes": len(shown),
         "native_exact_paths": exact_paths,
         "passed": configured.returncode == 0
-        and all(row["exact_bypass"] and row["recall_observed"] for row in exact_paths)
+        and all(
+            row["exact_bypass"] and row["recall_observed"] and row["native_recall_content_valid"] for row in exact_paths
+        )
         and matches.returncode == 0
         and not matches.stderr
         and state == "filtered"
