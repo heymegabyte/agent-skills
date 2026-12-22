@@ -114,7 +114,7 @@ RULE_OWNERS = {
     "rules/total-convergence-and-openspec-handoff.md": ("core", "2026-11-04"),
     "rules/platform-agent-ui.md": ("platform", "2026-10-31"),
     "rules/platform-knowledge-integrations.md": ("platform", "2026-10-31"),
-    "rules/platform-content-media.md": ("platform", "2026-10-31"),
+    "rules/platform-content-media.md": ("platform", "2026-12-22"),
     "rules/parallel-multi-swarm-orchestration.md": ("platform", "2026-11-21"),
     "rules/oauth-client-provisioning.md": ("platform", "2026-12-21"),
 }
@@ -169,6 +169,60 @@ def decisions(manifest: dict) -> list[str]:
     for key, value in EXPECTED.items():
         if not isinstance(choices, dict) or choices.get(key) != value:
             errors.append(f"Mandatory choice drift: {key}")
+    return errors
+
+
+def remotion_review(receipt: dict) -> list[str]:
+    """Compare local metadata with the reviewed Git tuple. Never fetch during validation."""
+    errors = []
+    expected = {
+        "repository": "remotion-dev/skills",
+        "routerPath": "skills/remotion-best-practices/SKILL.md",
+        "localRule": "rules/platform-content-media.md",
+        "reviewedAt": "2026-12-22",
+        "routerVersion": "4.0.551",
+        "commit": "2d814248b8204fd4ee081ec67a8d334f020a3b88",
+        "routerBlob": "b25178cd42d83443721c247c84376b79014bbcd9",
+    }
+    if type(receipt.get("schemaVersion")) is not int or receipt["schemaVersion"] != 1:
+        errors.append("Unsupported Remotion receipt schemaVersion")
+    for key, approved in expected.items():
+        value = receipt.get(key)
+        if key in ("commit", "routerBlob") and not (isinstance(value, str) and re.fullmatch(r"[0-9a-f]{40}", value)):
+            errors.append(f"Remotion {key} must be a full immutable SHA")
+        elif value != approved:
+            errors.append(f"Remotion {key} differs from the reviewed source")
+    if receipt.get("vendored") is not False or receipt.get("integrationMode") != "reference-and-original-synthesis":
+        errors.append("Upstream reuse mode requires explicit review")
+    license_review = receipt.get("licenseReview")
+    if not isinstance(license_review, str) or not license_review.strip():
+        errors.append("Missing Remotion license review")
+    if not same_members(
+        receipt.get("guidance"),
+        {
+            "preserve-user-edits",
+            "preview-before-export",
+            "load-relevant-router-references",
+            "typed-compositions",
+            "frame-derived-timing",
+            "captions-and-saas-runtime-review",
+        },
+    ):
+        errors.append("Remotion guidance drift")
+    refresh = receipt.get("refresh")
+    expected_refresh = {
+        "trigger": "relevant-remotion-loop-work",
+        "steps": [
+            "Resolve current upstream revision",
+            "Review diff and applicable licensing",
+            "Reconcile local requirements and tests",
+            "Update this receipt only after review",
+        ],
+        "autoVendor": False,
+    }
+    # JSON zero compares equal to False in Python. Require an actual boolean.
+    if not isinstance(refresh, dict) or refresh.get("autoVendor") is not False or refresh != expected_refresh:
+        errors.append("Remotion refresh requires manual review without automatic vendoring")
     return errors
 
 
@@ -259,12 +313,7 @@ def validate(root: Path) -> list[str]:
     for path in ENTRYPOINTS:
         if "rules/platform-shared-capabilities.md" not in read(path):
             errors.append(f"{path}: missing scoped policy entrypoint")
-    upstream = data("reference/remotion-upstream.json")
-    for key in ("commit", "routerBlob"):
-        if not re.fullmatch(r"[0-9a-f]{40}", str(upstream.get(key, ""))):
-            errors.append(f"Remotion {key} must be a full immutable SHA")
-    if upstream.get("vendored") is not False or upstream.get("integrationMode") != "reference-and-original-synthesis":
-        errors.append("Upstream reuse mode requires explicit review")
+    errors.extend(remotion_review(data("reference/remotion-upstream.json")))
     package = data("package.json")
     include = package.get("files", [])
     if not isinstance(include, list) or not all(isinstance(pattern, str) for pattern in include):

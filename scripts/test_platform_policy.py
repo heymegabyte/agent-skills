@@ -243,6 +243,31 @@ class PolicyTests(unittest.TestCase):
         self.patch_json("reference/remotion-upstream.json", lambda d: d.update(vendored=True))
         self.assertIn("Upstream reuse mode requires explicit review", MODULE.validate(self.root))
 
+    def test_remotion_review_is_bound_to_one_source_and_manual_refresh(self):
+        path = self.root / "reference/remotion-upstream.json"
+        original = json.loads(path.read_text())
+        for field, value in [
+            ("schemaVersion", True),
+            ("repository", "other/skills"),
+            ("reviewedAt", "2026-02-30"),
+            ("routerPath", "../SKILL.md"),
+            ("routerVersion", "4.0.0"),
+            ("commit", "a" * 40),
+            ("routerBlob", "b" * 40),
+            ("commit", int("1" * 40)),
+            ("localRule", "other.md"),
+            ("licenseReview", " "),
+            ("guidance", ["preview-before-export"] * 6),
+            ("refresh", None),
+            ("refresh", {**original["refresh"], "autoVendor": True}),
+            ("refresh", {**original["refresh"], "autoVendor": 0}),
+            ("refresh", {**original["refresh"], "trigger": "always"}),
+            ("refresh", {**original["refresh"], "steps": []}),
+        ]:
+            with self.subTest(field=field, value=value):
+                path.write_text(json.dumps({**original, field: value}))
+                self.assertTrue(any("Remotion" in e for e in MODULE.validate(self.root)))
+
     def test_escaping_reference(self):
         self.patch_json("reference/platform-stack.json", lambda d: d.update(research="../../outside.md"))
         self.assertTrue(any("Path escapes repository" in e for e in MODULE.validate(self.root)))

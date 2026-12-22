@@ -10,7 +10,7 @@ triggers:
   - "video generation"
 paths:
   - "concern:content-media"
-last_reviewed: 2026-10-31
+last_reviewed: 2026-12-22
 superseded_by: null
 ---
 
@@ -35,9 +35,10 @@ Applies under [shared platform policy](platform-shared-capabilities.md). Sources
 
 ## Remotion upstream guidance and reusable motion components
 
-- Consult official **remotion-dev/skills**, beginning with its router and only relevant create/markup/Studio/render/captions/SaaS/docs/upgrade references. The reviewed pin is recorded in [upstream receipt](../reference/remotion-upstream.json).
-- Incorporate guidance through maintained local rules and source references, preserving user edits and preview-first review. Do not silently vendor/relicense upstream skill text: the inspected skills snapshot has no root LICENSE; validate applicable upstream rights before copying or distributing it.
-- Pin matching Remotion package versions and record the renderer version and rendering deterministic. Use typed composition props and stable scene IDs; derive visual time from frames and resolved media timing, not wall-clock CSS animation or nondeterministic network reads during frame capture.
+- Start with the [reviewed Remotion router](../reference/remotion-upstream.json). Load creation guidance for a new composition even in an existing project. Use markup and interactivity guidance together for editable scenes. Consult the matching reference for maps, Elements, captions, rendering, SaaS, licensing or upgrades.
+- Preserve user edits. Open the exact URL printed by Studio when a local preview is available and verify the selected composition. For timeline feedback, check the affected frame before resolving each marker. Leave unrelated markers intact.
+- Treat preview, export and publication as separate operations. Export when requested and verify the output. Review dependency changes before installation. Confirm distribution rights before copying upstream files or publishing a Studio bundle.
+- Keep Remotion package versions aligned and record the renderer version. Use typed props and stable scene IDs. Derive visual time from frames and resolved media timing. Avoid wall-clock animations and nondeterministic network reads during capture.
 - Publish branded scene templates, data-story components and preview controls in versioned canonical packages with Storybook states and supported theme/renderer contracts. Keep restricted template sources out of public package/source views.
 - Model a storyboard as a versioned domain document separate from executable code: scenes, narration, text, evidence, source captures, assets, durations, transitions, layouts, captions and output profiles.
 - Support article explainers, verified product walkthroughs, release/changelog videos, onboarding tutorials, animated data stories and social clips. Reuse one shared API/SDK from at least two products.
