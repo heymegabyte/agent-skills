@@ -2,7 +2,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { parseArgs as parseOptions } from 'node:util';
@@ -63,6 +63,8 @@ const requiredStages = [
 
 interface Manifest {
   name: string;
+  private?: boolean;
+  scripts?: { verify?: string };
   version?: string;
   dependencies?: Record<string, string>;
   resolved?: string;
@@ -75,7 +77,35 @@ interface Metadata {
 }
 
 function readJson<T>(path: string): T {
-  return JSON.parse(readFileSync(path, 'utf8'));
+  return decodeJson<T>(readFileSync(path));
+}
+
+function decodeJson<T>(bytes: Uint8Array): T {
+  return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+}
+
+async function readResponse(response: Response, limit: number): Promise<Uint8Array | undefined> {
+  if (response.status !== 200 || !response.body) {
+    await response.body?.cancel();
+    throw new Error('Expected a complete registry response');
+  }
+  const reader = response.body.getReader();
+  const bytes = new Uint8Array(limit);
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) return bytes.subarray(0, size);
+      if (value.length > limit - size) {
+        await reader.cancel();
+        return;
+      }
+      bytes.set(value, size);
+      size += value.length;
+    }
+  } finally {
+    reader.releaseLock();
+  }
 }
 
 function integrity(data: Uint8Array): string {
@@ -84,14 +114,14 @@ function integrity(data: Uint8Array): string {
 
 // The local fixture registry serves a pinned artifact. The disposable consumer
 // uses the exact downloaded bytes and never resolves a package over the network.
-function observeConsumer(bytes: Uint8Array, version: string): string | undefined {
+const verificationIntegrity = 'sha512-ETDX9yjha7RkfL+XTbAz5lBkm1nO54Y3pe1c/CzaB39CmPW4T3NQbrYJJrepkhYhxnZnJsQuJtH8wkDMF7VopA==';
+
+function observeConsumer(bytes: Uint8Array, version: string, inputs: Record<string, Uint8Array>): string | undefined {
   const scratch = mkdtempSync(resolve(tmpdir(), 'release-probe-'));
   try {
     const cwd = resolve(scratch, 'consumer');
     mkdirSync(cwd);
-    for (const file of ['package.json', 'package-lock.json', 'verify.mjs']) {
-      copyFileSync(resolve(consumer, file), resolve(cwd, file));
-    }
+    for (const [file, content] of Object.entries(inputs)) writeFileSync(resolve(cwd, file), content);
     writeFileSync(resolve(scratch, archive), bytes);
     const options = { cwd, encoding: 'utf8' as const, timeout: 30000, maxBuffer: 262144 };
     const install = spawnSync('npm', ['ci', '--ignore-scripts', '--offline', '--no-audit', '--no-fund',
@@ -158,8 +188,9 @@ export async function verifyReleaseChain(args: Args) {
   let metadata: Metadata;
   try {
     const response = await fetchLocal(scenario.release.registryPath);
-    if (!response.ok) return blocked('registry-publication');
-    metadata = await response.json() as Metadata;
+    const body = await readResponse(response, 65536);
+    if (!body) return blocked('registry-publication');
+    metadata = decodeJson<Metadata>(body);
   } catch {
     return blocked('registry-publication');
   }
@@ -175,24 +206,48 @@ export async function verifyReleaseChain(args: Args) {
   let bytes: Uint8Array;
   try {
     const response = await fetchLocal(tarball);
-    if (!response.ok) return blocked('registry-publication');
-    bytes = new Uint8Array(await response.arrayBuffer());
-    if (integrity(bytes) !== published.dist.integrity) return blocked('published-version-observation');
+    const body = await readResponse(response, pinned.length);
+    if (body?.length !== pinned.length || integrity(body) !== published.dist.integrity) return blocked('published-version-observation');
+    bytes = body;
   } catch {
     return blocked('registry-publication');
   }
   if (resolve(root, scenario.consumer.manifest) !== resolve(consumer, 'package.json')) return blocked('consumer-manifest');
   if (resolve(root, scenario.consumer.lockfile) !== resolve(consumer, 'package-lock.json')) return blocked('consumer-lockfile');
-  const manifest = readJson<Manifest>(resolve(consumer, 'package.json'));
-  const lock = readJson<{ name: string; lockfileVersion: number; packages: Record<string, Manifest> }>(resolve(consumer, 'package-lock.json'));
-  const locked = lock.packages?.['node_modules/' + packageName];
-  const lockRoot = lock.packages?.[''];
-  if (manifest.dependencies?.[packageName] !== expected) return blocked('consumer-manifest');
-  if (lock.lockfileVersion !== 3 || lock.name !== manifest.name || lockRoot?.name !== manifest.name ||
+  let manifestBytes: Uint8Array;
+  let manifest: Manifest;
+  try {
+    manifestBytes = readFileSync(resolve(consumer, 'package.json'));
+    manifest = decodeJson<Manifest>(manifestBytes);
+  } catch {
+    return blocked('consumer-manifest');
+  }
+  if (manifest?.name !== 'prompt-hydration-controlled-consumer' || manifest.private !== true ||
+      manifest.dependencies?.[packageName] !== expected) return blocked('consumer-manifest');
+  let lockBytes: Uint8Array;
+  let lock: { name: string; lockfileVersion: number; packages: Record<string, Manifest> };
+  try {
+    lockBytes = readFileSync(resolve(consumer, 'package-lock.json'));
+    lock = decodeJson<typeof lock>(lockBytes);
+  } catch {
+    return blocked('consumer-lockfile');
+  }
+  const locked = lock?.packages?.['node_modules/' + packageName];
+  const lockRoot = lock?.packages?.[''];
+  if (lock?.lockfileVersion !== 3 || lock.name !== manifest.name || lockRoot?.name !== manifest.name ||
       lockRoot.dependencies?.[packageName] !== expected || locked?.version !== expected ||
       locked.integrity !== published.dist.integrity || locked.resolved !== 'file:../' + archive) return blocked('consumer-lockfile');
-  if (scenario.consumer.verificationCommand !== 'node verify.mjs') return blocked('consumer-behavior');
-  const behaviorOutput = observeConsumer(bytes, expected);
+  let program: Uint8Array;
+  try {
+    program = readFileSync(resolve(consumer, 'verify.mjs'));
+  } catch {
+    return blocked('consumer-behavior');
+  }
+  if (scenario.consumer.verificationCommand !== 'node verify.mjs' || manifest.scripts?.verify !== 'node verify.mjs' ||
+      integrity(program) !== verificationIntegrity) return blocked('consumer-behavior');
+  const behaviorOutput = observeConsumer(bytes, expected, {
+    'package.json': manifestBytes, 'package-lock.json': lockBytes, 'verify.mjs': program,
+  });
   if (!behaviorOutput) return blocked('consumer-behavior');
 
   return {

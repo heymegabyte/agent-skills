@@ -132,9 +132,16 @@ test('release evidence fails closed at the missing stage', async t => {
   const archive = readFileSync(join(fixture, 'theme.tools-prompt-hydration-probe-1.0.1.tgz'));
   let requests = 0;
   let payload: Buffer | undefined;
+  let partial = '';
+  let rawMetadata: Buffer | undefined;
   const server = createServer((request, response) => {
     requests++;
-    if (request.url === scenario.release.registryPath) response.end(JSON.stringify(metadata));
+    const isMetadata = request.url === scenario.release.registryPath;
+    if (partial === (isMetadata ? 'metadata' : 'archive')) response.statusCode = 206;
+    if (isMetadata && rawMetadata) {
+      response.write(rawMetadata.subarray(0, 64));
+      response.end(rawMetadata.subarray(64));
+    } else if (isMetadata) response.end(JSON.stringify(metadata));
     else if (payload && request.url === metadata.versions['1.0.1'].dist.tarball) response.end(payload);
     else response.writeHead(404).end();
   });
@@ -191,6 +198,51 @@ test('release evidence fails closed at the missing stage', async t => {
   writeFileSync(lockfile, JSON.stringify(lock));
   await expectBlocked('consumer-lockfile');
   cpSync(join(fixtureRoot, 'consumer/package-lock.json'), lockfile);
+  const manifestPath = join(fixture, 'consumer/package.json');
+  const programPath = join(fixture, 'consumer/verify.mjs');
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  await t.test('matching invented success output cannot stand in for the consumer', async () => {
+    const fake = { behavior: 'verified', name: scenario.package, version: '1.0.1', consumer: 'agent-skills' };
+    writeFileSync(programPath, `console.log(JSON.stringify(${JSON.stringify(fake)}));`);
+    await expectBlocked('consumer-behavior');
+  });
+  cpSync(join(fixtureRoot, 'consumer/verify.mjs'), programPath);
+  await t.test('a renamed manifest and lockfile cannot redefine the expected consumer', async () => {
+    const other = structuredClone(lock);
+    other.name = other.packages[''].name = 'other-consumer';
+    other.packages[''].dependencies[scenario.package] = '1.0.1';
+    writeFileSync(manifestPath, JSON.stringify({ ...manifest, name: other.name }));
+    writeFileSync(lockfile, JSON.stringify(other));
+    await expectBlocked('consumer-manifest');
+  });
+  cpSync(join(fixtureRoot, 'consumer/package-lock.json'), lockfile);
+  await t.test('the declared verification command must agree with the executed one', async () => {
+    writeFileSync(manifestPath, JSON.stringify({ ...manifest, scripts: { verify: 'node other.mjs' } }));
+    await expectBlocked('consumer-behavior');
+  });
+  cpSync(join(fixtureRoot, 'consumer/package.json'), manifestPath);
+  for (const target of ['metadata', 'archive']) {
+    await t.test('reject partial ' + target + ' even when the bytes match', async () => {
+      partial = target;
+      await expectBlocked('registry-publication');
+    });
+  }
+  partial = '';
+  await t.test('reject oversized chunked metadata', async () => {
+    rawMetadata = Buffer.from(JSON.stringify(metadata).padEnd(65537));
+    await expectBlocked('registry-publication');
+  });
+  await t.test('reject malformed UTF-8 even in an unused metadata field', async () => {
+    rawMetadata = Buffer.from(JSON.stringify({ ...metadata, note: 'xyz' }));
+    rawMetadata[rawMetadata.indexOf('xyz')] = 255;
+    await expectBlocked('registry-publication');
+  });
+  rawMetadata = undefined;
+  await t.test('reject an oversized tarball as an artifact mismatch', async () => {
+    payload = Buffer.concat([archive, Buffer.from('extra')]);
+    await expectBlocked('published-version-observation');
+  });
+  payload = archive;
   writeFileSync(join(fixture, 'consumer/verify.mjs'), 'console.log("{}");');
   await expectBlocked('consumer-behavior');
   assert.equal(readFileSync(join(fixture, 'consumer/verify.mjs'), 'utf8'), 'console.log("{}");');
