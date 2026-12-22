@@ -104,6 +104,29 @@ function regularFiles(root) {
   };
 }
 
+// npm may include local files under a published directory, even when Git ignores them.
+function indexedSources(root) {
+  if (!lstatSync(join(root, '.git'), { throwIfNoEntry: false })) return null;
+  const git = (args) =>
+    execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 8388608 }).split('\0');
+  const sources = new Set();
+  for (const entry of git(['ls-files', '--stage', '-z'])) {
+    const tab = entry.indexOf('\t');
+    if (tab > 0 && /^100(?:644|755) [a-f0-9]+ 0$/.test(entry.slice(0, tab)))
+      sources.add(entry.slice(tab + 1));
+  }
+  // git add -N creates a stage-zero placeholder without adding the content.
+  const pending = git([
+    'diff-files',
+    '--name-only',
+    '--diff-filter=A',
+    '--ita-invisible-in-index',
+    '-z',
+  ]);
+  for (const path of pending) sources.delete(path);
+  return sources;
+}
+
 export function verifyArchive(root, unpacked, required, files) {
   if (!Array.isArray(files) || !files.length) throw new Error('Empty archive inventory');
   const packed = new Set();
@@ -116,6 +139,13 @@ export function verifyArchive(root, unpacked, required, files) {
   const expected = new Set([...required, ...packed]);
   for (const path of expected) checkPath(path);
   if (!lstatSync(unpacked).isDirectory()) throw new Error('Expected an unpacked directory');
+  const indexed = indexedSources(root);
+  if (indexed) {
+    for (const path of packed) {
+      if (!path.startsWith('node_modules/') && !indexed.has(path))
+        throw new Error('Untracked or unresolved project file in archive');
+    }
+  }
   const actual = extractedFiles(unpacked);
   const unexpected = [...actual].filter((path) => !packed.has(path));
   const sourceFile = regularFiles(root);
@@ -160,15 +190,7 @@ export function releaseSources(root, patterns) {
   const glob = (p) => /[*?{\[]/.test(p);
   const globs = selected.filter(glob);
   const sources = new Set(selected.filter((p) => !glob(p) && included(p)));
-  if (!existsSync(join(root, '.git'))) return sources;
-  const index = execFileSync('git', ['ls-files', '--stage', '-z'], {
-    cwd: root,
-    encoding: 'utf8',
-    maxBuffer: 8388608,
-  });
-  for (const entry of index.split('\0')) {
-    if (!entry.startsWith('100')) continue;
-    const path = entry.slice(entry.indexOf('\t') + 1);
+  for (const path of indexedSources(root) ?? []) {
     if (globs.some((pattern) => matchesGlob(path, pattern)) && included(path)) sources.add(path);
   }
   return sources;

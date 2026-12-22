@@ -228,3 +228,54 @@ test('selected Git files remain required even when missing from both npm invento
   rmSync(join(source, names[1]));
   assert.deepEqual(releaseSources(source, patterns), required);
 });
+
+test('archive membership excludes local files even when the source bytes match', (t) => {
+  const { source, unpacked, names, files } = fixture(t);
+  const git = (...args) =>
+    execFileSync('git', args, {
+      cwd: source,
+      env: { PATH: process.env.PATH, HOME: source, GIT_CONFIG_NOSYSTEM: '1' },
+    });
+  git('init', '-q');
+  git('add', '.');
+  const local = '.client/rules/private-note.md';
+  for (const base of [source, unpacked]) writeFileSync(join(base, local), 'synthetic');
+  const members = [...files, { path: local }];
+  const reject = (required) =>
+    assert.throws(
+      () => verifyArchive(source, unpacked, required, members),
+      (error) => {
+        assert.match(error.message, /untracked/i);
+        assert.doesNotMatch(error.message, /private-note/);
+        return true;
+      },
+    );
+  reject(names);
+  writeFileSync(join(source, '.gitignore'), local + '\n');
+  reject([...names, local]);
+  git('add', '-N', '-f', local);
+  reject(names);
+  git('add', '-f', local);
+  assert.ok(verifyArchive(source, unpacked, names, members).has(local));
+  const blob = git('rev-parse', ':' + local)
+    .toString()
+    .trim();
+  git('update-index', '--cacheinfo', '120000,' + blob + ',' + local);
+  reject(names);
+  git('add', '-f', local);
+  execFileSync('git', ['update-index', '--index-info'], {
+    cwd: source,
+    env: { PATH: process.env.PATH, HOME: source, GIT_CONFIG_NOSYSTEM: '1' },
+    input: `0 ${'0'.repeat(blob.length)}\t${local}\n100644 ${blob} 2\t${local}\n`,
+  });
+  reject(names);
+  git('add', '-f', local);
+  const dependency = 'node_modules/fixture/package.json';
+  for (const base of [source, unpacked]) {
+    mkdirSync(join(base, 'node_modules/fixture'), { recursive: true });
+    writeFileSync(join(base, dependency), '{}');
+  }
+  assert.ok(
+    verifyArchive(source, unpacked, names, [...members, { path: dependency }]).has(dependency),
+  );
+});
