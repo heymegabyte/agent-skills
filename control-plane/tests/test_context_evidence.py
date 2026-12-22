@@ -223,6 +223,35 @@ class ContextEvidenceTests(unittest.TestCase):
         self.assertTrue(all(hit["excerpt"].lower().count(hit["query"].lower()) > 1 for hit in report["matches"]))
         self.assertLessEqual(sum(len(json.dumps(hit["excerpt"])) - 2 for hit in report["matches"]), 4096)
 
+    def test_conflicting_context_frames(self):
+        search = runpy.run_path(str(BIN / "workflow_context.py"))["index_and_search"]
+        server = self.workspace / "fixture.mjs"
+        state = self.workspace / "state"
+        for extra in (
+            '"isError":true,"isError":false',
+            r'"isError":true,"is\u0045rror":false',
+            '"value":NaN',
+            '"value":1e999',
+            '"value":' + "[" * 2000 + "0" + "]" * 2000,
+        ):
+            with self.subTest(extra=extra[:35]):
+                server.write_text(
+                    'import {createInterface} from "node:readline";\n'
+                    "for await (const line of createInterface({input: process.stdin})) {\n"
+                    "const {id}=JSON.parse(line); if (!id) continue;\n"
+                    'const result = id===1 ? {protocolVersion:"2025-03-26", capabilities:{tools:{}}} : {content:[]};\n'
+                    "if(id===3) console.log("
+                    + json.dumps(
+                        '{"jsonrpc":"2.0","id":3,"result":{' + extra + ',"content":[{"type":"text","text":"wrong"}]}}'
+                    )
+                    + '); else console.log(JSON.stringify({jsonrpc:"2.0",id,result}));\n}\n'
+                )
+                with self.assertRaises(ValueError):
+                    asyncio.run(
+                        asyncio.wait_for(search(server, self.workspace, state, "sample", "input", ["input"]), 5)
+                    )
+                self.assertEqual(list(state.iterdir()), [])
+
     def test_context_deadline_kills_unresponsive_server_group(self):
         index_and_search = runpy.run_path(str(BIN / "workflow_context.py"))["index_and_search"]
         server = self.workspace / "unresponsive.mjs"

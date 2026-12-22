@@ -135,6 +135,37 @@ class ReceiptTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "duplicate"):
             graph["discover"](logs, 0)
 
+    def test_impossible_observations(self):
+        self.attempt()
+        compute = next(self.run.glob("compute-*.json"))
+        saved = json.loads(compute.read_text())
+        local = graph["project"](self.root, RUN)[0]
+        remote = paper["project"](self.paper_log(), self.root)
+        for overrides in (
+            {"bash_tool_events": 1, "native_truncated_bash_events": 2},
+            {"bash_tool_events": 1, "missing_receipts": 2},
+            {"bash_tool_events": 1, "missing_receipts": 1, "confirmed_eligible_commands": 1},
+            {"bash_tool_events": 1, "missing_receipts": 1, "raw_bytes_observed": 1},
+            {"presentation_ms_observed": 1},
+            {"presented_bytes_observed": 1, "bash_tool_events": 1},
+        ):
+            counts = {**local["observations"], **overrides}
+            compute.write_text(json.dumps({**saved, "rtkObservations": counts}))
+            with self.subTest(source="graph", counts=overrides), self.assertRaises(ValueError):
+                graph["project"](self.root, RUN)
+            for row, paperclip in ((local, False), (remote, True)):
+                with self.subTest(paperclip=paperclip, counts=overrides), self.assertRaises(ValueError):
+                    validate({**row, "observations": counts}, paperclip=paperclip)
+
+    def test_truncation_and_provider_only_receipts(self):
+        row = paper["project"](self.paper_log(), self.root)
+        counts = {**row["observations"], "native_truncated_bash_events": 1}
+        self.assertEqual(validate({**row, "observations": counts}, paperclip=True)["observations"], counts)
+        usage = {**dict.fromkeys(graph["USAGE"], 0), "observed_steps": 1}
+        empty = dict.fromkeys(graph["COUNTERS"], 0)
+        result = validate({**row, "observations": empty, "provider_usage": usage}, paperclip=True)
+        self.assertEqual(result["provider_usage"], usage)
+
     def test_short_run_import(self):
         self.attempt()
         self.assertEqual(validate(graph["project"](self.root, RUN)[0])["duration_ms"], 1)

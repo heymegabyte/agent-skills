@@ -63,6 +63,21 @@ def project_counters(value, keys):
     return projected
 
 
+def project_observations(value):
+    counts = project_counters(value, COUNTERS)
+    events = counts["bash_tool_events"]
+    available = events - counts["missing_receipts"]
+    # Truncation is independent. Only classified receipts contribute bytes and time.
+    if (
+        counts["native_truncated_bash_events"] > events
+        or counts["confirmed_eligible_commands"] > available
+        or counts["presented_bytes_observed"] > counts["raw_bytes_observed"]
+        or (available == 0 and (counts["raw_bytes_observed"] or counts["presentation_ms_observed"]))
+    ):
+        raise ValueError("inconsistent RTK counts")
+    return counts
+
+
 def project(directory, run_id, since_ns=None):
     if not RUN_ID.fullmatch(run_id):
         raise ValueError("invalid run ID")
@@ -121,12 +136,7 @@ def read_run(parent, run_id, since_ns):
             or not re.fullmatch(r"[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}", version)
         ):
             raise ValueError("invalid RTK provenance")
-        counts = project_counters(data.get("rtkObservations"), COUNTERS)
-        if (
-            counts["presented_bytes_observed"] > counts["raw_bytes_observed"]
-            or counts["confirmed_eligible_commands"] > counts["bash_tool_events"]
-        ):
-            raise ValueError("inconsistent RTK counts")
+        counts = project_observations(data.get("rtkObservations"))
         usage = data.get("rtkProviderUsage")
         results.append(
             {

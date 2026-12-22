@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import math
 import os
 import re
 import signal
@@ -18,6 +19,7 @@ DEFAULT_SERVER = (
     Path.home() / ".local" / "share" / "emdash-context-tools" / "context-mode-2.2.4-4f77b4f6b398db60" / "server.mjs"
 )
 EVIDENCE_BYTES = 4096
+MAX_REPLY_DEPTH = 128
 FRAME_BYTES = 1024 * 1024
 PROTOCOL = "2025-03-26"
 DEPENDENCY_LINES = (
@@ -26,6 +28,39 @@ DEPENDENCY_LINES = (
     ("packageCache", re.compile(r"^(?:Requirement already satisfied:|Using cached\s+\S+\.(?:whl|tar\.gz)\b)")),
     ("vendorFrames", re.compile(r'^(?:at\s|File\s+").*(?:/node_modules/|/site-packages/)')),
 )
+
+
+def decode_reply(line):
+    def unique_fields(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError("Duplicate Context Mode response field")
+        return result
+
+    def finite(text):
+        value = float(text)
+        if not math.isfinite(value):
+            raise ValueError("Invalid Context Mode number")
+        return value
+
+    try:
+        reply = json.loads(
+            line.decode("utf-8"), object_pairs_hook=unique_fields, parse_float=finite, parse_constant=finite
+        )
+        # Decoder recursion limits vary between Python releases.
+        stack = [iter((reply,))]
+        while stack:
+            for value in stack[-1]:
+                if isinstance(value, (dict, list)):
+                    if len(stack) > MAX_REPLY_DEPTH:
+                        raise ValueError("Context Mode response nesting exceeds limit")
+                    stack.append(iter(value.values() if isinstance(value, dict) else value))
+                    break
+            else:
+                stack.pop()
+        return reply
+    except RecursionError:
+        raise ValueError("Context Mode response nesting exceeds limit") from None
 
 
 def stop_process_group(pid):
@@ -80,7 +115,7 @@ async def _index_and_search(server, workspace, state, source, content, queries, 
         if identifier is None:
             return
         while line := await worker.stdout.readline():
-            reply = json.loads(line.decode("utf-8"))
+            reply = decode_reply(line)
             if not isinstance(reply, dict) or reply.get("jsonrpc") != "2.0":
                 raise ValueError("Invalid Context Mode RPC envelope")
             if "method" in reply and not {"error", "result"}.intersection(reply):

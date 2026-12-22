@@ -145,12 +145,7 @@ def validated(row, *, paperclip=False):
     routes = SCHEMA["PAPERCLIP_ROUTES"] if paperclip else (ROUTE,)
     if not out["duration_ms"] or route not in routes:
         raise ValueError("invalid projected route or duration")
-    counts = SCHEMA["project_counters"](row.get("observations"), SCHEMA["COUNTERS"])
-    if (
-        counts["presented_bytes_observed"] > counts["raw_bytes_observed"]
-        or counts["confirmed_eligible_commands"] > counts["bash_tool_events"]
-    ):
-        raise ValueError("inconsistent projected RTK counts")
+    counts = SCHEMA["project_observations"](row.get("observations"))
     if paperclip:
         out[route_key] = route
     out["observations"] = counts

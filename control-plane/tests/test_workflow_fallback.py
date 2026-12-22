@@ -250,7 +250,10 @@ class WorkflowFallbackTests(unittest.TestCase):
         cases = [
             b'{"banner":"private-marker","banner":"other"}',
             rb'{"banner":"private-marker","extra":{"x":1,"\u0078":2}}',
-            *(b'{"banner":"private-marker","data":[' + value + b"]}" for value in (b"NaN", b"Infinity", b"-Infinity")),
+            *(
+                b'{"banner":"private-marker","data":[' + value + b"]}"
+                for value in (b"NaN", b"Infinity", b"-Infinity", b"1e999", b"-1e999")
+            ),
         ]
         with TemporaryDirectory() as root:
             journal = Path(root) / ".ruflo" / "fallbacks.jsonl"

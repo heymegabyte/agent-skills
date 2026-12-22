@@ -91,6 +91,12 @@ for await (const line of createInterface({input: process.stdin})) {
         self.search["structuredContent"] = {"message": "runnerContextMarker"}
         self.degraded("graph-search")
 
+    def test_overflowing_rpc_number(self):
+        self.degraded(
+            "context-initialize",
+            change="""console.log(JSON.stringify(reply).replace('"result":','"x":1e999,"result":'));continue;""",
+        )
+
     def test_invalid_protocol_and_id(self):
         for change in ["reply.id = true", "reply.jsonrpc = '1.0'", "reply.error = {message:'private-marker'}"]:
             with self.subTest(change=change):

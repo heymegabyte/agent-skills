@@ -4,6 +4,7 @@
 import argparse
 import hashlib
 import json
+import math
 import os
 import platform
 import re
@@ -30,12 +31,17 @@ def decode_object(data):
             raise ValueError("Ambiguous JSON keys")
         return result
 
-    def invalid_number(_):
+    def finite_number(text):
+        value = float(text)
+        if math.isfinite(value):
+            return value
         raise ValueError("Invalid JSON number")
 
     if len(data) > MAX_RESPONSE:
         raise ValueError("Oversized probe response")
-    result = json.loads(data.decode("utf-8"), object_pairs_hook=unique, parse_constant=invalid_number)
+    result = json.loads(
+        data.decode("utf-8"), object_pairs_hook=unique, parse_constant=finite_number, parse_float=finite_number
+    )
     if not isinstance(result, dict):
         raise ValueError("Expected a JSON object")
     return result

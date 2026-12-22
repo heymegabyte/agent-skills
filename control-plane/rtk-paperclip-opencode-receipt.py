@@ -134,7 +134,7 @@ def project(row, log_root):
         "duration_ms": row["duration_ms"],
         "exit_code": 0 if row["status"] == "succeeded" else 1,
         "configured_model_route": row["model_route"],
-        "observations": SCHEMA["project_counters"](observations, SCHEMA["COUNTERS"]),
+        "observations": SCHEMA["project_observations"](observations),
         "provider_usage": SCHEMA["project_counters"](usage, SCHEMA["USAGE"]) if usage is not None else None,
     }
 

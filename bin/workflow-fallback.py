@@ -4,6 +4,7 @@
 import argparse
 import fcntl
 import json
+import math
 import os
 import stat
 import sys
@@ -31,7 +32,10 @@ def unique_fields(pairs):
     return fields
 
 
-def reject_constant(_):
+def finite_number(text):
+    value = float(text)
+    if math.isfinite(value):
+        return value
     raise ValueError("invalid fallback journal number")
 
 
@@ -48,7 +52,8 @@ def check_tail(fd, size):
     event = json.loads(
         tail[boundary + 1 :].decode("utf-8"),
         object_pairs_hook=unique_fields,
-        parse_constant=reject_constant,
+        parse_constant=finite_number,
+        parse_float=finite_number,
     )
     if not isinstance(event, dict) or not isinstance(event.get("banner"), str):
         raise ValueError("invalid fallback journal entry")
