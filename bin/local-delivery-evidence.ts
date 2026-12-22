@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import type { PipelineAdapters } from './evidence-gated-orchestrator.ts';
-import { readDevelopmentCommitExcerpts } from './local-development-worktree.ts';
+import { localCheckoutEnvironment, readDevelopmentCommitExcerpts } from './local-development-worktree.ts';
 
 type VerificationInput = Parameters<PipelineAdapters['verify']>[0];
 
@@ -13,6 +13,7 @@ export function createLocalDeliveryEvidence(options: {
   acceptancePaths?: (nodeId: string) => readonly string[];
 }) {
   return async ({ contract, executions }: VerificationInput): Promise<Record<string, string>> => {
+    const env = localCheckoutEnvironment(options.checkout);
     const evidence: Array<[string, string]> = [];
     for (const node of contract.nodes) {
       const execution = executions.find(({ nodeId }) => nodeId === node.id);
@@ -21,7 +22,7 @@ export function createLocalDeliveryEvidence(options: {
         throw new Error(`Delivery evidence requires an integrated Git commit for ${node.id}`);
       }
       execFileSync('git', ['-C', options.checkout, '--no-replace-objects', 'merge-base', '--is-ancestor', revision, 'HEAD'], {
-        stdio: ['ignore', 'pipe', 'pipe'],
+        env, stdio: ['ignore', 'pipe', 'pipe'],
       });
       const approved = execution.changedFiles.filter((path) => options.approvePath(node.id, path));
       const excerpts = readDevelopmentCommitExcerpts(options.checkout, revision, approved);

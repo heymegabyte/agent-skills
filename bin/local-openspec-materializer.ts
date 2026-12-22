@@ -1,3 +1,4 @@
+import { localCheckoutEnvironment } from './local-development-worktree.ts';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -14,13 +15,14 @@ export async function materializeLocalOpenSpec(
     || !/^[a-zA-Z0-9._:-]+$/.test(sessionId)) {
     throw new Error('Invalid OpenSpec materialization batch');
   }
+  const env = localCheckoutEnvironment(checkout);
   const temporary = mkdtempSync(join(tmpdir(), 'openspec-index-'));
   try {
     const git = (args: string[], input?: string, useTemporaryIndex = false) =>
       execFileSync('git', ['-C', checkout, '--no-replace-objects', '--literal-pathspecs',
         '-c', 'core.hooksPath=/dev/null', ...args], {
         encoding: 'utf8', input, stdio: ['pipe', 'pipe', 'pipe'],
-        ...(useTemporaryIndex ? { env: { ...process.env, GIT_INDEX_FILE: join(temporary, 'index') } } : {}),
+        env: useTemporaryIndex ? { ...env, GIT_INDEX_FILE: join(temporary, 'index') } : env,
       });
     const head = () => git(['rev-parse', '--verify', 'HEAD']).trim();
     const requireClean = () => {

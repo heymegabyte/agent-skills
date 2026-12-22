@@ -1,7 +1,38 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, realpathSync, rmdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { contextGitEnvironment } from './context-worktree.ts';
 import { withRepositoryWorktreeCapacity } from './repository-worktree-budget.ts';
+
+// Bind each local operation before Git can discover an enclosing or inherited repository.
+export function localCheckoutEnvironment(directory: string): NodeJS.ProcessEnv {
+  const env = contextGitEnvironment();
+  env.GIT_TERMINAL_PROMPT = '0';
+  env.GIT_NO_LAZY_FETCH = '1';
+  for (const key of ['GIT_ALLOW_PROTOCOL', 'GIT_PROTOCOL_FROM_USER']) {
+    if (process.env[key] !== undefined) env[key] = process.env[key];
+  }
+  requireCheckoutRoot(directory, env);
+  return env;
+}
+
+function requireCheckoutRoot(directory: string, env: NodeJS.ProcessEnv): void {
+  if (!directory.trim()) throw new Error('Local Git requires an explicit checkout root');
+  const root = execFileSync('git', ['-C', directory, 'rev-parse', '--show-toplevel'], {
+    env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+  }).replace(/\n$/, '');
+  if (realpathSync(root) !== realpathSync(directory)) throw new Error('Local Git requires a checkout root');
+}
+
+export function requireLocalWorker(checkout: string, directory: string, env: NodeJS.ProcessEnv): void {
+  const common = (path: string) => realpathSync(execFileSync('git', [
+    '-C', path, 'rev-parse', '--path-format=absolute', '--git-common-dir',
+  ], { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).replace(/\n$/, ''));
+  requireCheckoutRoot(directory, env);
+  if (common(directory) !== common(checkout)) {
+    throw new Error('Local worker requires a worktree from the host Git repository');
+  }
+}
 
 export function createDetachedDevelopmentWorktree(
   checkout: string,
@@ -9,8 +40,9 @@ export function createDetachedDevelopmentWorktree(
   frozenBaseRevision: string,
   prerequisiteRevisions: Readonly<Record<string, string>> = {},
 ): { directory: string; sourceDigest: string } {
+  const env = localCheckoutEnvironment(checkout);
   const git = (directory: string, ...args: string[]): string =>
-    execFileSync('git', ['-C', directory, '--no-replace-objects', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trimEnd();
+    execFileSync('git', ['-C', directory, '--no-replace-objects', ...args], { encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'] }).trimEnd();
   const prerequisites = [...new Set(Object.values(prerequisiteRevisions))];
   for (const revision of [frozenBaseRevision, ...prerequisites]) {
     if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(revision)) {
@@ -47,7 +79,7 @@ export function createDetachedDevelopmentWorktree(
       throw error;
     }
     return path;
-  });
+  }, env);
   if (git(directory, 'rev-parse', 'HEAD') !== commit
     || git(directory, 'status', '--porcelain=v1', '--untracked-files=all')) {
     throw new Error(`Worktree did not start clean at the selected commit: ${directory}`);
@@ -61,8 +93,9 @@ export function readCommittedReuseEvidence(
   sourceDigest: string,
   approvedPaths: readonly string[],
 ): { sourceDigest: string; excerpts: Record<string, string> } {
+  const env = localCheckoutEnvironment(directory);
   const head = execFileSync('git', ['-C', directory, '--no-replace-objects', 'rev-parse', '--verify', 'HEAD'], {
-    encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+    encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'],
   }).trim();
   if (head !== sourceDigest) throw new Error('Reuse evidence requires the accepted Git HEAD');
   return { sourceDigest, excerpts: readDevelopmentCommitExcerpts(directory, sourceDigest, approvedPaths) };
@@ -71,9 +104,10 @@ export function readCommittedReuseEvidence(
 export function readDevelopmentCommitExcerpts(
   directory: string, revision: string, approvedPaths: readonly string[],
 ): Record<string, string> {
+  const env = localCheckoutEnvironment(directory);
   const git = (args: string[], maxBuffer = 65_536): Buffer =>
     execFileSync('git', ['-C', directory, '--no-replace-objects', '--literal-pathspecs', ...args], {
-      maxBuffer, stdio: ['ignore', 'pipe', 'pipe'],
+      maxBuffer, env, stdio: ['ignore', 'pipe', 'pipe'],
     });
   if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(revision)
     || git(['rev-parse', '--verify', `${revision}^{commit}`]).toString().trim() !== revision) {
@@ -103,9 +137,10 @@ export function listDevelopmentChangedFiles(directory: string, baseRevision: str
   if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(baseRevision)) {
     throw new Error('Git ownership evidence requires a full worktree base commit');
   }
+  const env = localCheckoutEnvironment(directory);
   const git = (...args: string[]): Buffer =>
     execFileSync('git', ['-C', directory, '--no-replace-objects', ...args], {
-      stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 8 * 1024 * 1024,
+      env, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 8 * 1024 * 1024,
     });
   git('merge-base', '--is-ancestor', baseRevision, 'HEAD');
   const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
@@ -121,9 +156,10 @@ export function snapshotDevelopmentChanges(
   baseRevision: string,
   changedFiles: readonly string[],
 ): string {
+  const env = localCheckoutEnvironment(directory);
   const git = (...args: string[]): string =>
     execFileSync('git', ['-C', directory, '--no-replace-objects', '--literal-pathspecs', ...args], {
-      encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+      encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'],
     }).trimEnd();
   const current = () => listDevelopmentChangedFiles(directory, baseRevision);
   const expected = [...new Set(changedFiles)].sort();

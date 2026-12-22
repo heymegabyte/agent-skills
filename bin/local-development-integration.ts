@@ -1,24 +1,27 @@
+import { localCheckoutEnvironment, requireLocalWorker } from './local-development-worktree.ts';
 import { execFileSync } from 'node:child_process';
 import type { ProcessAdapterOptions } from './swarm-execution-kernel.ts';
 
 /** Integrate accepted commits into a dedicated local checkout through the scheduler's serial boundary. */
 export function createLocalDevelopmentIntegration(checkout: string): ProcessAdapterOptions['integrate'] {
-  const git = (...args: string[]) => execFileSync('git', [
-    '-C', checkout, '--no-replace-objects', '--literal-pathspecs', '-c', 'core.hooksPath=/dev/null', ...args,
-  ], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trimEnd();
-  const requireClean = () => {
-    if (git('status', '--porcelain=v1', '--untracked-files=all', '--ignore-submodules=none')) {
-      throw new Error('Local integration requires a clean host checkout');
-    }
-  };
   return async (_node, directory, accepted, base) => {
+    const env = localCheckoutEnvironment(checkout);
+    requireLocalWorker(checkout, directory, env);
+    const git = (...args: string[]) => execFileSync('git', [
+      '-C', checkout, '--no-replace-objects', '--literal-pathspecs', '-c', 'core.hooksPath=/dev/null', ...args,
+    ], { encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'] }).trimEnd();
+    const requireClean = () => {
+      if (git('status', '--porcelain=v1', '--untracked-files=all', '--ignore-submodules=none')) {
+        throw new Error('Local integration requires a clean host checkout');
+      }
+    };
     for (const revision of [accepted, base]) {
       if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(revision) || git('rev-parse', '--verify', `${revision}^{commit}`) !== revision) {
         throw new Error('Local integration requires exact Git commits');
       }
     }
     const workerHead = execFileSync('git', ['-C', directory, '--no-replace-objects', 'rev-parse', '--verify', 'HEAD'], {
-      encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+      encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'],
     }).trim();
     if (workerHead !== accepted) throw new Error('Local integration requires the accepted worker HEAD');
     requireClean();

@@ -1,7 +1,7 @@
 import { createLocalDevelopmentRecovery } from '../bin/local-development-recovery.ts';
 import { createLocalChangeApproval } from '../bin/local-change-approval.ts';
 import { createLocalDevelopmentIntegration } from '../bin/local-development-integration.ts';
-import { createDetachedDevelopmentWorktree } from '../bin/local-development-worktree.ts';
+import { createDetachedDevelopmentWorktree, listDevelopmentChangedFiles, readCommittedReuseEvidence, snapshotDevelopmentChanges } from '../bin/local-development-worktree.ts';
 import { createLocalDeliveryEvidence } from '../bin/local-delivery-evidence.ts';
 import type { FrozenContract, NodeExecutionReceipt } from '../bin/swarm-execution-kernel.ts';
 import { execFileSync } from 'node:child_process';
@@ -130,7 +130,7 @@ test('assigned architect proposes independent changes before host materializatio
 });
 
 
-// The production adapters inherit Git's environment for their own child processes.
+// Isolate fixture setup and restore caller settings after each test.
 function isolateGit(t: TestContext) {
   const inherited = Object.entries(process.env).filter(([key]) => key.startsWith('GIT_') || key === 'AGENT_SKILLS_MAX_LINKED_WORKTREES');
   for (const [key] of inherited) delete process.env[key];
@@ -140,7 +140,9 @@ function isolateGit(t: TestContext) {
   };
   Object.assign(process.env, overrides);
   t.after(() => {
-    for (const key of Object.keys(overrides)) delete process.env[key];
+    for (const key of Object.keys(process.env)) {
+      if (key.startsWith('GIT_') || key === 'AGENT_SKILLS_MAX_LINKED_WORKTREES') delete process.env[key];
+    }
     Object.assign(process.env, Object.fromEntries(inherited));
   });
 }
@@ -278,4 +280,78 @@ test('local integration preserves accepted source across divergent independent w
   } finally {
     for (const worker of workers) git(checkout, 'worktree', 'remove', worker);
   }
+});
+
+function checkoutPair(t: TestContext) {
+  isolateGit(t);
+  const root = mkdtempSync(join(tmpdir(), 'local-host-binding-'));
+  const host = join(root, 'host');
+  const other = join(root, 'other');
+  const env = { ...process.env };
+  const git = (cwd: string, ...args: string[]) =>
+    execFileSync('git', ['-C', cwd, ...args], { env, encoding: 'utf8', stdio: 'pipe' }).trim();
+  git(root, 'init', '-q', host);
+  git(host, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', 'commit', '--allow-empty', '-qm', 'base');
+  git(root, 'clone', '-q', host, other);
+  const base = git(host, 'rev-parse', 'HEAD');
+  t.after(() => {
+    rmSync(root, { recursive: true, force: true });
+  });
+  Object.assign(process.env, { GIT_DIR: join(other, '.git'), GIT_WORK_TREE: other, GIT_INDEX_FILE: join(other, '.git', 'index') });
+  return { root, host, other, base, git };
+}
+
+const proposal = { kind: 'proposal' as const, path: 'openspec/changes/first/proposal.md',
+  content: '# Approved\n', requirements: [], scenarios: [], traceabilityIds: [] };
+
+test('publication ignores foreign hook settings and leaves the other clone intact', async (t) => {
+  const { host, other, base, git } = checkoutPair(t);
+  const revision = await materializeLocalOpenSpec(host, [proposal], 'fixture');
+  assert.equal(git(other, 'rev-parse', 'HEAD'), base);
+  assert.equal(git(other, 'status', '--porcelain'), '');
+  assert.equal(git(host, 'rev-parse', 'HEAD'), revision);
+  assert.equal(readFileSync(join(host, proposal.path), 'utf8'), proposal.content);
+  assert.equal(process.env.GIT_WORK_TREE, other);
+});
+
+test('publication refuses implicit current and parent repositories', async (t) => {
+  const { host, base, git } = checkoutPair(t);
+  mkdirSync(join(host, 'nested'));
+  await assert.rejects(materializeLocalOpenSpec(join(host, 'nested'), [proposal], 'fixture'), /checkout root/);
+  const previous = process.cwd();
+  try {
+    process.chdir(host);
+    await assert.rejects(materializeLocalOpenSpec('', [proposal], 'fixture'), /checkout root/);
+  } finally {
+    process.chdir(previous);
+  }
+  assert.equal(git(host, 'rev-parse', 'HEAD'), base);
+});
+
+test('a shared commit cannot authorize workers from another clone', async (t) => {
+  const { host, other, base } = checkoutPair(t);
+  await assert.rejects(createLocalDevelopmentIntegration(host)({} as never, other, base, base), /host Git repository/);
+  await assert.rejects(createLocalDevelopmentRecovery(host)({} as never, other, 'fixture'), /host Git repository/);
+});
+
+test('linked worker allocation, snapshot, integration and evidence ignore the invoking clone', async (t) => {
+  const { root, host, other, base, git } = checkoutPair(t);
+  const { directory } = createDetachedDevelopmentWorktree(host, root, base);
+  process.env.AGENT_SKILLS_MAX_LINKED_WORKTREES = '1';
+  assert.throws(() => createDetachedDevelopmentWorktree(host, root, base), /budget reached/);
+  writeFileSync(join(directory, 'worker.ts'), 'export {};\n');
+  assert.deepEqual(listDevelopmentChangedFiles(directory, base), ['worker.ts']);
+  const revision = snapshotDevelopmentChanges(directory, base, ['worker.ts']);
+  assert.equal(readCommittedReuseEvidence(directory, revision, ['worker.ts']).excerpts['worker.ts'], 'export {};\n');
+  await createLocalDevelopmentRecovery(host)({} as never, directory, 'fixture');
+  assert.equal(git(host, 'rev-parse', `refs/recovery/workers/${revision}`), revision);
+  const result = await createLocalDevelopmentIntegration(host)({} as never, directory, revision, base);
+  assert.equal(result.integratedRevision, revision);
+  const evidence = await createLocalDeliveryEvidence({ checkout: host, approvePath: () => true })({
+    contract: { nodes: [{ id: 'first' }] } as FrozenContract,
+    executions: [{ nodeId: 'first', status: 'integrated', integration: result, changedFiles: ['worker.ts'] }] as NodeExecutionReceipt[],
+  });
+  assert.equal(evidence[`${revision}:worker.ts`], 'export {};\n');
+  assert.equal(git(other, 'rev-parse', 'HEAD'), base);
+  assert.equal(git(other, 'worktree', 'list', '--porcelain').split('worktree ').length, 2);
 });
