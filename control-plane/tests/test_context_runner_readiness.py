@@ -151,3 +151,41 @@ for await (const line of createInterface({input: process.stdin})) {
 
     def test_oversized_frame(self):
         self.degraded("context-initialize", change="reply.padding = 'a'.repeat(1024 * 1024);")
+
+    def test_early_stats_prefix_cannot_satisfy_later_request(self):
+        self.degraded(
+            "context-stats",
+            change=r"""
+          if (id === 1) {
+            process.stdout.write(JSON.stringify(reply) + '\n{"jsonrpc":"2.0","id":2,');
+          } else {
+            console.log('"result":' + JSON.stringify(reply.result) + '}');
+          }
+          continue;
+        """,
+        )
+
+    def test_split_notification_can_finish_before_the_actual_stats(self):
+        result = self.launch(
+            change=r"""
+          if (id === 1) {
+            process.stdout.write(JSON.stringify(reply) + '\n{"jsonrpc":"2.0",');
+            continue;
+          }
+          console.log('"method":"notifications/message","params":{}}');
+        """
+        )
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_stats_cannot_hide_malformed_items_or_an_error(self):
+        good = self.stats
+        for stats in [
+            {**good, "error": "private-marker"},
+            {"content": good["content"] * 2},
+            {"content": [*good["content"], None]},
+            {"content": [*good["content"], {"type": "text", "text": 42}]},
+            {"content": [*good["content"], {"type": "text", "text": "ctx_stats: private-marker"}]},
+        ]:
+            with self.subTest(stats=stats):
+                self.stats = stats
+                self.degraded("context-stats")

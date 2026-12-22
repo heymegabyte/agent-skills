@@ -125,22 +125,23 @@ def validate_initialize(result):
 
 def validate_stats(result):
     content = result.get("content")
-    if (
-        result.get("isError", False) is not False
-        or not isinstance(content, list)
-        or not any(
-            isinstance(item, dict)
-            and item.get("type") == "text"
-            and isinstance(item.get("text"), str)
-            and re.match(
+    if result.get("isError", False) is not False or "error" in result or not isinstance(content, list):
+        raise ValueError("Invalid Context Mode statistics result")
+    headers = 0
+    for item in content:
+        if not isinstance(item, dict) or item.get("type") != "text" or not isinstance(item.get("text"), str):
+            raise ValueError("Invalid Context Mode statistics item")
+        text = item["text"]
+        if text.startswith("ctx_stats:"):
+            if not re.match(
                 r"ctx_stats: (?:100|[0-9]{1,2})% kept out all-time, "
                 r"(?:100|[0-9]{1,2})% this session\.(?:\r?\n|$)",
-                item["text"],
-            )
-            for item in content
-        )
-    ):
-        raise ValueError("Context Mode did not return ctx_stats")
+                text,
+            ):
+                raise ValueError("Malformed Context Mode statistics header")
+            headers += 1
+    if headers != 1:
+        raise ValueError("Expected one Context Mode statistics header")
 
 
 def probe_rtk(receipt, readiness, checkout, execute):
@@ -277,6 +278,8 @@ def probe(receipt, rtk_readiness=None):
 
             def exchange(payload, response_id):
                 nonlocal buffer
+                # A partial frame already observed cannot answer a request we have yet to send.
+                predates_request = bool(buffer)
                 remaining = MAX_RESPONSE - len(buffer)
                 server.stdin.write(
                     b"".join((json.dumps({"jsonrpc": "2.0", **request}) + "\n").encode() for request in payload)
@@ -286,6 +289,9 @@ def probe(receipt, rtk_readiness=None):
                     while b"\n" in buffer:
                         line, buffer = buffer.split(b"\n", 1)
                         result = rpc_result(line, response_id)
+                        if predates_request and result is not None:
+                            raise ValueError("Premature response")
+                        predates_request = False
                         if result is not None:
                             # Only notifications can legitimately follow a completed call
                             # before this client has issued its next request.
