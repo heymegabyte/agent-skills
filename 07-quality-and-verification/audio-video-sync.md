@@ -1,43 +1,30 @@
 ---
 name: "Audio-Video Sync for Form Evidence"
-description: "Merge real-time phone call audio with Playwright form submission recordings via ffmpeg. Creates synchronized evidence videos proving what was submitted during live calls."
-updated: "2026-04-23"
+description: "Align authorized Twilio media with Playwright recordings while preserving original evidence and timing."
+updated: "2026-12-21"
 ---
 
 # Audio-Video Sync Pattern
 
-## Architecture
+## Capture
 
-- `activeCallAudio` Map keyed by `echoId` stores live mulaw audio chunks from Twilio WebSocket
-- `registerCallAudio(echoId, chunks)` called when profile with applications detected
-- `unregisterCallAudio(echoId)` on stream stop
-- Form automation checks map before R2 upload
+- Confirm recording authority, consent, purpose and retention before capture. Exclude sensitive fields. Restrict access and expire derived files with their sources.
+- Authenticate the stream and bind it to the authorized tenant, call and stream. Process each track separately. Do not concatenate alternating speakers.
+- Validate the start format and decode each base64 payload independently. For Twilio μ-law at 8 kHz mono, 160 bytes represent 20 ms.
+- Use media timestamps relative to stream start, sequence numbers and chunk IDs to detect gaps, duplicates and drift. Mark missing data explicitly. Bound buffers and remove stream state on disconnect.
 
-## Merge Pipeline
+## Synchronization
 
-1. Collect mulaw base64 chunks from `activeCallAudio.get(echoId)`
-2. Decode base64 → Buffer, concatenate
-3. Convert mulaw 8kHz → PCM 16-bit signed LE
-4. Write WAV header (44 bytes: RIFF, fmt chunk, data chunk) with 8000Hz / 16-bit / mono params
-5. Write WAV to temp file
-6. `ffmpeg -i video.webm -i audio.wav -c:v copy -c:a libopus -shortest synced.webm`
-7. Replace original video with synced version
-8. Cleanup temp WAV
+Finalize the recording by closing the owned browser context. Measure both start times against a common clock. Trim pre-roll or pad the later track to align timestamps. Check at least two shared events for drift. Without timing evidence, preserve separate tracks and report alignment unknown.
 
-## Mulaw Decode
+## Merge and verify
 
-- Mulaw → PCM lookup: flip bits, extract sign/exponent/mantissa
-- Compute `((mantissa << (exponent + 3)) + bias[exponent]) * (sign ? -1 : 1)`
-- Bias table: `[33, 66, 132, 264, 528, 1056, 2112, 4224]`
+For already aligned, continuous, single-track input and WebM-compatible video, run in a private temporary directory. FFmpeg handles μ-law decoding.
 
-## Error Recovery
+```bash
+ffmpeg -nostdin -n -i video.webm -f mulaw -ar 8000 -ac 1 -i audio.raw \
+  -map 0:v:0 -map 1:a:0 -c:v copy -c:a libopus synced.webm
+ffprobe -v error -show_streams -show_format synced.webm
+```
 
-- ffmpeg missing or fails → return original video (graceful degradation)
-- WAV write fails → skip merge
-- All errors logged but never block form submission
-- Temp files cleaned in `finally` block
-
-## Integration Points
-
-- `app.js` WebSocket — push `msg.media.payload` to chunks array on every media event
-- `form-automation-service.js` — call `mergeAudioWithVideo(videoPath, echoId)` after Playwright recording stops, before R2 upload
+Check both streams, expected duration, audible alignment and privacy before sharing. Preserve original evidence under its own retention policy. A failed merge leaves audio verification incomplete. Remove temporary files even on failure. A recording alone cannot prove server acceptance.

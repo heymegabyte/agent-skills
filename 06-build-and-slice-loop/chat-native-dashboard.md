@@ -1,92 +1,44 @@
 ---
 name: "Chat-Native Dashboard"
-version: "2.0.0"
-updated: "2026-04-23"
-description: "ChatGPT-style three-column layout as primary interface for all service apps. Login=dashboard with blur overlay. Chat is the operating system — every feature accessible through conversation + inline widgets. CF Agents SDK AIChatAgent for stateful sessions."
+version: "3.0.0"
+updated: "2026-12-21"
+description: "Build a responsive React chat dashboard with accessible widgets, protected sessions and private case history."
 ---
 
 # Chat-Native Dashboard Pattern
 
 ## Architecture
 
-- Three-column layout
-  - **Left** — thread history + data editor
-  - **Center** — chat with inline widgets
-  - **Right** — contextual panel (phone/status/settings)
-- Auth overlay = same page with `backdrop-filter: blur(12px)` over dashboard, not a separate route
-- `/login` → redirect to `/dashboard`
+- Compose React 19 and `@theme.tools/ui` with thread history and data editing on the left, chat in the center and status, phone and settings on the right.
+- Use labelled drawers on small screens. Keep forms and call controls available outside chat. Check zoom, reduced motion and keyboard navigation.
+- `/login` can open a sign-in dialog over a public shell. Never render restricted data beneath a blur or send it in hydration state.
 
-## Widget System
+## Widget system
 
-- Chat messages carry `widget` and `widgetData` fields
-- Template uses `@if (msg.widget === 'type')` to render inline interactive components
+- Validate `widget`, `widgetData` and optional `buttons` against an allowlist. Map each discriminator to a shared React component. Unknown kinds display safe text.
+- Include upload, status cards, quick actions, video playback, timeline, progress, confirmation, form wizard, checklist, notifications, profile, program and settings widgets.
+- Check permission and current record version on every action. A button conveys intent. Verify the final outcome before reporting success.
 
-### Core widgets
+## Command palette
 
-- `ssn-auth`, `voice-biometric`, `upload`
-- `status-cards`, `quick-actions`
-- `video-player`, `application-video`
-- `timeline`, `progress`, `confirm`
-- `data-view`, `form-wizard`, `document-checklist`
-- `notification`, `progress-bar`
-- `profile-completion`, `program-card`, `settings`
+- Provide a visible trigger and Cmd+K or Ctrl+K. Search available commands for apply, upload, status, profile, calls, notifications, settings and sign-out.
+- Follow [dialog focus behavior](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/). Focus the input on open, keep Tab inside, refocus on repeated invocation and return focus on Escape.
+- Test `await expect(input).toBeFocused()` after the shortcut, selection, cancellation and reopening. Avoid overriding input composition or browser-reserved shortcuts.
 
-Every AI response includes contextual action buttons via `buttons[]` array.
+## Notifications
 
-## Command Palette (Cmd+K)
+- Show an accessible unread count and time-ordered application, document and profile events. Limit mark-all-read to the signed-in recipient and visible scope.
+- Recheck access on navigation. Suppress sensitive previews and handle missing or withdrawn records without disclosing private details.
 
-- Linear/Notion-style Cmd+K palette
-- Fuzzy search across all commands — apply | upload | status | profile | call | notifications | settings | signout
-- Keyboard shortcut `Meta+K` toggles
-- Styled as glass modal centered at 20vh from top
+## Authentication and data management
 
-### Focus contract
+- Verify the server session before retrieving case data. Offer anonymous browsing only for public views. On expiry, clear cached private views, streams and history.
+- Use approved authentication such as passkeys. Never authenticate by SSN or voice matching. See [NIST authenticator guidance](https://pages.nist.gov/800-63-4/sp800-63b.html).
+- In “Your Data” collect only required form fields. Document purpose, recipients, retention and correction paths before collecting identity, income, household or health data.
+- Scope history by tenant, participant and thread on the server. Keep sensitive details out of browser storage, URLs, analytics and model context.
 
-- Cmd+K opens AND focuses the chat/palette input on the same frame — caret blinking, ready to type
-- `autofocus` attr + `requestAnimationFrame(()=>inputRef.current?.focus({preventScroll:true}))` after open-state flip
-- Re-press while open = re-focus + `select()` existing text
-- Esc returns focus to trigger
-- Build-gated by Playwright `await expect(input).toBeFocused()` after `keyboard.press('Meta+K')`
+## Calls, uploads and evidence
 
-## Notification System
-
-- Bell icon in header with unread badge
-- Dropdown shows time-ordered notifications with read/unread state
-- Mark-all-read
-- Click notification triggers action
-- Notifications generated from — application status changes, document processing, profile completion prompts
-
-## Auth Flow
-
-1. Anonymous
-2. SSN entry (overlay)
-3. Voice biometric (overlay)
-4. Authenticated (blur dissolves)
-
-- **SSN** — AES-256-GCM encrypted, font-mono tracking-wide centered input
-- **Voice** — 5-second recording, animated pulse rings, processing spinner, green checkmark on success
-- **Skip option** for anonymous browsing
-
-## Data Management
-
-- "Your Data" slides over left sidebar as overlay panel
-- All fields needed for government form submissions — `name`, `dob`, `gender`, `phone`, `email`, `address`, `county`, `household`, `income`, `homeless`, `disabled`, `blind`, `deaf`, `veteran`, `children`, `language`
-- Save to backend API
-- Submission videos listed below profile fields with play buttons
-
-## Real-Time Features
-
-- **Phone panel** — Twilio Voice SDK v2 WebRTC
-- Live transcript in right sidebar
-- Call duration timer
-- Drag-and-drop file upload anywhere on chat window
-- Upload progress bar with animation
-- Thread history persisted to sessionStorage (future — backend)
-
-## Key Principles
-
-1. Chat = primary interface. Phone calls and web forms are secondary access methods.
-2. Every feature is a chat widget. Status checks, file uploads, form reviews — all inline.
-3. Auth is a layer, not a page. Dashboard always visible behind blur.
-4. Mobile-responsive — sidebars become slide-out drawers with backdrop overlays.
-5. Evidence-first — every form submission generates video + screenshots accessible from chat.
+- For approved Twilio Voice calls, show connection state, duration and end controls. Request microphone permission and handle denial. Require separate authorization for recording and transcripts.
+- Provide a file picker alongside drag-and-drop. Check type, size and access on the server, isolate pending scans and announce progress, rejection and retry.
+- Return a submission receipt with reference and time. Store screenshots or video only where authorized, minimized and access-controlled. Test cross-account denial and sign-out during playback.

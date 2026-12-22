@@ -1,7 +1,7 @@
 ---
 name: "Semgrep Codebase Rules"
 version: "3.0.0"
-updated: "2026-11-25"
+updated: "2026-12-21"
 description: "Choose, test, and run shared Semgrep policies with explicit scope and fail-closed release evidence."
 ---
 
@@ -30,5 +30,7 @@ Record each rule's trigger, affected languages, engine version, diagnostic, and 
 Use a named local rule config, pinned scanner, explicit targets, and strict error handling. Require a nonempty scan that covers every required target. Treat findings, scanner errors, missing tools, invalid configuration, or skipped required targets as failed qualification. A clean exit alone does not prove coverage. Retain only the revision, scope, outcome, and actionable diagnostics needed for repair. Keep source text and credentials out of shared evidence.
 
 For the shared Node TLS check, use the installed `theme-semgrep-tls` command from `@theme-tools/testing`. It accepts explicit JavaScript or TypeScript source files and reconciles the pinned scanner's report. The rule covers direct assignments that disable certificate verification. Check computed values, shell configuration, and per-request TLS options separately when they are in scope.
+
+For `semgrep scan`, use `--error` to fail on findings and `--strict` for warning handling. Exercise a known finding, a malformed configuration and an excluded required file. Reconcile reported paths with the expected set even on exit zero.
 
 [Semgrep rule tests](https://docs.semgrep.dev/writing-rules/testing-rules) · [Semgrep CLI reference](https://semgrep.dev/docs/cli-reference/)

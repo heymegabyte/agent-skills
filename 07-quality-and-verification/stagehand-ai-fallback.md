@@ -1,7 +1,7 @@
 ---
 name: "Stagehand AI Fallback"
 description: "Recover from an unavailable form locator without replaying a submission or exposing personal data. Use Stagehand v3 discovery only on approved synthetic pages."
-updated: "2026-12-14"
+updated: "2026-12-21"
 ---
 
 # Form locator recovery
@@ -18,6 +18,8 @@ updated: "2026-12-14"
 2. If the approved fixture already runs in Stagehand v3, use [observe](https://docs.stagehand.dev/v3/basics/observe) to identify candidates, for example `await stagehand.observe("Find the mailing address postal code field")`.
 3. Verify label, section, field type and current value before choosing a candidate. Reject ambiguous matches. Never infer eligibility, consent or personal attributes from wording.
 4. Repair the locator and rerun the test with a known synthetic value. Fill only the intended field and assert its exact value, field-level validation and unchanged neighboring fields.
+
+5. Discard suggestions after navigation or a form re-render. Repeat discovery on the current step if necessary.
 
 ## Evidence and escalation
 

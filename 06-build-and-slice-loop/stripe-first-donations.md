@@ -1,7 +1,7 @@
 ---
 name: "Stripe-First Donations"
 version: "2.0.0"
-updated: "2026-12-12"
+updated: "2026-12-21"
 description: "Build a Stripe-hosted donation checkout with Link, validated amounts, explicit monthly consent, optional additional gifts, account-scoped reconciliation and verified donor acknowledgements."
 ---
 
@@ -73,6 +73,9 @@ interface AcceptedGift {
 }
 
 function checkoutParams(gift: AcceptedGift, policy: GiftPolicy) {
+  if (gift.recurrence !== 'one-time' && gift.recurrence !== 'monthly') {
+    throw new Error('Unsupported cadence');
+  }
   const monthly = gift.recurrence === 'monthly';
   if (gift.currency !== policy.currency) throw new Error('Unsupported currency');
   if (monthly && (!policy.monthlyEnabled || !gift.monthlyConsent)) {
@@ -142,6 +145,7 @@ The [quality gate](../15-site-generation/quality-gates.md) names `validate-donat
 - Validate actual rendered controls, keyboard operation, currency-specific amounts, cadence changes, explicit consent, optional extra totals, recipient identity and correct endpoint. Static Stripe script detection cannot prove hosted Checkout works.
 - Exercise both modes in a [Stripe sandbox](https://docs.stripe.com/testing). Check cancellation, retries, delayed payment, duplicate and out-of-order events, cross-account rejection, refunds and disabled onboarding. Use [Billing simulations](https://docs.stripe.com/billing/testing/test-clocks) where supported to verify renewals.
 - Record sanitized evidence for account scope, Session mode, line item, paid event, ledger, acknowledgement and cancellation. Exclude payment details, donor identity, hosted URLs and credentials. Never run a live donation as a test.
+- After a timeout, confirm account, mode and original attempt before replay. Test a delayed success reaching the ledger after the donor has closed the return page.
 
 ## Historical migration examples
 

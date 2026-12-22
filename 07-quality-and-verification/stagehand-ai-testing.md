@@ -1,7 +1,7 @@
 ---
 name: "Stagehand AI Testing"
 version: "3.0.0"
-updated: "2026-12-14"
+updated: "2026-12-21"
 description: "Choose Playwright assertions or Stagehand v3 discovery for UI tests. Verify action outcomes in the original context and preserve evidence when recovery is unsafe."
 ---
 
@@ -29,12 +29,14 @@ test('adds one fixture product to an empty cart', async ({ page }) => {
   await page.getByRole('button', { name: 'Add fixture mug', exact: true }).click();
   await expect(count).toHaveText('1');
   await page.reload();
+  await expect(page.getByTestId('cart-item-name')).toHaveText('Fixture mug');
+  await expect(page.getByTestId('cart-item-quantity')).toHaveText('1');
   await expect(count).toHaveText('1');
 });
 ```
 
 - Adapt fixture, accessible names and persistence assertions to the product contract. Verify the selected item and quantity in the cart.
-- Save the trace when an assertion fails. Check whether the action already took effect before attempting recovery. A new page at the same URL can lose the original state.
+- Retain sanitized traces of failed synthetic runs only. Check whether the action already took effect before attempting recovery. A new page at the same URL can lose the original state.
 - Preserve the failed run. Fix the product or locator, then repeat the original assertion with fresh data. Keep a negative control that fails when the expected state is missing.
 
 ## Stagehand v3 workflow

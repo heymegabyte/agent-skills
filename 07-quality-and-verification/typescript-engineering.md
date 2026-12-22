@@ -16,6 +16,7 @@ subpaths you plan to use. Current shared entry points include
   Record the project root, compiler version, and freshness of the results.
   Inspect persisted keys, wire names, and string references separately before
   applying a rename.
+
 - **Configuration changes.** Keep paths and runtime facts in the consumer and
   resolve typed lint from the consumer root. Check real project includes for
   scripts, tests, stories, and configs. Run the authoritative compiler target
@@ -56,3 +57,5 @@ coverage receipt needs to prove both project membership and compiler
 diagnostics. Check the installed CLI's result for `typechecked: true`.
 Exercise a source file with a known type error, confirm it fails, and check
 the clean result using the same projects and required file list.
+Also remove a required fixture from the configured project in a disposable copy.
+Confirm the coverage check detects the omission even when compilation succeeds.

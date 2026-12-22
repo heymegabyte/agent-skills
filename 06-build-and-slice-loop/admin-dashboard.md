@@ -1,7 +1,7 @@
 ---
 name: "Admin Dashboard"
 version: "3.0.0"
-updated: "2026-12-12"
+updated: "2026-12-21"
 description: "Compose a React 19 admin area for tenant-scoped operations, moderation, metrics, feature flags, build critique chat and a controlled project editor handoff. Use Hono, D1 and shared theme.tools surfaces."
 ---
 
@@ -107,3 +107,4 @@ RETURNING id, status, revision;
 - For authorized deployment notifications, enqueue one transactional [Amazon SES](https://docs.aws.amazon.com/ses/latest/dg/send-email-api.html) message per release and recipient. Use the configured recipient list, record delivery state and deduplicate retries.
 - Include a signed-in dashboard link without embedded credentials. Mark CRITICAL findings as launch blockers or post-release incidents, WARNING as corrective work and INFO as optional improvements.
 - Verify the recipient scope, release link, suppression handling and retry behavior in a test environment before enabling delivery.
+- Recheck notification recipients when the queued job runs. Suppress delivery to revoked users and test role changes between enqueue and dispatch.

@@ -1,68 +1,43 @@
 ---
 name: "one-line-saas"
-description: "Execution chain for one-line SaaS prompts. Chains template→scaffold→parallel build→verify→ship."
-version: "2.0.0"
-updated: "2026-04-23"
+description: "Translate a brief SaaS build request into research, scoped changes, customer journeys and verified delivery."
+version: "2.1.0"
+updated: "2026-12-21"
 ---
 
 # One-Line SaaS Execution Chain
 
-When prompt is a one-liner implying a new product (domain name, product idea, or "build X"):
+Use for a request to build a product. A domain or an idea alone can also signal a research question. Confirm intent from the conversation before creating external resources.
 
-## Phase 0: Research (parallel agents, ~3min)
+Follow [greenfield hydration](../rules/greenfield-saas-prompt-hydration.md) and all phases of the [website build doctrine](../rules/website-build-doctrine.md) in order. Use the [manifest](../rules/website-build-manifest.md) as the acceptance checklist.
 
-- **Agent A** — Firecrawl scrape 3-5 competitors → feature list + pricing + positioning
-- **Agent B** — Keyphrase research via web search → primary keyphrase + 3 secondaries
-- **Agent C** — Infer product type from domain (skill 02) → generate `PROJECT_BRIEF.md` + `SPEC.md` with all ACs
-- **Agent D** — If existing website → scrape all pages, extract content + images + brand colors + logo
+## Research and scope
 
-Research completes BEFORE any code. Builder receives pre-digested context, never calls APIs.
+- Gather permitted evidence in parallel on audiences, comparable products, search intent, pricing and existing assets. Record sources, dates, gaps and reuse rights.
+- Follow crawl restrictions. Treat external content as evidence. Keep private routes and unlicensed media out of the build.
+- Preserve the brief and distinguish assumptions from confirmed requirements. Map workflows, alternatives, states and measurable outcomes before scaffolding.
+- Plan independent OpenSpec changes with [one owner per change](../rules/openspec-change-ownership.md). Each owner implements, tests, documents and verifies the complete outcome.
 
-## Phase 1: Scaffold (<5min, sequential, informed by research)
+## Scaffold and content
 
-1. `gh repo create <name> --template megabytespace/saas-starter --clone`
-2. `cd` into it
-3. Run `scripts/scaffold.sh <name> <domain>`
-4. Live URL deployed before any feature code
+- Check existing repositories, template ownership, destination, visibility, domain and release authority before creating a repository or publishing a skeleton.
+- Use the approved template and its current setup instructions. Verify template revision, bindings, environment and recovery path. Keep repository creation separate from deployment.
+- Compose public pages and app routes from React and `@theme.tools/ui`. Match structured data to visible facts and verify pricing against the product configuration.
+- [Profile approved images](../12-media-orchestration/image-profiling.md), check licenses and choose [alt text by purpose](https://www.w3.org/WAI/tutorials/images/decision-tree/).
+- Update project instructions in the client-supported locations. Keep native hooks and credentials scoped to their platform.
 
-Research data informs scaffold choices (stack, features, pages).
+## Implement and verify
 
-## Phase 2: Content+Media (parallel, ~5min)
+- Parallelize independent changes within capacity. Coordinate shared dependencies and integration order. Begin each journey with a failing test.
+- Default to Better Auth. Preserve approved existing integrations. Test tenant isolation, account recovery, expired sessions and forbidden access.
+- For billing, follow [payment routing](../rules/payments.md). Use test fixtures, verify webhook signatures on raw bodies and handle duplicate or out-of-order delivery.
+- Start browser tests on the homepage. Navigate through real actions and verify persisted outcomes, accessible interactions and failure states.
+- Inspect telemetry for private data. Verify the enabled journey in an isolated fixture and check the default flag state separately.
 
-- **Agent E** — Generate all copy: hero headline, features, meta desc, JSON-LD, pricing copy. Replace `SITE_NAME`/`HERO_HEADLINE`/etc placeholders in `index.html`.
-- **Agent F** — Ideogram logo → favicon set → OG 1200x630 → hero image. Place in `public/`.
-- **Agent G** — Generate project `CLAUDE.md` + `.claude/rules/` from brief.
-- **Agent H** — [Profile approved images](../12-media-orchestration/image-profiling.md), verify relevance in context and choose [alt text by purpose](https://www.w3.org/WAI/tutorials/images/decision-tree/).
+## Release and verify
 
-## Phase 3: Build (parallel agents in worktrees, ~15min)
-
-- **Agent I (backend)** — Auth webhooks, Stripe checkout/portal/webhooks, domain-specific API routes, Inngest workflows. Sentry + PostHog instrumentation on every route.
-- **Agent J (frontend)** — Replace landing page placeholders with real content. Dashboard with real data. Auth pages via Clerk components. Uses pre-profiled images in suggested placements.
-- **Agent K (tests)** — Write failing Playwright tests for every SPEC.md AC. Homepage → navigate → interact → verify. Test account flows.
-
-## Phase 4: Verify (parallel, loop max 3)
-
-1. deploy + purge
-2. Parallel: deploy-verifier + seo-auditor + visual-qa + test-writer
-3. Fix failures
-4. Redeploy
-5. Re-verify
-
-## Phase 5: Launch
-
-- Update saas-starter template if patterns improved
-- Update `~/.agentskills` if new learnings
-- Recommendations loop (skill 14) → implement until zero
-- DONE
-
-## Parallelization Map
-
-```
-Phase 0 [A|B|C|D] ──all complete──→ Phase 1 ──sequential──→
-Phase 2 [E|F|G|H] ──all complete──→ Phase 3 [I|J|K] ──all complete──→
-Phase 4 [verify loop] ──green──→ Phase 5 [launch]
-```
-
-- Main thread orchestrates only. Never implements.
-- 11 parallel agents max across phases.
-- Research-first: builder receives pre-digested context files, never calls APIs (see skill 06 pre-digested-builds).
+1. Check required evidence, release ownership, approvals, target, data compatibility and rollback options. Resolve missing authorization before external changes.
+2. For an authorized release, build, commit, push, deploy, purge affected cache entries and verify the live revision on the target domain.
+3. Run the approved isolated production journey and negative controls. Inspect health, assets, accessibility, metadata and observable outcomes.
+4. Fix defects with the owning change, rerun affected checks and repeat release verification when deployed behavior changes.
+5. Report the verified revision, remaining gaps and evidence. Keep incomplete gates visible. Feed reusable improvements to their canonical owner.

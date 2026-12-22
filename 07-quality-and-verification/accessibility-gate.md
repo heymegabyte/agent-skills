@@ -1,7 +1,7 @@
 ---
 name: "Accessibility Gate"
 version: "2.1.0"
-updated: "2026-12-12"
+updated: "2026-12-21"
 description: "Verify WCAG 2.2 AA with six-width Playwright and axe scans, keyboard and assistive technology journeys, and documented manual findings."
 ---
 
@@ -97,7 +97,7 @@ Use the page's actual language. Make the [skip link](https://www.w3.org/WAI/WCAG
   <main id="main" tabindex="-1">
     <h1>Projects</h1>
     <label for="project">Project name</label>
-    <input id="project" aria-describedby="hint">
+    <input id="project" maxlength="50" aria-describedby="hint">
     <p id="hint">Use up to 50 characters.</p>
   </main>
   <footer>Studio</footer>
@@ -156,6 +156,8 @@ The [nine additions](https://www.w3.org/WAI/standards-guidelines/wcag/new-in-22/
 - Check [contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) at 4.5:1 for normal text and 3:1 for large text. Check required component cues and meaningful graphics at 3:1 against adjacent colors. Use additional cues beyond color.
 - Verify text resizing to 200% and reflow at 320 CSS pixels wide for vertical pages, including dialogs. Document exceptions for genuinely two-dimensional content. Check text spacing overrides, forced colors and narrow landscape layouts.
 - Run the automated and manual checks above. Capture the release, route, state, width, inputs, expected and observed behavior, criterion and evidence in the [review worksheet](wcag-2-2-2026.md). Retest fixes and preserve a regression case.
+
+- Confirm the skip link reaches the expected content after client-side navigation as well as a full load. Recheck after responsive menus close.
 
 ## ADA and standards landscape
 

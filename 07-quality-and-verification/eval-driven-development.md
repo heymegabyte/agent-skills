@@ -1,7 +1,7 @@
 ---
 name: "Eval-Driven Development"
 description: "Evaluate model outputs against versioned fixtures, deterministic checks and calibrated review. Verify the scoring rule with known passing and failing examples."
-updated: "2026-12-14"
+updated: "2026-12-21"
 ---
 
 # Eval-driven development
@@ -31,7 +31,7 @@ import assert from 'node:assert/strict';
 
 function classify(review, expectedDigest, minimum = 9) {
   if (!Number.isFinite(minimum) || minimum < 1 || minimum > 10) throw new RangeError('Invalid threshold');
-  if (!expectedDigest || review?.digest !== expectedDigest ||
+  if (typeof expectedDigest !== 'string' || !expectedDigest.trim() || review?.digest !== expectedDigest ||
       !Number.isFinite(review.score) || review.score < 1 || review.score > 10 ||
       typeof review.evidence !== 'string' || !review.evidence.trim() ||
       !Array.isArray(review.issues)) return 'incomplete';
@@ -44,6 +44,8 @@ assert.equal(classify({ ...clean, score: 8 }, 'fixture-A'), 'fail');
 assert.equal(classify({ ...clean, issues: ['Clipped label'] }, 'fixture-A'), 'fail');
 assert.equal(classify(clean, 'fixture-B'), 'incomplete');
 assert.equal(classify({ ...clean, score: NaN }, 'fixture-A'), 'incomplete');
+assert.equal(classify({ ...clean, digest: ' ' }, ' '), 'incomplete');
+assert.equal(classify({ ...clean, digest: 1 }, 1), 'incomplete');
 assert.equal(classify(null, 'fixture-A'), 'incomplete');
 ```
 

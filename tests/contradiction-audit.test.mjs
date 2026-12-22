@@ -325,3 +325,48 @@ test('a coordinated list keeps its scope across nor and clears it at a new modif
   }));
   assert.deepEqual(pairs.map(c => [c.lineA, c.lineB]).sort(), [[1, 1], [2, 3], [2, 4], [3, 5]]);
 });
+
+test('same-line conditions accompany evidence without changing topics or polarity', t => {
+  const run = fixture(t, {
+    'a.md': [
+      '- If only a self-review is available, identify it explicitly. Never claim an independent review occurred.',
+      'When public headers change, disable private cookies.',
+      'Unless explicitly authorized, do not enable private cookies.',
+      'Disable private cookies.',
+      '`If public headers change`. Disable private cookies.',
+    ].join('\n'),
+    'b.md': 'Require independent review.\nEnable private cookies.\nEnable public headers.',
+  });
+  const pairs = report(run).sort((a, b) => a.lineA - b.lineA);
+  assert.deepEqual(pairs.map(c => [c.lineA, c.lineB]), [[1, 1], [2, 2], [3, 2], [4, 2], [5, 2]]);
+  assert.ok(!pairs[0].textA.includes('controls.…'));
+  assert.match(pairs[0].textA, /If only a self-review is available.*Never claim/);
+  assert.match(pairs[1].textA, /When public headers change.*disable private cookies/);
+  assert.match(pairs[2].textA, /Unless explicitly authorized.*do not enable/);
+  assert.equal(pairs[3].textA, 'Disable private cookies.');
+  assert.equal(pairs[4].textA, 'Disable private cookies.');
+  const human = run();
+  assert.equal(human.status, 0);
+  assert.match(human.stdout, /If only a self-review is available.*Never claim/);
+});
+
+test('bounded evidence retains whole supplementary characters and the directive', t => {
+  const suffix = ' private cookies ';
+  const pairs = report(fixture(t, {
+    'a.md': [
+      'When ' + 'x'.repeat(5000) + ', disable private cookies.',
+      'Only when ' + 'y'.repeat(400) + ' disable private cookies.',
+      'prefix 🧭' + ' '.repeat(95) + 'Disable private cookies.',
+      'Disable' + suffix + 'x'.repeat(159 - suffix.length) + '🧭 end.',
+    ].join('\n'),
+    'b.md': 'Enable private cookies.',
+  }));
+  assert.equal(pairs.length, 4);
+  for (const { textA } of pairs) {
+    assert.ok(textA.length < 450);
+    assert.ok(textA.isWellFormed());
+    assert.match(textA, /disable private cookies/i);
+  }
+  assert.match(pairs.find(c => c.lineA === 1).textA, /When x+…/);
+  assert.match(pairs.find(c => c.lineA === 2).textA, /Only when y+…/);
+});

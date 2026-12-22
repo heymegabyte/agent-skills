@@ -1,162 +1,43 @@
 ---
 name: 'Blog and Content Engine'
-version: '2.0.0'
-updated: '2026-04-23'
-description: 'SEO-driven blog system on Cloudflare Workers: markdown-to-HTML rendering, RSS feed, reading time, social sharing, related posts, categories, pagination. Every post targets a longtail keyword. Generates 3-5 seed posts on first build for immediate SEO value. Stored in D1 or as static markdown files.'
+version: "3.0.0"
+updated: "2026-12-21"
+description: "Build the shared publishing flow with verified editorial briefs, accessible articles, RSS, categories and structured data."
 ---
 
-# Blog and Content Engine (`@theme-tools/blog` — `skills/blog-publishing/SKILL.md`)
+# Blog and Content Engine
 
-> [!IMPORTANT]
-> **Canonical Blog Publishing Contract (`skills/blog-publishing/SKILL.md` + `references/editorial-writing.md`)**:
-> Every newly generated or authored blog / reference article across the Megabyte Labs ecosystem MUST satisfy `@theme-tools/blog`:
->
-> 1. **2,000–3,000+ Substantive Editorial Words (`D01–D03`, NON-NEGOTIABLE)**: `computeSubstantiveWordCount >= 2000` (excluding navigation, bibliography, table cells, captions, code blocks, alt text, and boilerplate). **Never settle for 600–900 word thin blog posts.**
-> 2. **~12 Substantive Visual Placements (`E01–E30`)**: 8–12 custom images plus deterministic SVG charts, comparison tables, interactive calculators, and product captures.
-> 3. **Live or Valid Cached DataForSEO v3 Brief (`B01–B30`)** (`isFixture: false` required for production release).
-> 4. **Claim-Level Citations (`C01–C30`)**: Inline `CitationNode` (`[n]`) mapped to `SourceVersion` + `EvidenceReference` and rendered in the bottom `BibliographyWidget`.
-> 5. **3 Daily Publishing Slots (`09:00`, `14:00`, `19:00` `America/New_York`)** & **12-Check Release Gate (`runQualityAndReleaseGate`)**.
->    Always load `~/.agentskills/skills/blog-publishing/SKILL.md` alongside this file!
+## Editorial contract
 
-## Architecture
+- Load [blog publishing](../skills/blog-publishing/SKILL.md) and its editorial references. Confirm the shared blog package export against the installed workspace manifest before importing.
+- For generated articles use a live or valid cached DataForSEO v3 brief with `isFixture: false` and at least 2,000 substantive editorial words. Exclude boilerplate, code, captions, table cells and bibliography.
+- Plan approximately 12 substantive visual placements, typically 8–12 approved custom images plus charts, comparisons or captures. Connect each `CitationNode` to a `SourceVersion` and `EvidenceReference` in the bibliography.
+- Run the 12-point `runQualityAndReleaseGate` before claiming a configured 09:00, 14:00 or 19:00 America/New_York slot. Preserve authorization and compute daylight-saving offsets for each date.
 
-- `/blog` → Blog index (paginated, 10 per page)
-- `/blog/[slug]` → Individual post
-- `/blog/rss.xml` → RSS feed
-- `/blog/category/[cat]` → Category archive
+## Architecture and storage
 
-### Storage Options
+- Serve `/blog` in pages of ten, `/blog/:slug`, `/blog/category/:category` and `/blog/rss.xml` from one tenant-scoped published revision. Use stable publication time and ID ordering.
+- Import Markdown frontmatter and content into the validated article format. Check title, slug, description, category, author, dates and image rights. Reject slug collisions and raw executable markup.
+- For D1 editing use parameterized statements, immutable revisions and a conditional change of the publication pointer. Recheck caches, feed and sitemap after withdrawal or rollback.
 
-- **Static markdown** — files in `/content/blog/` compiled at deploy time
-- **D1 database** — for dynamic content with admin editing
-- **Hybrid** — markdown for seed posts, D1 for future posts
+## Search and seed posts
 
-### Markdown Post Format
+- Draft three to five distinct pieces from the approved research slate. Cover a real tutorial, comparison, guide, decision or recurring question. Verify claims before release.
+- Use descriptive titles, headings, summaries, short slugs and long-tail phrases where natural. Choose alt text for the image’s purpose. Follow [people-first guidance](https://developers.google.com/search/docs/fundamentals/creating-helpful-content).
+- Treat word count and publishing cadence as local quality controls. Never promise rankings or publish filler to fill a slot.
 
-```markdown
-title: "How to Deploy Docker Without Kubernetes"
-slug: "deploy-docker-without-kubernetes"
-date: "2026-04-19"
-category: "guides"
-description: "Ship containers to production in 30 seconds without the Kubernetes overhead."
-keywords: ["docker hosting", "deploy docker", "no kubernetes"]
-image: "/images/blog/docker-no-k8s.webp"
-readingTime: 5
-Your markdown content here...
-```
+## Post template and reading time
 
-## SEO Integration (09/seo-and-keywords)
+- Render the shared React article on the server through Hono. Keep one H1, byline, dates, visible sources, related published articles and canonical sharing links.
+- Treat article fields as untrusted. Escape text in context, validate link schemes and render only approved blocks. Keep previews private and out of public caches.
+- Estimate minutes from visible prose at a calibrated local reading rate. Round up for nonempty prose, omit empty estimates and use language-appropriate segmentation.
 
-Every blog post targets a longtail keyword:
+## RSS feed
 
-- **Title tag** — contains the keyword phrase
-- **H1** — matches the title (or close variation)
-- **First paragraph** — mentions the keyword naturally
-- **H2s** — use semantic variations
-- **Meta description** — includes keyword + CTA
-- **URL slug** — contains keyword in hyphens
-- **Image alt text** — includes keyword where natural
+- Serialize [RSS 2.0](https://www.rssboard.org/rss-specification) with an XML library. Supply channel title, absolute link and description. Emit article title, summary, canonical link, stable GUID and valid publication date.
+- Use `application/rss+xml; charset=utf-8` and verify the parsed feed with ampersands, non-ASCII text, empty archives and withdrawn articles. Prevent duplicate GUIDs and draft leaks.
 
-### Seed Posts (3-5 on First Build)
+## Structured data and verification
 
-Generate 3-5 posts targeting longtail keywords from `09/seo-and-keywords` research:
-
-1. "How to [solve problem] with [our product]" (tutorial)
-2. "[Product category] comparison — [us] vs alternatives" (comparison)
-3. "[Industry] guide to [relevant topic]" (guide)
-4. "Why we built [product] on [technology]" (behind the scenes)
-5. "[Common question] answered" (FAQ-style, targets PAA)
-
-## Post Template (Hono HTML Rendering)
-
-```typescript
-function renderPost(post: BlogPost): string {
-  return `
-    <article itemscope itemtype="https://schema.org/BlogPosting">
-      <meta itemprop="datePublished" content="${post.date}">
-      <meta itemprop="author" content="Brian Zalewski">
-
-      <header>
-        <time datetime="${post.date}">${formatDate(post.date)}</time>
-        <span class="reading-time">${post.readingTime} min read</span>
-        <h1 itemprop="headline">${post.title}</h1>
-        <p class="description" itemprop="description">${post.description}</p>
-      </header>
-
-      ${post.image ? `<img src="${post.image}" alt="${post.title}" width="1200" height="675" loading="eager" itemprop="image">` : ''}
-
-      <div class="content" itemprop="articleBody">
-        ${post.html}
-      </div>
-
-      <footer>
-        <div class="share">
-          <a href="https://twitter.com/intent/tweet?text=${encodeURIComponent(post.title)}&url=${encodeURIComponent(post.url)}" target="_blank" rel="noopener">Share on X</a>
-          <a href="https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(post.url)}" target="_blank" rel="noopener">Share on LinkedIn</a>
-        </div>
-        ${renderRelatedPosts(post.related)}
-      </footer>
-    </article>
-  `;
-}
-```
-
-## RSS Feed
-
-```typescript
-app.get('/blog/rss.xml', async (c) => {
-  const posts = await getAllPosts(c.env);
-  const rss = `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
-  <channel>
-    <title>Brand Blog</title>
-    <link>https://domain.com/blog</link>
-    <description>Latest from Brand</description>
-    <atom:link href="https://domain.com/blog/rss.xml" rel="self" type="application/rss+xml"/>
-    ${posts
-      .map(
-        (p) => `
-    <item>
-      <title>${escapeXml(p.title)}</title>
-      <link>https://domain.com/blog/${p.slug}</link>
-      <description>${escapeXml(p.description)}</description>
-      <pubDate>${new Date(p.date).toUTCString()}</pubDate>
-      <guid>https://domain.com/blog/${p.slug}</guid>
-    </item>`,
-      )
-      .join('')}
-  </channel>
-</rss>`;
-  return c.text(rss, 200, { 'Content-Type': 'application/rss+xml' });
-});
-```
-
-## Reading Time
-
-```typescript
-function calculateReadingTime(text: string): number {
-  const words = text.trim().split(/\s+/).length;
-  return Math.max(1, Math.ceil(words / 250)); // 250 WPM average
-}
-```
-
-## Structured Data (per post)
-
-```json
-{
-  "@context": "https://schema.org",
-  "@type": "BlogPosting",
-  "headline": "Post Title",
-  "datePublished": "2026-04-19",
-  "dateModified": "2026-04-19",
-  "author": { "@type": "Person", "name": "Brian Zalewski" },
-  "publisher": {
-    "@type": "Organization",
-    "name": "Brand",
-    "logo": { "@type": "ImageObject", "url": "https://domain.com/logo.png" }
-  },
-  "description": "Meta description",
-  "image": "https://domain.com/images/blog/post.webp",
-  "mainEntityOfPage": "https://domain.com/blog/post-slug"
-}
-```
+- Build [BlogPosting](https://developers.google.com/search/docs/appearance/structured-data/article) from visible article facts. Include headline, author, approved images and accurate ISO publication and modification dates with offsets.
+- Use the shared safe JSON-LD serializer. Test literal closing script tags in input, canonical redirects, pagination, citation navigation and rendered HTML with JavaScript disabled.

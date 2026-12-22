@@ -1,43 +1,26 @@
 ---
 name: "Picovoice Eagle Voice Biometric"
-description: "Tier-2 voice biometric using @picovoice/eagle-node. On-device, zero-network, free tier. Sits between ONNX ECAPA-TDNN (tier-1) and MFCC cosine (tier-3) in the verification chain."
-updated: "2026-04-23"
+description: "Review consent, enrollment and scoring for optional Picovoice Eagle speaker recognition on approved test audio."
+updated: "2026-12-21"
 ---
 
 # Picovoice Eagle Voice Biometric Pattern
 
+## Scope
+
+Use only authorized, consented audio for speaker recognition. Keep account access, recovery and consequential approvals independent. [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html) prohibits voice biometric comparison for authentication under that standard.
+
+Minimize retained recordings and profiles, enforce tenant isolation, protect storage and verify deletion. Confirm legal requirements, vendor terms, activation traffic and retention before enabling capture.
+
 ## Integration
 
-- `@picovoice/eagle-node` v1.2+ as `optionalDependency`
-- Lazy-loaded on first use — never imported if ONNX model loads successfully
-- Requires `PICOVOICE_ACCESS_KEY` env var (free tier: 3 voice profiles)
+- Check the installed `@picovoice/eagle-node` version and supported platform. Load the access key from protected runtime configuration. Keep credentials and profiles out of logs.
+- Record the engine and profile format version. Do not silently substitute an ONNX or MFCC result for an unavailable Eagle model. Mark affected checks unavailable.
 
-## Three-Tier Chain
+## Enrollment and scoring
 
-1. **ONNX ECAPA-TDNN** — 192-dim embedding, best accuracy
-2. **Picovoice Eagle** — on-device, free tier, no model download
-3. **MFCC cosine similarity** — zero dependencies, zero cost
-
-`loadModel()` tries each tier in order, first success wins. Response includes `engine` field (`'ecapa-tdnn' | 'eagle' | 'mfcc'`).
-
-## Eagle Enrollment
-
-- `EagleProfiler` processes Int16 PCM frames at `profiler.frameLength` samples
-- Feed frames until `result.percentage >= 100` (minimum 50% for usable profile)
-- Export profile bytes → store as Float32Array embedding
-- `profiler.reset()` after each enrollment
-
-## Eagle Verification
-
-- `Eagle` instance created with access key + stored profile
-- `eagle.process(frame)` returns score 0.0-1.0
-- Threshold: 0.5
-- Process all frames, take max score
-- Cleanup: `eagle.release()` after verification
-
-## Audio Format
-
-- **Input:** Float32 PCM 16kHz
-- **Convert to Int16:** `s < 0 ? s * 0x8000 : s * 0x7FFF`
-- **Frame size:** from `eagleProfiler.frameLength`
-- If enrollment percentage <50%, falls back to MFCC fingerprint extraction
+1. Use the installed profiler's sample rate and required frame length. Supply single-channel signed 16-bit PCM. Reject malformed samples and resample explicitly where necessary.
+2. Enroll distinct utterances from one participant until progress reaches 100%. Handle feedback and insufficient audio. Export the SDK profile in its supported format and preserve its identity.
+3. Initialize recognition with compatible profiles in known order. Use the recognizer's own frame length. Match each per-frame score to its profile and reject missing or invalid outputs.
+4. Evaluate false matches and misses on separate consented recordings under representative noise. Document aggregation and thresholds. A single peak does not establish identity.
+5. Release profiler and recognizer in cleanup paths. Test interrupted enrollment, revoked access and incompatible profile versions.

@@ -1,152 +1,34 @@
 ---
 name: "spec-driven-development"
-description: "Spec-first autonomous development loop. Every feature starts with acceptance criteria that become tests. Progress persists across context compaction. AI cannot stop until all criteria pass on production."
-updated: "2026-04-23"
+description: "Use OpenSpec acceptance criteria, failing tests, bounded implementation and verified release evidence."
+updated: "2026-12-21"
 ---
 
 # Spec-Driven Development
 
-## The Problem
+## Define the outcome
 
-AI builds the happy path and stops. Features ship incomplete. Recommendations get listed but not implemented.
+Use the repository's OpenSpec change before material work. Keep one owner, dependencies, explicit scope and acceptance criteria in the change. Avoid duplicate checklists.
 
-## The Fix: Spec → Test → Build → Verify Loop
+- Link each requirement to an observable outcome, affected route or API, expected failure and test. Include denial, recovery and empty states.
+- Define required evidence for the candidate and running release separately. A useful criterion names what would disprove success.
 
-### Phase 1: Generate Spec (BEFORE any code)
+## Write failing tests first
 
-For every feature/project, generate `SPEC.md`:
+For a donation flow, test a declined payment in an isolated Stripe sandbox. Confirm test credentials, synthetic recipients and disabled external fulfillment. Verify no donation is recorded as paid and retry remains available. Exercise success separately and verify exactly one receipt.
 
-```markdown
-# Feature: [name]
-## Acceptance Criteria
-- [ ] AC1: [specific, testable criterion]
-- [ ] AC2: ...
-- [ ] ACN: ...
-## E2E Tests (auto-generated from criteria)
-- test_ac1.spec.ts: [what it verifies]
-- test_ac2.spec.ts: ...
-## Pages Affected
-- /path1: [what changes]
-## Recommendations Queue
-- [ ] R1: [improvement discovered during build]
-- [ ] R2: ...
-```
+Never submit a real charge to test deploy readiness. Live checks verify the intended running release and safe read-only behavior. Record missing evidence if isolation is unavailable.
 
-Each acceptance criterion MUST be:
+## Build and verify
 
-- Observable on production (not just in code)
-- Testable via Playwright against `PROD_URL`
-- Completable in under 1 minute of test execution
+1. Reproduce the failure on the original revision. Implement the smallest coherent slice and rerun the same test, regressions and negative controls.
+2. Use unit and contract tests for boundaries. Start browser journeys at the homepage with isolated fixtures. Keep independent tests parallel-safe. Measure runtime separately from correctness.
+3. Check each required state using the [visual inspection loop](visual-inspection-loop.md). Keep [Stagehand discovery](stagehand-ai-testing.md) separate from deterministic assertions.
+4. Respect review and publication gates. Verify the running revision after authorized deployment and rerun applicable user journeys.
 
-### Phase 2: Write Failing Tests FIRST
+## Persist progress
 
-For every acceptance criterion, write the Playwright test BEFORE implementing. Test must fail (red). Then implement until it passes (green). Then refactor.
-
-```typescript
-// test_ac1.spec.ts — written BEFORE implementation
-test('AC1: donation form accepts Stripe payment', async ({ page }) => {
-  await page.goto(`${PROD_URL}/donate`);
-  await page.fill('[data-testid="amount"]', '25');
-  await page.click('[data-testid="donate-button"]');
-  await expect(page.locator('[data-testid="success-message"]')).toBeVisible();
-});
-```
-
-### Phase 3: Build in Slices
-
-- Each acceptance criterion = one vertical slice
-- Implement → deploy → run that test → pass → next criterion
-- Never implement AC2 before AC1's test passes on production
-
-### Phase 4: Recommendations Loop
-
-- After all ACs pass, ask: "What else can I improve?"
-- Every recommendation → new AC → new test → implement → verify
-- Loop until zero recommendations
-
-### Phase 5: Progress Persistence
-
-Write progress to `progress.md` in project root:
-
-```markdown
-# Progress
-## Completed
-- [x] AC1: donation form (test: PASS, deployed: 2026-04-20)
-- [x] AC2: email receipt (test: PASS, deployed: 2026-04-20)
-## In Progress
-- [ ] AC3: mobile responsive (test: FAIL, blocking: viewport overflow at 375px)
-## Recommendations Queue
-- [ ] R1: add loading skeleton during Stripe checkout
-## Blocked
-- (none)
-```
-
-This file survives context compaction. Any new session reads it and picks up where the last left off.
-
-## The Ralph Loop (Autonomous Execution)
-
-For full-app builds, use the autonomous loop:
-
-1. Generate `feature-requirements.md` with ALL features as acceptance criteria
-2. Generate `progress.md` (all unchecked)
-3. Loop:
-   - Read `progress.md` → find next unchecked AC
-   - Write failing test for that AC
-   - Implement until test passes on production
-   - For UI changes, capture each required state and follow the [visual inspection loop](visual-inspection-loop.md). Fix defects and repeat the affected tests.
-   - Mark AC complete in `progress.md`
-   - Git commit with AC reference
-   - If context getting full → save progress → spawn fresh agent to continue
-   - Repeat until all ACs checked
-4. Run recommendations loop (skill 14)
-5. **Done when** — Evidence covers every acceptance criterion, recommendations have recorded dispositions and required reviews pass on the final release.
-
-## Context Exhaustion Prevention
-
-When context exceeds 60%:
-
-1. Save current progress to `progress.md`
-2. Commit all work
-3. Spawn a new agent with: "Read progress.md and SPEC.md. Continue from where the last agent left off. Implement the next unchecked acceptance criterion."
-
-This gives infinite effective context — each agent gets a fresh window but continues the same spec.
-
-## Test Organization
-
-```
-tests/
-├── e2e/
-│   ├── homepage.spec.ts        (~1 min, runs first always)
-│   ├── navigation.spec.ts      (~1 min)
-│   ├── contact-form.spec.ts    (~1 min)
-│   ├── donation-flow.spec.ts   (~1 min)
-│   ├── auth-flow.spec.ts       (~1 min)
-│   ├── search.spec.ts          (~1 min)
-│   └── visual-regression.spec.ts (matched captures and approved baselines)
-├── unit/
-│   └── (vitest files)
-└── playwright.config.ts
-```
-
-- Each E2E file: ~1 minute, tests one feature, runs against `PROD_URL`, parallel-safe
-- Total test suite: should complete in under 5 minutes with parallelization
-
-## Stagehand Integration
-
-- Use raw Playwright for predictable elements (`data-testid`, role, text)
-- Use Stagehand `act()/extract()/observe()` for:
-  - Dynamic content that changes between deploys
-  - Natural language assertions ("verify the page looks professional")
-  - Complex multi-step flows where selectors are fragile
-
-```typescript
-import { Stagehand } from '@browserbasehq/stagehand';
-
-// Prefer raw Playwright
-await page.click('[data-testid="submit"]');
-
-// Fallback to Stagehand for dynamic content
-const stagehand = new Stagehand({ page });
-await stagehand.act('click the primary call-to-action button');
-const price = await stagehand.extract('the displayed price');
-```
+- Record requirement IDs, tested revision, evidence, blockers and next action in the change. At 60% context, checkpoint in `progress.md` and reconcile the current tree before resuming.
+- Keep ownership explicit at handoff. Protect unrelated edits. Recheck claims invalidated by subsequent changes.
+- Capture justified improvements with acceptance criteria. Apply authorized changes, retest and record dispositions. Stop on a verified blocker or a user stop request.
+- Close only with evidence covering all requirements and required reviews. A green subset leaves the rest open.

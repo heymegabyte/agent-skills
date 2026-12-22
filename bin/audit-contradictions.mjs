@@ -69,16 +69,26 @@ const boundary = new RegExp(
 const prohibition = /^[*_]*(never|must not|do not)\b/i;
 const newDirective = /^[*_]*(?:always|must|prefer|required|mandatory)\b/i;
 
+// RegExp offsets count UTF-16 units. Expand a clipped edge to keep a whole character.
+function excerptRange(text, start, end, limit = text.length) {
+  if (start && /[\uDC00-\uDFFF]/.test(text[start])) start--;
+  if (end < text.length && /[\uDC00-\uDFFF]/.test(text[end])) end++;
+  return (start ? '…' : '') + text.slice(start, end) + (end < limit ? '…' : '');
+}
+
 function* clauses(text) {
   const plain = maskCode(text).replace(/https?:\/\/[^\s)]+/gi, url => '~'.repeat(url.length));
   let start = 0;
   let inherited = '';
+  // Preserve earlier evidence for readers without assuming it governs every action.
+  const conditional = /^[*_]*(?:if|when|unless|only if|only when)\b/i.test(plain);
   // Match only the current action. Keep the original modifier for the displayed excerpt.
   function clause(end) {
     const visible = plain.slice(start, end).trim();
     if (inherited && (prohibition.test(visible) || newDirective.test(visible)
         || /\binstead[.!?*_]*$/i.test(visible))) inherited = '';
-    return { text: text.slice(start, end).trim(), inherited };
+    const earlier = conditional && start ? excerptRange(text, 0, Math.min(start, 120), start).trimEnd() : '';
+    return { text: text.slice(start, end).trim(), inherited, earlier, leading: conditional && !start };
   }
   for (const divider of plain.matchAll(boundary)) {
     const separator = divider[0];
@@ -137,7 +147,7 @@ function authorScope(text, policy) {
   return { action: action[1], tool: tool[1], alias: tool[2] };
 }
 
-function analyze(file, line, { text, inherited }) {
+function analyze(file, line, { text, inherited, earlier, leading }) {
   const lower = text.toLowerCase().replace(/https?:\/\/[^\s)]+/g, url => ' '.repeat(url.length));
   const policy = classify(lower);
   if (!policy) return;
@@ -157,7 +167,9 @@ function analyze(file, line, { text, inherited }) {
   }
   const start = Math.max(0, policy.offset - 96);
   const end = Math.min(text.length, policy.end + 160);
-  const excerpt = (inherited ? inherited + ' … ' : '') + (start ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '');
+  if (leading && start) earlier = excerptRange(text, 0, Math.min(start, 120), start).trimEnd();
+  const context = earlier ? '[Earlier on this line] ' + earlier + ' ' : '';
+  const excerpt = context + (inherited ? inherited + ' … ' : '') + excerptRange(text, start, end);
   return { file, line, text: excerpt, near, vendors, scope: authorScope(lower, policy), prohibited: policy.prohibited };
 }
 

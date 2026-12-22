@@ -1,107 +1,21 @@
 ---
 name: "Realtime and WebSockets"
-version: "2.0.0"
-updated: "2026-04-23"
-description: "Cloudflare Durable Objects for WebSocket-based realtime features. DO class with session handling, broadcast, presence tracking, typing indicators, live cursors. Client reconnection with exponential backoff. Hibernation API for cost optimization. 32 MiB WebSocket message size limit."
+version: "3.0.0"
+updated: "2026-12-21"
+description: "Use scoped Cloudflare Durable Object rooms with hibernation, safe reconnects, presence, typing and cursors in React."
 ---
 
 # Realtime and WebSockets
 
-## Durable Object WebSocket Handler
+## Worker router
 
-```typescript
-// src/do/room.ts
-import { DurableObject } from 'cloudflare:workers';
+- On `GET /api/realtime/room/:roomId`, require WSS in production. Validate the upgrade, allowlist exact browser origins and verify the session. Origin alone cannot establish identity.
+- Validate the room ID, load current membership and reject unauthorized joins before connecting. Never accept user IDs, display names or tokens from query parameters.
+- Derive a stable Durable Object name from the authorized tenant and room, for example `JSON.stringify([tenantId, roomId])`. Forward a clean internal upgrade with server-derived identity. Discard caller-supplied identity headers.
 
-interface Session {
-  ws: WebSocket;
-  userId: string;
-  name: string;
-  cursor?: { x: number; y: number };
-  lastSeen: number;
-}
+## Wrangler configuration
 
-export class Room extends DurableObject {
-  private sessions = new Map<WebSocket, Session>();
-
-  async fetch(request: Request): Promise<Response> {
-    const url = new URL(request.url);
-
-    if (url.pathname === '/ws') {
-      if (request.headers.get('Upgrade') !== 'websocket') {
-        return new Response('Expected WebSocket', { status: 426 });
-      }
-      const pair = new WebSocketPair();
-      const [client, server] = Object.values(pair);
-
-      const userId = url.searchParams.get('userId') || 'anon';
-      const name = url.searchParams.get('name') || 'Anonymous';
-
-      this.ctx.acceptWebSocket(server); // Hibernation API
-      this.sessions.set(server, { ws: server, userId, name, lastSeen: Date.now() });
-
-      // Announce join
-      this.broadcast({ type: 'user:join', userId, name, users: this.getPresence() }, server);
-
-      return new Response(null, { status: 101, webSocket: client });
-    }
-
-    return new Response('Not found', { status: 404 });
-  }
-
-  // Hibernation API — only runs when messages arrive
-  async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
-    const session = this.sessions.get(ws);
-    if (!session) return;
-    session.lastSeen = Date.now();
-
-    const msg = JSON.parse(raw as string);
-
-    switch (msg.type) {
-      case 'chat':
-        this.broadcast({ type: 'chat', userId: session.userId, name: session.name, text: msg.text, ts: Date.now() });
-        break;
-      case 'typing':
-        this.broadcast({ type: 'typing', userId: session.userId, name: session.name }, ws);
-        break;
-      case 'cursor':
-        session.cursor = msg.position;
-        this.broadcast({ type: 'cursor', userId: session.userId, position: msg.position }, ws);
-        break;
-      case 'ping':
-        ws.send(JSON.stringify({ type: 'pong' }));
-        break;
-    }
-  }
-
-  async webSocketClose(ws: WebSocket): Promise<void> {
-    const session = this.sessions.get(ws);
-    if (session) {
-      this.sessions.delete(ws);
-      this.broadcast({ type: 'user:leave', userId: session.userId, users: this.getPresence() });
-    }
-  }
-
-  async webSocketError(ws: WebSocket): Promise<void> {
-    await this.webSocketClose(ws);
-  }
-
-  private broadcast(msg: unknown, exclude?: WebSocket): void {
-    const data = JSON.stringify(msg);
-    for (const [ws] of this.sessions) {
-      if (ws !== exclude && ws.readyState === WebSocket.OPEN) {
-        ws.send(data);
-      }
-    }
-  }
-
-  private getPresence(): Array<{ userId: string; name: string }> {
-    return [...this.sessions.values()].map(({ userId, name }) => ({ userId, name }));
-  }
-}
-```
-
-## Wrangler Config
+Export the Durable Object class from the Worker entry point. For a **new** SQLite-backed room in a new migration history, use this Wrangler TOML fragment.
 
 ```toml
 [[durable_objects.bindings]]
@@ -110,137 +24,37 @@ class_name = "Room"
 
 [[migrations]]
 tag = "v1"
-new_classes = ["Room"]
+new_sqlite_classes = ["Room"]
 ```
 
-## Worker Router (connect client to DO)
+For existing deployments inspect [migration history](https://developers.cloudflare.com/durable-objects/reference/durable-objects-migrations/) and append required changes with unique tags. Preserve existing class storage.
 
-```typescript
-// src/routes/realtime.ts
-import { Hono } from 'hono';
+## Durable Object lifecycle
 
-const realtime = new Hono<{ Bindings: Env }>();
+1. Create a WebSocket pair, call `this.ctx.acceptWebSocket(server)` and return status 101 with the client socket. Keep standard `accept()` separate from the [hibernation API](https://developers.cloudflare.com/durable-objects/best-practices/websockets/).
+2. Attach a small versioned session reference with `serializeAttachment`. Never store credentials. Restore connections from `this.ctx.getWebSockets()` and validate `deserializeAttachment()` after wake.
+3. In `webSocketMessage` recheck session validity and room permissions. Close missing, expired or revoked sessions and prevent further broadcasts to them. Apply revocation to idle recipients too.
+4. Limit message bytes and rate before parsing. Reject unexpected binary frames, malformed JSON and unknown types. Validate the payload below before broadcasting with server-assigned sender and sequence.
+5. Handle `webSocketClose` and `webSocketError` idempotently. Count a person present while any authorized socket remains. Persist durable events separately from transient presence.
 
-realtime.get('/room/:roomId', async (c) => {
-  const roomId = c.req.param('roomId');
-  const id = c.env.ROOM.idFromName(roomId);
-  const stub = c.env.ROOM.get(id);
-  // Forward the WebSocket upgrade request to the DO
-  return stub.fetch(new Request(new URL(`/ws?${new URL(c.req.url).searchParams}`, c.req.url), {
-    headers: c.req.raw.headers,
-  }));
-});
+## Typing and live cursors
 
-export { realtime };
+```ts
+import { z } from 'zod';
+
+const position = z.number().min(0).max(1);
+const roomSignal = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('typing'), active: z.boolean() }),
+  z.strictObject({ type: z.literal('cursor'), x: position, y: position }),
+]);
 ```
 
-## Client Reconnection with Exponential Backoff
+- Send typing start on change, stop after two idle seconds and expire lost stop signals on receivers. Clear timers on unmount.
+- Normalize coordinates to the shared canvas. Throttle updates, drop stale cursors under backpressure and avoid transmitting text or private pointer locations.
 
-```typescript
-// realtime.service.ts — Angular 22 signals
-import { Injectable, OnDestroy, signal, computed } from '@angular/core';
+## React reconnection and verification
 
-@Injectable({ providedIn: 'root' })
-export class RealtimeService implements OnDestroy {
-  private ws: WebSocket | null = null;
-  private reconnectAttempt = 0;
-  private maxReconnect = 5;
-  private destroyed = false;
-
-  readonly connected = signal(false);
-  readonly lastMessage = signal<unknown>(null);
-  readonly presence = signal<Array<{ userId: string; name: string }>>([]);
-  readonly userCount = computed(() => this.presence().length);
-
-  connect(roomId: string, userId: string, name: string): void {
-    this.doConnect(roomId, userId, name);
-  }
-
-  send(msg: unknown): void {
-    if (this.ws?.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify(msg));
-    }
-  }
-
-  disconnect(): void {
-    this.destroyed = true;
-    this.ws?.close();
-    this.connected.set(false);
-  }
-
-  ngOnDestroy(): void { this.disconnect(); }
-
-  private doConnect(roomId: string, userId: string, name: string): void {
-    const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const url = `${protocol}//${location.host}/api/realtime/room/${roomId}?userId=${userId}&name=${encodeURIComponent(name)}`;
-
-    this.ws = new WebSocket(url);
-
-    this.ws.onopen = () => { this.reconnectAttempt = 0; this.connected.set(true); };
-
-    this.ws.onmessage = (e) => {
-      const msg = JSON.parse(e.data);
-      if (msg.type === 'pong') return;
-      this.lastMessage.set(msg);
-      if (msg.users) this.presence.set(msg.users);
-    };
-
-    this.ws.onclose = () => {
-      this.connected.set(false);
-      if (this.destroyed || this.reconnectAttempt >= this.maxReconnect) return;
-      const delay = Math.min(1000 * 2 ** this.reconnectAttempt, 30000);
-      this.reconnectAttempt++;
-      setTimeout(() => this.doConnect(roomId, userId, name), delay);
-    };
-
-    this.ws.onerror = () => this.ws?.close();
-
-    // Keepalive ping every 30s
-    const ping = setInterval(() => {
-      if (this.ws?.readyState === WebSocket.OPEN) {
-        this.ws.send(JSON.stringify({ type: 'ping' }));
-      } else {
-        clearInterval(ping);
-      }
-    }, 30000);
-  }
-}
-```
-
-## Typing Indicator Pattern
-
-```typescript
-// Component usage
-private typingTimeout: ReturnType<typeof setTimeout> | null = null;
-
-onInput(): void {
-  this.realtime.send({ type: 'typing' });
-  // Auto-clear after 2s of no typing
-  if (this.typingTimeout) clearTimeout(this.typingTimeout);
-  this.typingTimeout = setTimeout(() => this.realtime.send({ type: 'stop-typing' }), 2000);
-}
-
-// Display: "Alice is typing..." with 3s auto-dismiss
-```
-
-## Live Cursors Pattern
-
-```typescript
-// Track mouse position, throttle to 50ms
-@HostListener('mousemove', ['$event'])
-onMouseMove(e: MouseEvent): void {
-  this.throttledSend({ type: 'cursor', position: { x: e.clientX, y: e.clientY } });
-}
-
-// Render other users' cursors as colored SVG arrows with name labels
-// Each user gets a unique color from a predefined palette
-```
-
-## Hibernation API Cost Optimization
-
-- DO "sleeps" when no messages pending
-- No compute charge during hibernation
-- `webSocketMessage`/`webSocketClose` wake the DO on demand
-- Use `ctx.acceptWebSocket(ws)` instead of manual `ws.accept()`
-- State persists across hibernation cycles via `ctx.storage`
-- Ideal for rooms with sporadic activity (most chat rooms)
+- In a React effect scoped to room and session, own one active socket and retry timer. Clean up listeners, socket and timers on teardown. Ignore callbacks from earlier connections.
+- Use jittered exponential backoff with a five-retry limit for transient failures. Stop on logout, policy failure or intentional close. Offer manual retry after exhaustion.
+- On reconnect request a fresh snapshot or authorized events since the last acknowledged sequence. Deduplicate repeats and resync on gaps.
+- Test two tenants with equal room IDs, multiple tabs, forced hibernation, malformed frames, revocation during inactivity and rapid navigation. Measure request and duration charges under representative traffic.

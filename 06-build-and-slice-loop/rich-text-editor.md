@@ -1,7 +1,7 @@
 ---
 name: "Rich Text Editor"
 version: "3.0.0"
-updated: "2026-12-12"
+updated: "2026-12-21"
 description: "Compose a React 19 editor with shared theme.tools controls, Editor.js block tools, validated versioned D1 storage, Hono endpoints and accessible server rendering."
 ---
 
@@ -61,6 +61,8 @@ useEffect(() => {
 - For the image tool, route `byFile` to `/api/uploads/direct` and `byUrl` to `/api/uploads/fetch-url` when supported. Validate access, media type and size. Restrict remote imports to approved public image sources through the existing media service.
 - Accept an upload only after receiving `{ "success": 1, "file": { "url": "https://cdn.example.com/image.webp" } }` from the service. Preserve the draft on upload failure. Never embed an access token in the document.
 - Enable only approved YouTube, Vimeo and CodePen embeds. Confirm each enabled tool supports read-only mode or display the server-rendered article instead.
+
+- Exercise rejection during tool initialization and unmount during import. Verify that a late promise cannot replace the active editor or mark it ready.
 
 See [React effects](https://react.dev/reference/react/useEffect), [Editor.js configuration](https://editorjs.io/configuration/), [cleanup](https://editorjs.io/destroyer/) and [image transport](https://github.com/editor-js/image).
 

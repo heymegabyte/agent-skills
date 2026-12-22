@@ -1,8 +1,8 @@
 ---
 name: "Contract Testing"
 version: "2.0.0"
-updated: "2026-04-23"
-description: "Zod schema validation against live Hono API endpoints. Runtime type checking for API responses. No mocks — hit real API, validate real response. Drizzle v1 schema-to-Zod pattern. Vitest integration."
+updated: "2026-12-21"
+description: "Check Zod wire contracts against running Hono APIs, including consumer compatibility and error responses."
 ---
 
 # Contract Testing
@@ -58,103 +58,45 @@ after applying a rename.
 
 [TypeScript language service](https://github.com/microsoft/TypeScript/wiki/Using-the-Language-Service-API) · [Hono RPC](https://hono.dev/docs/guides/rpc)
 
-## Drizzle v1 Schema-to-Zod (Auto-Derive Contracts)
+## Drizzle and Zod
 
-Drizzle v1 (`drizzle-zod`) generates Zod schemas directly from table definitions — contracts stay in sync with DB schema automatically:
-
-```typescript
-import { pgTable, text, timestamp } from 'drizzle-orm/pg-core';
-import { createSelectSchema, createInsertSchema } from 'drizzle-zod';
-
-export const users = pgTable('users', {
-  id: text('id').primaryKey(),
-  email: text('email').notNull(),
-  createdAt: timestamp('created_at').defaultNow(),
-  role: text('role', { enum: ['user', 'admin'] }).notNull().default('user'),
-});
-
-// Auto-derived from table — updates when schema changes
-export const UserSelectSchema = createSelectSchema(users);
-export const UserInsertSchema = createInsertSchema(users);
-export type User = typeof UserSelectSchema._type;
-
-// API response wraps table row — extend rather than duplicate
-export const UserResponseSchema = UserSelectSchema.omit({ createdAt: true }).extend({
-  createdAt: z.string().datetime(), // JSON serialized timestamp
-});
-export const UserListSchema = paginatedContract(UserResponseSchema);
-```
-
-## Shared Schema Pattern
-
-```
-src/shared/schemas.ts     ← Drizzle tables + drizzle-zod derived schemas
-  ├── used by Hono route  ← @hono/zod-validator (insert schema)
-  ├── used by Angular     ← z.infer<typeof Schema> for types
-  └── used by contracts   ← select schema for runtime validation
-```
-
-## Contract Runner
+Check the installed version. Current [Drizzle v1 integrations](https://orm.drizzle.team/docs/zod) expose schema helpers through `drizzle-orm/zod`. Keep tables server-side. Derive storage validators there and publish only intentional wire fields.
 
 ```typescript
-// tests/contracts/contract-runner.ts
-const BASE_URL = process.env.PROD_URL ?? 'http://localhost:8787';
+import { createSelectSchema } from 'drizzle-orm/zod';
+import { z } from 'zod';
+import { users } from './tables';
 
-export async function runContractTest(tc: {
-  name: string; method: 'GET'|'POST'|'PUT'|'DELETE'|'PATCH';
-  path: string; body?: unknown; headers?: Record<string, string>;
-  expectedStatus: number; schema: z.ZodType;
-}): Promise<{ passed: boolean; errors?: z.ZodError }> {
-  const res = await fetch(`${BASE_URL}${tc.path}`, {
-    method: tc.method,
-    headers: { 'Content-Type': 'application/json', ...tc.headers },
-    body: tc.body ? JSON.stringify(tc.body) : undefined,
+export const UserRow = createSelectSchema(users);
+export type User = z.infer<typeof UserRow>;
+export const CreateUser = z.strictObject({ email: z.email() });
+export const PublicUser = z.strictObject({ id: z.string(), createdAt: z.iso.datetime().nullable() });
+```
+
+Serialize timestamps explicitly. Set roles and tenant identity server-side. Test rejection of extra privileged properties and unexpected response fields. Share wire schemas with React clients without importing database code.
+
+## Contract runner
+
+Use an approved isolated running server for this example. Adapt the path and success schema to its published contract. Verify the actual deployed revision separately.
+
+```typescript
+import { expect, test } from 'vitest';
+import { z } from 'zod';
+
+const Health = z.strictObject({ status: z.literal('ok'), version: z.string().trim().min(1) });
+
+test('health returns the expected contract', async () => {
+  const response = await fetch('http://127.0.0.1:8787/api/health', {
+    redirect: 'error', signal: AbortSignal.timeout(5000),
   });
-  if (res.status !== tc.expectedStatus) return { passed: false };
-  const result = tc.schema.safeParse(await res.json());
-  return result.success ? { passed: true } : { passed: false, errors: result.error };
-}
-```
-
-## Standard Contracts (every project)
-
-```typescript
-export const HealthContract = z.object({ status: z.enum(['ok','degraded','down']), version: z.string(), timestamp: z.string().datetime() });
-export const ErrorContract = z.object({ error: z.string(), code: z.string().optional(), details: z.unknown().optional() });
-export function paginatedContract<T extends z.ZodType>(item: T) {
-  return z.object({ data: z.array(item), total: z.number().int().nonneg(), page: z.number().int().positive(), pageSize: z.number().int().positive(), hasMore: z.boolean() });
-}
-```
-
-## Vitest Suite
-
-```typescript
-describe('API Contracts', () => {
-  it('GET /health', async () => expect((await runContractTest({ name:'health', method:'GET', path:'/health', expectedStatus:200, schema:HealthContract })).passed).toBe(true));
-  it('GET /api/nonexistent returns 404 envelope', async () => expect((await runContractTest({ name:'404', method:'GET', path:'/api/nonexistent-xyz', expectedStatus:404, schema:ErrorContract })).passed).toBe(true));
+  expect(response.status).toBe(200);
+  expect(response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase()).toBe('application/json');
+  Health.parse(await response.json());
 });
 ```
 
-## When to Run
+## Verification
 
-- **Post-deploy** — always (verify live API)
-- **PR checks** — against staging URL
-- **Nightly** — production
-- **Never pre-deploy** (schemas may not match yet)
-- **Never mock API responses** (defeats the purpose)
-
-## Anti-Patterns
-
-### Never
-
-- Mock responses
-- Skip error envelope validation
-- Test against localhost in CI
-- Hardcode test data that changes
-
-### Always
-
-- Test success + error paths
-- Validate pagination contracts
-- Run against real deployed URL
-- Derive Drizzle contracts from table schemas
+- Exercise success, validation, denied access and missing resources. Validate exact statuses, error envelopes and pagination boundaries. Check empty responses such as 204 without parsing JSON.
+- Test the running candidate before release. After authorized deployment, repeat safe read-only probes against the confirmed origin. Record the revision and response shape without private payloads.
+- Reserve writes for isolated authorized fixtures with cleanup. Mocks can exercise failure branches but cannot prove a deployed contract.
