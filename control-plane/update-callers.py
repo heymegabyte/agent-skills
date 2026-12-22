@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate approved manual callers locally. Use --push only for a separately authorized rollout."""
+"""Preview with --dry-run. By default write local callers. Only use --push for a separately authorized rollout."""
 
 import argparse
 import os
@@ -84,7 +84,8 @@ def run(local, *args):
                 "GIT_ALTERNATE_OBJECT_DIRECTORIES",
             }
         }
-        | {"GIT_TERMINAL_PROMPT": "0", "GH_PROMPT_DISABLED": "1"},
+        | {"GIT_TERMINAL_PROMPT": "0", "GH_PROMPT_DISABLED": "1"}
+        | ({"GIT_OPTIONAL_LOCKS": "0", "GIT_NO_LAZY_FETCH": "1"} if args[:2] == ("git", "status") else {}),
     )
     if result.returncode:
         raise RuntimeError(f"{local.name}: {args[0]} {args[1]} failed, inspect checkout and credentials")
@@ -131,6 +132,9 @@ def inspect_target(repository, local, push, revision):
     path = local / CALLER
     if not local.is_dir() or path.resolve() != path or (path.exists() and not path.is_file()):
         raise ValueError(f"{repository}: unavailable or redirected workflow path")
+    for parent in (path.parent.parent, path.parent):
+        if parent.exists() and not parent.is_dir():
+            raise ValueError(f"{repository}: workflow parent is not a directory")
     if path.exists() and (path.stat().st_nlink != 1 or path.stat().st_size > 1024**2):
         raise ValueError(f"{repository}: unsafe caller file")
     if not push and not (local / ".git").exists():
@@ -176,33 +180,49 @@ def publish(local, repository, revision, base, content):
         raise ValueError(f"{repository}: published revision unverified")
 
 
-def generate(revision, push):
+def generate(revision, push, *, dry_run=False):
+    if dry_run and push:
+        raise ValueError("Cannot publish a preview")
     if not re.fullmatch("[0-9a-f]{40}", revision) or revision == "0" * 40:
         raise ValueError("revision must be an immutable 40-character git commit SHA")
     plans = [(name, local, inspect_target(name, local, push, revision)) for name, local in targets()]
     if push:
         check_shared(revision)
+    preview = []
     for name, local, base in plans:
         if inspect_target(name, local, push, revision) != base:
             raise ValueError(f"{name}: checkout changed after preflight")
         content = render(name, revision).encode()
         path = local / CALLER
-        if path.exists() and path.read_bytes() == content:
+        exists = path.exists()
+        matches = exists and path.read_bytes() == content
+        if dry_run:
+            action = "unchanged" if matches else ("would update" if exists else "would create")
+            preview.append(f"{name}: {action}")
+            continue
+        if matches:
             print(f"{name}: already pinned")
             continue
         write_caller(path, content)
         if push:
             publish(local, name, revision, base, content)
         print(f"{name}: {revision}")
+    if dry_run:
+        print(f"Local preview for {revision} (remote state unchecked)")
+        print(*preview, sep="\n")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("revision")
-    parser.add_argument("--push", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--dry-run", action="store_true", help="Preview local caller changes without writing or publishing"
+    )
+    mode.add_argument("--push", action="store_true", help="Write, commit and push all enabled callers")
     args = parser.parse_args()
     try:
-        generate(args.revision, args.push)
+        generate(args.revision, args.push, dry_run=args.dry_run)
     except (KeyError, TypeError, ValueError, RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
         print(
             str(exc)

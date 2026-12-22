@@ -39,6 +39,43 @@ class ManualCallers(unittest.TestCase):
             [sys.executable, "-E", "-S", str(self.script), pin, *options], cwd=self.root, text=True, capture_output=True
         )
 
+    def test_preview_reports_local_actions_without_writes(self):
+        original = self.old.read_bytes()
+        result = self.generate(PIN, "--dry-run")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("heymegabyte/old: would update", result.stdout)
+        self.assertIn("heymegabyte/new: would create", result.stdout)
+        self.assertEqual(self.old.read_bytes(), original)
+        self.assertFalse((self.root / "repos/new/.github").exists())
+        self.assertEqual(self.generate(PIN).returncode, 0)
+        self.projects[1]["enabled"] = False
+        replay = self.generate(PIN, "--dry-run")
+        self.assertEqual(replay.returncode, 0, replay.stderr)
+        self.assertIn("heymegabyte/old: unchanged", replay.stdout)
+        self.assertNotIn("heymegabyte/new", replay.stdout)
+
+    def test_preview_cannot_publish(self):
+        original = self.old.read_bytes()
+        for flags in [("--dry-run", "--push"), ("--push", "--dry-run"), ("--dry",)]:
+            result = self.generate(PIN, *flags)
+            self.assertEqual(result.returncode, 2)
+            self.assertFalse(result.stdout)
+        self.assertEqual(self.old.read_bytes(), original)
+        self.assertFalse(self.new.exists())
+
+    def test_blocked_parent_fails_before_first_write(self):
+        original = self.old.read_bytes()
+        for parent in (self.new.parent.parent, self.new.parent):
+            parent.parent.mkdir(exist_ok=True)
+            parent.write_text("owner data")
+            for flags in [(), ("--dry-run",)]:
+                result = self.generate(PIN, *flags)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(self.old.read_bytes(), original)
+                self.assertFalse(result.stdout)
+                self.assertEqual(parent.read_text(), "owner data")
+            parent.unlink()
+
     def test_manual_only(self):
         shared = yaml.load((ROOT / CALLER).read_text(), Loader=yaml.BaseLoader)
         self.assertEqual(set(shared["on"]), {"workflow_call"})
@@ -152,6 +189,30 @@ class CallerPublication(unittest.TestCase):
 
     def git(self, *args):
         return self.module.git(self.local, *args)
+
+    def test_preview_preserves_index_and_refs_and_rejects_local_edits(self):
+        path = self.local / CALLER
+        path.parent.mkdir(parents=True)
+        path.write_text("prior caller")
+        self.git("add", str(CALLER))
+        self.git("commit", "-m", "prior caller")
+        head = self.git("rev-parse", "HEAD")
+        index = self.local / ".git/index"
+        before = index.read_bytes()
+        path.touch()
+        with patch.object(self.module, "remote_head", side_effect=AssertionError("remote lookup")):
+            self.module.generate(PIN, False, dry_run=True)
+            self.assertEqual(path.read_text(), "prior caller")
+            self.assertEqual(index.read_bytes(), before)
+            path.write_text("owner edit")
+            with self.assertRaisesRegex(ValueError, "local caller changes"):
+                self.module.generate(PIN, False, dry_run=True)
+            with self.assertRaises(ValueError):
+                self.module.generate(PIN, True, dry_run=True)
+        self.assertEqual(path.read_text(), "owner edit")
+        self.assertEqual(self.git("rev-parse", "HEAD"), head)
+        self.assertEqual(self.module.remote_head(self.local), self.base)
+        self.shared.assert_not_called()
 
     def test_rollout_and_replay(self):
         with patch.object(self.module, "origin"):

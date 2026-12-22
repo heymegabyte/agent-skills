@@ -1,6 +1,6 @@
 # Persistent agent fleet
 
-This is the canonical scheduling and machine-operation policy. It supersedes the old session-cron/cloud-container runner proposals. Product deployment guidance in `ccctl.mjs` remains separate.
+This is the canonical scheduling and machine-operation policy. It supersedes the old session-cron/cloud-container runner proposals. Product deployment guidance in `ccctl.mjs` remains separate. Host descriptions below record intended configuration and prior observations. Check current service state, permissions and the machine profile in the source checkout under `machines/ubuntu-proxmox-primary.md` before relying on them.
 
 ## Architecture and authority
 
@@ -8,7 +8,7 @@ GitHub Actions is optional for explicit one-off commands. Generated project call
 
 The primary persistent Ubuntu Desktop VM in Proxmox executes the jobs. The runner design uses three independently registered systemd user services for real concurrent job slots; observed registration state is recorded in the machine profile. OpenClaw's single persistent Gateway orchestrates isolated turns through the `fleet-cli` backend. Claw Router is **dennisonbertram/claw-router**, not a hosted gateway with a similar name. It routes official Claude Code/Codex subscription profiles. The existing official Codex home is registered in place; three separate Claude homes are supported. Current authentication observations belong in the machine profile.
 
-Codex is preferred for system/setup work on this machine. Routine and high-volume work uses the approved OpenCode → LiteLLM → DeepSeek route. The separate direct DeepSeek fallback uses `DEEPSEEK_API_KEY` through `get-secret`, as documented in [the runtime policy](RUNTIME.md). Never route local Claude, Codex, OpenClaw, OpenCode or DeepSeek traffic through Cloudflare AI Gateway. Cloudflare-hosted product features may use it separately.
+Codex is preferred for system/setup work on this machine. Routine and high-volume work uses the approved OpenCode → LiteLLM → DeepSeek route. An explicitly selected direct DeepSeek route checks private native credentials before the environment or broker. See the [provider policy](../rules/agent-provider-policy.md) and the operator gateway guide in the source checkout. Never route local Claude, Codex, OpenClaw, OpenCode or DeepSeek traffic through Cloudflare AI Gateway. Cloudflare-hosted product features may use it separately.
 
 `fleet.json` is the approved project roster, with repository identity, agent ID, dispatch eligibility and runner capabilities. Check operator pause state and authorization before each dispatch. Roster membership alone grants no authority. Exclude `heymegabyte/agent-skills` from product loops. Repository-owned `.claude/commands/run-the-loop.md` and task/context files retain precedence over the generic command.
 
@@ -22,7 +22,7 @@ Codex is preferred for system/setup work on this machine. Routine and high-volum
 - `~/.openclaw`: single primary Gateway, sessions, configuration and authentication.
 - `~/.codex`: existing official Codex authentication and native history, preserved.
 - `~/.claw-router`: account registry, isolated Claude profiles, cached account observations.
-- `~/.config/opencode`: direct DeepSeek provider configuration and shared skills.
+- `~/.config/opencode`: OpenCode provider configuration and shared skills.
 - `~/.config/agent-fleet`: protected local UI credential and optional fallback host secret store.
 
 **Main is the normal working branch.** No PR-only policy, feature-branch default or branch protection is imposed. Worktrees use detached HEAD only to isolate durable runner jobs from shared canonical checkouts. The runner resolves the fetched main revision, requires a clean worktree and pushes the checked commit with `git push origin <commit>:refs/heads/main`. It confirms the exact main revision with `git ls-remote`. No force push, automatic `git add -A`, destructive reset or silent conflict resolution. When publication is unverified, inspect the retained worktree and remote history before retrying. A verified push can still require local cleanup. Feature branches are exceptional: actual conflicting simultaneous work, experimental work or intentionally isolated tasks.
@@ -33,13 +33,15 @@ Each Actions run propagates a repository/run-ID/attempt correlation ID through t
 
 ## Evidence and recovery
 
-Each Actions execution uploads `run.json` and `summary.md` to GitHub with a 90-day artifact retention policy. The step summary includes project/runner, times/duration, objective, actual base/result commits, committed files, observed compute, reported checks/deployment evidence, warnings/failures, next actions, links and timeline. Missing checks and deployment data do not imply success. Local raw stderr/model transcripts stay private and are not uploaded. A fallback finalizer covers preflight/interrupted failures when GitHub can still execute final steps.
+The workflow requests 90-day retention for `run.json` and `summary.md`. Check the upload result and effective retention limit before relying on the artifact. The step summary includes project/runner, times/duration, objective, actual base/result commits, committed files, observed compute, reported checks/deployment evidence, warnings/failures, next actions, links and timeline. Missing checks and deployment data do not imply success. Local raw stderr/model transcripts stay private and are not uploaded. A fallback finalizer covers preflight/interrupted failures when GitHub can still execute final steps.
 
 The next authorized run inspects actual git/worktree state, available run history, task/context files, commits and tests. Worktrees from failed runs are retained; never reap them without checking their changes and commits. Do not create an issue per run or build a queue to reconstruct execution state.
 
 Git/files are canonical memory. `python3 control-plane/fleet.py index` derives a local SQLite FTS index from skills, requirements/context and run summaries; `search 'query'` retrieves provenance-bearing excerpts. Delete/rebuild it at any time. Cloudflare AI Search/D1/R2 can be introduced if a concrete retrieval need justifies them; they are not canonical ledger replacements. No Cloudflare database is required; the fleet dashboard uses a dedicated Cloudflare Tunnel and owner-only Access application.
 
 ## Operator commands
+
+Run the following commands from the trusted fleet host with a full source checkout. The packaged guide omits host profiles, private configuration and rollout tools.
 
 ```bash
 # Host health and independent runner processes
@@ -54,15 +56,23 @@ fleet-account-login claude-1
 fleet-account-login claude-2
 fleet-account-login claude-3
 
-# Live direct DeepSeek probe; never print its key
+# Only for an authorized direct DeepSeek probe. This can incur charges.
 ~/ai/repos/agent-skills/bin/opencode-deepseek.sh run -m deepseek/deepseek-chat 'Reply with exactly OK.'
 
 # Authenticated local UI; opens browser without printing its credential
 fleet-ui-open
 
-# Only with separate rollout authorization for every target, propagate a manual caller revision
-python3 ~/ai/repos/agent-skills/control-plane/update-callers.py <40-character-commit-sha> --push
+# Preview the enabled roster with a reviewed 40-character commit ID in SHARED_SHA
+python3 -B ~/ai/repos/agent-skills/control-plane/update-callers.py "${SHARED_SHA:?Set the reviewed commit ID}" --dry-run
 ```
+
+## Preview and publish manual callers
+
+- Review the enabled repositories in `control-plane/fleet.json` and the shared workflow at the selected commit. Registration does not publish callers. Disabling a roster entry leaves any existing workflow in place.
+- The preview compares local files and reports each caller it would create, update or leave unchanged. It checks local paths and Git caller edits. It does not query GitHub or confirm remote readiness. Resolve any reported conflict before proceeding.
+- Omitting both switches writes local files across the enabled roster. Use disposable copies for inspecting generated YAML. Local generation in the live checkouts can leave edits that block a subsequent push.
+- Only with separate authorization for every enabled target, replace `--dry-run` with `--push`. Start from clean synchronized main checkouts. Confirm the revision is trusted and that each target permits workflow updates. The shared lookup checks commit identity and file existence only.
+- Publication runs separately for each repository. On interruption compare local commits, remote main and the caller bytes for every target before retrying. Preserve any unpublished work. A push does not enable or dispatch the workflow.
 
 `agent.megabyte.space` is the human UI and repository. Owner-authorized publication uses Cloudflare Tunnel → loopback `http://127.0.0.1:18888`, with owner-only Cloudflare Access email PIN login. Both cloudflared and the Python origin verify Access JWTs; local credentials cannot authenticate remote requests. Enabled systemd user services `agent-fleet-ui` and `agent-fleet-cloudflared` restart automatically and user linger handles boot/logout. Setup/recovery lives in the dashboard README and private machine README. Controls dispatch one/all projects, enable/disable their GitHub workflows and pause/resume all. Use all-project dispatch only when the command explicitly covers the full eligible roster. Review the actual caller triggers before enabling a workflow. Older copies may retain schedules. This does not publish desktop VNC or the OpenClaw Gateway.
 
@@ -95,7 +105,7 @@ Each persistent desktop should have its own private GitHub repository named for 
 
 Back up an explicit allowlist of non-secret recovery configuration and service definitions to git, committing only changes and pushing after GitHub registration. Never mirror the whole home directory or commit OAuth state, private keys, passwords, browser profiles, tunnel/API tokens, raw transcripts or unrelated project files. Full disks/personal data belong in appropriate Proxmox/encrypted backups; project source belongs in its own repository.
 
-Ubuntu desktop access currently remains loopback-only GNOME VNC. Public ubuntu.megabyte.space exposure was cancelled; deskl.ink setup is deferred. Proxmox is the recovery console. Do not provision a public Tunnel/Access hostname unless the owner requests it again.
+Ubuntu desktop access currently remains loopback-only GNOME VNC. Public desktop exposure through ubuntu.megabyte.space was cancelled. The owner SSH route below is separate. The deskl.ink setup was deferred. Proxmox is the recovery console. Do not provision a public Tunnel/Access hostname unless the owner requests it again.
 
 On this eight-CPU/15-GiB primary desktop, registered workers and OpenClaw Gateway descendants share `agent-fleet.slice`: CPUQuota=600%, MemoryHigh=8G, MemoryMax=10G. Gateway Nice=5 gives interactive desktop processes precedence. Independent worker services still provide three concurrent slots; aggregate limits include native compute launched by the Gateway.
 
@@ -111,9 +121,9 @@ Manual enrollment: `fleet-infisical-setup` accepts a verified HTTPS US/EU/self-h
 
 ## Optimized turn implementation (2026-10-09)
 
-The coding-turn entrypoint is RUNTIME.md; this document is operational detail. Native CLIs receive OpenClaw policy through an explicit system-prompt-file contract while retaining native tools/system instructions. Generic CLI adapters use fresh native sessions; persistent memory comes from git/context/receipts, not an unimplemented native resume claim. OpenClaw/native context windows and compaction are distinct; do not promise blanket caching or a fixed token reduction.
+The coding-turn entrypoint is [the runtime policy](RUNTIME.md); this document is operational detail. Native CLIs receive OpenClaw policy through an explicit system-prompt-file contract while retaining native tools/system instructions. Generic CLI adapters use fresh native sessions; persistent memory comes from git/context/receipts, not an unimplemented native resume claim. OpenClaw/native context windows and compaction are distinct; do not promise blanket caching or a fixed token reduction.
 
-Every run writes bounded context.json with curated project surfaces, recent same-project receipts and retained-worktree paths. Values are hints with provenance. The wrapper (`control-plane/openclaw-fleet/cli.py`) supports `codex`, `claude`, `deepseek`, `deepseek-v4-pro`, `deepseek-flash`, `ollama`, `hybrid-coder`, `opencode`, `claude-deepseek`, `claude-ollama`, `codex-deepseek`, `codex-ollama`, and `gemini` routes, automatically classifies task tier (`frontier` vs `throughput`), and offloads routine timer heartbeats (`PAPERCLIP_WAKE_REASON=heartbeat_timer` / `routine_trigger`) and throughput-safe tasks onto DeepSeek and Local GPU Ollama (`hybrid-coder`) across all three harnesses (`claude` via `cr @litellm` / `cr @ollama`, `codex` via `codex exec -p deepseek` / `-p ollama`, and `opencode` via `bin/opencode-deepseek.sh -m litellm/deepseek-v4-pro` / `-m litellm/hybrid-coder`) through Claw Router (`cr`) and the LiteLLM Gateway (`https://llm.megabyte.space`). Frontier subscription quotas (`claude`, `codex`, `gemini`) are preserved strictly for authoring OpenSpec specifications (`proposal.md`, `design.md`, `tasks.md`, `specs/`), deep architecture, security review, and critical incident response. Adapter-owned absolute deadlines terminate child process groups; immediate cancellation across the Gateway boundary is not yet guaranteed, but the deadline remains enforceable. Repository lease waits have a bounded deadline.
+Treat bounded `context.json` project excerpts, prior receipts and retained paths as hints. Review the selected route and any actual fallback in the run record. The adapter in `control-plane/openclaw-fleet/cli.py` supports more routes than the manual workflow exposes. Manual callers offer `codex`, `claude` and `deepseek`. Use the provider policy for current task assignments and escalation. Adapter-owned absolute deadlines terminate child process groups; immediate cancellation across the Gateway boundary is not yet guaranteed, but the deadline remains enforceable. Repository lease waits have a bounded deadline.
 
 Native/OpenClaw child environments exclude GitHub Actions control files and runtime credentials. Never export fetched secrets to GITHUB_ENV/GITHUB_OUTPUT or raw logs. This is hygiene on a trusted-owner host, not tenant isolation: autonomous tools still possess the host user's access. Published telemetry omits raw command text and bounds numeric usage/events. adapterSha256 identifies the exact captured plugin snapshot; adapterRevision remains unknown when no git metadata accompanies it. DeepSeek resolves the canonical wrapper from the machine profile rather than the plugin capture directory. A confirmed public-log exposure was contained by deleting affected logs; exposed credentials require owner rotation. No credential values are retained in this repository.
 
