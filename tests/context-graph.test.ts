@@ -189,3 +189,17 @@ test('partial or ambiguous test evidence never narrows coverage', () => {
     { groups: [{ ...file, file: '../a.test.ts' }] },
   ]) assert.deepEqual(testFilesFromGraph({ ...search, ...patch }, ['suite.check']), []);
 });
+
+test('graph CLI ignores Git overrides and keeps graph settings', async (t) => {
+  const { checkout } = graphFixture(t);
+  const binary = join(checkout, 'probe');
+  writeFileSync(binary, `#!/bin/sh
+test -z "$GIT_DIR$GIT_TRACE$GIT_CONFIG_COUNT" && test "$CBM_HOME" = fixture || exit 2
+printf '%s\\n' '{"isError":false}'
+`, { mode: 0o700 });
+  const env = { ...process.env, GIT_DIR: 'foreign', GIT_TRACE: '1', GIT_CONFIG_COUNT: '1', CBM_HOME: 'fixture' };
+  const call = bindCodebaseMemoryCli(binary, checkout, env);
+  assert.equal((await call('index_status', {})).isError, false);
+  assert.equal(env.GIT_DIR, 'foreign');
+  assert.throws(() => bindCodebaseMemoryCli(binary, ''), /checkout/);
+});

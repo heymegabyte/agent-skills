@@ -10,9 +10,17 @@ export interface ContextWorktree {
   dirtyFingerprint: string;
 }
 
+// Hooks can point even git -C at the invoking repository or its temporary index.
+export function contextGitEnvironment(source: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  return Object.fromEntries(Object.entries(source).filter(([key]) => !/^GIT_/i.test(key)));
+}
+
 export function captureContextWorktree(repoId: string, checkout: string): ContextWorktree {
   if (!repoId.trim()) throw new Error('Context worktree requires a repository ID');
+  if (!checkout.trim()) throw new Error('Context worktree requires a checkout');
+  const env = contextGitEnvironment();
   const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-C', cwd, ...args], {
+    env,
     timeout: 15_000,
     maxBuffer: 32 * 1024 * 1024,
   });

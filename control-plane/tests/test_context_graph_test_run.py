@@ -18,6 +18,39 @@ with patch.object(sys, "path", [str(entrypoint.parent), *sys.path]):
 
 
 class ContextGraphTestRunTests(unittest.TestCase):
+    def test_inherited_git_coordinates_cannot_validate_a_foreign_commit(self):
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = Path(temp).resolve() / "repo"
+            other = workspace.parent / "other"
+            heads = []
+            for directory in (workspace, other):
+                subprocess.run(["git", "init", "-q", directory], check=True)
+                git = ["git", "-C", directory]
+                subprocess.run(
+                    [
+                        *git,
+                        "-c",
+                        "user.name=Test",
+                        "-c",
+                        "user.email=test@example.invalid",
+                        "commit",
+                        "--allow-empty",
+                        "-qm",
+                        directory.name,
+                    ],
+                    check=True,
+                )
+                heads.append(subprocess.check_output([*git, "rev-parse", "HEAD"], text=True).strip())
+            test = workspace / "valid.test.ts"
+            test.touch()
+            binding = {"worktreeRoot": str(workspace), "commit": heads[1]}
+            payload = {"testPlan": {"worktree": binding, "directTests": [test.name]}}
+            with patch.dict(os.environ, GIT_DIR=str(other / ".git"), GIT_WORK_TREE=str(other)):
+                self.assertEqual(runner.select_tests(workspace, payload), [])
+                binding["commit"] = heads[0]
+                self.assertEqual(runner.select_tests(workspace, payload), [str(test)])
+                self.assertEqual(os.environ["GIT_WORK_TREE"], str(other))
+
     def test_only_matching_revision_and_contained_test_files_are_selected(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

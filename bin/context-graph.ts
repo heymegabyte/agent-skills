@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { isAbsolute, win32 } from 'node:path';
 import { promisify } from 'node:util';
 import { realpathSync } from 'node:fs';
-import { assertContextWorktree, captureContextWorktree, type ContextWorktree } from './context-worktree.ts';
+import { assertContextWorktree, captureContextWorktree, contextGitEnvironment, type ContextWorktree } from './context-worktree.ts';
 
 type GraphTool = 'search_graph' | 'trace_path' | 'get_architecture';
 interface GraphReply {
@@ -32,10 +32,11 @@ function graphIndexError(reply: GraphReply) {
 
 export function bindCodebaseMemoryCli(binary: string, checkout: string, env = process.env): CallGraph {
   if (!isAbsolute(binary)) throw new Error('Codebase Memory requires an absolute executable path');
+  if (!checkout.trim()) throw new Error('Codebase Memory requires a checkout');
   return async (tool, args) => {
     const { stdout } = await execute(binary, ['cli', '--quiet', '--json', tool, JSON.stringify(args)], {
       cwd: checkout,
-      env,
+      env: contextGitEnvironment(env),
       timeout: tool === 'index_repository' ? 90_000 : 15_000,
       maxBuffer: 1024 * 1024,
     }).catch((error: unknown) => {

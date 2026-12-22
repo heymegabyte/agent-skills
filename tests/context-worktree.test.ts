@@ -37,3 +37,34 @@ test('context evidence is scoped to the worktree and detects same-path edits', (
     rmSync(root, { force: true, recursive: true });
   }
 });
+
+test('foreign Git settings cannot redirect linked checkout evidence', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'context-foreign-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const linked = join(root, 'linked');
+  const other = join(root, 'other');
+  for (const name of ['main', 'other']) {
+    const dir = join(root, name);
+    execFileSync('git', ['init', '-q', dir]);
+    const git = (...args: string[]) => execFileSync('git', ['-C', dir, ...args]);
+    git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '--allow-empty', '-qm', name);
+    if (name === 'main') git('worktree', 'add', '-q', '--detach', linked);
+  }
+  writeFileSync(join(linked, 'draft'), 'local');
+  const expected = captureContextWorktree('fixture', linked);
+  const original = process.env;
+  try {
+    process.env = { ...original, GIT_DIR: join(other, '.git'), GIT_WORK_TREE: other };
+    assert.deepEqual(captureContextWorktree('fixture', linked), expected);
+    assert.equal(process.env.GIT_WORK_TREE, other);
+    assert.throws(() => captureContextWorktree('fixture', ''), /checkout/);
+    process.env = original;
+    execFileSync('git', ['-C', linked, 'add', 'draft']);
+    const staged = captureContextWorktree('fixture', linked);
+    assert.notDeepEqual(staged, expected);
+    process.env = { ...original, GIT_INDEX_FILE: join(other, '.git', 'index') };
+    assert.deepEqual(captureContextWorktree('fixture', linked), staged);
+  } finally {
+    process.env = original;
+  }
+});

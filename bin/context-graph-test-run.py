@@ -2,6 +2,7 @@
 """Run direct Node test callers first, escalating through an owned npm script."""
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -23,6 +24,7 @@ def select_tests(workspace, evidence):
     binding = plan.get("worktree", {})
     head = subprocess.check_output(
         ["git", "-C", str(workspace), "rev-parse", "--verify", "HEAD"],
+        env={key: value for key, value in os.environ.items() if not key.upper().startswith("GIT_")},
         text=True,
         stderr=subprocess.PIPE,
         timeout=10,

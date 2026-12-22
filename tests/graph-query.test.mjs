@@ -136,6 +136,7 @@ test('a binding is withheld when state changes during worktree verification', (t
   writeFileSync(
     join(dir, 'bin/context-worktree.ts'),
     `
+    export function contextGitEnvironment() { throw new Error("unexpected graph call"); }
     export function captureContextWorktree() { return { worktreeRoot: '/fixture' }; }
     export function assertContextWorktree() {}
   `,
