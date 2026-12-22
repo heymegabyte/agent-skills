@@ -5,6 +5,7 @@ import { issueConcurrentResponsibilityReceipt } from './documentation-learning-r
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isCliEntrypoint } from './cli-entrypoint.ts';
 
 import {
   admitMaintenanceInRun,
@@ -198,6 +199,6 @@ export async function verifyDurabilityEvaluationReport(report: unknown): Promise
   assert.deepEqual(report, await buildDurabilityEvaluationReport(), 'Durability report differs from replay');
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isCliEntrypoint(import.meta)) {
   process.stdout.write(`${JSON.stringify(await buildDurabilityEvaluationReport(), null, 2)}\n`);
 }

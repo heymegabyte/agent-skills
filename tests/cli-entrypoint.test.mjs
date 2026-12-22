@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -52,5 +52,32 @@ test('legacy metadata rejects eval arguments even when the filename matches', ()
   ].join('\n');
   for (const args of [['-e', source], ['--eval=' + source]]) {
     assert.equal(launch(['--input-type=module', ...args, command]), 'false\n');
+  }
+});
+
+const effort = new URL('../bin/effort-escalator.ts', import.meta.url);
+
+test('an effort planner import stays silent when its filename is user data', () => {
+  const source = 'await import(' + JSON.stringify(effort.href) + ');';
+  assert.equal(launch(['--input-type=module', '-e', source, fileURLToPath(effort)]), '');
+});
+
+test('an installed effort planner alias emits one plan', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'effort # '));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const alias = join(root, 'plan.ts');
+  symlinkSync(effort, alias);
+  assert.deepEqual(JSON.parse(launch([alias, 'lint'])), JSON.parse(launch([fileURLToPath(effort), 'lint'])));
+});
+
+test('standalone commands use caller metadata without launching operational jobs', () => {
+  for (const name of [
+    'check-mcp-builds.mjs', 'durability-evaluation.ts', 'effort-escalator.ts',
+    'evaluate-operational-scenarios.ts', 'sync-fleet-harnesses.ts',
+    'theme-tools-release-chain.ts', 'triad-end-of-turn-sync.ts',
+  ]) {
+    const source = readFileSync(new URL('../bin/' + name, import.meta.url), 'utf8');
+    assert.match(source, /^if \(isCliEntrypoint\(import\.meta\)\)/m, name);
+    assert.doesNotMatch(source, /process\.argv\[1\]/, name);
   }
 });

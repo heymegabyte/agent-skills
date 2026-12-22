@@ -16,7 +16,7 @@ const runtime = await import('data:text/javascript,' + encodeURIComponent(
 ));
 
 test('fleet projection matches the standalone source and shipped runtime', () => {
-  const canonical = readFileSync(standalone, 'utf8').split('if (process.argv[1]')[0];
+  const canonical = readFileSync(standalone, 'utf8').split('if (isCliEntrypoint(import.meta))')[0];
   const contract = canonical.slice(canonical.indexOf('export type ExecutionProfileTier'));
   const projection = source.slice(source.indexOf('export type ExecutionProfileTier'), source.indexOf('const MAX_EVENTS'));
   assert.equal(projection.trim(), contract.replace('export function', 'function').trim());

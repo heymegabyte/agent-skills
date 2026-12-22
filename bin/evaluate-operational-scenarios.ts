@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
+import { isCliEntrypoint } from './cli-entrypoint.ts';
 
 import { evaluateSaturation, inventoryRepository, invokeIndependentBriefs, planConferenceCapabilities, type ModelFamily } from './evidence-gated-deliberation.ts';
 import { compileMcpCatalogScope } from './mcp-catalog-scope.ts';
@@ -188,4 +189,4 @@ export async function verifyOperationalEvaluation(report: unknown): Promise<void
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.stdout.write(`${JSON.stringify(await evaluateOperationalScenarios(), null, 2)}\n`);
+if (isCliEntrypoint(import.meta)) process.stdout.write(`${JSON.stringify(await evaluateOperationalScenarios(), null, 2)}\n`);

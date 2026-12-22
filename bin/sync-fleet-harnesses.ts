@@ -13,7 +13,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { isCliEntrypoint } from "./cli-entrypoint.ts";
 
 interface MachineDescriptor {
   readonly machineId: string;
@@ -860,7 +860,7 @@ async function main(args: readonly string[] = process.argv.slice(2)): Promise<vo
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
+if (isCliEntrypoint(import.meta)) {
   main().catch((error) => {
     const managed = error instanceof FleetSourceError
       ? error

@@ -6,7 +6,7 @@ import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { isCliEntrypoint } from './lib/cli-entrypoint.mjs';
 
 const fleet = resolve(import.meta.dirname, '../mcp-servers');
 const read = file => JSON.parse(readFileSync(file, 'utf8'));
@@ -176,7 +176,7 @@ function build(work, reference, jobs, offline, probe, installedRoot) {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isCliEntrypoint(import.meta)) {
   const { values, tokens } = parseArgs({ tokens: true, options: {
     offline: { type: 'boolean' }, 'check-only': { type: 'boolean' }, 'verify-stdio': { type: 'boolean' },
     'verify-installed': { type: 'string' }, 'installed-root': { type: 'string' },

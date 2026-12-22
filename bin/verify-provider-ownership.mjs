@@ -1,9 +1,14 @@
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { isCliEntrypoint } from './cli-entrypoint.ts';
-import { GLOBAL_INSTRUCTION_SYNC } from './sync-fleet-harnesses.ts';
+import { join, sep } from 'node:path';
+import { isCliEntrypoint } from './lib/cli-entrypoint.mjs';
+import { registerPluginModules } from './lib/plugin-typescript.mjs';
+
+const hooks = import.meta.filename.split(sep).includes('node_modules')
+  ? registerPluginModules(import.meta.url, ['./sync-fleet-harnesses.ts', './cli-entrypoint.ts'])
+  : undefined;
+const { GLOBAL_INSTRUCTION_SYNC } = await import('./sync-fleet-harnesses.ts').finally(() => hooks?.deregister());
 
 const root = join(import.meta.dirname, '..');
 const read = path => readFileSync(path, 'utf8');

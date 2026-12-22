@@ -9,7 +9,7 @@
  *   - `frontier_deep`: OpenSpec authoring, ADR/STRIDE architecture, multi-repo convergence
  */
 
-import { fileURLToPath } from "node:url";
+import { isCliEntrypoint } from "./cli-entrypoint.ts";
 
 export type ExecutionProfileTier = "throughput_fast" | "standard" | "frontier_deep";
 
@@ -99,7 +99,7 @@ export function computeEffortEscalationPlan(
   };
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isCliEntrypoint(import.meta)) {
   const promptArg = process.argv.slice(2).join(" ");
   const plan = computeEffortEscalationPlan(promptArg, process.env);
   console.log(JSON.stringify(plan, null, 2));

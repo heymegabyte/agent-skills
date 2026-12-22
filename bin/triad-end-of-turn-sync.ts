@@ -3,8 +3,7 @@
  * Prepare a routing summary for supplied candidates and validate each requested change.
  * Issue reconciliation defaults to preview. The summary does not persist extracted content.
  */
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { isCliEntrypoint } from './cli-entrypoint.ts';
 import {
   syncChangeToPaperclip,
   validateOpenSpecChange,
@@ -133,7 +132,7 @@ export async function runParallelTriadSync(
   return { ok, extraction, syncResults };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isCliEntrypoint(import.meta)) {
   const dryRun = process.argv.includes('--dry-run') || !process.argv.includes('--live');
   const promptArg = process.argv
     .slice(2)

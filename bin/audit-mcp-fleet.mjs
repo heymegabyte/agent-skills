@@ -6,7 +6,7 @@
  * fetch results and list variant pairs. No server module is imported.
  * --ci fails for HIGH findings. Invocation and discovery failures always fail.
  */
-import { isCliEntrypoint } from './cli-entrypoint.ts';
+import { isCliEntrypoint } from './lib/cli-entrypoint.mjs';
 import { inspectServer } from './lib/mcp-tool-surface.mjs';
 import { parse } from '@babel/parser';
 import { lstat, readdir, readFile } from 'node:fs/promises';

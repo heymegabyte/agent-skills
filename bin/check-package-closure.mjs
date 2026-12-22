@@ -253,6 +253,14 @@ try {
   console.log(`Verified ${bundled} bundled dependencies against package-lock.json`);
   checkInstalledHydration(destination, archivePath, packed);
   const installed = join(destination, 'npm consumer', 'node_modules', ...npm.name.split('/'));
+  for (const command of ['check-mcp-builds', 'audit-mcp-fleet', 'gen-architecture-map', 'verify-provider-ownership']) {
+    const output = execFileSync(process.execPath, [
+      '--input-type=module', '--eval',
+      "import { pathToFileURL } from 'node:url'; await import(pathToFileURL(process.argv[2]));",
+      'probe', join(installed, 'bin', command + '.mjs'),
+    ], { cwd: destination, timeout: 15000 });
+    if (output.length) throw new Error('Unexpected output from installed import of ' + command);
+  }
   execFileSync(process.execPath, [join(installed, 'bin/check-reference-pointers.mjs'), '--local-only', '--ci'], {
     cwd: destination, stdio: 'inherit', timeout: 30000,
   });

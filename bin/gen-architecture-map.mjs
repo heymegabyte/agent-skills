@@ -3,7 +3,7 @@
 import { execFileSync } from 'node:child_process';
 import { lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { isCliEntrypoint } from './cli-entrypoint.ts';
+import { isCliEntrypoint } from './lib/cli-entrypoint.mjs';
 import { discoverSkills } from './lib/skill-catalog.mjs';
 
 const root = join(import.meta.dirname, '..');

@@ -119,7 +119,9 @@ test('release evidence fails closed at the missing stage', async t => {
   const scratch = mkdtempSync(join(tmpdir(), 'release-check-'));
   t.after(() => rmSync(scratch, { recursive: true, force: true }));
   mkdirSync(join(scratch, 'bin'));
-  cpSync(join(root, 'bin/theme-tools-release-chain.ts'), join(scratch, 'bin/theme-tools-release-chain.ts'));
+  for (const file of ['theme-tools-release-chain.ts', 'cli-entrypoint.ts']) {
+    cpSync(join(root, 'bin', file), join(scratch, 'bin', file));
+  }
   const fixture = join(scratch, 'fixtures/theme-tools-release/controlled-registry');
   cpSync(fixtureRoot, fixture, { recursive: true, filter: path => !path.endsWith('node_modules') });
   const scenarioFile = join(fixture, 'scenario.json');
