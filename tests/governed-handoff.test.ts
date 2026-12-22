@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -35,3 +35,31 @@ test('governed wrapper hands the matching prompt to the trusted host and rejects
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+for (const target of ['checkout', 'subdirectory']) {
+  test('nested governed handoff checks the hydrated root when targeting the ' + target, { timeout: 30000 }, t => {
+    const checkout = mkdtempSync(join(tmpdir(), 'governed checkout-'));
+    t.after(() => rmSync(checkout, { recursive: true, force: true }));
+    const cwd = join(checkout, 'nested');
+    mkdirSync(cwd);
+    writeFileSync(join(checkout, 'AGENTS.md'), '# Fixture\n');
+    const prompt = 'Fix the mega menu title changing on hover';
+    const marker = join(checkout, 'loaded');
+    const adapter = join(checkout, 'host.mjs');
+    const input = join(checkout, 'request.json');
+    writeFileSync(adapter, `
+      import { writeFileSync } from 'node:fs';
+      writeFileSync(${JSON.stringify(marker)}, 'loaded');
+      export function createPipelineAdapters() { throw Error('Fixture host reached'); }
+    `);
+    const matches = target === 'checkout';
+    writeFileSync(input, JSON.stringify({ ...governedInput(prompt), checkout: matches ? checkout : cwd }));
+    const { entrypoint, flags } = manifest.governedHandoff;
+    const result = spawnSync(process.execPath, [
+      join(root, entrypoint), '--harness', 'coordinator', flags.adapters, adapter, flags.input, input,
+    ], { cwd, input: JSON.stringify({ cwd, prompt }), encoding: 'utf8', timeout: 15000 });
+    assert.equal(existsSync(marker), matches, result.stderr);
+    assert.equal(result.status, matches ? 2 : 1, result.stderr);
+    assert.match(result.stderr, matches ? /Fixture host reached/ : /must match the hydrated prompt and checkout/);
+  });
+}

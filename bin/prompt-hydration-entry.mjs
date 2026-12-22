@@ -148,7 +148,7 @@ try {
       throw new Error(failure);
     }
     if (!record(request) || request.prompt !== prompt || typeof request.checkout !== 'string'
-      || realpathSync(request.checkout) !== realpathSync(cwd)) {
+      || realpathSync(request.checkout) !== realpathSync(hydrated.checkout)) {
       failure = 'Governed pipeline input must match the hydrated prompt and checkout';
       throw new Error(failure);
     }

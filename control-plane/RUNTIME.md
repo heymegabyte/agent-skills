@@ -49,7 +49,9 @@ bun bin/evidence-gated-orchestrator.ts \
 ```
 
 With `--input -` the coordinator reads the pipeline input JSON from standard
-input instead of a file. Inspect the exit status and returned verification receipts before claiming success.
+input instead of a file. The hydration wrapper passes its validated JSON snapshot
+to the coordinator on stdin. Inspect the exit status and returned verification
+receipts before claiming success.
 Keep adapter diagnostics on stderr. Select the adapter module from trusted
 local configuration. Its code runs with the host process's permissions.
 
@@ -66,7 +68,7 @@ module to use the installed Python skill router. Choose the trusted skills
 checkout explicitly. The adapter reads up to six trigger-matched documents
 offline and supplies up to 8,000 characters per document to the synthesis call.
 
-For automatic research, use `createLocalCodexResearch` from the same module
+For automatic research, use `createLocalCodexResearch` from `bin/local-codex-deliberation.ts`
 and add `approved:local-codex-live-search` to the input's approved research
 rails. The adapter selects evidence from observed native web search events
 and rejects model-selected URLs absent from those events.
@@ -215,8 +217,9 @@ Explicit harness wrappers can hand off the hydrated request by passing
 `--pipeline-adapters /absolute/host.ts --pipeline-input /absolute/input.json`
 to `bin/prompt-hydration-entry.mjs --harness <harness>`. The wrapper checks
 that the trusted pipeline file matches the stdin prompt and checkout before
-invoking the installed coordinator. The wrapper passes its validated JSON
-snapshot to the coordinator on stdin. Coordinator output and exit status pass
+invoking the installed coordinator. For a nested working directory, set the
+pipeline checkout to the nearest directory containing `.git` or `AGENTS.md`.
+If neither marker exists, use the working directory. Coordinator output and exit status pass
 through to the caller. Supply both paths from the trusted harness command.
 
 Hosts with a bounded change set can use `createLocalChangeApproval` from
