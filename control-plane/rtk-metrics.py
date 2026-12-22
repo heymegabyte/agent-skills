@@ -4,6 +4,7 @@
 import argparse
 import hashlib
 import json
+import math
 import os
 import platform
 import re
@@ -87,7 +88,7 @@ def collect(binary, database, *, recall_accounting=False):
         check=True,
         timeout=10,
     )
-    report = json.loads(result.stdout)
+    report = _decode_evidence(result.stdout)
     summary = report.get("summary") if isinstance(report, dict) else None
     if not isinstance(summary, dict):
         raise ValueError("unsupported RTK gain summary")
@@ -131,13 +132,29 @@ def _event_fields(pairs):
     return fields
 
 
+def _finite_number(text):
+    number = float(text)
+    if not math.isfinite(number):
+        raise ValueError("nonfinite evidence number")
+    return number
+
+
+def _decode_evidence(raw):
+    try:
+        return json.loads(
+            raw, object_pairs_hook=_event_fields, parse_float=_finite_number, parse_constant=_finite_number
+        )
+    except RecursionError as error:
+        raise ValueError("evidence nesting exceeds limit") from error
+
+
 def read_events(path):
     require_private(path)
     with path.open("rb") as stream:
         for line in iter(lambda: stream.readline(1024 * 1024 + 1), b""):
             if len(line) > 1024 * 1024:
                 raise ValueError("event exceeds size bound")
-            yield json.loads(line, object_pairs_hook=_event_fields)
+            yield _decode_evidence(line)
 
 
 def read_paperclip_opencode_log(path):
@@ -162,7 +179,7 @@ def read_paperclip_opencode_log(path):
         if len(line.encode("utf-8")) > 1024 * 1024:
             raise ValueError("Paperclip stdout event exceeds size bound")
         try:
-            event = json.loads(line, object_pairs_hook=_event_fields)
+            event = _decode_evidence(line)
         except json.JSONDecodeError:
             continue
         if isinstance(event, dict) and event.get("type") in ("tool_use", "step_finish"):
@@ -209,7 +226,7 @@ def read_opencode_tree(database, root_session):
                     raise ValueError("OpenCode part count exceeds bound")
                 if encoded is None:
                     raise ValueError("OpenCode part exceeds size bound")
-                part = json.loads(encoded, object_pairs_hook=_event_fields)
+                part = _decode_evidence(encoded)
                 event_type = {"tool": "tool_use", "step-finish": "step_finish"}.get(part.get("type"))
                 if event_type:
                     if event_type == "tool_use" and part.get("state", {}).get("status") not in ("completed", "error"):
@@ -394,7 +411,7 @@ def collect_discovery(binary):
         check=True,
         timeout=25,
     )
-    report = json.loads(probe.stdout)
+    report = _decode_evidence(probe.stdout)
     fields = (
         "sessions_scanned",
         "total_commands",
@@ -452,7 +469,7 @@ def retained_claude_usage(logdir, transcript):
     malformed = 0
     for line in data.splitlines():
         try:
-            row = json.loads(line)
+            row = _decode_evidence(line)
         except (ValueError, RecursionError):
             malformed += 1
             continue
@@ -614,9 +631,9 @@ def summarize_fleet_records(paths):
             raw = source.read(1024 * 1024 + 1)
         if len(raw) > 1024 * 1024:
             raise ValueError("fleet record exceeds size limit")
-        record = json.loads(raw)
+        record = _decode_evidence(raw)
         run = record.get("runId") if isinstance(record, dict) else None
-        if not isinstance(run, str) or not run:
+        if not isinstance(run, str) or not run.strip():
             raise ValueError("fleet record has no run identity")
         if run in runs:
             raise ValueError("duplicate fleet run identity")
@@ -829,7 +846,7 @@ def summarize_telemetry_journal(path):
         for retained, (stream, body) in enumerate(rows, 1):
             if retained > 500 or body is None:
                 raise ValueError("telemetry journal exceeds a retained row or size bound")
-            row = json.loads(body)
+            row = _decode_evidence(body)
             trace = row.get("traceId") if isinstance(row, dict) else None
             if not isinstance(trace, str) or not re.fullmatch(r"[a-f0-9]{32}", trace) or trace == "0" * 32:
                 continue
@@ -958,7 +975,7 @@ def collect_codex_commands(stream, *, retained=False):
     )
     for line in stream:
         try:
-            event = json.loads(line)
+            event = _decode_evidence(line)
         except (ValueError, RecursionError):
             continue
         if not isinstance(event, dict):

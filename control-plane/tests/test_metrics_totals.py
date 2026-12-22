@@ -161,3 +161,77 @@ class MetricsTotals(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "inconsistent metric dimensions"):
                 metrics._counter_map(("count",), values)
         self.assertEqual(metrics._counter_map(("count",), [0]), {"count": 0})
+
+    def test_fleet_denies_ambiguous_identities_and_counters(self):
+        path = self.root / "record.json"
+        for raw in (
+            '{"runId":"private","runId":"visible"}',
+            r'{"runId":"x","compute":[{"runId":"private","run\u0049d":"x"}]}',
+            '{"runId":"x","compute":[{"events":[{"usage":{"input_tokens":1,"input_tokens":2}}]}]}',
+            '{"runId":"x","value":NaN}',
+            '{"runId":"x","value":1e999}',
+            '{"runId":"   "}',
+        ):
+            with self.subTest(raw=raw):
+                path.write_text(raw)
+                with self.assertRaises(ValueError):
+                    metrics.summarize_fleet_records([path])
+
+    def test_journal_denies_repeated_trace(self):
+        path = self.root / "journal.sqlite"
+        with closing(sqlite3.connect(path)) as db:
+            db.execute("CREATE TABLE receipts(sequence INTEGER PRIMARY KEY, stream TEXT, payload TEXT)")
+            payload = '{"traceId":"private","traceId":"' + "a" * 32 + '"}'
+            db.execute("INSERT INTO receipts(stream, payload) VALUES ('langfuse', ?)", (payload,))
+            db.commit()
+        path.chmod(0o600)
+        with self.assertRaisesRegex(ValueError, "^duplicate event field$"):
+            metrics.summarize_telemetry_journal(path)
+
+    def test_codex_cannot_replace_command_exit(self):
+        for retained in (True, False):
+            item = {
+                "type": "CommandExecution" if retained else "command_execution",
+                "status": "completed",
+                "exit_code": 0,
+            }
+            event = {"type": "item.completed", "item": item}
+            if retained:
+                event = {"type": "event_msg", "payload": {"type": "item_completed", "item": item}}
+            valid = json.dumps(event)
+            conflict = valid.replace('"exit_code": 0', '"exit_code": 1, "exit_code": 0')
+            with self.subTest(retained=retained):
+                result = metrics.collect_codex_commands([conflict, valid], retained=retained)
+                counts = result["command_observations"] if retained else result
+                self.assertEqual(counts["completed_command_events"], 1)
+
+    def test_claude_conflicting_usage_cannot_replace_a_counter(self):
+        session = "12345678-1234-1234-1234-123456789012"
+        (self.root / "rtk-claude-recovery" / session).mkdir(parents=True, mode=0o700)
+        path = self.root / (session + ".jsonl")
+        usage = dict.fromkeys(metrics.CLAUDE_USAGE_FIELDS, 1)
+        valid = json.dumps({"type": "assistant", "sessionId": session, "message": {"id": "a", "usage": usage}})
+        conflict = valid.replace('"id": "a"', '"id": "b"').replace(
+            '"input_tokens": 1', '"input_tokens": 9, "input_tokens": 1'
+        )
+        path.write_text(conflict + "\n" + valid + "\n")
+        path.chmod(0o600)
+        result = metrics.retained_claude_usage(self.root, path)
+        self.assertEqual(result["totals"], usage)
+        self.assertEqual(result["malformed_rows"], 1)
+
+    def test_cli_suppresses_partial_totals_and_private_diagnostics(self):
+        import subprocess
+        import sys
+
+        good = self.root / "valid.json"
+        good.write_text('{"runId":"good","latency":1.25}')
+        bad = self.root / "invalid.json"
+        bad.write_text('{"runId":"private-marker","runId":"other"}')
+        cmd = [sys.executable, str(SCRIPT), "--fleet-record", str(good)]
+        self.assertEqual(json.loads(subprocess.check_output(cmd))["runs"], 1)
+        result = subprocess.run([*cmd, "--fleet-record", str(bad)], capture_output=True)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, b"")
+        self.assertNotIn(b"private-marker", result.stderr)
+        self.assertNotIn(b"Traceback", result.stderr)
