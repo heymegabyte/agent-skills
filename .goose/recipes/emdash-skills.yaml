@@ -1,9 +1,10 @@
-name: emdash-skills
+title: "Emdash Skills"
 description: "23-category product-building OS. Cloudflare Workers and Hono, React 19 with Vite and ui.theme.tools, D1, Drizzle, Better Auth and Stripe."
 version: "2.0.0"
 
 instructions: |
-  Load CONVENTIONS.md for stack defaults. Load _router.md for skill routing.
+  Read CONVENTIONS.md for stack defaults and _router.md for skill routing.
+  Use SKILL_PROFILES.md to select the skill set for the project type.
   23 categories, 151 reference docs, 55 agents.
 
   Stack: CF Workers + Hono | React 19 + Vite + ui.theme.tools (`@theme.tools/ui` — exclusive component system for ALL sites, apps, dashboards, admin consoles, calendars, and portals; NO Angular / NO Spartan UI) | D1/Neon | Drizzle v1-rc | Better Auth | Stripe + Link (default) · Square on request | Inngest | Amazon SES | Bun | Playwright v1.63+ | PostHog | Sentry
@@ -15,8 +16,3 @@ instructions: |
   - TDD: failing test first, Playwright 6 breakpoints
   - Dark-first design, #060610 bg, #00E5FF accent
   - Deploy to CF Workers, purge CDN after every deploy
-
-context_files:
-  - CONVENTIONS.md
-  - _router.md
-  - SKILL_PROFILES.md

@@ -1,5 +1,5 @@
 ---
-name: "emdash-skills"
+name: "emdash"
 description: "23-category product-building OS. Cloudflare Workers and Hono, React 19 with Vite and ui.theme.tools, D1, Drizzle, Better Auth and Stripe."
 ---
 # Emdash Skills for Devin
@@ -8,9 +8,11 @@ Load CONVENTIONS.md for stack defaults. Load _router.md for skill routing.
 23 categories, 151 reference docs, 55 agents.
 
 ## Stack
+
 CF Workers + Hono | React 19 + Vite + ui.theme.tools (`@theme.tools/ui` — exclusive component system for ALL sites, apps, dashboards, admin consoles, calendars, and portals; NO Angular / NO Spartan UI) | D1/Neon | Drizzle v1-rc | Better Auth | Stripe + Link (default) · Square on request | Inngest | Amazon SES | Bun | Playwright v1.63+ | PostHog | Sentry
 
 ## Rules
+
 - TypeScript strict, never `any`, prefer `interface` over `type`
 - Hono inline handlers for RPC type inference
 - Zod validation on all inputs
