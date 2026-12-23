@@ -1,7 +1,7 @@
 ---
 name: "oauth-client-provisioning"
 description: Use when configuring Google or GitHub web sign-in, matching callbacks to the deployed origin or verifying a client rollout.
-last_reviewed: 2026-12-21
+last_reviewed: 2026-12-23
 superseded_by: null
 priority: 3
 pack: "platform"
@@ -28,6 +28,17 @@ against the public origin. The documented post.vision examples are
 against the serving revision before enabling sign-in.
 
 Cross-links: `[[infisical-profile-topology]]` · `[[secret-hygiene]]` · `[[cloudflare-native-provisioning]]` · `[[browser-automation-routing]]`
+
+## Compare declarations by environment
+
+From the reviewed agent-skills checkout, run
+`python3 -IB bin/wrangler-oauth-scope.py jsonc < "$CONFIG"` with Python 3.11 or later.
+Use `json`, `jsonc` or `toml` to match the file. Supply one authorized configuration at a time.
+
+- Match the repository ID, revision, config path and deployment selector. A null environment means top level. A named environment is a separate scope, even when named default.
+- Keep `variables` and `required` separate. These are names only. A declaration does not establish that a credential is present, valid or used. Inspect the runtime and serving bindings separately.
+- Treat a failed parse, a missing file or an unreviewed revision as unknown. Never combine partial credentials across environments, files, versions or companies.
+- The reader covers the Google, GitHub, AUTH_GOOGLE, AUTH_GITHUB and OAUTH prefixes. Check custom names and generated configuration separately. Keep raw configuration and values out of logs.
 
 ## Verify the operator and credential scope
 
