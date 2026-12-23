@@ -33,9 +33,13 @@ Build each application from the shared theme.tools catalog. Keep routes, binding
 4. Test valid, oversized, unsupported, stale and unauthorized inputs. Confirm failed renders produce no side effects.
 5. Inspect imports and actual component behavior before treating any local wrapper as duplicate code.
 
+## Catalog renderer blocked by dot-scope packaging (nuclear.megabyte.space, 2026-12-23)
+
+The published `@theme-tools/ui` (hyphen) still imports unpublished `@theme.tools/*` (dot) peers, so `@theme-tools/ui/site-engine` (the `UniversalSite` json-render engine) and `/agent-ui` throw `ERR_MODULE_NOT_FOUND @theme.tools/auth`. Primitives + most of `/catalog`, `/c01`–`/c31`, `/editorial` tree-shake clear and work; the json-render ENGINE does not. Always `node -e "import('@theme-tools/ui/<subpath>')"` in the consumer before claiming a subpath is usable — an `exports` entry can still fail on a transitive unpublished peer. The full verified flow + the fix live in [[theme-tools-json-render-site-flow]].
+
 ## Reference incident (nuclear.megabyte.space, 2026-12-20)
 
 The first pass duplicated navigation and cards. Reuse the shared primitives and contribute missing math and visualization features to theme.tools.
 Verify package adoption in the actual consumer before declaring migration complete.
 
-See [canonical components](theme-tools-canonical-components.md) and [skill integration](theme-tools-skill-integration.md).
+See [[theme-tools-json-render-site-flow]] (verified JSON→site flow), [canonical components](theme-tools-canonical-components.md) and [skill integration](theme-tools-skill-integration.md).

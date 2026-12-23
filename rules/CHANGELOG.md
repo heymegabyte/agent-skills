@@ -11,6 +11,10 @@ superseded_by: null
 
 Use this dated history to trace why a rule changed. Check the current rule and repository instructions before applying an older decision.
 
+## 2026-12-23
+
+- **theme-tools-json-render-site-flow** — feat(rules): new canonical, version-verified rule for building a website from JSON via theme.tools + json-render.dev — the full flow (master template → theme.tools MCP `compile_site`/`generate_site` → `src/site.json` `SiteConfig` → `UniversalSite` render → extend-theme.tools-when-missing), the two json-render systems (site-engine `UniversalSite` vs agent-ui `validateJsonRenderComponentTree`), the 16 `SiteBlockKind`s, the consumable-subpath map (primitives/catalog/c01–c31/editorial work; site-engine/agent-ui BLOCKED), the `@theme.tools` dot vs `@theme-tools` hyphen scope-split blocker + fix, and the content-site-vs-interactive-app boundary. Cross-linked from `theme-tools-compact-json` + `theme-tools-consumer-shell-and-json-render`. Origin: nuclear.megabyte.space json-render minimization goal; blocker filed as theme.tools#9
+
 ## 2026-12-14
 
 - **album-release-press-and-promo** — feat(rules): new core rule — every new music album/EP/single/release auto-ships a 3000-word+ GROUNDED press-release blog article (working-backwards structure, track-by-track from real lyrics/wisdom/cited sources, zero fabricated testimonials, dual-registered to avoid soft-404, crawlable NewsArticle JSON-LD with the real release date, OG/Twitter card) PLUS a 15+ idea on-site promotion playbook executed the same turn (NewsArticle+MusicAlbum JSON-LD, /press hub cross-link, sibling cross-linking, RSS/llms/sitemap coverage, blog-index card, AI share captions, per-track press one-pagers, quote share-cards), with external SENDS (social/newsletter) staged-but-gated; ships with an in-repo generator (`scripts/gen-album-press-release.mjs`) + project-CLAUDE.md row so it fires with no prompt; cross-linked from feature-expansion-mandate; origin = bz.rocks 2026-12-14 "3000 word+ press release for each new album, works even without this instruction"
