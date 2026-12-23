@@ -55,6 +55,27 @@ Cross-links: [[theme-tools-consumer-shell-and-json-render]] · [[theme-tools-com
 - **Net effect:** the primitives + most catalog components tree-shake clear of the dot-scope peers and work; the json-render ENGINE does not. So "AI → JSON → site via `UniversalSite`" is infrastructure-complete but **not consumable from the registry** until theme.tools makes `@theme-tools/ui` self-contained (bundle the dot-scope deps at build) OR publishes the `@theme.tools/*` peers OR rewrites the internal imports to the published hyphen scope.
 - **Always verify, don't assume:** before claiming a theme.tools subpath is usable, `node -e "import('@theme-tools/ui/<subpath>')"` in the consumer. A subpath that exists in `exports` can still fail on a transitive unpublished peer (origin incident: nuclear.megabyte.space, 2026-12-23).
 
+## Working TODAY — bypass the blocked wrapper with the raw engine (verified)
+
+The theme.tools `site-engine` wrapper is blocked, but the **underlying json-render engine is published + consumable**: `@json-render/react` + `@json-render/core` install cleanly (nuclear verified, 0.24.0). So you can render a site from JSON TODAY by wiring the raw engine to the CONSUMABLE theme.tools primitives — no `UniversalSite` needed:
+
+```ts
+import { defineCatalog } from '@json-render/core';
+import { createRenderer } from '@json-render/react';
+import { schema } from '@json-render/react/schema';
+import { z } from 'zod';
+// catalog: component name → Zod prop schema
+const catalog = defineCatalog(schema, { components: { LinkCard: { description: '…', props: z.object({ to: z.string(), title: z.string() }) } }, actions: {} });
+// renderer: component name → a theme.tools-backed React impl (element.props is typed; children is rendered)
+const Renderer = createRenderer(catalog, { LinkCard: ({ element }) => <Card asChild><a href={element.props.to}>{element.props.title}</a></Card> });
+// spec is a FLAT tree: { root, elements: { key: { type, props, children? } } }
+<Renderer spec={{ root: 'c', elements: { c: { type: 'LinkCard', props: { to: '/x', title: 'X' } } } }} />
+```
+
+- `createRenderer(catalog, componentMap)` → a React component taking `{ spec, state?, functions?, onAction?, fallback? }`. Props support `$state`/`$item`/`$computed`/`$template`/`$cond` expressions for dynamic/data-bound values. Unknown components + `on*`/`dangerouslySetInnerHTML`/`javascript:` are rejected.
+- This is the pragmatic consumer pattern until `site-engine` is unblocked: own a SMALL catalog of consumer components → theme.tools primitives, author page content as a plain `Spec`, render with zero bespoke JSX. An agent (or human) extends the page by editing the JSON tree, not React. Reference impl: nuclear.megabyte.space `src/json-render/larmor-render.tsx` + `src/data/home-content.spec.ts` (Home content sections render from JSON, verified live 2026-12-23).
+- When `site-engine` unblocks, swap the local catalog for theme.tools' shared `websiteCatalog` + `UniversalSite`.
+
 ## Doctrine (what "train the agent" means here)
 
 - **Almost all reusable code lives in theme.tools.** The consumer is a thin shell: routes, bindings, content, `site.json`, brand token mapping (`--color-*`, `--font-*`), and ONLY genuinely-unique domain code. If a second site could reuse it, it belongs in theme.tools.
