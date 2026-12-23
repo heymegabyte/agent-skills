@@ -50,10 +50,17 @@ class PolicyTests(unittest.TestCase):
         name = "rules/oauth-client-provisioning.md"
         path = self.root / name
         original = path.read_text()
-        for value in ("2026-12-21", '"2026-12-21"', "'2026-12-21'"):
+        field = "last_reviewed: 2026-12-23"
+        self.assertEqual(original.count(field), 1)
+        for value in ("2026-12-23", '"2026-12-23"', "'2026-12-23'"):
             with self.subTest(value=value):
-                path.write_text(original.replace("last_reviewed: 2026-12-21", "last_reviewed: " + value))
+                path.write_text(original.replace(field, "last_reviewed: " + value))
                 self.assertEqual(MODULE.validate(self.root), [])
+
+        for date in ("2026-12-21", "2026-12-24"):
+            with self.subTest(date=date):
+                path.write_text(original.replace(field, "last_reviewed: " + date))
+                self.assertIn(f"{name}: expected last_reviewed 2026-12-23", MODULE.validate(self.root))
 
     def test_reject_unapproved_review_or_misplaced_metadata(self):
         name = "rules/platform-agent-ui.md"

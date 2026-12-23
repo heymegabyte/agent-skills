@@ -43,4 +43,21 @@ for (const file of [
     assert.match(section, /dedicated.*never substitute.*personal/i);
     assert.match(section, /next natural run.*stable link.*exactly once/);
   });
+
+  test(`${file} separates restored context, verified effects and blocked state`, () => {
+    const text = readFileSync(new URL('../' + file, import.meta.url), 'utf8');
+    const start = text.indexOf('### Verify a recovered issue');
+    assert.ok(start > text.indexOf('## 3. Apply review') && start < text.indexOf('## 4. Route'));
+    const section = text.slice(start).split(/^##+ /m)[1];
+    assert.match(section, /retryOfRunId.*cannot prove/i);
+    assert.match(section, /recovery action.*source run.*wake.*one successor/i);
+    assert.match(section, /original request.*corrections.*permissions/i);
+    assert.match(section, /destination.*before repeating/i);
+    assert.match(section, /blocked.*comment.*in_progress/i);
+    assert.match(section, /existing owner.*duplicate dispatch/i);
+    assert.match(section, /unblockDescriptor.*owner.*action/i);
+    assert.match(section, /unresolved dependency.*pending interaction.*approval/i);
+    assert.match(section, /read back.*status.*blocker/i);
+    assert.match(section, /next natural sweep.*unchanged/i);
+  });
 }

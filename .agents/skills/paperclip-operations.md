@@ -65,6 +65,16 @@ Verify the company and eligible owner before assigning a Paperclip issue, then t
 - Match the saved revision or work product to the correct issue, author and originating run. Read back the effect independently. A successful scheduler tick, agent exit or document write alone cannot establish delivery.
 - Verify the first send, deferred delivery, retry and replay independently. Check authorized attribution and duplicate suppression. Stop on missing, revoked or ambiguous identity. Never substitute a browser-supplied actor or unrelated account.
 
+### Verify a recovered issue
+
+- A `retryOfRunId` link cannot prove who restarted work or what survived. Distinguish a resumed session, compaction and a fresh start.
+- Match the recovery action to its source run, wake in both directions and one successor in the same company and issue. Check the actor, reason and handoff.
+- Confirm the original request, corrections, permissions and unfinished steps survived. Check saved effects at the destination before repeating work. Verify the final reply separately.
+- A “blocked” comment can leave the issue `in_progress`. Keep the existing owner and withhold duplicate dispatch. Check the current checkout, holds and transition permissions.
+- Use a genuine unresolved dependency, pending interaction or approval when applicable. On Paperclip 2026.1207.0 the owning agent can instead use `unblockDescriptor` naming itself as owner with a concrete action and retry trigger.
+- If the client cannot express the transition, route it to the authorized operator. Never invent dependencies or impersonate the board. Read back the status, owner and blocker.
+- Check the next natural sweep for repeated wakes under unchanged conditions. Record cumulative runtime, usage and billing uncertainty. A successful exit alone cannot close the issue.
+
 ## 4. Route owner decisions
 
 - Use Decisions for genuine clarification, recommendations and scope expansions. Keep routine status, internal handoffs and blockers on the issue. Preserve mandatory review and approval mechanisms.

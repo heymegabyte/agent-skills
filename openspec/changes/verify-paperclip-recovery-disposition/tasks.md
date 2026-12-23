@@ -1,0 +1,3 @@
+- [x] Reproduce the missing checks across source and mirrors.
+- [x] Distinguish a delivered handoff, the user outcome and persisted blockers.
+- [x] Verify generated outputs, isolated discovery and package closure.
