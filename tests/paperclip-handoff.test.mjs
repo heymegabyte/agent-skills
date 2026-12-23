@@ -12,6 +12,9 @@ for (const file of [
     const start = text.indexOf('### Check a paused CEO before handoff');
     assert.ok(start >= 0 && start < text.indexOf('## 2. Assign'));
     const section = text.slice(start).split(/^##+ /m)[1];
+    assert.match(section, /company and agent .*pausedAt.*explicit null/i);
+    assert.match(section, /non-null.*exclude.*idle.*ready.*empty/i);
+    assert.match(section, /missing.*unverified.*withhold dispatch/i);
     assert.match(section, /verification stop or an explicit hold/i);
     assert.match(section, /empty hold list grants no authority to dispatch/i);
     assert.match(section, /retryRequired.*owner review.*retryAt/);
@@ -29,6 +32,8 @@ for (const file of [
     const start = text.indexOf('### Diagnose a failed GitHub run');
     assert.ok(start > text.indexOf('## 6. Verify GitHub issue sync'));
     const section = text.slice(start).split(/^##+ /m)[1];
+    assert.match(section, /guard.*deferred.*confirmed pressure/i);
+    assert.match(section, /timeout.*unverified.*sync outcome/i);
     assert.match(section, /unchanged checkpoint.*cached/i);
     assert.match(section, /installed.*controller.*plugin_logs/s);
     assert.match(section, /company.*plugin.*run window.*operation.*trigger.*method.*repository/);

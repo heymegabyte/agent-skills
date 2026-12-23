@@ -1,0 +1,3 @@
+- [x] Reproduce incomplete handoff guidance across all three skill forms.
+- [x] Update the shared procedure, regenerate both mirrors and verify the tests.
+- [x] Compare against scoped company and agent reads. Verify effective discovery separately.

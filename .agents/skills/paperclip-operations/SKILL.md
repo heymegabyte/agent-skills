@@ -28,6 +28,8 @@ Verify the company and eligible owner before assigning a Paperclip issue, then t
 
 ### Check a paused CEO before handoff
 
+- Check company and agent `pausedAt` separately. Require explicit null for both. A non-null timestamp excludes the assignment even with `idle`, `ready` and empty holds.
+- Treat a missing timestamp as unverified and withhold dispatch. Recheck both records before handoff.
 - A paused status can represent a verification stop or an explicit hold. Exclude both from capacity. An empty hold list grants no authority to dispatch.
 - Match the exact company and agent IDs. Compare `lifecycleState`, `lifecycleHolds` and the current operation using authorized read-only metadata. Mark missing fields as unverified.
 - For `verifying`, check active leases and pending work. On Paperclip 2026.1207.0, `retryRequired` stops automatic processing and needs owner review even with a `retryAt` timestamp.
@@ -87,6 +89,8 @@ Verify the company and eligible owner before assigning a Paperclip issue, then t
 
 ### Diagnose a failed GitHub run
 
+- Verify the installed guard and observer versions. Treat `deferred` as confirmed pressure only when the observer verifies every attempt and the process exit.
+- A timeout, malformed response or missing measurement without later approval leaves admission unverified. A skipped read cannot establish the sync outcome.
 - An unchanged checkpoint may reflect cached evidence. Verify fresh requests.
 - Trace installed logging. The controller journal may contain warnings absent from `plugin_logs`.
 - Filter locally by company, plugin, run window, operation, trigger, method and canonical repository. Exclude ambiguous matches.
