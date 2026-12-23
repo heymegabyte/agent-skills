@@ -25,6 +25,7 @@ Use the shared `@theme.tools/ui` navbar on public pages, dashboards and admin sh
 - Use the approved transparent wordmark as the home link. Give it an accessible name with the brand and destination.
 - For commissioned Ideogram concepts check typography, crop, alpha and contrast before adoption. Respect the project logo registry.
 - Keep the main CTA visible. Use “Book the crew” and `/book` for a field-service project with that flow. Verify the actual destination elsewhere.
+- **Heavy nav/menu font (`font-weight: 700`).** ALL top-navigation + menu items — nav links, menu/hamburger buttons, mega-menu links, and login/CTA buttons — render at a heavy weight (700). Lighter-than-700 nav text is a defect to fix on sight. (Canonical clause + selector list: `[[dogfood-theme-tools-main-and-logo-registry]]` § All Menu Items Are Always Heavy.)
 
 ## Mega-menu disclosure
 

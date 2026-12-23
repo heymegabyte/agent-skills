@@ -32,6 +32,16 @@ version so they stay current. (Brian directive 2026-12-14, re-affirmed; the oper
   refactors) routes to OpenCode+DeepSeek whenever it can reduce premium-model token usage — preserve
   Claude/Codex quota for architecture, judgment, and review (`[[agent-provider-policy]]`).
 
+## AI design system — auto-leverage on every service
+
+theme.tools is a READY AI design system exposed through TWO live, read-only, keyless MCP endpoints — wire BOTH into every project AND every new AI service, then compose UIs from `@theme.tools/*` + json-render.dev. Standing + automatic; never re-asked (`[[theme-tools-skill-integration]]` · `[[theme-tools-consumer-shell-and-json-render]]`).
+
+- **`https://theme.tools/mcp`** — site + json-render tools, incl. the NEW `theme_tools_validate_json_render` (validate a json-render component tree).
+- **`https://ui.theme.tools/mcp`** — the 675-component catalog across `C01`–`C31`, 42 OKLCH themes, 100 presets.
+- **STANDING RULE — auto-apply to new AI services.** Every project AND every new AI service (ChatGPT / Claude / Gemini / custom) MUST wire these MCPs and build UIs out of `@theme.tools/*` + json-render.dev — the AI picks the json-render formatting that fits the content's job. Apply AUTOMATICALLY whenever the theme.tools skills load; never re-ask.
+- **Copy/paste setup + connect docs:** theme.tools `docs/ai-design-system/SETUP-PROMPT.md` + `docs/ai-design-system/README.md`.
+- Reusable code is ALWAYS extracted to theme.tools and committed directly to `main` (the standing authorization in § The standing rules).
+
 ## Safe extraction
 
 - Inspect existing package homes, workspace discovery, root build references, release configuration and lockfile. Extend the closest supported package first.
