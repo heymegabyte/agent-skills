@@ -26,6 +26,7 @@ Use the shared `@theme.tools/ui` navbar on public pages, dashboards and admin sh
 - For commissioned Ideogram concepts check typography, crop, alpha and contrast before adoption. Respect the project logo registry.
 - Keep the main CTA visible. Use “Book the crew” and `/book` for a field-service project with that flow. Verify the actual destination elsewhere.
 - **Heavy nav/menu font (`font-weight: 700`).** ALL top-navigation + menu items — nav links, menu/hamburger buttons, mega-menu links, and login/CTA buttons — render at a heavy weight (700). Lighter-than-700 nav text is a defect to fix on sight. (Canonical clause + selector list: `[[dogfood-theme-tools-main-and-logo-registry]]` § All Menu Items Are Always Heavy.)
+- **Vertically center the bar's content — verify against the BAR's center, not item-to-item.** Logo, wordmark, nav links, and buttons sit on the navbar's vertical center. Measure each element's vertical center vs the bar's center (elements aligning with EACH OTHER while all sitting above center still fails). CSS-grid navbar gotcha: an empty wrapped cell (e.g. a SiteNavbar's empty `tt-site-navbar-utilities`) auto-flows to a 2nd implicit row, and a shorthand `gap` then adds a ROW-gap of DEAD SPACE that pushes content off-center and starves `align-content` — fix with `row-gap: 0` + `align-content: center` (not just `align-items: center`). (megabyte.space 2026-12-23: every item sat 12.5px above center; a prior pass passed it because it only compared items to each other.)
 
 ## Mega-menu disclosure
 
