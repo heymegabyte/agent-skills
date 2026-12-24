@@ -48,6 +48,7 @@ members:
   - rules/solo-rituals-eliminated
   - rules/todos-are-roadmap
   - rules/lint-doctrine
+  - rules/semgrep-continuous-custom-rules
   - rules/uniform-json-output
   - rules/audit-arc-maturity-ladder
   - rules/agent-resilience-discipline

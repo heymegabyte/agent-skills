@@ -16,6 +16,7 @@ members:
   - rules/email-deliverability
   - rules/email-deliverability-implementation
   - rules/cloudflare-native-provisioning
+  - rules/cloudflare-code-mode-mcp
   - rules/uptimeflare-per-domain-monitoring
   - rules/machine-recovery-repo
   - rules/automated-alert-hygiene-and-hysteresis
