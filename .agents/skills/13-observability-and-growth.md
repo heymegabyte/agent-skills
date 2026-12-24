@@ -19,6 +19,13 @@ Resolve bundled files relative to the first link. Source and references — [SKI
 
 Choose the business outcome, event owner, allowed fields, retention and denominator before instrumenting a journey.
 
+## Healthchecks for scheduled work
+
+- Prefer the CLI and [Management API](https://healthchecks.io/docs/api/) for routine inventory. Use Browser MCP for authorized setup and missing access.
+- Pin `https://health.megabyte.space/api/v3/checks/` and reject redirects. Resolve `HEALTHCHECKS_API_KEY_READONLY` in memory from the consuming Infisical project and environment.
+- Scope write keys to verified management workloads. Give ping-only jobs their own check URL. Verify the project, slug, expected schedule and next real ping.
+- Preserve existing keys when masked or unresolved. Never log credentials, ping URLs, response bodies or job output containing secrets.
+
 ## Instrumentation tiers
 
 Per `_kernel/standards.md#integrations`:

@@ -47,6 +47,14 @@ Choose the endpoint by caller and risk. Never fall back to a broader portal when
 - Record registration separately from authorization. Public GitHub endpoint or repository discovery grants no portal, server, tool or profile access. Require a reviewed grant and live authorization evidence.
 - Brandfetch is a paid read, default-disabled and canary-only with per-human OAuth/DCR. Allow only `brand_search`, `get_brand_data`, `get_brand_context` and `build_logo_urls`. Recheck new tools before any grant.
 
+## Clean up duplicate registrations
+
+- Authenticate `megabyte-primary` in the affected client first. Check the active caller, endpoint, required tools and a permitted read-only call for each upstream.
+- Check DataForSEO, Context7, Cloudflare Docs and Sentry for overlap. A disabled local server may still appear in `/mcp`. Remove only confirmed duplicates.
+- Keep unique tools, narrower grants and working fallbacks. Verify the remaining configuration and repeat discovery in a fresh client. Leave grants and other clients intact.
+- For `invalid_client`, compare the upstream endpoint, OAuth metadata and callback, then correlate the attempt with provider events. Preserve working direct access.
+- Shared server authentication may replace an administrator credential. Confirm the account and authority before changing it. Keep OAuth URLs and secret values out of diagnostics.
+
 ## Identity contract
 
 - WARP supplies device posture and private routing. Humans authenticate through Access browser OAuth and complete required upstream grants.

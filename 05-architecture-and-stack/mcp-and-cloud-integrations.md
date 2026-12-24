@@ -42,17 +42,13 @@ updated: '2026-12-21'
 - Keep model execution separate from integration privileges. Verify model-only credentials cannot invoke
   MCP tools through any configured proxy. Check `[[cloudflare-agent-fabric]]` for fleet policy.
 
-## Claude Code HTTP examples
+## Claude Code direct Cloudflare API access
 
-Choose only the approved server. These commands change local client configuration.
+Check the active client and approved portal first. Register direct Code Mode only if missing and authorized.
 Run through the repository subscription wrapper from the checkout root when available.
 
 ```bash
 bash bin/with-subscription-cli.sh claude mcp add --transport http --scope local cloudflare https://mcp.cloudflare.com/mcp
-bash bin/with-subscription-cli.sh claude mcp add --transport http --scope local neon https://mcp.neon.tech/mcp
-bash bin/with-subscription-cli.sh claude mcp add --transport http --scope local posthog https://mcp.posthog.com/mcp
-bash bin/with-subscription-cli.sh claude mcp add --transport http --scope local sentry https://mcp.sentry.dev/mcp
-bash bin/with-subscription-cli.sh claude mcp add --transport http --scope local github https://api.githubcopilot.com/mcp/
 ```
 
 Complete the approved authentication flow in the client. Test an allowed read and a denied operation
