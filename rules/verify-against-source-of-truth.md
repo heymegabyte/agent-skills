@@ -21,7 +21,7 @@ Cross-links: `[[verification-loop]]` `[[response-key-mismatch-lying-empty]]` `[[
 
 For every surface that DISPLAYS stored data, verification MUST cross-check two independent things:
 
-1. **Ground truth** — query the AUTHORITATIVE STORE directly (D1 table / Tinybird / R2 / Stripe) for the real account: does it have records for this concept? (`SELECT COUNT(*) … WHERE org_id = <real user>`).
+1. **Ground truth** — query the AUTHORITATIVE STORE directly (D1 table / R2 / Stripe) for the real account: does it have records for this concept? (`SELECT COUNT(*) … WHERE org_id = <real user>`).
 2. **Display** — call the surface's endpoint AS THE REAL USER (real session, real browser if the API is bot-challenged) and extract what it shows.
 3. **Flag divergence** — `groundTruth > 0 && display == 0` → **LYING-EMPTY**. `groundTruth != display` (counts differ) → **WRONG-SOURCE / STALE**. `groundTruth == 0 && display == 0` → honest-empty (fine).
 
