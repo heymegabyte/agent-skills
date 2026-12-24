@@ -1,6 +1,6 @@
 ---
 name: "paperclip-operations"
-description: "Use when coordinating Paperclip CEO campaigns, checking company routing or live agent capacity, syncing issues, verifying wake evidence or preparing a production handoff. For formal stage verdicts use paperclip-stage-verdict."
+description: "Use when coordinating Paperclip CEO campaigns, rolling project goals or UI delivery, checking company routing or live agent capacity, syncing issues, verifying wake evidence or preparing a production handoff. For formal stage verdicts use paperclip-stage-verdict."
 metadata:
   source: "paperclip-operations/SKILL.md (heymegabyte/agent-skills)"
 ---
@@ -9,13 +9,15 @@ metadata:
      Path legend: `<agent-home>` = your AI tool's config directory
      (Claude Code: ~/.claude · Codex: ~/.codex · others: see your tool's docs). -->
 
-Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../paperclip-operations/SKILL.md).
+Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../paperclip-operations/SKILL.md) · [rolling-goals.md](../../paperclip-operations/references/rolling-goals.md).
 
 # Paperclip operations
 
 <!-- budget: ~2600 -->
 
 Verify the company and eligible owner before assigning a Paperclip issue, then trace the resulting run to a reviewable outcome.
+
+For continuous portfolio work or a UI handoff, use [rolling goals and UI delivery](../../paperclip-operations/references/rolling-goals.md). Keep one rolling goal per eligible project and verify each milestone independently. Track queued runs separately from useful work.
 
 ## 1. Verify the destination before assigning work
 

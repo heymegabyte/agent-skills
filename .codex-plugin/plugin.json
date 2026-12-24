@@ -212,6 +212,7 @@
     "15-site-generation/template-improvements-100.md",
     "15-site-generation/template-system.md",
     "mcp-estate-control-plane/references/architecture.md",
-    "mcp-estate-control-plane/references/service-routing.md"
+    "mcp-estate-control-plane/references/service-routing.md",
+    "paperclip-operations/references/rolling-goals.md"
   ]
 }

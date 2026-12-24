@@ -1,10 +1,13 @@
 ---
 name: paperclip-operations
-description: "Use when coordinating Paperclip CEO campaigns, checking company routing or live agent capacity, syncing issues, verifying wake evidence or preparing a production handoff. For formal stage verdicts use paperclip-stage-verdict."
+description: "Use when coordinating Paperclip CEO campaigns, rolling project goals or UI delivery, checking company routing or live agent capacity, syncing issues, verifying wake evidence or preparing a production handoff. For formal stage verdicts use paperclip-stage-verdict."
 priority: 3
-version: "2.1.3"
+version: "2.2.0"
 triggers:
   - Paperclip CEO
+  - CEO on Paperclip
+  - Paperclip rolling goals
+  - Paperclip UI delivery
   - CEO campaign in Paperclip
   - Paperclip company routing
   - Paperclip issue sync
@@ -17,6 +20,8 @@ triggers:
 <!-- budget: ~2600 -->
 
 Verify the company and eligible owner before assigning a Paperclip issue, then trace the resulting run to a reviewable outcome.
+
+For continuous portfolio work or a UI handoff, use [rolling goals and UI delivery](references/rolling-goals.md). Keep one rolling goal per eligible project and verify each milestone independently. Track queued runs separately from useful work.
 
 ## 1. Verify the destination before assigning work
 

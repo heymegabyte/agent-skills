@@ -99,6 +99,9 @@ class OperationsRouting(unittest.TestCase):
             (MCP, "Review our MCP inventory."),
             (OPS, "Run the existing Paperclip CEO autonomously for 24 hours."),
             (OPS, "Resume a CEO campaign in Paperclip."),
+            (OPS, "Keep the CEO on Paperclip advancing every active project."),
+            (OPS, "Reconcile Paperclip rolling goals across projects."),
+            (OPS, "Accelerate Paperclip UI delivery using approved designs."),
             (OPS, "Verify Paperclip company routing."),
             (OPS, "Reconcile Paperclip issue sync."),
             (FLEET, "Diagnose the OPENCLAW fleet."),
@@ -139,12 +142,14 @@ class OperationsRouting(unittest.TestCase):
         for target in roots:
             self.assertEqual((target / "paperclip/SKILL.md").read_text(), "vendor")
             self.assertEqual((target / OPS).resolve(), ROOT / OPS)
+            self.assertTrue((target / OPS / "references/rolling-goals.md").is_file())
 
     def test_adjacent_requests(self):
         for prompt in [
             "Build an MCP tool for the calendar.",
             "Write a blog post about OpenClaw.",
             "Summarize the Paperclip issue backlog.",
+            "Improve UI delivery speed for our product design team.",
             "Review the customer portal and approve the release.",
         ]:
             for budget in (54000, 200000):
