@@ -4,11 +4,11 @@
 
 - `https://mcp.megabyte.space/mcp`: approved humans doing development, research, observability, and bounded media work; browser OAuth plus device posture.
 - `https://automation.mcp.megabyte.space/mcp`: scheduled jobs, webhooks, CI, and unattended agents; a unique Cloudflare Access service token per workload, supplied at runtime as `CF-Access-Client-Id` and `CF-Access-Client-Secret`.
-- `https://sandbox.mcp.megabyte.space/mcp`: approved humans testing non-production accounts, compatibility, and integrations; browser OAuth plus device posture.
-- `https://ops.mcp.megabyte.space/mcp`: narrow human incident diagnosis and privileged operations; Code Mode off and destructive step-up retained at the upstream.
+- `https://sandbox.mcp.megabyte.space/mcp` is reserved for approved human testing with browser OAuth and device posture. Deployment is unverified.
+- `https://ops.mcp.megabyte.space/mcp` supports narrow human incident diagnosis and privileged operations. Retain upstream step-up for destructive actions.
 - `https://canary.mcp.megabyte.space/mcp`: portal, upstream, and authorization canaries before promotion.
 
-Profiles are deny-by-default. A server/tool allowlist controls discovery but is not a substitute for upstream authorization.
+The primary, operations, automation and canary portals use `default_on`. Check the effective client URL for a Code Mode override. Profiles remain deny-by-default. Server and tool allowlists control discovery. Upstreams still enforce authorization.
 
 Canonical install assignments are generated from `registry/client-profiles.json` into `generated/profiles/` in `heymegabyte/mcp.megabyte.space`. Select through `generated/profiles/index.json` using the exact host role and supported client kind. Pin consumption to the manifest's recorded source digest or canonical revision and reject a missing, stale, mismatched, or unknown selector. `install.doctor` consumes and merges the pinned manifest; it must not maintain a copied endpoint table or infer a broader profile. A client reconciler owns only remote entries whose names begin with `megabyte-`; it preserves unrelated registrations and the profile's `preserveLocalServers` entries. Never use the human primary endpoint as an automation fallback or reuse one host's service-token references on another host.
 

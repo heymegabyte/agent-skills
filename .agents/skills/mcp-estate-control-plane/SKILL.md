@@ -34,12 +34,14 @@ Choose the endpoint by caller and risk. Never fall back to a broader portal when
 | --- | --- | --- |
 | Approved interactive development | `https://mcp.megabyte.space/mcp` | Human OAuth and posture |
 | Unattended workload | `https://automation.mcp.megabyte.space/mcp` | Unique workload token |
-| Non-production human testing | `https://sandbox.mcp.megabyte.space/mcp` | Explicit installation |
+| Non-production human testing | `https://sandbox.mcp.megabyte.space/mcp` | Sandbox deployment is unverified. Verify before explicit installation. |
 | Privileged operator | `https://ops.mcp.megabyte.space/mcp` | Explicit installation and upstream step-up |
 | Human promotion checks | `https://canary.mcp.megabyte.space/mcp` | Explicit installation |
 
 - Put shared remote HTTP servers behind [Cloudflare MCP portals](https://developers.cloudflare.com/cloudflare-one/access-controls/ai-controls/mcp-portals/) for centralized policy, OAuth and audit. Keep host GUI, BrowserMCP, filesystem and shell tools local and lazy.
-- Keep Cloudflare API Code Mode direct. Avoid nesting it in portal Code Mode. The operations portal disables Code Mode and the other four use opt-in.
+- The primary, operations, automation and canary portals use [Code Mode](https://developers.cloudflare.com/cloudflare-one/access-controls/ai-controls/mcp-portals/#code-mode) by default (`default_on`). Check live policy before reconciling older registry or Terraform settings.
+- A bare `/mcp` URL inherits portal policy. Under `default_on`, `?codemode=off` opts out for that client. Verify the effective URL and tool discovery separately from profile labels. Preserve all access restrictions.
+- Keep Cloudflare API Code Mode direct. Avoid nesting it in portal Code Mode.
 - Use [LiteLLM](https://docs.litellm.ai/docs/proxy/access_management/mcp) for model routing and scoped application execution. Check `require_key_mcp_access_defined` and assign model-only keys the estate's `no-mcp-servers` group.
 - Preserve caller identity at both authorization decisions before combining planes. Managed app connectors need separate endpoint and scope qualification.
 - Select by host class and client kind in `generated/profiles/index.json`. The `macos-human`, `ubuntu-human`, `macos-automation` and `ubuntu-automation` manifests are `canary-opt-in`.
