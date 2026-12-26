@@ -35,7 +35,7 @@ Improve a real user outcome while completing the requested change. A fix can be 
 
 ## Cost rule
 
-- Apply [[context-spillover]] to optional polish. Keep mandatory work and acceptance checks independent of estimates.
+- Apply [[context-spillover]] to optional polish. Keep mandatory work and acceptance checks independent of estimates. Still ship every confident improvement — "optional" never means "deferred for effort/budget" (`[[effort-budget-not-a-stop-condition]]`).
 - Deliver authorized improvements under [[auto-integrate-recs]]. Record blocked outcomes with their owner and evidence.
 
 ## Anti-patterns

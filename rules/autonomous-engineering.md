@@ -75,4 +75,4 @@ Verify the exact target, scope and current authority first. Use existing authori
 
 - Don't use the approval gate as an excuse to stop normal work.
 - Don't claim success without verification (`verification-loop`).
-- Don't ship `Recs:` for items <2h that need no design call — ship them (`auto-integrate-recs`).
+- Don't ship `Recs:` for items <2h that need no design call — ship them (`auto-integrate-recs`). The <2h line is a floor, not a ceiling: ship every confident authorized item regardless of effort/hours/token-budget — only a real gate or degradation risk defers it (`[[effort-budget-not-a-stop-condition]]`).

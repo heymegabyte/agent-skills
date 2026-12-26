@@ -16,7 +16,7 @@ When a change exposes a defect, inspect related consumers and sibling files for 
 ## The principle
 
 - Use imports, callers, shared fixtures and route families to bound the search. Check that each candidate actually shares the failing behavior.
-- Reserve less than 20% of task time for optional adjacent work. Required correctness and verification remain part of the original task.
+- The 20% figure is a MINIMUM floor to always spend on adjacent cleanup, never a cap that defers a confident fix — effort/budget is not a stop (`[[effort-budget-not-a-stop-condition]]`). Required correctness and verification remain part of the original task.
 - Keep a single owner for each change. Record evidence for larger independent improvements under [change ownership](openspec-change-ownership.md).
 
 ## The triple sweep
