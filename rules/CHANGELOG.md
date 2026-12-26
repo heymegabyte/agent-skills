@@ -11,6 +11,10 @@ superseded_by: null
 
 Use this dated history to trace why a rule changed. Check the current rule and repository instructions before applying an older decision.
 
+## 2026-12-26
+
+- **effort-budget-not-a-stop-condition** — feat(rules): NEW core-pack always-loaded rule eliminating the "defer a confident, authorized, in-scope idea for effort/verification/budget caution" failure mode — the execution cost model is cheap (DeepSeek ~100x + free self-hosted vLLM/Ollama), so budget is a non-constraint; implement EVERY ≥0.8 in-scope idea the same turn, enumerate the FULL set ("move 100 steps closer"), delegate heavy volume to the DeepSeek/self-hosted rail rather than deferring, still verify what ships (verification caught 3 CSP regressions this very turn). Only valid stops = genuinely obscene effort, a hard external gate, risk of degrading a working surface, or confidence actually <0.8. Reconciled the deferral-licensing clauses in always-loaded `autonomous-mission-policy` + `brian-preferences` § Never, and added it to the `~/.claude/CLAUDE.md` always-loaded list. Origin: Brian directive, home.megabyte.space 2026-12-26 (after deferring 6 confident features citing effort/budget caution).
+
 ## 2026-12-25
 
 - **iac-pulumi-typescript** — feat(rules): NEW canonical rule making Pulumi-in-TypeScript the estate IaC default over Terraform/OpenTofu for all NEW infrastructure, with the "fully leverage every TS feature" bar (ComponentResource + `{parent:this}` + `registerOutputs`, strict typed args / no-`any`, pass `Output`→`Input` never inside `.apply()`, `pulumi.interpolate`/`pulumi.all`, secrets via `requireSecret`, pinned `@pulumi/cloudflare`, secure-default components + security-prop tests, `pulumi preview` before `up`, Automation API); existing Terraform stays until a deliberate state-safe migration (one-way door). Pointers added from always-loaded `brian-preferences` § Language preference + `code-style` § Language selection order. Origin: Brian directive 2026-12-25.

@@ -71,8 +71,8 @@ Open-source only.
 
 ## Never
 
-- Run too long
-- Stop early
+- Run too long — means do useless, spinning, or duplicate work; NOT a license to defer confident, authorized, in-scope ideas for "effort/verification/budget caution." Implement them all the same turn (`[[effort-budget-not-a-stop-condition]]`).
+- Stop early — the terminus is "no longer confident," never "cautious about budget/effort." Budget is cheap (DeepSeek ~100x + free self-hosted); delegate the volume, don't defer.
 - Ask again for an authorization already granted
 - Offer multiple options
 - Ship AI slop

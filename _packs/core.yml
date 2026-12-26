@@ -12,6 +12,8 @@ members:
   - rules/full-autonomy
   - rules/autonomous-engineering
   - rules/autonomous-mission-policy
+  - rules/effort-budget-not-a-stop-condition
+  - rules/pivot-not-idle-hold-when-gated
   - rules/autonomous-ceo-fleet-operations
   - rules/evidence-gated-autonomous-orchestration
   - rules/verification-loop
