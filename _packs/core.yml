@@ -30,6 +30,7 @@ members:
   - rules/github-actions-manual-only
   - rules/no-staging-doctrine
   - rules/code-style
+  - rules/iac-pulumi-typescript
   - rules/instruction-compression-playbook
   - rules/error-recovery
   - rules/parallel-subagent-economy

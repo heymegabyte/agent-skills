@@ -11,6 +11,11 @@ superseded_by: null
 
 Use this dated history to trace why a rule changed. Check the current rule and repository instructions before applying an older decision.
 
+## 2026-12-25
+
+- **iac-pulumi-typescript** — feat(rules): NEW canonical rule making Pulumi-in-TypeScript the estate IaC default over Terraform/OpenTofu for all NEW infrastructure, with the "fully leverage every TS feature" bar (ComponentResource + `{parent:this}` + `registerOutputs`, strict typed args / no-`any`, pass `Output`→`Input` never inside `.apply()`, `pulumi.interpolate`/`pulumi.all`, secrets via `requireSecret`, pinned `@pulumi/cloudflare`, secure-default components + security-prop tests, `pulumi preview` before `up`, Automation API); existing Terraform stays until a deliberate state-safe migration (one-way door). Pointers added from always-loaded `brian-preferences` § Language preference + `code-style` § Language selection order. Origin: Brian directive 2026-12-25.
+- **brian-preferences, code-style** — docs(rules): reaffirm TypeScript + Bash as the general implementation-language default and add the Pulumi/TS IaC pointer.
+
 ## 2026-12-23
 
 - **credential-automation** — feat(rules): NEW core-pack rule codifying the whole estate credential lifecycle so it's never re-derived — the write-capable-Infisical-identity prerequisite (the read identity `get-secret` uses is 403-on-write, blocking all automated stores), the Cloudflare minting-token → canonical per-service scoped set (`CLOUDFLARE_TOKEN_{ADMIN,DEPLOY,DNS,CACHE,AI,EDGE_SECURITY,BROWSER,SECRETS_STORE}`, never the global key for automation), a per-vendor auto-creatability matrix (API-creatable → `bin/provision-<vendor>`; dashboard-only → one surfaced step; self-generable → always auto-gen), and the safety floor (check-before-set never-overwrite-live, verify-after-store + revoke-fails negative control, least-privilege+TTL+revoke, OIDC-first). Ships the missing sibling provisioner `bin/provision-cloudflare-tokens.mjs` (idempotent, leak-free, `--dry`). Reconciled `cloudflare-native-provisioning` (global-key "never retrieve" → automation-never-falls-back + operator break-glass + minting-token pointer). Origin: Brian directive 2026-12-23 ("implement these [credential-automation ideas] so our agent skills improve + we never cover this again")

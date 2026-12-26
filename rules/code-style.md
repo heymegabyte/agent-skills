@@ -25,6 +25,7 @@ Use strict TypeScript, Google TypeScript style, and module settings that match t
 - Prefer TypeScript for application, service and verification logic. Use Bash for system automation.
 - Keep established runtimes where platform support, existing code or specialist libraries warrant them.
 - Queries stay **SQL**.
+- **Infrastructure-as-code uses Pulumi in TypeScript** over Terraform/OpenTofu for new work (`[[iac-pulumi-typescript]]`); fully leverage the type system and preserve existing Terraform until a deliberate migration.
 
 ## TypeScript (Google TS Style)
 
