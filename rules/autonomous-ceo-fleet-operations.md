@@ -23,6 +23,7 @@ paths: ["*"]
 
 The Paperclip CEO coordinates through the read and delegation tools in [the CEO profile](../agents/ceo.md).
 Assign execution to an authorized change owner. Preserve user stops and platform limits throughout delegation.
+Keep every active project continuously owned and progressing per [[autonomous-ceo-always-on-project-progression]] — that rule owns the around-the-clock coverage loop (idle → scan → set goal → staff highest-priority first); this one owns the audit, convergence gate, and maintenance handoff.
 
 ## Audit first
 

@@ -1,0 +1,259 @@
+{
+  "$comment": "Master registry of upstream repos the estate progressively absorbs from. Star counts verified via GitHub REST API on the date below; they drift — re-verify on refresh. license_gate=true means DO NOT vendor text/code until the license is confirmed. absorb_mode: pattern-absorb (take the idea, write original) | reference-only (cite, never vendor) | partial-vendor (vendor named files WITH attribution) | dependency (consume via package manager) | track-latest (watch releases).",
+  "schema_version": "1.0.0",
+  "last_reviewed": "2026-12-27",
+  "star_counts_as_of": "2026-12-27",
+  "refresh_cadence": "monthly, or on a named trigger below; re-read GitHub API for stars + LICENSE each refresh",
+  "repos": [
+    {
+      "repo": "paperclipai/paperclip",
+      "url": "https://github.com/paperclipai/paperclip",
+      "stars": 124609,
+      "license": "MIT",
+      "license_gate": false,
+      "absorb_mode": "dependency",
+      "local_home": "rules/paperclip-openclaw-agentskills-synergy.md, rules/paperclip-config-completeness.md, agents/ceo.md, .mcp.json",
+      "npm": [
+        "paperclipai",
+        "@paperclipai/plugin-sdk",
+        "@paperclipai/adapter-utils",
+        "@paperclipai/adapter-openclaw-gateway",
+        "@paperclipai/ui",
+        "@paperclipai/plugin-e2b",
+        "@paperclipai/plugin-boxd",
+        "@paperclipai/create-paperclip-plugin"
+      ],
+      "refresh_trigger": "paperclip control-plane / CEO work; new paperclipai release",
+      "notes": "THE fleet control plane. Consume the CLI + scoped family; mirror its config surface (budgets, org-chart, routines, approval gates, heartbeats, MCP-access-governance) in paperclip-config-completeness."
+    },
+    {
+      "repo": "obra/superpowers",
+      "url": "https://github.com/obra/superpowers",
+      "stars": 344149,
+      "license": "MIT",
+      "license_gate": false,
+      "absorb_mode": "pattern-absorb",
+      "local_home": "rules/verification-loop.md (+ skill retrospectives)",
+      "refresh_trigger": "new superpowers release; already-absorbed verification discipline",
+      "notes": "v7.1 (2026-12-12): ask-fewer-questions brainstorming, size-matched ceremony (small fixes skip design doc), exact-file safe commits. Absorb patterns, keep original text."
+    },
+    {
+      "repo": "anthropics/skills",
+      "url": "https://github.com/anthropics/skills",
+      "stars": 212551,
+      "license": "UNDECLARED (README asserts Apache-2.0; NO LICENSE file in repo)",
+      "license_gate": true,
+      "absorb_mode": "reference-only",
+      "local_home": "skills/document-processing",
+      "refresh_trigger": "document-processing skill work",
+      "notes": "Canonical Agent Skills spec + production docx/pdf/pptx/xlsx skills. HIGH value but repo has no SPDX license file — confirm Apache-2.0 before vendoring ANY text/code. Reference the spec, don't copy yet."
+    },
+    {
+      "repo": "ruvnet/claude-flow",
+      "url": "https://github.com/ruvnet/claude-flow",
+      "stars": 85350,
+      "license": "MIT",
+      "license_gate": false,
+      "absorb_mode": "pattern-absorb",
+      "local_home": "rules (loop/waiting), ruflo MCP (already wired)",
+      "refresh_trigger": "loop/orchestration work; we already use its ruflo MCP",
+      "notes": "v3.88 (2026-12-22): WATCHERS = loop-free, token-free waiting (timer/followed-command/signed-webhook) — supersedes /loop polling. Also resumable hash-verified embeddings + package-isolation hardening."
+    },
+    {
+      "repo": "davila7/claude-code-templates",
+      "url": "https://github.com/davila7/claude-code-templates",
+      "stars": 35251,
+      "license": "MIT",
+      "license_gate": false,
+      "absorb_mode": "pattern-absorb",
+      "local_home": "hooks doctrine (determinism-ratchet)",
+      "refresh_trigger": "hooks/templates work",
+      "notes": "v1.29 'Claude Mods' = TS middleware hooks ($,e,next) that rewrite/replace tool calls — upgrade over shell allow/deny hooks. Also a command-injection fix (pass argv, never interpolate)."
+    },
+    {
+      "repo": "wshobson/agents",
+      "url": "https://github.com/wshobson/agents",
+      "stars": 44141,
+      "license": "MIT",
+      "license_gate": false,
+      "absorb_mode": "pattern-absorb",
+      "local_home": "agents/*.md, provider-parity mirrors",
+      "refresh_trigger": "agent-profile / provider-parity work",
+      "notes": "One-Markdown-source → per-harness adapter generation (Claude/Codex/Cursor/OpenCode/Antigravity/Copilot/Pi) = our provider-parity north star. 199 agents / 186 skills to mine + plugin-eval static scoring."
+    },
+    {
+      "repo": "mem0ai/mem0",
+      "url": "https://github.com/mem0ai/mem0",
+      "stars": 71017,
+      "license": "Apache-2.0",
+      "license_gate": false,
+      "absorb_mode": "dependency",
+      "local_home": "rules/agent-durable-memory-mem0.md",
+      "npm": ["mem0ai"],
+      "refresh_trigger": "agent memory work",
+      "notes": "Keyless path: mem0ai/oss + LiteLLM/Ollama extraction + CF Vectorize OR pgvector-on-Neon store = zero paid keys. Node OSS is vector-only (graph layer Python-only). agent_id+run_id model fleet shared memory."
+    },
+    {
+      "repo": "punkpeye/awesome-mcp-servers",
+      "url": "https://github.com/punkpeye/awesome-mcp-servers",
+      "stars": 99616,
+      "license": "MIT",
+      "license_gate": false,
+      "absorb_mode": "reference-only",
+      "local_home": "mcp-estate-control-plane skill, .mcp.json",
+      "refresh_trigger": "MCP inventory work",
+      "notes": "Curated MCP server index — source candidates when adding an estate MCP."
+    },
+    {
+      "repo": "All-Hands-AI/OpenHands",
+      "url": "https://github.com/All-Hands-AI/OpenHands",
+      "stars": 96439,
+      "license": "MIT",
+      "license_gate": false,
+      "absorb_mode": "pattern-absorb",
+      "local_home": "autonomous-engineering / agent loop rules",
+      "refresh_trigger": "autonomous-dev-agent loop work",
+      "notes": "Mature autonomous software-dev agent; mine its plan/act/verify loop + sandboxing."
+    },
+    {
+      "repo": "humanlayer/humanlayer",
+      "url": "https://github.com/humanlayer/humanlayer",
+      "stars": 13087,
+      "license": "Apache-2.0",
+      "license_gate": false,
+      "absorb_mode": "pattern-absorb",
+      "local_home": "async-HITL rule + Paperclip ask_user_questions flow",
+      "refresh_trigger": "human-in-the-loop / approval-gate work",
+      "notes": "Async approval/HITL primitive — the pattern behind 'ask only when it matters, never block'. Maps onto Paperclip decision queue."
+    },
+    {
+      "repo": "crewAIInc/crewAI",
+      "url": "https://github.com/crewAIInc/crewAI",
+      "stars": 62283,
+      "license": "MIT",
+      "license_gate": false,
+      "absorb_mode": "reference-only",
+      "local_home": "orchestration rules",
+      "refresh_trigger": "multi-agent orchestration design",
+      "notes": "Role-based crews + event flows — reference for org-chart / role patterns."
+    },
+    {
+      "repo": "langchain-ai/langgraph",
+      "url": "https://github.com/langchain-ai/langgraph",
+      "stars": 46842,
+      "license": "MIT",
+      "license_gate": false,
+      "absorb_mode": "reference-only",
+      "local_home": "orchestration + HITL rules",
+      "refresh_trigger": "stateful-agent / checkpointer design",
+      "notes": "Stateful graphs with human-in-the-loop checkpoints — reference for durable resumable agent state."
+    },
+    {
+      "repo": "promptfoo/promptfoo",
+      "url": "https://github.com/promptfoo/promptfoo",
+      "stars": 28904,
+      "license": "MIT",
+      "license_gate": false,
+      "absorb_mode": "dependency",
+      "local_home": "07-quality-and-verification (evals), commands/run-evals",
+      "refresh_trigger": "eval-gated self-improvement work",
+      "notes": "Eval harness — back the eval-regression-DB idea; red-team + assertion patterns."
+    },
+    {
+      "repo": "stanfordnlp/dspy",
+      "url": "https://github.com/stanfordnlp/dspy",
+      "stars": 39680,
+      "license": "MIT",
+      "license_gate": false,
+      "absorb_mode": "reference-only",
+      "local_home": "prompt/eval rules",
+      "refresh_trigger": "prompt-optimization work",
+      "notes": "Programmatic prompt optimization + eval metrics — reference."
+    },
+    {
+      "repo": "getzep/graphiti",
+      "url": "https://github.com/getzep/graphiti",
+      "stars": 33949,
+      "license": "Apache-2.0",
+      "license_gate": false,
+      "absorb_mode": "reference-only",
+      "local_home": "rules/agent-durable-memory-mem0.md",
+      "refresh_trigger": "temporal-memory work",
+      "notes": "Temporal knowledge graph (facts with validity windows) — reference if mem0's vector memory needs time-aware recall."
+    },
+    {
+      "repo": "topoteretes/cognee",
+      "url": "https://github.com/topoteretes/cognee",
+      "stars": 34202,
+      "license": "Apache-2.0",
+      "license_gate": false,
+      "absorb_mode": "reference-only",
+      "local_home": "rules/agent-durable-memory-mem0.md",
+      "refresh_trigger": "memory-graph work",
+      "notes": "Self-improving memory graph — reference alternative to mem0."
+    },
+    {
+      "repo": "PatrickJS/awesome-cursorrules",
+      "url": "https://github.com/PatrickJS/awesome-cursorrules",
+      "stars": 41280,
+      "license": "CC0-1.0",
+      "license_gate": false,
+      "absorb_mode": "partial-vendor",
+      "local_home": "rules/ (cross-tool rule patterns)",
+      "refresh_trigger": "cross-tool rule mining",
+      "notes": "CC0 = freely absorbable. Mine for rule patterns across tools. (Stale: last push 2026-05.)"
+    },
+    {
+      "repo": "VoltAgent/awesome-claude-code-subagents",
+      "url": "https://github.com/VoltAgent/awesome-claude-code-subagents",
+      "stars": 27534,
+      "license": "MIT",
+      "license_gate": false,
+      "absorb_mode": "reference-only",
+      "local_home": "agents/*.md",
+      "refresh_trigger": "subagent-library work",
+      "notes": "Subagent catalog — reference for specialist role definitions."
+    },
+    {
+      "repo": "UKGovernmentBEIS/inspect_ai",
+      "url": "https://github.com/UKGovernmentBEIS/inspect_ai",
+      "stars": 3675,
+      "license": "MIT",
+      "license_gate": false,
+      "absorb_mode": "reference-only",
+      "local_home": "07-quality-and-verification (evals)",
+      "refresh_trigger": "rigorous eval design",
+      "notes": "Rigorous eval framework (scorers, datasets) — reference for the eval-regression harness."
+    },
+    {
+      "repo": "hesreallyhim/awesome-claude-code",
+      "url": "https://github.com/hesreallyhim/awesome-claude-code",
+      "stars": 60829,
+      "license": "NOASSERTION",
+      "license_gate": true,
+      "absorb_mode": "reference-only",
+      "local_home": "n/a (discovery index)",
+      "refresh_trigger": "scouting new skills/tools",
+      "notes": "Curation index — LINK to it for discovery; do not vendor its text (license unclear)."
+    },
+    {
+      "repo": "remotion-dev/skills",
+      "url": "https://github.com/remotion-dev/skills",
+      "stars": null,
+      "license": "UNDECLARED (upstream has no LICENSE)",
+      "license_gate": true,
+      "absorb_mode": "reference-only",
+      "local_home": "rules/platform-content-media.md (receipt: reference/remotion-upstream.json)",
+      "refresh_trigger": "relevant-remotion-loop-work",
+      "notes": "Pre-existing receipt in reference/remotion-upstream.json — reference-and-original-synthesis only; auto-vendor disabled."
+    }
+  ],
+  "skipped": [
+    {
+      "repo": "FoundationAgents/MetaGPT",
+      "reason": "unmaintained — no push since 2026-01-21 (71k stars but stale)"
+    },
+    { "repo": "microsoft/autogen", "reason": "archived — migrate to microsoft/agent-framework" },
+    { "repo": "stitionai/devika", "reason": "abandoned — last push 2025-09" }
+  ]
+}
