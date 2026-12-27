@@ -43,3 +43,11 @@ For trackable surfaces (pageviews, submissions, events, orders): perform the act
 - Marking a section "verified, populated" on a green render + a screenshot, without a ground-truth count behind it.
 - Trusting a `200` as "the data is right" — a wrong-source endpoint returns 200.
 - Verifying with a test-org account that has no data (everything honestly-empty → nothing to reconcile) when the real user's account is where the data + the bug live.
+
+## A git-push "✅" can be stale — re-verify durable landing from a FRESH independent read (2026-12-26)
+
+A push/merge confirmation reflects state at that instant; in a PR-active or multi-session repo, **concurrent work can overwrite your commit seconds later** (a parallel session's PR merge / force-update rewrites `main`). An in-process `git merge-base --is-ancestor HEAD origin/main` "✅ pushed" that passed moments ago is NOT proof the change is durably on `origin/main` now.
+
+- **Re-verify from a fresh `git clone --depth 1` (or `git ls-tree -r FETCH_HEAD`)** — not the working clone whose remote-tracking ref may be stale. Confirm your files/commit are actually in the current tip's tree before claiming done.
+- **Before building in a shared repo, check for an active owner.** Grep the issue tracker / branch list / recent PRs for in-flight work on the same concern — a parallel session may already own it (and ship a better solution). Building blind risks a redundant, overwritten commit + a collision.
+- Reference incident: a `coolify.megabyte.space` LiteLLM-config commit reported "✅ pushed `345b3de8`"; a fresh clone minutes later showed `345b3de8` was a *parallel finops session's* merged PR (`meg-1727-paperclip-auto-fallback-drift-gate`) that had rewritten `main` — the config was gone and the exact concern was already shipped (better) by that session. Correct move: stand down, don't re-push, route any delta to the owner. Cross-links: [[agent-resilience-discipline]] · [[openspec-change-ownership]] · [[parallel-subagent-economy]].
