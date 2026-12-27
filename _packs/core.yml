@@ -18,6 +18,13 @@ members:
   - rules/autonomous-ceo-fleet-operations
   - rules/autonomous-ceo-always-on-project-progression
   - rules/agent-durable-memory-mem0
+  - rules/agent-task-cost-governance
+  - rules/approval-gate-routing-matrix
+  - rules/fleet-kill-switch
+  - rules/agent-org-chart-registry
+  - rules/ceo-roi-portfolio-loop
+  - rules/agent-context-budget
+  - rules/paperclip-config-completeness
   - rules/evidence-gated-autonomous-orchestration
   - rules/verification-loop
   - rules/promptfoo-eval-harness
