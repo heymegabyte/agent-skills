@@ -77,7 +77,7 @@ Cross-links: `[[always]]` `[[website-build-doctrine]]` `[[predictive-completenes
 - Use React 19 + Vite with `@theme.tools/ui`, SSR/SSG, TanStack Router and Tailwind v4 per [[frontend-stack]].
 - CF Workers + Hono + D1 + R2 + KV + DO (`[[hono-api]]`). Deep lock-in is the feature.
 - Every clickable entity linked (email/phone/URL/route) — unlinked email/phone = build fail.
-- Every form requires server-side Turnstile Siteverify, Zod and the Amazon SES deliverability gate.
+- Every form requires server-side Turnstile Siteverify, Zod and the Amazon SES deliverability gate. Every build ships a reachable contact form + newsletter capture, both from `@theme.tools` (`[[website-contact-and-newsletter]]`).
 - Analytics instrumented before DONE through `@theme.tools/telemetry`: server-side Sentry + PostHog + Workers Tracing baseline, with consent-aware GA4/GTM and site-specific adapters when applicable. Use a Worker reverse proxy, autocapture OFF by default, and schema-controlled events (`[[production-observability-default-on]]`).
 
 ## Quality gates (every gate green before DONE)
