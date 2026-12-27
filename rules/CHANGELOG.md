@@ -11,6 +11,10 @@ superseded_by: null
 
 Use this dated history to trace why a rule changed. Check the current rule and repository instructions before applying an older decision.
 
+## 2026-12-27
+
+- **loop-driven-development** — feat(rules): add § "Honest no-change is a valid pass — a converged loop stops, it does not manufacture work". A converged recurring/convergence loop must RETURN honest no-change (often for many consecutive passes) rather than keep itself "productive" by rotating into ever-more-obscure/lower-value surfaces to ship a marginal change every fire; reconciled explicitly with [[effort-budget-not-a-stop-condition]] (the terminus is "no genuine ≥0.8 improvement remains" — mis-classifying sub-threshold busywork AS confident work to avoid a no-change pass is the guarded failure), judge value by the SURFACE not test-provability, and record convergence in the loop ledger so the next pass resumes at "converged, expect no-change". Origin: Brian correction, swarml.ink scan-loop 2026-12-27 (after the loop shipped a mutation-proven test-lock every fire by mining internal quality-model scaffolding past genuine repo convergence).
+
 ## 2026-12-26
 
 - **control-plane/awesome-mcp-servers-by-stars.md** — feat(control-plane): generated the FULL punkpeye/awesome-mcp-servers list sorted by GitHub stars descending (4,976 resolved / 5,079 total links; 103 renamed/deleted). Reusable generator `bin/gen-mcp-servers-star-sort.mjs` uses error-tolerant batched GraphQL (parses partial data, no slow bisect). Top: microsoft/markitdown (205K), modelcontextprotocol/servers (93K), storybook (92K). Origin: Brian directive 2026-12-26.

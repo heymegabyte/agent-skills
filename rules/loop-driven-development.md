@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-12-21
+last_reviewed: 2026-12-27
 superseded_by: null
 name: "loop-driven-development"
 priority: 2
@@ -50,6 +50,16 @@ Every loop MUST terminate. Give each local run a finite budget, testable outcome
 - **Cancelled** means the user or controlling host stopped the work. Respect that immediately and report any pending side effects.
 - Stop only owned local jobs within authority. Verify cancellation before reporting it. Leave unrelated schedules and persistent goals alone.
 - Pass and time limits bound a local run. Continue a persistent goal under its own rules. Never write a completion sentinel for partial work.
+
+## Honest no-change is a valid pass — a converged loop stops, it does not manufacture work
+
+Once a recurring or convergence loop has swept its high-value surfaces, the correct output is **honest no-change**, often for many consecutive passes, until new code or evidence lands. (Brian correction, swarml.ink scan-loop 2026-12-27, after the loop shipped a marginal test-lock every fire by rotating into ever-more-obscure internal scaffolding past genuine convergence.)
+
+- A converged loop that finds nothing clearing the confidence bar **reports honest no-change and ends the pass** — it does not keep itself "productive" by rotating into ever-more-obscure or lower-value surfaces to ship a change every fire. Shipping something every single pass is the manufacture-activity smell, not diligence.
+- The terminus is "no genuine ≥0.8 in-scope improvement remains." This does NOT conflict with [[effort-budget-not-a-stop-condition]] (which forbids deferring a GENUINELY confident idea for effort/budget/verification): mis-classifying marginal sub-threshold busywork AS a confident improvement, just to avoid a no-change pass, is the opposite failure this guards against.
+- Judge value by the SURFACE, not mere test-provability. A mutation-provable lock on internal meta-scaffolding the loop had to dig for is usually marginal; reserve new activity for surfaces whose correctness a real user or operator outcome depends on. "I found a fresh un-examined file" is not by itself a license to ship.
+- When genuinely unsure the next idea clears the bar, prefer honest no-change and say so plainly. A re-prompt on the same surface surfaces anything truly missed; a manufactured marginal change cannot be un-shipped.
+- Record convergence in the loop's own ledger/checkpoint so the next pass resumes at "converged — expect no-change" rather than re-mining the same exhausted vein.
 
 ## Example handoff
 
