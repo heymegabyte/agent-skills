@@ -9,6 +9,7 @@ members:
   - 24-functional
   - rules/brian-preferences
   - rules/always
+  - rules/repo-freshness-before-work
   - rules/full-autonomy
   - rules/autonomous-engineering
   - rules/autonomous-mission-policy
@@ -19,6 +20,7 @@ members:
   - rules/agent-durable-memory-mem0
   - rules/evidence-gated-autonomous-orchestration
   - rules/verification-loop
+  - rules/promptfoo-eval-harness
   - rules/monitor-orchestration
   - rules/split-work-into-ledger
   - rules/goal-hook-unsatisfiable-terminus
