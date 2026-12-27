@@ -1,5 +1,5 @@
 ---
-last_reviewed: 2026-10-06
+last_reviewed: 2026-12-27
 superseded_by: null
 name: "main-only-branch"
 priority: 1
@@ -21,6 +21,7 @@ Use isolated worktrees when concurrent processes would conflict. Persistent flee
 
 ## End every prompt 100% committed + pushed (verify, don't assume)
 
+- **Land every round on `origin/main`, not just the session branch (Brian directive, 2026-12-27).** A prompt round is complete only when its verified commits are on `origin/main`. When working in an Emdash/linked worktree on a per-session branch, INTEGRATE at closeout by fast-forward — confirm `git merge-base --is-ancestor origin/main HEAD`, then `git push origin HEAD:main` — never end a round with work stranded only on the worktree/feature branch. If `origin/main` diverged, `git fetch origin main` and reconcile (merge/rebase, preserving others' commits) before the push. Never force-push main. This fires at the END OF EVERY ROUND automatically, like the commit+push itself — it is not a step to wait for a human to request.
 - For authorized delivery, review `git status -sb`, inspect the index and stage only owned changes. Preserve unrelated work and report outstanding changes or delivery restrictions.
 - After an ordinary push, run `git fetch origin main` then `git merge-base --is-ancestor HEAD FETCH_HEAD` in each delivered checkout. Require both commands to succeed. Local status alone can be stale.
 - On divergence or failed checks preserve the worktree and reconcile before retrying. Verify the integrated commit separately after a squash or cherry-pick. Never force-push main.
