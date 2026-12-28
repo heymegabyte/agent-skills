@@ -20,7 +20,7 @@ The standing team is Codex + configured Claude subscription accounts + Gemini fo
 
 ## Fully leverage Codex / Claude / Gemini when wise — ESPECIALLY visual inspection (standing, Brian 2026-12-16)
 
-OpenCode+DeepSeek is the throughput default (`litellm/deepseek-v4-pro` as the opencode main `model`; Omen vLLM `litellm/hybrid-coder` as the opencode `small_model` for the trivial tier). But **escalate to a subscription frontier CLI (`claude` / `codex` / `gemini`) the MOMENT a task materially benefits** — never withhold a premium provider when it would improve the outcome, and never burn one on trivial work:
+OpenCode+DeepSeek is the throughput default (`litellm/deepseek-v4-pro` as the main model). Use the legacy `litellm/hybrid-coder` alias only after verifying an eligible backend outside Omen. **Escalate to a subscription frontier CLI (`claude` / `codex` / `gemini`) the MOMENT a task materially benefits** — never withhold a premium provider when it would improve the outcome, and never burn one on trivial work:
 
 - **Visual inspection / multimodal QA is a FIRST-CLASS, highest-priority escalation.** Any screenshot review, rendered-UI critique, visual diff, design-rubric score, or multimodal judgment MUST route to a frontier CLI — **Gemini** first (multimodal/visual-QA lead), then **Codex** / **Claude** — and **NEVER DeepSeek/OpenCode** (text-only; it literally cannot see). Pair CF Browser Run / Playwright screenshots → frontier-vision critique on every UI-touching change.
 - Also escalate for: frontier architecture, ambiguous requirements, security-sensitive judgment, novel/hard debugging, cross-cutting synthesis, conflict resolution, independent/adversarial review, final acceptance.
@@ -84,31 +84,27 @@ When two or more independent throughput-safe slices exist, launch an **OpenCode 
 - Delegate bounded evidence collection to OpenCode with DeepSeek. Verify findings against primary sources and local versions.
 - Record scope, provider, outcome and gaps for each pass. Check installed helpers before relying on host-specific orchestration.
 
-## Fleet management plane — Paperclip over OpenClaw (recommended, as of 2026-10)
+## Fleet management with Paperclip
 
-- **Paperclip** (`github.com/PaperclipAI/paperclip`, MIT, self-host) is the recommended control
-  plane for **managing OpenClaw + every other coding agent** as one governed org: task assignment,
-  org chart / roles, per-agent + per-project **budgets & cost tracking**, heartbeats, scheduled
-  routines, and **review → final-approval gates** across heterogeneous adapters (Claude Code ·
-  Codex · OpenCode · Cursor · Gemini CLI · OpenClaw · custom HTTP). "If it can receive a heartbeat, it's hired."
-- **Layering — do not collapse:** Paperclip = management/governance plane → **OpenClaw** =
-  per-machine gateway/runtime (chat-in, heartbeat daemon, runs coding sessions) → the **tier agents**
-  above (Claude + Codex subscription CLIs; OpenCode+DeepSeek throughput). Paperclip manages OpenClaw;
-  it does not replace it.
-- **HARD-rule compliance in adapter config (non-negotiable):** Paperclip is BYO-AI (API key *or*
-  subscription) — we use **subscription only**. Its `claude`/`codex` adapters launch via
-  `bin/with-subscription-cli.sh` (+ `bin/claude-pool.sh` / claw-router for pooled Claude); DeepSeek
-  stays via OpenCode. A stray `ANTHROPIC_API_KEY`/`OPENAI_API_KEY` in any Paperclip adapter env =
-  policy violation (see HARD provider rules below).
-- **Governance maps onto existing doctrine:** Paperclip approval gates = the `autonomous-engineering`
-  tiers (autonomous | review-recommended | approval-required | blocked); its budgets = `cost-estimator`
-  discipline; its task/comment records pair with `/run-the-loop` + `.claude/run-the-loop/CONVERGENCE.md`.
-- **Run it CF-native + safe:** self-host only — never expose the raw Gateway/Control UI; gate behind
-  **Cloudflare Access** (as with the OpenClaw Gateway). Embedded Postgres locally → external **Neon**
-  in prod. Install `npx paperclipai@latest onboard --yes` (Node ≥24.11; Docker ok); creds via
-  `get-secret`. Pin + review deps per `rules/ai-agent-security.md` § Supply chain.
-- Supersedes the bare "OpenClaw = orchestrator" framing in `bootstrap/ubuntu-agent-fleet-codex.md`
-  - `machines/ubuntu-proxmox-primary.md`: OpenClaw stays the runtime; Paperclip is the plane above it.
+- Paperclip on Legion is the sole orchestrator for Megabyte Labs. It owns company approvals,
+  project assignments, work leases, budgets, routine wakes and review gates.
+- Kasm Workspaces on Omen owns interactive desktops. Keep Omen out of the model pool.
+  Old model labels, machine profiles and launcher examples cannot establish live capacity.
+- Assess Legion first. Rank ready placements by expected time to verified integration.
+  Include queue, provisioning, transfer, execution, validation and review.
+  Prefer owned compute when estimates are comparable. Use qualified, already-funded overflow
+  for independent work when it materially improves that time. Check quota and review capacity.
+- Route DeepSeek work through the qualified OpenCode and LiteLLM path.
+  Reserve paid work against confirmed credit and approved budgets. A zero budget setting
+  disables its matching cap and conveys no spend authority.
+- Claude Code and Codex use approved subscriptions through `bin/with-subscription-cli.sh`.
+  Never pass `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` to internal development clients.
+- Treat OpenClaw as a possible adapter only when explicitly assigned. Do not start a second
+  scheduler. Respect pauses, owners and each repository's `/run-the-loop` instructions.
+- Keep the Legion controller behind Cloudflare Access and native authentication. Protect
+  PostgreSQL on the same host. Never grant instance administration to repair a read-only client.
+- Use the [fleet guide](../control-plane/FLEET.md) and current host profiles before dispatch.
+  Former Ubuntu setup instructions survive only as recovery records.
 
 ## HARD provider rules
 

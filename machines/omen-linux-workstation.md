@@ -1,13 +1,19 @@
-# omen-linux-workstation (`omen.megabyte.space`)
+# Omen Kasm host
 
-- **Role**: Persistent Ubuntu GNOME + KasmVNC AI workstation (`10.0.0.161`, HP Omen 17t)
-- **User**: `ubuntu`
-- **Remote Desktop**: KasmVNC loopback `:20` (`127.0.0.1:6901` / `5920`) behind Cloudflare Access tunnel (`omen.megabyte.space`)
-- **Recorded harnesses**: `agy` (`v1.5.0`), `claude`, `codex`, `opencode` (LiteLLM `llm.megabyte.space` + DeepSeek)
+- Machine ID `omen-linux-workstation` at `omen.megabyte.space`. Operator `ubuntu`.
+- On 28 December 2026, Kasm Workspaces ran on the physical host with Docker, ZFS and NVIDIA GPU access.
+- Ubuntu 26.04.1 LTS, 20 logical processors, 31,243 MiB visible and an RTX 3080 Ti Laptop GPU.
+  Confirm current vendor support before upgrades. Record platform support separately from local results.
 
 ## Before use
 
-- Match the machine ID and user to the intended host. Check the local KasmVNC listeners and Cloudflare Access policy before connecting.
-- Keep desktop ports private. If the tunnel or authentication check fails, use the approved recovery channel without opening a public listener.
-- Check the installed CLI version. From the shared checkout, run `bin/with-subscription-cli.sh agy login --status` on that host. Check other clients independently.
-- Follow the [fleet policy](../control-plane/FLEET.md) for dispatch and the [provider policy](../rules/agent-provider-policy.md) for model routing.
+- Verify [Kasm](https://kasm.megabyte.space) behind Cloudflare Access and the private HTTPS origin
+  at `127.0.0.1:14443`. The separate KasmVNC recovery desktop uses `127.0.0.1:6901`.
+- In the verified omen.megabyte.space checkout use `scripts/kasm-native/verify-live.sh production`.
+  Confirm eight healthy services, current registrations, pinned images and ZFS-backed data and profiles.
+- Verify a new desktop, WebSocket reconnect, profile persistence and clean logout using an approved
+  test account. Test GPU rendering and video encoding separately with a moving scene.
+- Keep the old KVM service inactive. Never start two stacks against the same data.
+  Check backups, active sessions and the restoration plan before maintenance.
+- Retain Coolify target eligibility for approved Kasm work. Keep Paperclip workers, GitHub jobs
+  and model serving off this machine. Follow the [fleet policy](../control-plane/FLEET.md).

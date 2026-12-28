@@ -24,7 +24,13 @@
 
 ## Persistent AI fleet
 
-Run recurring project loops on the persistent Ubuntu host independently of GitHub Actions. Leave Actions disabled by default and reserve manual dispatch for explicit one-off commands. OpenClaw routes official Codex/Claude profiles through Claw Router; OpenCode uses DeepSeek directly. [Fleet operation](control-plane/FLEET.md), [primary machine profile](https://github.com/heymegabyte/agent-skills/blob/main/machines/ubuntu-proxmox-primary.md), [Linux bootstrap](https://github.com/heymegabyte/agent-skills/blob/main/bootstrap/linux.sh) and [workflow pin propagation](https://github.com/heymegabyte/agent-skills/blob/main/control-plane/update-callers.py) are canonical. The control UI lives in `heymegabyte/agent.megabyte.space`; website publishing is currently excluded.
+Paperclip on Legion is the sole orchestrator for this portfolio.
+Kasm Workspaces on Omen provides isolated desktops. Both remain eligible Coolify targets.
+Keep GitHub Actions disabled and leave legacy runner definitions inactive.
+
+Use the [fleet guide](control-plane/FLEET.md), [Legion profile](https://github.com/heymegabyte/agent-skills/blob/main/machines/legion-linux-workstation.md)
+and [Omen profile](https://github.com/heymegabyte/agent-skills/blob/main/machines/omen-linux-workstation.md).
+Verify login, project authority and worker eligibility before dispatch.
 
 [OpenClaw integration skill](openclaw-integration/SKILL.md), [skills doctor](https://github.com/heymegabyte/agent-skills/blob/main/control-plane/skills-doctor.py), [portfolio health](https://github.com/heymegabyte/agent-skills/blob/main/control-plane/portfolio-health.py), and the [ranked optimization review: 9 of 30 ideas implemented](https://github.com/heymegabyte/agent-skills/blob/main/control-plane/research/openclaw-optimization/_ideas.md) cover runtime integration and verification. Coding turns use [RUNTIME.md](control-plane/RUNTIME.md); the full fleet policy is for operations.
 

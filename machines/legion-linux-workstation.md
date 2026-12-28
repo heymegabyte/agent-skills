@@ -1,14 +1,29 @@
-# legion-linux-workstation (`legion.megabyte.space`)
+# Legion Paperclip host
 
-- **Role**: Persistent Ubuntu 25.04 GNOME + KasmVNC AI workstation (`10.0.0.143`, Lenovo Legion 9i RTX 4090)
-- **User**: `ubuntu`
-- **Remote Desktop**: KasmVNC loopback `:20` (`127.0.0.1:8444` / `5920`) behind Cloudflare Access tunnel (`legion.megabyte.space`)
-- **Recorded harnesses**: `agy` (`v1.5.0`), `claude`, `codex`, `opencode` (LiteLLM `llm.megabyte.space` + DeepSeek)
+- Machine ID `legion-linux-workstation` at `legion.megabyte.space`. Operator `ubuntu`.
+- On 28 December 2026, Legion hosted the Paperclip controller, PostgreSQL and local workers.
+- Ubuntu 26.04.1 LTS, 32 logical processors, 62,718 MiB visible, ZFS storage.
+  Recheck capacity, service health and operator approval before every handoff.
 
-## Before use
+## Before dispatch
 
-- Ubuntu 25.04 [reached end of life](https://lists.ubuntu.com/archives/foundations-bugs/2026-February/545408.html). Check `/etc/os-release` and plan a backed-up migration if still installed.
-- Match the machine ID and user to the intended host. Check the local KasmVNC listeners and Cloudflare Access policy before connecting.
-- Keep desktop ports private. If the tunnel or authentication check fails, use the approved recovery channel without opening a public listener.
-- Check the installed CLI version. From the shared checkout, run `bin/with-subscription-cli.sh agy login --status` on that host. Check other clients independently.
-- Follow the [fleet policy](../control-plane/FLEET.md) for dispatch and the [provider policy](../rules/agent-provider-policy.md) for model routing.
+- Verify [swarml.ink](https://swarml.ink) behind Cloudflare Access and native Paperclip login.
+  Check the company and the active controller before using any CLI, MCP or board session.
+- Check `paperclipai.service`, `legion-cloudflared.service`, the loopback health route on
+  `127.0.0.1:3100` and the private `paperclip-legion-db` service. Verify ZFS and backup freshness.
+- Confirm eligible work, lease ownership, limits and [model routing](../rules/agent-provider-policy.md).
+  Keep subscription clients separate and use OpenCode through LiteLLM for qualified DeepSeek work.
+- Follow the [fleet guide](../control-plane/FLEET.md). Keep Coolify target access for approved
+  workloads. Do not add unrelated services or count GitHub listeners as workers.
+- Keep recovery desktop access private on `127.0.0.1:8444`. Verify the tunnel before use.
+  Check each installed client independently. Never reuse operator credentials in a worker.
+
+## Recovery
+
+Use the swarml.ink operator runbook. Drain with native maintenance, check active and pending
+work and verify the recovery point before changing a service. Confirm one writer, a healthy
+private origin, two subsequent ticks and a real worker start separately.
+Reconcile interrupted leases, costs and checkouts before admitting more work.
+
+Three GitHub listener processes remained at the December check. Verify the live registration
+and drain state with the owner before retirement. A process count cannot confirm deregistration.

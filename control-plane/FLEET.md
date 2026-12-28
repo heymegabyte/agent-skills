@@ -1,18 +1,61 @@
 # Persistent agent fleet
 
-This is the canonical scheduling and machine-operation policy. It supersedes the old session-cron/cloud-container runner proposals. Product deployment guidance in `ccctl.mjs` remains separate. Host descriptions below record intended configuration and prior observations. Check current service state, permissions and the machine profile in the source checkout under `machines/ubuntu-proxmox-primary.md` before relying on them.
+Paperclip on Legion is the sole orchestrator for this portfolio.
+Kasm Workspaces on Omen owns desktop sessions, graphics and persistent profiles.
+Keep both machines available as Coolify targets. Target eligibility grants no authority to deploy unrelated workloads.
+
+Read the [Legion profile](https://github.com/heymegabyte/agent-skills/blob/main/machines/legion-linux-workstation.md) and
+[Omen profile](https://github.com/heymegabyte/agent-skills/blob/main/machines/omen-linux-workstation.md) before host operations.
+Verify the current host, user, private origin, service revision and intended company.
 
 ## Architecture and authority
 
-GitHub Actions is optional for explicit one-off commands. Generated project callers at `.github/workflows/run-the-loop.yml` accept only `workflow_dispatch` and forward the runtime and objective to the shared `workflow_call` pinned to a tested commit SHA. Keep recurring maintenance independent of Actions. Never use a timer, webhook, other automated event or recurring API dispatch to start these workflows.
+- Keep agent-skills outside product loops. Work there only for authorized shared policy changes.
+- Use [Paperclip](https://swarml.ink) through Cloudflare Access and native authentication.
+  Keep the controller and PostgreSQL private on Legion.
+- Use [Kasm](https://kasm.megabyte.space) for interactive work. Keep Omen out of inference
+  pools, CI jobs, agent scheduling and controller failover.
+- Coolify runs in Proxmox VM 100. VM 101 and the former Kasm VM 102 are retired.
+  See the [retired machine record](https://github.com/heymegabyte/agent-skills/blob/main/machines/ubuntu-proxmox-primary.md).
+- Allocate no GitHub runner capacity. Leave Actions disabled and do not enroll hosts.
+  Require a verified drain and owner authority for remaining listener removal.
+- The old `fleet.json` and manual caller templates retain historical runner identities.
+  Never use these records to grant work, start a schedule or restore the former VM.
+- Keep operator sign-in and consent with the user. Use scoped Infisical references.
+  A working browser session gives no evidence of native CLI or MCP access.
 
-The primary persistent Ubuntu Desktop VM in Proxmox executes the jobs. The runner design uses three independently registered systemd user services for real concurrent job slots; observed registration state is recorded in the machine profile. OpenClaw's single persistent Gateway orchestrates isolated turns through the `fleet-cli` backend. Claw Router is **dennisonbertram/claw-router**, not a hosted gateway with a similar name. It routes official Claude Code/Codex subscription profiles. The existing official Codex home is registered in place; three separate Claude homes are supported. Current authentication observations belong in the machine profile.
+## Dispatch and release
 
-Codex is preferred for system/setup work on this machine. Routine and high-volume work uses the approved OpenCode → LiteLLM → DeepSeek route. An explicitly selected direct DeepSeek route checks private native credentials before the environment or broker. See the [provider policy](../rules/agent-provider-policy.md) and the operator gateway guide in the source checkout. Never route local Claude, Codex, OpenClaw, OpenCode or DeepSeek traffic through Cloudflare AI Gateway. Cloudflare-hosted product features may use it separately.
+1. Confirm the company, ready owner, goal, primary workspace, approvals and live project status.
+   Honor pause and stop signals, local holds and the repository's `/run-the-loop` instructions.
+2. Use the existing CEO routine. Prioritize incidents and shared theme.tools work.
+   Count live project leases separately from recent successes, queued runs and coalesced ticks.
+3. Estimate local capacity on Legion first. Rank ready placements by expected time to verified integration.
+   Include queue, provisioning, transfer, execution, validation and review.
+   Prefer owned compute when estimates are comparable. Use OpenCode through LiteLLM for DeepSeek.
+   Apply the [provider rules](../rules/agent-provider-policy.md) to model selection and review.
+4. Use qualified, already-funded overflow for independent work when it materially improves that time.
+   Qualify Daytona and E2B separately. Keep Cloudflare as backup.
+   Verify identity, isolation, headroom, worst-case reservations, return and cleanup first.
+5. Check out the issue atomically and take one scoped lease. Reserve paths and public contracts.
+   Use a detached checkout of pinned main. Keep unpublished or unverified work recoverable.
+6. Use one durable queue and one publisher per repository. Test the combined change on current
+   main, obtain independent review and fast-forward only the tested SHA. Rebuild on races.
+7. Verify the deployed revision and live journey. Reconcile leases and cost holds after restart.
+   A missing provider identity requires investigation before any further create or release.
 
-`fleet.json` is the approved project roster, with repository identity, agent ID, dispatch eligibility and runner capabilities. Check operator pause state and authorization before each dispatch. Roster membership alone grants no authority. Exclude `heymegabyte/agent-skills` from product loops. Repository-owned `.claude/commands/run-the-loop.md` and task/context files retain precedence over the generic command.
+Keep reusable provisioning in install.doctor and agent instructions in agent-skills.
+The swarml.ink and omen.megabyte.space repositories own their service procedures.
+Keep direct Cloudflare API Code Mode separate from existing MCP portal routes.
 
-## State, workspaces and publication
+## Historical reference
+
+The sections below describe the former Ubuntu fleet and its recovery artifacts.
+They are retained for interpreting old records only. Do not execute the old bootstrap,
+gateway, login, runner registration, scheduler or publication commands on this fleet.
+For current operations use the host profiles above and the owning service runbooks.
+
+### Historical · State, workspaces and publication
 
 - `~/ai/repos/<repo>`: persistent canonical checkouts and shared skill source.
 - `~/ai/worktrees/<repo>/<run-id>`: isolated run workspaces based on current `origin/main`.
@@ -31,7 +74,7 @@ An explicit AI command may fan out once to the requested, authorized repositorie
 
 Each Actions run propagates a repository/run-ID/attempt correlation ID through the Gateway message, native CLI child environment (`AI_RUN_ID`), telemetry, diagnostics, result report and GitHub artifact. The CLI adapter reads only non-secret correlation context; official CLIs retain subscription auth. Native CLI command counts/exit codes and numeric usage are observable in compute records; raw command contents remain private; unknown model/headroom/reset values remain unknown.
 
-## Evidence and recovery
+### Historical · Evidence and recovery
 
 The workflow requests 90-day retention for `run.json` and `summary.md`. Check the upload result and effective retention limit before relying on the artifact. The step summary includes project/runner, times/duration, objective, actual base/result commits, committed files, observed compute, reported checks/deployment evidence, warnings/failures, next actions, links and timeline. Missing checks and deployment data do not imply success. Local raw stderr/model transcripts stay private and are not uploaded. A fallback finalizer covers preflight/interrupted failures when GitHub can still execute final steps.
 
@@ -45,7 +88,7 @@ Git/files are canonical memory. `python3 control-plane/fleet.py index` derives a
 - Add `--history-only` to inspect the legacy campaign and pruning ledgers, retrospectives, archived OpenSpec changes, October OpenClaw research and prior run summaries. The search uses the existing local index.
 - Treat excerpts as leads. The label comes from known source paths. Its absence cannot establish authority or freshness. Check current project instructions and the full source before acting on a match.
 
-## Operator commands
+### Historical · Operator commands
 
 Run the following commands from the trusted fleet host with a full source checkout. The packaged guide omits host profiles, private configuration and rollout tools.
 
@@ -72,7 +115,7 @@ fleet-ui-open
 python3 -B ~/ai/repos/agent-skills/control-plane/update-callers.py "${SHARED_SHA:?Set the reviewed commit ID}" --dry-run
 ```
 
-## Preview and publish manual callers
+### Historical · Preview and publish manual callers
 
 - Review the enabled repositories in `control-plane/fleet.json` and the shared workflow at the selected commit. Registration does not publish callers. Disabling a roster entry leaves any existing workflow in place.
 - The preview compares local files and reports each caller it would create, update or leave unchanged. It checks local paths and Git caller edits. It does not query GitHub or confirm remote readiness. Resolve any reported conflict before proceeding.
@@ -84,13 +127,13 @@ python3 -B ~/ai/repos/agent-skills/control-plane/update-callers.py "${SHARED_SHA
 
 On machines with no existing broker, `get-secret` can use the explicitly protected local fallback installed by bootstrap; `fleet-secret-import NAME` accepts hidden input and refuses overwrites. Its files are mode 0600 under a mode 0700 directory and never committed. This is a local fallback, not a replacement for an existing encrypted recovery store. Bootstrap preserves any pre-existing `get-secret`.
 
-## Security implications
+### Historical · Security implications
 
 This is a trusted-owner development fleet. Runner jobs and native CLI tools execute with the host user's access, including persistent credentials and repositories. Cross-agent session visibility is intentionally `all`, with unrestricted agent-to-agent access. Accounts share configured skills/context. This exposes project/session context across agents and does not isolate mutually untrusted tenants. Native CLIs receive autonomous tool permission as authorized by the owner. Do not enable untrusted pull-request/fork triggers on these privileged runners. The runner group is restricted to the approved project repositories; public-repository access is needed for the owner's public projects.
 
 Official OAuth credentials are never committed, uploaded, parsed into the UI or repurposed as APIs. Router cached usage is best-effort; stale/unknown values remain labeled. UI API/control requests require authentication; state is private, cookies are HttpOnly/SameSite=Strict, mutation endpoints validate origin/host/action headers and repository allowlists. All local services bind loopback. User linger keeps systemd services alive after logout and across boot without requiring root execution.
 
-## Source verification
+### Historical · Source verification
 
 Installation and adapter contracts were checked against official/current-project guidance on 2026-10-06:
 
@@ -101,11 +144,11 @@ Installation and adapter contracts were checked against official/current-project
 - [OpenCode providers](https://opencode.ai/docs/providers/) and configuration schema.
 - [GitHub persistent self-hosted runners](https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/add-runners).
 
-Runtime versions, machine preferences and outstanding auth prerequisites belong in `machines/ubuntu-proxmox-primary.md`. Add separate profiles for macOS or additional Linux/VM hosts rather than copying this machine's identity or credentials.
+The retired machine record is in `machines/ubuntu-proxmox-primary.md`. Add separate profiles for macOS or additional Linux/VM hosts rather than copying this machine's identity or credentials.
 
 Shared skills synchronize through `agent-skills-sync.timer` every fifteen minutes. Dirty owner edits defer synchronization; updates require a fast-forward. This timer refreshes skills/search only and never schedules project loops.
 
-## Desktop machine repositories and remote access
+### Historical · Desktop machine repositories and remote access
 
 Each persistent desktop should have its own private GitHub repository named for its remote-access hostname, separate from product repositories and the shared skill source. The primary Ubuntu desktop uses `ProfessorManhattan/ubuntu.megabyte.space`, with its checkout at `~/ai/repos/ubuntu.megabyte.space`. Machine repositories are excluded from product `/run-the-loop` dispatch. Machine identity records the repository and remote-desktop URL so other agents can discover them.
 
@@ -115,7 +158,7 @@ Ubuntu desktop access currently remains loopback-only GNOME VNC. Public desktop 
 
 On this eight-CPU/15-GiB primary desktop, registered workers and OpenClaw Gateway descendants share `agent-fleet.slice`: CPUQuota=600%, MemoryHigh=8G, MemoryMax=10G. Gateway Nice=5 gives interactive desktop processes precedence. Independent worker services still provide three concurrent slots; aggregate limits include native compute launched by the Gateway.
 
-## Infisical secret provider
+### Historical · Infisical secret provider
 
 `get-secret NAME` resolves an existing environment value, an explicitly owner-selected protected local source, then configured Infisical. Provider failures fail closed; no automatic fallback to a different region or stale local value. `get-secret --exists NAME` checks availability without printing. Protected fallback files remain supported when no provider is configured. Explicit local selections are a mode-0600 JSON list of names in `~/.config/agent-fleet/local-secret-overrides.json`; selected files must be owner-only regular files under the protected secrets directory.
 
@@ -125,7 +168,7 @@ The official CLI transport receives Universal Auth credentials and short-lived t
 
 Manual enrollment: `fleet-infisical-setup` accepts a verified HTTPS US/EU/self-hosted origin, project ID, environment, folder and hidden Machine Identity client credentials. The primary host's owner-session enrollment tool is `scripts/enroll-infisical-us.py` in its private machine repository; it validates reads/denied writes before atomic provider replacement. Complete recovery and scope details live in that README. Import additional secrets into the intended US project/environment using Infisical's own tools; do not silently merge unrelated project scopes or commit credentials.
 
-## Optimized turn implementation (2026-10-09)
+### Historical · Optimized turn implementation (2026-10-09)
 
 The coding-turn entrypoint is [the runtime policy](RUNTIME.md); this document is operational detail. Native CLIs receive OpenClaw policy through an explicit system-prompt-file contract while retaining native tools/system instructions. Generic CLI adapters use fresh native sessions; persistent memory comes from git/context/receipts, not an unimplemented native resume claim. OpenClaw/native context windows and compaction are distinct; do not promise blanket caching or a fixed token reduction.
 
@@ -143,6 +186,6 @@ Regression suite: `python3 -m unittest discover -s control-plane/tests -v`. Work
 
 Runner preflight: `python3 control-plane/runner_safety.py` detects the known unsafe Infisical bulk-export hook. `--repair` removes only recognized hook references, preserving unrelated environment entries/hooks; restart idle runners afterward. Registration fails on that known pattern and preserves existing runner-group repository approvals. The runner-ops bootstrap now configures individual broker lookups instead of bulk job injection. Exposed Browserbase/Cloudflare/E2E credentials still require provider rotation.
 
-## Paperclip and owner remote development
+### Historical · Paperclip and owner remote development
 
-The primary machine also hosts Paperclip at https://swarml.ink, separately from the fleet UI. Owner-only Cloudflare Access precedes Paperclip's native account authentication. Paperclip goals/agents may be configured deliberately; keep their operation independent of GitHub Actions. In Paperclip (`https://swarml.ink`), agents and sync tooling use **Sub-tasks (`parent_id`)** whenever appropriate, wire **Parent** (`parent_id`), **Blocking** (`blocks`), and **Blocked by** (`blockedByIssueIds` / `issue_relations`) whenever appropriate, populate **Reviewers** (`QA-Verification`, `AppSec`, `A11y-Auditor` + `review_policy = 'not_creator'`), **Approvers** (`Architect`, `Release-Manager`, `CEO`), **Monitor** (`monitor_next_check_at`, `monitor_notes`, `monitor_scheduled_by = 'assignee'`), and **Watchdog** (`issue_watchdogs`: `SRE` or `Swarm-Dispatcher`), and use **Decisions** (`/MEG/decisions`, `issue_thread_interactions` `kind = 'ask_user_questions'`) strictly to ask the user questions to clarify instructions or provide recommendations and scope expansions. Owner SSH through ubuntu.megabyte.space uses Cloudflare Access plus an enrolled owner SSH key, loopback-only OpenSSH, and persistent systemd services. Mac Emdash imports the ubuntu.megabyte.space SSH config alias so its local cloudflared ProxyCommand is honored. Desktop VNC remains private. Installation, pinned versions, host-key fingerprint, local private backups and complete recovery commands belong in the private machine README; live state belongs in the machine profile. Never put database passwords, tunnel/SSH keys, Paperclip auth state or backup archives into git.
+The former Ubuntu deployment hosted Paperclip at https://swarml.ink, separately from the fleet UI. Owner-only Cloudflare Access precedes Paperclip's native account authentication. Paperclip goals/agents may be configured deliberately; keep their operation independent of GitHub Actions. In Paperclip (`https://swarml.ink`), agents and sync tooling use **Sub-tasks (`parent_id`)** whenever appropriate, wire **Parent** (`parent_id`), **Blocking** (`blocks`), and **Blocked by** (`blockedByIssueIds` / `issue_relations`) whenever appropriate, populate **Reviewers** (`QA-Verification`, `AppSec`, `A11y-Auditor` + `review_policy = 'not_creator'`), **Approvers** (`Architect`, `Release-Manager`, `CEO`), **Monitor** (`monitor_next_check_at`, `monitor_notes`, `monitor_scheduled_by = 'assignee'`), and **Watchdog** (`issue_watchdogs`: `SRE` or `Swarm-Dispatcher`), and use **Decisions** (`/MEG/decisions`, `issue_thread_interactions` `kind = 'ask_user_questions'`) strictly to ask the user questions to clarify instructions or provide recommendations and scope expansions. Owner SSH through ubuntu.megabyte.space uses Cloudflare Access plus an enrolled owner SSH key, loopback-only OpenSSH, and persistent systemd services. Mac Emdash imports the ubuntu.megabyte.space SSH config alias so its local cloudflared ProxyCommand is honored. Desktop VNC remains private. Installation, pinned versions, host-key fingerprint, local private backups and complete recovery commands belong in the private machine README; live state belongs in the machine profile. Never put database passwords, tunnel/SSH keys, Paperclip auth state or backup archives into git.
