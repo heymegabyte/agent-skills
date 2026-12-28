@@ -1,5 +1,9 @@
 # theme-tools-skill-integration Delta Specification
 
+## Purpose
+
+Route reusable implementation to theme.tools and enforce the shared component and design approval rules across skills.
+
 ## ADDED Requirements
 
 ### Requirement: Every canonical skill routes through theme.tools ownership

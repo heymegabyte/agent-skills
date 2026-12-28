@@ -9,3 +9,4 @@ members:
   - rules/forge-with-test-scaffold-pattern
   - rules/verify-against-source-of-truth
   - rules/adversarial-twin-before-ship
+  - rules/typescript-ai-engineering-platform

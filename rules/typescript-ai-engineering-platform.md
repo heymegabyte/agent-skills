@@ -1,3 +1,12 @@
+---
+name: "typescript-ai-engineering-platform"
+priority: 2
+pack: "testing"
+triggers:
+  - "TypeScript engineering platform"
+  - "shared TypeScript presets"
+---
+
 # Shared TypeScript and AI Engineering Platform
 
 **Canonical Source:** `heymegabyte/agent-skills` (`rules/typescript-ai-engineering-platform.md`)

@@ -117,6 +117,7 @@ RULE_OWNERS = {
     "rules/platform-content-media.md": ("platform", "2026-12-22"),
     "rules/parallel-multi-swarm-orchestration.md": ("platform", "2026-11-21"),
     "rules/oauth-client-provisioning.md": ("platform", "2026-12-23"),
+    "rules/browser-desktop-runtime-corrections.md": ("platform", "2026-11-27"),
 }
 RULES = list(RULE_OWNERS)
 PACKS = {pack: f"_packs/{pack}.yml" for pack, _ in RULE_OWNERS.values()}

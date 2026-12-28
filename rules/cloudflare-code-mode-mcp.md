@@ -1,3 +1,10 @@
+---
+pack: "infra"
+name: "cloudflare-code-mode-mcp"
+priority: 3
+triggers: []
+---
+
 # Cloudflare Code Mode MCP — the agent's primary lever on our primary provider
 
 Cloudflare is our primary provider. The agent must always know it can drive the ENTIRE Cloudflare account through one server — the Code Mode MCP — and default to CF-native capabilities. Cross-links: `[[cloudflare-lock-in-is-leverage]]` · `[[cloudflare-agent-fabric]]` · `[[cloudflare-native-provisioning]]` · `[[mcp-estate-control-plane]]` · `[[agent-provider-policy]]`.

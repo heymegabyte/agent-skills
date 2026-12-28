@@ -1,5 +1,9 @@
 # Spec Delta
 
+## Purpose
+
+Prepare scoped project context and versioned evidence for engineering decisions. Preserve required reviews and connect each planned task to verifiable outcomes.
+
 ## ADDED Requirements
 
 ### Requirement: Prompts are hydrated before material execution

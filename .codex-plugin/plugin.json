@@ -173,6 +173,7 @@
     "10-experience-and-design-system/design-tokens.md",
     "11-motion-and-interaction-system/build-breaking-rules.md",
     "12-media-orchestration/30-ideogram-methods.md",
+    "12-media-orchestration/ai-video-resolution-cost-policy.md",
     "12-media-orchestration/build-breaking-rules.md",
     "12-media-orchestration/compression-pipeline.md",
     "12-media-orchestration/image-optimization.md",
@@ -213,6 +214,7 @@
     "15-site-generation/template-system.md",
     "mcp-estate-control-plane/references/architecture.md",
     "mcp-estate-control-plane/references/service-routing.md",
+    "paperclip-operations/references/daytona.md",
     "paperclip-operations/references/rolling-goals.md"
   ]
 }

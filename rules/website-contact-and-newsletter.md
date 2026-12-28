@@ -1,3 +1,10 @@
+---
+pack: "website-build"
+name: "website-contact-and-newsletter"
+priority: 3
+triggers: []
+---
+
 # Website Contact Form & Newsletter Capture (every build)
 
 Every website/app build ships a reachable contact form AND a newsletter signup, both built from `@theme.tools` and wired to the estate's shared capabilities. Company-bound notifications default to the estate notify address. (Brian directive, bricklabor.com 2026-12-24.)

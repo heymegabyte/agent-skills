@@ -1,3 +1,7 @@
+## Purpose
+
+Help an operator verify which service, caller and permission an operational request needs before changing a route or issuing a credential.
+
 ## ADDED Requirements
 
 ### Requirement: Verify the consumer before routing

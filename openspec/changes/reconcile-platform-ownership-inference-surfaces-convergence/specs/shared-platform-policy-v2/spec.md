@@ -1,5 +1,9 @@
 # Shared platform policy version 2 delta
 
+## Purpose
+
+Keep shared platform code under one owner and separate customer inference from internal agent routing.
+
 ## ADDED Requirements
 
 ### Requirement: one reusable implementation authority

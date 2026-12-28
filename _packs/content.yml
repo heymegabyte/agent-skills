@@ -10,3 +10,4 @@ members:
   - rules/image-quality
   - rules/forms-editors-content-supervisor
   - rules/distrokid-release-automation
+  - rules/content-linking

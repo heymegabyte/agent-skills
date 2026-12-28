@@ -14,21 +14,21 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 | [`angular`](../_packs/angular.yml) | Authorized maintenance of existing Angular applications | 1 |
 | [`backend`](../_packs/backend.yml) | CF Workers + Hono + D1 + Drizzle + Zod backend | 26 |
 | [`compliance`](../_packs/compliance.yml) | Data-subject rights + regulatory compliance (GDPR/CCPA) | 1 |
-| [`content`](../_packs/content.yml) | Copy + brand voice + citations + anti-slop | 8 |
-| [`core`](../_packs/core.yml) | Common policies, foundational skills and release checks | 106 |
-| [`design`](../_packs/design.yml) | Cinematic visual + motion + WCAG 2.2 AA | 18 |
+| [`content`](../_packs/content.yml) | Copy + brand voice + citations + anti-slop | 9 |
+| [`core`](../_packs/core.yml) | Common policies, foundational skills and release checks | 126 |
+| [`design`](../_packs/design.yml) | Cinematic visual + motion + WCAG 2.2 AA | 19 |
 | [`ecommerce`](../_packs/ecommerce.yml) | Medusa.js headless commerce | 3 |
 | [`frontend`](../_packs/frontend.yml) | React 19 + Vite + shared theme.tools UI | 14 |
-| [`infra`](../_packs/infra.yml) | Secrets + auth + deploy infrastructure | 23 |
+| [`infra`](../_packs/infra.yml) | Secrets + auth + deploy infrastructure | 24 |
 | [`media`](../_packs/media.yml) | Image/video/audio generation + optimization | 6 |
 | [`payments`](../_packs/payments.yml) | Stripe by default, Square on explicit request, and webhook discipline | 2 |
-| [`platform`](../_packs/platform.yml) | Shared Cloudflare agent, UI, identity, knowledge, publishing, media and connector contracts | 6 |
-| [`polish`](../_packs/polish.yml) | 100-ideas audit + supreme polish + extra-mile | 7 |
+| [`platform`](../_packs/platform.yml) | Shared Cloudflare agent, UI, identity, knowledge, publishing, media and connector contracts | 7 |
+| [`polish`](../_packs/polish.yml) | 100-ideas audit + supreme polish + extra-mile | 8 |
 | [`reference`](../_packs/reference.yml) | Incident and finding archives | 1 |
 | [`research`](../_packs/research.yml) | Deep web research + crawling + competitor scanning | 3 |
-| [`security`](../_packs/security.yml) | Browser + app security hardening — CSP, Trusted Types, headers | 3 |
-| [`testing`](../_packs/testing.yml) | Playwright E2E + Vitest + AI vision QA | 8 |
-| [`website-build`](../_packs/website-build.yml) | One-line "build/rebuild X.com" prompts. Phase -1 → Phase 8 doctrine. | 28 |
+| [`security`](../_packs/security.yml) | Browser + app security hardening — CSP, Trusted Types, headers | 4 |
+| [`testing`](../_packs/testing.yml) | Playwright E2E + Vitest + AI vision QA | 9 |
+| [`website-build`](../_packs/website-build.yml) | One-line "build/rebuild X.com" prompts. Phase -1 → Phase 8 doctrine. | 29 |
 
 ## Skills
 
@@ -46,7 +46,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 | [`brand-and-content-system`](../09-brand-and-content-system/SKILL.md) | `09-brand-and-content-system` | 8 |
 | [`experience-and-design-system`](../10-experience-and-design-system/SKILL.md) | `10-experience-and-design-system` | 3 |
 | [`motion-and-interaction-system`](../11-motion-and-interaction-system/SKILL.md) | `11-motion-and-interaction-system` | 1 |
-| [`media-orchestration`](../12-media-orchestration/SKILL.md) | `12-media-orchestration` | 12 |
+| [`media-orchestration`](../12-media-orchestration/SKILL.md) | `12-media-orchestration` | 13 |
 | [`observability-and-growth`](../13-observability-and-growth/SKILL.md) | `13-observability-and-growth` | 11 |
 | [`independent-idea-engine`](../14-independent-idea-engine/SKILL.md) | `14-independent-idea-engine` | 0 |
 | [`site-generation`](../15-site-generation/SKILL.md) | `15-site-generation` | 16 |
@@ -61,12 +61,12 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 | [`cf-integrations-reference`](../28-cf-integrations-reference/SKILL.md) | `28-cf-integrations-reference` | 0 |
 | [`mcp-estate-control-plane`](../mcp-estate-control-plane/SKILL.md) | `mcp-estate-control-plane` | 2 |
 | [`openclaw-integration`](../openclaw-integration/SKILL.md) | `openclaw-integration` | 0 |
-| [`paperclip-operations`](../paperclip-operations/SKILL.md) | `paperclip-operations` | 0 |
+| [`paperclip-operations`](../paperclip-operations/SKILL.md) | `paperclip-operations` | 2 |
 | [`paperclip-stage-verdict`](../paperclip-stage-verdict/SKILL.md) | `paperclip-stage-verdict` | 0 |
 
 ## Rules
 
-229 distinct rules. A rule can appear in multiple packs.
+254 distinct rules. A rule can appear in multiple packs.
 
 ### ai
 
@@ -132,6 +132,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 ### content
 
 - [`citations`](../rules/citations.md)
+- [`content-linking`](../rules/content-linking.md)
 - [`copy-writing`](../rules/copy-writing.md)
 - [`distrokid-release-automation`](../rules/distrokid-release-automation.md)
 - [`forms-editors-content-supervisor`](../rules/forms-editors-content-supervisor.md)
@@ -141,26 +142,35 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 ### core
 
 - [`CHANGELOG`](../rules/CHANGELOG.md)
+- [`agent-context-budget`](../rules/agent-context-budget.md)
+- [`agent-durable-memory-mem0`](../rules/agent-durable-memory-mem0.md)
+- [`agent-org-chart-registry`](../rules/agent-org-chart-registry.md)
 - [`agent-provider-policy`](../rules/agent-provider-policy.md)
 - [`agent-resilience-discipline`](../rules/agent-resilience-discipline.md)
 - [`agent-self-manages-context`](../rules/agent-self-manages-context.md)
+- [`agent-task-cost-governance`](../rules/agent-task-cost-governance.md)
 - [`album-release-press-and-promo`](../rules/album-release-press-and-promo.md)
 - [`always`](../rules/always.md)
+- [`approval-gate-routing-matrix`](../rules/approval-gate-routing-matrix.md)
 - [`audit-arc-maturity-ladder`](../rules/audit-arc-maturity-ladder.md)
 - [`auto-integrate-recs`](../rules/auto-integrate-recs.md)
 - [`automated-alert-hygiene-and-hysteresis`](../rules/automated-alert-hygiene-and-hysteresis.md)
+- [`autonomous-ceo-always-on-project-progression`](../rules/autonomous-ceo-always-on-project-progression.md)
 - [`autonomous-ceo-fleet-operations`](../rules/autonomous-ceo-fleet-operations.md)
 - [`autonomous-engineering`](../rules/autonomous-engineering.md)
 - [`autonomous-mission-policy`](../rules/autonomous-mission-policy.md)
+- [`background-process-watchdog`](../rules/background-process-watchdog.md)
 - [`backwards-compatibility-removal-cadence`](../rules/backwards-compatibility-removal-cadence.md)
 - [`blast-radius-minimization`](../rules/blast-radius-minimization.md)
 - [`brian-preferences`](../rules/brian-preferences.md)
+- [`ceo-roi-portfolio-loop`](../rules/ceo-roi-portfolio-loop.md)
 - [`code-style`](../rules/code-style.md)
 - [`complete-saas-before-first-review`](../rules/complete-saas-before-first-review.md)
 - [`conditional-ci-gates`](../rules/conditional-ci-gates.md)
 - [`context-hydration`](../rules/context-hydration.md)
 - [`context-spillover`](../rules/context-spillover.md)
 - [`cost-per-request-accountability`](../rules/cost-per-request-accountability.md)
+- [`credential-automation`](../rules/credential-automation.md)
 - [`customer-facing-changelog`](../rules/customer-facing-changelog.md)
 - [`data-residency-by-default`](../rules/data-residency-by-default.md)
 - [`delegate-when-saturated`](../rules/delegate-when-saturated.md)
@@ -169,20 +179,24 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 - [`domain-named-project-dns`](../rules/domain-named-project-dns.md)
 - [`drift-detection`](../rules/drift-detection.md)
 - [`dual-reader-artifacts`](../rules/dual-reader-artifacts.md)
+- [`effort-budget-not-a-stop-condition`](../rules/effort-budget-not-a-stop-condition.md)
 - [`emdash-fleet`](../rules/emdash-fleet.md)
 - [`error-budget`](../rules/error-budget.md)
 - [`error-recovery`](../rules/error-recovery.md)
+- [`evidence-based-visual-inspection`](../rules/evidence-based-visual-inspection.md)
 - [`evidence-gated-autonomous-orchestration`](../rules/evidence-gated-autonomous-orchestration.md)
 - [`extra-mile`](../rules/extra-mile.md)
 - [`fail-fast-build-fail-soft-prod`](../rules/fail-fast-build-fail-soft-prod.md)
 - [`feature-expansion-mandate`](../rules/feature-expansion-mandate.md)
 - [`feature-flags`](../rules/feature-flags.md)
 - [`file-target-disambiguation`](../rules/file-target-disambiguation.md)
+- [`fleet-kill-switch`](../rules/fleet-kill-switch.md)
 - [`full-autonomy`](../rules/full-autonomy.md)
 - [`github-actions-manual-only`](../rules/github-actions-manual-only.md)
 - [`goal-hook-unsatisfiable-terminus`](../rules/goal-hook-unsatisfiable-terminus.md)
 - [`god-tier-engineering`](../rules/god-tier-engineering.md)
 - [`greenfield-saas-prompt-hydration`](../rules/greenfield-saas-prompt-hydration.md)
+- [`iac-pulumi-typescript`](../rules/iac-pulumi-typescript.md)
 - [`ideal-architecture-loop`](../rules/ideal-architecture-loop.md)
 - [`improvement-audit`](../rules/improvement-audit.md)
 - [`instruction-compression-playbook`](../rules/instruction-compression-playbook.md)
@@ -201,7 +215,9 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 - [`one-way-two-way-doors`](../rules/one-way-two-way-doors.md)
 - [`openspec-change-ownership`](../rules/openspec-change-ownership.md)
 - [`openspec-operating-contract`](../rules/openspec-operating-contract.md)
+- [`paperclip-config-completeness`](../rules/paperclip-config-completeness.md)
 - [`parallel-subagent-economy`](../rules/parallel-subagent-economy.md)
+- [`pivot-not-idle-hold-when-gated`](../rules/pivot-not-idle-hold-when-gated.md)
 - [`portfolio-controller-default`](../rules/portfolio-controller-default.md)
 - [`principle-stability-monitoring`](../rules/principle-stability-monitoring.md)
 - [`proactive-improvements`](../rules/proactive-improvements.md)
@@ -210,9 +226,12 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 - [`projectsites-cloudflare-first`](../rules/projectsites-cloudflare-first.md)
 - [`projectsites-recommended-stack`](../rules/projectsites-recommended-stack.md)
 - [`prompt-as-training-signal`](../rules/prompt-as-training-signal.md)
+- [`promptfoo-eval-harness`](../rules/promptfoo-eval-harness.md)
 - [`repo-folder-hygiene`](../rules/repo-folder-hygiene.md)
+- [`repo-freshness-before-work`](../rules/repo-freshness-before-work.md)
 - [`root-cause-validator-findings`](../rules/root-cause-validator-findings.md)
 - [`router-drift-auto-reconciliation`](../rules/router-drift-auto-reconciliation.md)
+- [`semgrep-continuous-custom-rules`](../rules/semgrep-continuous-custom-rules.md)
 - [`solo-builder-doctrine`](../rules/solo-builder-doctrine.md)
 - [`solo-rituals-eliminated`](../rules/solo-rituals-eliminated.md)
 - [`split-work-into-ledger`](../rules/split-work-into-ledger.md)
@@ -225,8 +244,10 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 - [`supply-chain-integrity`](../rules/supply-chain-integrity.md)
 - [`supremacy-wars`](../rules/supremacy-wars.md)
 - [`sync-ui-async-backing`](../rules/sync-ui-async-backing.md)
+- [`theme-tools-compact-json`](../rules/theme-tools-compact-json.md)
 - [`theme-tools-consumer-shell-and-json-render`](../rules/theme-tools-consumer-shell-and-json-render.md)
 - [`theme-tools-first-storage`](../rules/theme-tools-first-storage.md)
+- [`theme-tools-json-render-site-flow`](../rules/theme-tools-json-render-site-flow.md)
 - [`theme-tools-skill-integration`](../rules/theme-tools-skill-integration.md)
 - [`todos-are-roadmap`](../rules/todos-are-roadmap.md)
 - [`total-convergence-and-openspec-handoff`](../rules/total-convergence-and-openspec-handoff.md)
@@ -254,6 +275,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 - [`self-demoing-product`](../rules/self-demoing-product.md)
 - [`text-contrast`](../rules/text-contrast.md)
 - [`theme-tools-canonical-components`](../rules/theme-tools-canonical-components.md)
+- [`ui-first-mock-data`](../rules/ui-first-mock-data.md)
 - [`universal-mega-menu-navbar`](../rules/universal-mega-menu-navbar.md)
 - [`visualization-maps-diagrams-supervisor`](../rules/visualization-maps-diagrams-supervisor.md)
 
@@ -282,6 +304,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 - [`automated-alert-hygiene-and-hysteresis`](../rules/automated-alert-hygiene-and-hysteresis.md)
 - [`browser-automation-routing`](../rules/browser-automation-routing.md)
 - [`browser-profile-unblocks-gated-actions`](../rules/browser-profile-unblocks-gated-actions.md)
+- [`cloudflare-code-mode-mcp`](../rules/cloudflare-code-mode-mcp.md)
 - [`cloudflare-native-provisioning`](../rules/cloudflare-native-provisioning.md)
 - [`computer-use-safety`](../rules/computer-use-safety.md)
 - [`docker-slim-all-containers`](../rules/docker-slim-all-containers.md)
@@ -314,6 +337,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 
 ### platform
 
+- [`browser-desktop-runtime-corrections`](../rules/browser-desktop-runtime-corrections.md)
 - [`oauth-client-provisioning`](../rules/oauth-client-provisioning.md)
 - [`parallel-multi-swarm-orchestration`](../rules/parallel-multi-swarm-orchestration.md)
 - [`platform-agent-ui`](../rules/platform-agent-ui.md)
@@ -326,6 +350,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 - [`auto-integrate-recs`](../rules/auto-integrate-recs.md)
 - [`context-spillover`](../rules/context-spillover.md)
 - [`extra-mile`](../rules/extra-mile.md)
+- [`improvement-audit`](../rules/improvement-audit.md)
 - [`interconnectedness`](../rules/interconnectedness.md)
 - [`proactive-improvements`](../rules/proactive-improvements.md)
 - [`supreme-polish`](../rules/supreme-polish.md)
@@ -344,6 +369,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 
 - [`csp-trusted-types`](../rules/csp-trusted-types.md)
 - [`kill-switch-covenant`](../rules/kill-switch-covenant.md)
+- [`sso-auth-standard`](../rules/sso-auth-standard.md)
 
 ### testing
 
@@ -351,6 +377,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 - [`e2e-testing`](../rules/e2e-testing.md)
 - [`forge-with-test-scaffold-pattern`](../rules/forge-with-test-scaffold-pattern.md)
 - [`quality-metrics`](../rules/quality-metrics.md)
+- [`typescript-ai-engineering-platform`](../rules/typescript-ai-engineering-platform.md)
 - [`verification-loop`](../rules/verification-loop.md)
 - [`verify-against-source-of-truth`](../rules/verify-against-source-of-truth.md)
 
@@ -375,6 +402,7 @@ Start with the [router](../_router.md). Use Node 24, Python 3.9+ and PyYAML 6 to
 - [`website-build-doctrine`](../rules/website-build-doctrine.md)
 - [`website-build-manifest`](../rules/website-build-manifest.md)
 - [`website-completeness-checklist`](../rules/website-completeness-checklist.md)
+- [`website-contact-and-newsletter`](../rules/website-contact-and-newsletter.md)
 - [`website-page-and-site-gates`](../rules/website-page-and-site-gates.md)
 
 ## Commands
@@ -495,7 +523,7 @@ The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files 
 
 ## Validators and tools
 
-231 top-level JavaScript, TypeScript, shell, Python and extensionless Emdash scripts in `bin/`. This includes tests and helpers.
+246 top-level JavaScript, TypeScript, shell, Python and extensionless Emdash scripts in `bin/`. This includes tests and helpers.
 
 - [`__init__.py`](../bin/__init__.py)
 - [`agent-mcp-map.mjs`](../bin/agent-mcp-map.mjs)
@@ -522,6 +550,7 @@ The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files 
 - [`audit-skill-authoring.mjs`](../bin/audit-skill-authoring.mjs)
 - [`audit-skill-discoverability.mjs`](../bin/audit-skill-discoverability.mjs)
 - [`audit-trigger-collisions.mjs`](../bin/audit-trigger-collisions.mjs)
+- [`autonomous-mission-policy.ts`](../bin/autonomous-mission-policy.ts)
 - [`autonomous-work-admission.ts`](../bin/autonomous-work-admission.ts)
 - [`bounded-drift-detector.ts`](../bin/bounded-drift-detector.ts)
 - [`change-ownership.mjs`](../bin/change-ownership.mjs)
@@ -568,6 +597,7 @@ The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files 
 - [`collapse-forged-commands.mjs`](../bin/collapse-forged-commands.mjs)
 - [`collect-opencode-rtk-cloud.sh`](../bin/collect-opencode-rtk-cloud.sh)
 - [`compile-operational-change-trace.ts`](../bin/compile-operational-change-trace.ts)
+- [`content-link-audit.mjs`](../bin/content-link-audit.mjs)
 - [`context-checkpoint.ts`](../bin/context-checkpoint.ts)
 - [`context-evidence.py`](../bin/context-evidence.py)
 - [`context-graph-checkpoint.ts`](../bin/context-graph-checkpoint.ts)
@@ -584,6 +614,12 @@ The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files 
 - [`context-worktree.ts`](../bin/context-worktree.ts)
 - [`control-plane-contracts.ts`](../bin/control-plane-contracts.ts)
 - [`control-plane-doctor.ts`](../bin/control-plane-doctor.ts)
+- [`control-plane-economics.ts`](../bin/control-plane-economics.ts)
+- [`control-plane-evaluation.ts`](../bin/control-plane-evaluation.ts)
+- [`control-plane-events.ts`](../bin/control-plane-events.ts)
+- [`control-plane-evidence.ts`](../bin/control-plane-evidence.ts)
+- [`control-plane-observability.ts`](../bin/control-plane-observability.ts)
+- [`control-plane-recovery.ts`](../bin/control-plane-recovery.ts)
 - [`deep-check-knip-jscpd.sh`](../bin/deep-check-knip-jscpd.sh)
 - [`deepseek-cost-model.py`](../bin/deepseek-cost-model.py)
 - [`deepseek-routing.sh`](../bin/deepseek-routing.sh)
@@ -622,6 +658,7 @@ The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files 
 - [`gen-codex-skills.mjs`](../bin/gen-codex-skills.mjs)
 - [`gen-harness-manifests.mjs`](../bin/gen-harness-manifests.mjs)
 - [`gen-mcp-registry.mjs`](../bin/gen-mcp-registry.mjs)
+- [`gen-mcp-servers-star-sort.mjs`](../bin/gen-mcp-servers-star-sort.mjs)
 - [`git-reconciliation.ts`](../bin/git-reconciliation.ts)
 - [`gmail-mcp-inbox-triage.ts`](../bin/gmail-mcp-inbox-triage.ts)
 - [`hook-health.mjs`](../bin/hook-health.mjs)
@@ -629,6 +666,7 @@ The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files 
 - [`install-lint-stack.sh`](../bin/install-lint-stack.sh)
 - [`lint-all.sh`](../bin/lint-all.sh)
 - [`lint-auto-improve.sh`](../bin/lint-auto-improve.sh)
+- [`lint-autonomy-policy.mjs`](../bin/lint-autonomy-policy.mjs)
 - [`local-change-approval.ts`](../bin/local-change-approval.ts)
 - [`local-claude-deliberation.ts`](../bin/local-claude-deliberation.ts)
 - [`local-codex-deliberation.ts`](../bin/local-codex-deliberation.ts)
@@ -651,6 +689,7 @@ The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files 
 - [`model-improvement-review.ts`](../bin/model-improvement-review.ts)
 - [`model-openspec-compiler.ts`](../bin/model-openspec-compiler.ts)
 - [`model-openspec-planner.ts`](../bin/model-openspec-planner.ts)
+- [`multi-model-command-chain.ts`](../bin/multi-model-command-chain.ts)
 - [`multi-swarm-orchestrator.ts`](../bin/multi-swarm-orchestrator.ts)
 - [`opencode-deepseek.sh`](../bin/opencode-deepseek.sh)
 - [`openspec-delivery-compiler.ts`](../bin/openspec-delivery-compiler.ts)
@@ -661,6 +700,8 @@ The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files 
 - [`owned-paths.ts`](../bin/owned-paths.ts)
 - [`paperclip-codex-context-mode.sh`](../bin/paperclip-codex-context-mode.sh)
 - [`paperclip-mcp.ts`](../bin/paperclip-mcp.ts)
+- [`paperclip-reconciliation.ts`](../bin/paperclip-reconciliation.ts)
+- [`paperclip-upgrade.ts`](../bin/paperclip-upgrade.ts)
 - [`prompt-hydration-entry.mjs`](../bin/prompt-hydration-entry.mjs)
 - [`prompt-hydration-hook.mjs`](../bin/prompt-hydration-hook.mjs)
 - [`prompt-hydrator.ts`](../bin/prompt-hydrator.ts)
@@ -668,6 +709,7 @@ The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files 
 - [`provider-readiness.ts`](../bin/provider-readiness.ts)
 - [`provision-analytics.mjs`](../bin/provision-analytics.mjs)
 - [`provision-analytics.sh`](../bin/provision-analytics.sh)
+- [`provision-cloudflare-tokens.mjs`](../bin/provision-cloudflare-tokens.mjs)
 - [`provision-exa.sh`](../bin/provision-exa.sh)
 - [`provision-oauth.sh`](../bin/provision-oauth.sh)
 - [`publish-agent-skills-to-ai-search.mjs`](../bin/publish-agent-skills-to-ai-search.mjs)
@@ -726,6 +768,7 @@ The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files 
 - [`workflow_cli.py`](../bin/workflow_cli.py)
 - [`workflow_context.py`](../bin/workflow_context.py)
 - [`worktree-pool.sh`](../bin/worktree-pool.sh)
+- [`wrangler-oauth-scope.py`](../bin/wrangler-oauth-scope.py)
 - [`xerj-query.py`](../bin/xerj-query.py)
 - [`xerj-refresh-docs.py`](../bin/xerj-refresh-docs.py)
 

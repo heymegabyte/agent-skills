@@ -1,5 +1,9 @@
 # Spec Delta
 
+## Purpose
+
+Turn product references into researched, testable user journeys while preserving product identity and recording unresolved gaps.
+
 ## ADDED Requirements
 
 ### Requirement: Reference products are functional briefs

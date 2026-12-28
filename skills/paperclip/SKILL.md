@@ -1,10 +1,12 @@
 ---
 name: paperclip
 description: "Use when a request names the paperclip skill for company operations, issue coordination or agent handoffs. Follow the shared paperclip-operations procedure."
-version: "2.1.1"
+version: "2.2.0"
 ---
 
 # Paperclip operations
+
+Load [Daytona delegation](../../paperclip-operations/references/daytona.md) before assigning or operating a cloud workspace. Confirm an active funding reservation before any sandbox allocation.
 
 Load [Paperclip operations](../../paperclip-operations/SKILL.md) before coordinating assignments, decisions, wakes, issue sync or campaigns. Discover the procedure by the name `paperclip-operations` on portable clients. Preserve the installed server skill and its API instructions.
 

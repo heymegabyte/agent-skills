@@ -1,5 +1,9 @@
 # canonical-blog-publishing-skill Specification
 
+## Purpose
+
+Give authors one packaged workflow for research, source review, editorial verification and approved publication.
+
 ## ADDED Requirements
 
 ### Requirement: Canonical packaged and progressively disclosed skill

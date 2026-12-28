@@ -51,5 +51,7 @@
     // OpenSpec change DRAFTS are transient WIP, gated structurally by `openspec validate --strict`
     // (not prose markdown-lint); canonical archived specs under openspec/specs/** stay linted.
     "openspec/changes/**",
+    // Byte-preserved predecessor verified by tests/preserved-workflow.test.mjs
+    "openspec/recovery/b60a6763/operational-prompt-hydration-workflow/**",
   ],
 }

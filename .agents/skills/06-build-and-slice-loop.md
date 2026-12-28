@@ -30,8 +30,6 @@ Write a failing example for the outcome before implementation. Give one owner ea
 - For OnePrompt, render the cached theme.tools shell in an isolated preview iframe while independent work runs.
 - Per `rules/event-sourced-build-progress.md`, one assembler applies versioned, typed slot patches. Content-only changes need no rebuild. Preview evidence expires at promotion.
 
-For the **OnePrompt streaming builder**, render the cached draftl.ink/Storybook shell immediately while independent research/section/data work proceeds. Content-only slot patches do not rebuild the project. Follow `rules/event-sourced-build-progress.md`: typed agent results, one assembler, deterministic scripts/ast-grep, versioned patches and an isolated preview iframe. Preserve normal validation/promotion gates; a draft preview is not a production deployment.
-
 ## Anti-placeholder (NON-NEGOTIABLE)
 
 - Reject filler text, invented people, fake domains, stub images, undated promises and unfinished labels in shipped content.
@@ -125,10 +123,6 @@ e2e/
 
 Use Go and Charm per `rules/terminal-styling.md`. Keep product orchestration in TypeScript on Cloudflare.
 Use Rust/WASM only after the measurement and runtime-fit checks in `05-architecture-and-stack/SKILL.md`.
-
-## CLI and compute work
-
-Use native Go and the appropriate current Charm components per `rules/terminal-styling.md`. Keep product orchestration in TypeScript/Cloudflare; use Rust/WASM only when `05-architecture-and-stack/SKILL.md`'s measurement and runtime-fit gates pass. Do not serialize independent work for an animation or start a native runner for a content-only preview patch.
 
 ## When to stop adding sections
 

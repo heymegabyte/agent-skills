@@ -195,6 +195,7 @@
       "README.md",
       "LICENSE",
       "SECURITY.md",
+      "reference/content-linking.md",
       "reference/e2e-visual-inspection.md",
       "reference/feature-flags.md",
       "reference/fleet-sync.md",

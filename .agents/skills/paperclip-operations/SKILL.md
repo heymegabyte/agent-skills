@@ -9,13 +9,15 @@ metadata:
      Path legend: `<agent-home>` = your AI tool's config directory
      (Claude Code: ~/.claude · Codex: ~/.codex · others: see your tool's docs). -->
 
-Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../../paperclip-operations/SKILL.md) · [rolling-goals.md](../../../paperclip-operations/references/rolling-goals.md).
+Resolve bundled files relative to the first link. Source and references — [SKILL.md](../../../paperclip-operations/SKILL.md) · [daytona.md](../../../paperclip-operations/references/daytona.md) · [rolling-goals.md](../../../paperclip-operations/references/rolling-goals.md).
 
 # Paperclip operations
 
 <!-- budget: ~2600 -->
 
 Verify the company and eligible owner before assigning a Paperclip issue, then trace the resulting run to a reviewable outcome.
+
+Read [Daytona delegation](../../../paperclip-operations/references/daytona.md) before a cloud handoff. Preserve the controller's credit and publication decisions through checkout, return and recovery.
 
 For continuous portfolio work or a UI handoff, use [rolling goals and UI delivery](../../../paperclip-operations/references/rolling-goals.md). Keep one rolling goal per eligible project and verify each milestone independently. Track queued runs separately from useful work.
 

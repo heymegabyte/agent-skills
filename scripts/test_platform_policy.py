@@ -46,6 +46,18 @@ class PolicyTests(unittest.TestCase):
     def test_valid_wiring(self):
         self.assertEqual(MODULE.validate(self.root), [])
 
+    def test_runtime_policy_date_and_membership(self):
+        name = "rules/browser-desktop-runtime-corrections.md"
+        self.assertIn(name, MODULE.RULES)
+        path = self.root / name
+        original = path.read_text()
+        path.write_text(original.replace("2026-11-27", "2026-11-26", 1))
+        self.assertIn(f"{name}: expected last_reviewed 2026-11-27", MODULE.validate(self.root))
+        path.write_text(original)
+        pack = self.root / "_packs/platform.yml"
+        pack.write_text(pack.read_text().rstrip() + "\n  - rules/unreviewed-runtime\n")
+        self.assertIn("rules/unreviewed-runtime: unexpected platform pack member", MODULE.validate(self.root))
+
     def test_verified_oauth_review_date(self):
         name = "rules/oauth-client-provisioning.md"
         path = self.root / name

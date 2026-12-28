@@ -121,6 +121,11 @@ Rewrite generic promises as verifiable outcomes. Preserve exact product names, a
 - Verify a live or valid cached DataForSEO v3 brief (`isFixture: false`), about 12 substantive visuals, inline `CitationNode` references and a `BibliographyWidget`.
 - Run the 12-check `runQualityAndReleaseGate` on the approved revision. Confirm the assigned slot, released article, index and feed.
 
+### Blog & Reference Editorial Publishing (`@theme-tools/blog` — `skills/blog-publishing/SKILL.md`)
+
+- **2,000–3,000+ Substantive Editorial Words (`D01–D03`, NON-NEGOTIABLE)**: Every newly authored or generated blog / reference article MUST contain **>= 2,000 substantive editorial words** (target **2,000–3,000+ words** via `computeSubstantiveWordCount`, excluding navigation, bibliography, table cells, captions, code blocks, and boilerplate). **Never settle for 600–900 word blog posts.**
+- **~12 Substantive Visual Placements (`E01–E30`)**, live DataForSEO v3 capture (`isFixture: false`), claim-level inline `CitationNode` (`[n]`) + `BibliographyWidget`, 3 daily publishing slots (`09:00`, `14:00`, `19:00` ET), and the 12-check `runQualityAndReleaseGate`. Always load [the blog publishing guide](../../../skills/blog-publishing/SKILL.md) for blog work.
+
 ### pSEO 5 page types
 
 - Integration (`/integrations/{tool}`) | Comparison (`/compare/{a}-vs-{b}`) | Use-case (`/for/{audience}`) | Template (`/templates/{type}`) | Location (`/{city}-{service}`)

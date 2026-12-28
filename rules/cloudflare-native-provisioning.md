@@ -21,6 +21,7 @@ Verify account ownership and token scope before creating, changing or adopting C
 
 - [MUST] Automation NEVER uses or falls back to the global API key. Use a [scoped API token](https://developers.cloudflare.com/fundamentals/api/get-started/create-token/) through the approved injection path. An operator may install a FRESH global key as break-glass into the host workspace (password reveal); it stays out of automation code.
 - [MUST] Mint credentials via the canonical scoped-token set + minting-token pattern, never ad-hoc: bootstrap one `API Tokens: Edit` token → `bin/provision-cloudflare-tokens.mjs` mints + stores `CLOUDFLARE_TOKEN_{ADMIN,DEPLOY,DNS,CACHE,AI,EDGE_SECURITY,BROWSER,SECRETS_STORE}`. Full lifecycle doctrine: `[[credential-automation]]`.
+- Keep global API keys quarantined. Resolve only the scoped CLOUDFLARE_API_TOKEN reference for the approved account and operation. Keep token values outside profiles, prompts and images.
 - Select the authorized account and exact zone. Verify the resource and required permissions before mutation. Read access alone cannot establish write permission.
 - On a denial, check scope, identity and account. Stop the affected operation if access is missing. Never widen permissions automatically or log credentials, raw secret responses or authorization headers.
 - Derive resource names from the project domain with dots replaced by hyphens. Respect product limits and confirm ownership using stable IDs. Preserve existing names on collision and record a disambiguated mapping.

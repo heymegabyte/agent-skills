@@ -1,3 +1,10 @@
+---
+pack: "core"
+name: "semgrep-continuous-custom-rules"
+priority: 3
+triggers: []
+---
+
 # Semgrep — Continuous Custom Rules + the Bug→Rule Loop
 
 Semgrep is the estate SAST tool. Run it continuously while developing, author custom rules per project AND per system, and turn every bug you fix into a rule so the class can never recur silently. This is a SAST specialization of `[[determinism-ratchet]]`. Cross-links: `[[lint-doctrine]]` · `[[drift-detection]]` · `[[verification-loop]]` · `[[audit-arc-maturity-ladder]]` · `[[tool-design-as-api]]` · `[[ai-agent-security]]`.

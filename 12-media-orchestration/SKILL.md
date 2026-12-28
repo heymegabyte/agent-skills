@@ -49,6 +49,7 @@ Inventory each route and slot in `_media_slots.json`. Record intent, aspect rati
 - Check [image profiles](image-profiling.md), [lightbox eligibility](lightbox-classifier.md) and [release rules](build-breaking-rules.md).
 - Apply [image optimization](image-optimization.md) and [compression](compression-pipeline.md).
 - Review [brand colors](social-brand-hex.md), [OG rendering](og-image-generation.md) and [card delivery](og-card-pipeline.md).
+- Before ordering a render, check the [resolution and spending policy](ai-video-resolution-cost-policy.md).
 - For podcasts, videos and infographics consult the [media pipeline](notebooklm-pipeline.md). Confirm current capabilities and costs first.
 
 ## Strategy by Section

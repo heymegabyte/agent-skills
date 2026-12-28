@@ -2,7 +2,7 @@
 name: paperclip-operations
 description: "Use when coordinating Paperclip CEO campaigns, rolling project goals or UI delivery, checking company routing or live agent capacity, syncing issues, verifying wake evidence or preparing a production handoff. For formal stage verdicts use paperclip-stage-verdict."
 priority: 3
-version: "2.2.0"
+version: "2.3.0"
 triggers:
   - Paperclip CEO
   - CEO on Paperclip
@@ -13,6 +13,7 @@ triggers:
   - Paperclip issue sync
   - Paperclip campaign
   - Paperclip wake verification
+  - Paperclip Daytona workers
 ---
 
 # Paperclip operations
@@ -20,6 +21,8 @@ triggers:
 <!-- budget: ~2600 -->
 
 Verify the company and eligible owner before assigning a Paperclip issue, then trace the resulting run to a reviewable outcome.
+
+Read [Daytona delegation](references/daytona.md) before a cloud handoff. Preserve the controller's credit and publication decisions through checkout, return and recovery.
 
 For continuous portfolio work or a UI handoff, use [rolling goals and UI delivery](references/rolling-goals.md). Keep one rolling goal per eligible project and verify each milestone independently. Track queued runs separately from useful work.
 

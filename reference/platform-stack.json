@@ -19,7 +19,8 @@
     "rules/platform-knowledge-integrations.md",
     "rules/platform-content-media.md",
     "rules/parallel-multi-swarm-orchestration.md",
-    "rules/oauth-client-provisioning.md"
+    "rules/oauth-client-provisioning.md",
+    "rules/browser-desktop-runtime-corrections.md"
   ],
   "pack": "_packs/platform.yml",
   "prompt": "prompts/platform-convergence.md",

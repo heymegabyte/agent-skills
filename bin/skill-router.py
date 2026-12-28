@@ -1477,17 +1477,6 @@ def _route_snapshot(
                 + "\n"
             )
 
-    telemetry_path = os.environ.get("AGENT_SKILLS_TELEMETRY_PATH")
-    if telemetry_path:
-        Path(telemetry_path).parent.mkdir(parents=True, exist_ok=True)
-        with Path(telemetry_path).open("a") as telemetry:
-            telemetry.write(json.dumps({
-                "at": int(time.time()),
-                "prompt_hash": hashlib.sha256(prompt.encode()).hexdigest(),
-                "selected": final,
-                "dropped": dropped,
-            }) + "\n")
-
     return {
         "selected": [
             {"id": sid, "reason": selected[sid], "evidence_ids": evidence_for_skill(sid, artifact)} for sid in final
