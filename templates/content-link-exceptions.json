@@ -1,0 +1,11 @@
+[
+  {
+    "file": "content/example.md",
+    "code": "unlinked-mention",
+    "product": "theme-tools",
+    "text": "Theme.Tools",
+    "reason": "Exact quotation; adjacent source link supplies the destination.",
+    "owner": "editorial",
+    "expires": "2027-01-31"
+  }
+]

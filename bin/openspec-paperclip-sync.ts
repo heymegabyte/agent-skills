@@ -11,6 +11,8 @@ import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
+import { buildReconciliationPlan } from './paperclip-reconciliation.ts';
+
 export interface OpenSpecValidationResult {
   repoName: string;
   repoPath: string;
@@ -255,14 +257,14 @@ export function validateOpenSpecChange(
 
   if (normalizedArchitectTokens.some((token) => FORBIDDEN_ARCHITECTS.has(token))) {
     errors.push(
-      `Forbidden OpenSpec Architect "${architect}": OpenSpec details MUST be authored by claude (with full hydrated context), codex, or antigravity — NEVER opencode.`,
+      `Forbidden OpenSpec Architect "${architect}": OpenSpec details MUST be authored by an assigned claude, codex, gemini, or approved antigravity architect — NEVER opencode.`,
     );
   } else if (
     normalizedArchitectTokens.length > 0 &&
     !normalizedArchitectTokens.some((token) => ALLOWED_FRONTIER_ARCHITECTS.has(token))
   ) {
     errors.push(
-      `Unrecognized OpenSpec Architect "${architect}": must be one of claude, codex, or antigravity.`,
+      `Unrecognized OpenSpec Architect "${architect}": must be one of claude, codex, gemini, or approved antigravity.`,
     );
   }
 
@@ -421,10 +423,16 @@ export function syncChangeToPaperclip(
 
   const payload = buildPaperclipIssuePayload(result);
   if (options.dryRun) {
+    const reconciliationPlan = buildReconciliationPlan([], {
+      origin: { repository: result.repoName, changeId: result.changeId, environment: 'production' },
+      title: payload.title,
+      requestedStatus: payload.status,
+      evidenceIds: [result.deepLinks.proposalUrl, result.deepLinks.designUrl, result.deepLinks.tasksUrl],
+    });
     return {
       synced: true,
       action: 'dry-run',
-      output: JSON.stringify({ projectId: mapping.projectId, ...payload }, null, 2),
+      output: JSON.stringify({ projectId: mapping.projectId, payload, reconciliationPlan }, null, 2),
     };
   }
 
@@ -440,19 +448,23 @@ export PATH="$HOME/.local/bin:$HOME/.nvm/versions/node/$(ls $HOME/.nvm/versions/
   TITLE=$(printf '%s' '${titleB64}' | base64 -d)
   DESC=$(printf '%s' '${descB64}' | base64 -d)
   MARKER=$(printf '%s' '${markerB64}' | base64 -d)
-  EXISTING_ID=$(paperclipai issue list --company-id '${PAPERCLIP_COMPANY_ID}' --project-id '${mapping.projectId}' --json 2>/dev/null | node -e '
+  EXISTING=$(paperclipai issue list --company-id '${PAPERCLIP_COMPANY_ID}' --project-id '${mapping.projectId}' --json 2>/dev/null | node -e '
     const fs = require("fs");
     const marker = process.argv[1];
     try {
       const data = JSON.parse(fs.readFileSync(0, "utf8"));
       const items = Array.isArray(data) ? data : (data.issues || data.items || []);
       const found = items.find(i => typeof i.title === "string" && i.title.includes(marker));
-      if (found && found.id) process.stdout.write(found.id);
+      if (found && found.id) process.stdout.write(String(found.id) + "\t" + String(found.status || "todo"));
     } catch {}
   ' "$MARKER")
+  EXISTING_ID=$(printf '%s' "$EXISTING" | cut -f1)
+  EXISTING_STATUS=$(printf '%s' "$EXISTING" | cut -f2)
 
   if [ -n "$EXISTING_ID" ]; then
-    paperclipai issue update "$EXISTING_ID" --title "$TITLE" --description "$DESC" --status '${payload.status}' --priority high --assignee-agent-id '${payload.assigneeAgentId}' --json
+    # Paperclip owns lifecycle state. OpenSpec synchronization updates the
+    # projection and evidence but cannot overwrite an existing status.
+    paperclipai issue update "$EXISTING_ID" --title "$TITLE" --description "$DESC" --status "\${EXISTING_STATUS:-todo}" --priority high --assignee-agent-id '${payload.assigneeAgentId}' --json
   else
     paperclipai issue create --company-id '${PAPERCLIP_COMPANY_ID}' --project-id '${mapping.projectId}' --title "$TITLE" --description "$DESC" --status '${payload.status}' --priority high --assignee-agent-id '${payload.assigneeAgentId}' --json
   fi

@@ -183,3 +183,15 @@ Use native Go and the appropriate current Charm components per `rules/terminal-s
 Per `rules/website-build-doctrine.md` Phase 2: keep adding until next would dilute. Stop when "next hurts," never "we have enough."
 
 ## See submodules: vertical-slice.md, file-organization.md, anti-placeholder.md.
+
+## Prompt Hydration build handoff
+
+Build only owned work traced from the stage-1 artifact and its accepted OpenSpec contract. Narrow repairs consume `focusedPlan`; material slices consume applicable `coverageMatrix` gaps and acceptance criteria. Preserve evidence IDs in task and verification receipts, and do not reopen hydration inside maintenance or worker slices. Provider routing, parallelism, integration ownership, and shared `theme.tools` extraction remain governed by `rules/evidence-gated-autonomous-orchestration.md` and `rules/theme-tools-skill-integration.md`.
+
+## Theme.tools ecosystem contract (required)
+
+Use this skill's `config/theme-tools-skill-map.json` packages before local implementation; canonical reuse and contribution procedure remains in `rules/theme-tools-skill-integration.md`.
+
+## Temporary workspace closeout
+
+Before closing a task, inventory the Git worktrees, scratch directories, and build outputs it created. Save unpublished commits, local edits, and verification evidence in a durable location before retiring a workspace. Check for active processes and concurrent owners. Remove finished worktrees with `git worktree remove` and delete disposable task directories. Record the path and reason for anything retained.

@@ -1,0 +1,38 @@
+{
+  "pool-1": {
+    "status": "free",
+    "path": ".claude/worktrees/pool-1",
+    "branch": "worktree-pool-1-1795335033",
+    "created": "2026-11-22T08:10:33Z"
+  },
+  "pool-2": {
+    "status": "free",
+    "path": ".claude/worktrees/pool-2",
+    "branch": "worktree-pool-2-1795335033",
+    "created": "2026-11-22T08:10:34Z"
+  },
+  "pool-3": {
+    "status": "free",
+    "path": ".claude/worktrees/pool-3",
+    "branch": "worktree-pool-3-1795335034",
+    "created": "2026-11-22T08:10:34Z"
+  },
+  "pool-4": {
+    "status": "free",
+    "path": ".claude/worktrees/pool-4",
+    "branch": "worktree-pool-4-1795335034",
+    "created": "2026-11-22T08:10:34Z"
+  },
+  "pool-5": {
+    "status": "free",
+    "path": ".claude/worktrees/pool-5",
+    "branch": "worktree-pool-5-1795335034",
+    "created": "2026-11-22T08:10:35Z"
+  },
+  "pool-6": {
+    "status": "free",
+    "path": ".claude/worktrees/pool-6",
+    "branch": "worktree-pool-6-1795335035",
+    "created": "2026-11-22T08:10:35Z"
+  }
+}

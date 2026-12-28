@@ -76,6 +76,8 @@ Every clickable element / form field / nav link / API endpoint / modal / keyboar
 
 ## Visual Inspection
 
+Follow `rules/evidence-based-visual-inspection.md`: deterministic E2E and axe jobs may exercise all configured viewports, but qualitative human/AI screenshot critique defaults to one or two viewports at a time. A four-or-more screenshot visual batch requires a concrete, recorded reason.
+
 ### Surface 1 — random snapshot sampling
 
 - Each step has a **30%** chance of `randomSnapshot(page, 'step')`, seeded by `${TEST_TITLE}:${STEP}:${SHARD_INDEX}` (reproducible). First run = baseline in `e2e/__snapshots__/…`. Then `pixelmatch` `threshold: 0.1` AND `maxDiffPixelRatio: 0.005` — exceed either → fail with diff artifact. Anti-alias/font masked via `page.evaluate` style injection (NOT `page.addStyleTag({content})` — throws under Trusted Types).

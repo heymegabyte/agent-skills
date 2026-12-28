@@ -3,7 +3,7 @@
 # Filename predates the 2026-02-13 GPT-4o retirement (see platform.openai.com/docs/deprecations).
 # Now uses gpt-image-2 per the current vision-capable OpenAI flagship; if a newer multimodal
 # model ships, update the "model" field below (no other changes needed).
-# Per rules/e2e-visual-inspection.md the project default is Claude Sonnet 4.6; this script is
+# Per rules/e2e-testing.md the project default is Claude Sonnet 4.6; this script is
 # the OpenAI fallback path. Keeping the legacy filename to avoid breaking inbound references.
 # Usage: ./gpt4o-vision-analyze.sh <image_path> [prompt] [detail:low|high]
 # Returns JSON analysis with evidence-grounded findings.

@@ -20,7 +20,7 @@ Run the 5-level verification pyramid (static→unit→E2E→AI visual→post-dep
 1. **Static** — TS strict + ESLint + oxlint + Prettier + knip (dead code)
 2. **Unit** — Vitest 5 (browser mode default, static test discovery, Playwright-trace links)
 3. **Playwright E2E** — homepage-first, 6 viewports × 3 browsers, hermetic, parallel
-4. **AI visual** — vision rubric ≥9/10 per route, 6bp screenshots
+4. **AI visual** — vision rubric ≥9/10 per route in focused one- or two-viewport critique passes; use 4+ simultaneously only for a documented breakpoint risk
 5. **Post-deploy** — `wrangler tail` clean + console-error-free + axe-clean + Lighthouse green
 
 ## 8-check quality gate (every PR)
@@ -109,3 +109,11 @@ After every deploy: browser console must show 0 CSP violations, 0 JS errors, 0 f
 - Pre-commit lint: new component without matching `e2e/<feature>/` warns
 
 ## See submodules: ai-vision-qa.md, multi-agent-testing.md, visual-regression.md.
+
+## Prompt Hydration verification handoff
+
+Derive tests from hydrated acceptance criteria, applicable `coverageMatrix` rows, and the narrow `focusedPlan.regressionEvidence` when present. Verify unresolved assumptions and stale research as blockers rather than silently converting them into expected behavior. Bind receipts to evidence IDs and report PASS, FAIL, SKIP, BLOCKED, and UNVERIFIED distinctly. Do not duplicate hydration, provider routing, or delivery procedure here; those remain in `bin/prompt-hydrator.ts` and `rules/evidence-gated-autonomous-orchestration.md`.
+
+## Theme.tools ecosystem contract (required)
+
+Use this skill's testing/telemetry packages from `config/theme-tools-skill-map.json`; canonical shared-harness procedure remains in `rules/theme-tools-skill-integration.md`.

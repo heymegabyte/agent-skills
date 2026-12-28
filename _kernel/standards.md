@@ -2,6 +2,12 @@
 
 Reference these by ID. Don't repeat definitions across files.
 
+## #intent — Intent-complete, context-hydrated delivery
+
+- Literal request = floor; granted authority = ceiling; ranked evidence governs supported adjacent scope.
+- Hydrate live instructions, OpenSpec, implementation, tests, dependency versions, assumptions and acceptance evidence before material execution.
+- OpenSpec planning → apply → verify in the same turn when the original request authorizes implementation and no genuine gate remains.
+
 ## #wcag22 — WCAG 2.2 AA (9 new criteria)
 
 - 2.4.11 Focus Appearance · 2.4.12 Focus Not Obscured Min · 2.4.13 Focus Not Obscured Enhanced · 2.5.7 Dragging Movements · 2.5.8 Target Size 24px · 3.2.6 Consistent Help · 3.3.7 Redundant Entry · 3.3.8 Accessible Auth Min · 3.3.9 Accessible Auth Enhanced
@@ -81,14 +87,14 @@ WebPage floor. Add Organization · BreadcrumbList · FAQPage · Person · Produc
 - Lint: oxlint + ESLint 10 + Prettier (NEVER Biome)
 - Hooks: lefthook (NOT husky)
 - Test: Playwright v1.59+ + Vitest 5
-- Observability tiers — solo: PostHog + Workers Tracing; enterprise: + Sentry + GA4 + Axiom; LLM-heavy: + AI Gateway
+- Observability — every Worker uses server-side Sentry + PostHog + Workers Tracing through `@theme.tools/telemetry`; add consent-aware GA4/GTM/Axiom for acquisition needs and Langfuse/AI Gateway for AI workloads
 - Versions current as of 2026-10-04 (bump on major release): Angular 22 (GA Jun'26; annual majors now — v23 → Jun'27; **pins TS 6.x, NOT the 7.0 Go compiler** until Angular supports the 7.1 native API) · Node 24 Active-LTS (22→maint EOL Apr'27; **Node 26 → Active-LTS Oct 28'26**, when Node shifts to 1-major/year all-LTS) · TS 7.0 Go-compiler (GA Jul'26; React/Node path) · Bun 1.4.2 · Vitest 5 · **Nx 23.2 (Angular-22 support landed Nx 23.1 — Nx 22 can't build Ng22)** · Playwright 1.63 · Tailwind v4.3 · Capacitor 8 (9=alpha)
 
 ## #integrations — Auto-provision tiers
 
-Tier 1 (solo): PostHog + Workers Tracing
-Tier 2 (enterprise): + Sentry `@sentry/cloudflare` v11 (stream trace lifecycle default since 11.0) + GA4/GTM + Axiom
-Tier 3 (AI-heavy >10k LLM/mo): + AI Gateway
+Worker baseline: Sentry `@sentry/cloudflare` v11 + PostHog + Workers Tracing through `@theme.tools/telemetry`
+Acquisition/marketing capability: add consent-aware GA4/GTM + Axiom where required
+AI/agent capability: add Langfuse with 2500ms fail-open behavior + AI Gateway where required
 
 ## #model — Model routing
 

@@ -6,6 +6,19 @@ updated: "2026-04-24"
 
 # Auth and Session Management (Clerk)
 
+## Canonical interactive login contract
+
+Apply this contract to every customer-facing site unless its product requirements explicitly prohibit accounts:
+
+- Serve the sign-in UI at the same-origin route `/login`; legacy `/signin` routes redirect to `/login`.
+- Show Google OAuth, GitHub OAuth, and passwordless magic-email sign-in on the primary page.
+- Keep email/password authentication enabled only as a non-discoverable automated-test and recovery rail. Do not render a password input, sign-up toggle, password hint, or password-login link on `/login`.
+- Set OAuth and magic-link callbacks to a validated relative `next` path, defaulting to `/`, so a successful session opens the app directly rather than returning to the login screen.
+- If `/login` receives an already-authenticated session, redirect immediately to the validated app destination.
+- Store provider secrets only in the deployment secret store. Verify the exact callbacks `/api/auth/callback/google` and `/api/auth/callback/github` for each production origin.
+- Ship synthetic checks for: `/login` availability; all three visible methods; absence of password UI; provider authorization URL and exact callback; magic-link dispatch; session cookie; authenticated `/login` redirect; authenticated app entry.
+- Use a shared `theme.tools` login component or thin adapter rather than implementing independent provider forms in consumer sites.
+
 ## Middleware Pattern (Hono + CF Workers)
 
 ```typescript

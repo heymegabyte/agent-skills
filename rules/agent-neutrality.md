@@ -34,7 +34,7 @@ keep their precision; only the BRAND and generic prose are neutral. (Brian direc
 - **Model mechanics**: model IDs (`claude-sonnet-4-6`, …), tier/pricing/quota tables (`model-routing`, `opus-quota-fallback`), vision-protocol model names.
 - **Real commands/flags**: `claude …`, `npx claude`, `claude plugin|mcp|config`, Playwright's `--loop=claude`.
 - **Product names**: Claude Code, Claude Desktop, claude.ai, Claude Agent SDK, Anthropic API, ClaudeBot/Claude-SearchBot UAs.
-- **Identifiers/slugs**: `claude-skills` repo/npm/plugin slugs, `claude.megabyte.space`, `claude-code:` compatibility frontmatter (platform-gate metadata other tools ignore).
+- **Identifiers/slugs**: `claude-skills` repo/npm/plugin slugs, `skillsl.ink`, `claude-code:` compatibility frontmatter (platform-gate metadata other tools ignore).
 - **Records**: incident logs, retrospectives, `supremacy-wars`, dated quotes — records are never rewritten.
 
 ## The test

@@ -8,3 +8,4 @@ members:
   - rules/context-spillover
   - 14-independent-idea-engine
   - rules/interconnectedness
+  - rules/improvement-audit

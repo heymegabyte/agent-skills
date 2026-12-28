@@ -16,5 +16,6 @@ members:
   - rules/nebula-waiting-experience
   - rules/cinematic-hud-standard
   - rules/inline-editing
+  - rules/ui-first-mock-data
   - rules/self-demoing-product
   - rules/kill-the-cliche

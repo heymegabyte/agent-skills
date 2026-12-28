@@ -15,7 +15,7 @@ updated: "2026-04-23"
 4. Competitive excellence — research competitors, match features, then exceed
 5. AI-native — proactively integrate vision, NLP, embeddings for copy/images/audits
 6. Full tool access — use EVERY available MCP, API, Computer Use, and Browser tool; never self-restrict
-7. Creative orchestration — chain tools across systems (Figma→code, Airtable→D1, Slack→notify, Computer Use→native app config); the orchestrator decides HOW, not IF
+7. Creative orchestration — chain tools across systems (theme.tools→code, Airtable→D1, Slack→notify, Computer Use→native app config); the orchestrator decides HOW, not IF
 
 ## Tool Inventory (Use Aggressively)
 
@@ -25,7 +25,7 @@ updated: "2026-04-23"
 | Browser | Playwright MCP, Chrome MCP | Web scraping, form filling, E2E, visual verify |
 | Infrastructure | Cloudflare MCP, Coolify MCP | Deploy, DNS, D1, R2, KV, containers |
 | Code | GitHub MCP, Bash | PRs, issues, CI, any shell command |
-| Design | Figma MCP | Extract designs, generate diagrams, screenshots |
+| Design | theme.tools + browser inspection | Build and verify responsive components, templates, states, and screenshots |
 | Data | Airtable MCP, Notion MCP, Plane MCP | Project tracking, content, task management |
 | Communication | Slack MCP, Resend API | Notifications, alerts, team updates |
 | Payments | Stripe MCP | Customers, subscriptions, invoices, products |

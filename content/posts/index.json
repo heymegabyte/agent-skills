@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "packageContract": "@theme.tools/blog",
+  "editorContract": "@theme.tools/blog/editor",
+  "repository": "agent-skills",
+  "domain": "agent-skills.megabyte.space",
+  "updatedAt": "2026-11-19T01:58:55.491Z",
+  "files": [
+    "content/posts/autonomous-ai-engineering-skills-os.json"
+  ]
+}

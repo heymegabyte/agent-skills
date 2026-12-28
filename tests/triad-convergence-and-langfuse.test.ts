@@ -88,7 +88,7 @@ describe('LangfuseSafeClient — Always-On with Graceful Timeout & Circuit Break
 });
 
 describe('OpenSpec Frontier Architect Validator & Paperclip Payload Builder', () => {
-  it('accepts claude/codex/antigravity Architect specs and rejects opencode Architect specs', () => {
+  it('accepts assigned claude/codex/gemini/antigravity Architect specs and rejects opencode Architect specs', () => {
     const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'openspec-test-'));
     const validChangeDir = path.join(tmpRepo, 'openspec', 'changes', 'valid-change');
     fs.mkdirSync(validChangeDir, { recursive: true });

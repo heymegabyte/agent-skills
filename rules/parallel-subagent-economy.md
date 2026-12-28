@@ -12,9 +12,11 @@ paths:
   - "*"
 ---
 
-# Parallel Subagent Economy
+# Parallel Subagent Economy & Multi-Swarm Offload (`Claude` · `Codex` · `Gemini` · `OpenCode` DeepSeek)
 
-**Fan out whenever doing so saves ≥5 min wall-clock over serial**, provided units genuinely independent. Sonnet specialists often cheaper than one Opus thread.
+**Leverage multiple swarms of parallel agents whenever doing so speeds up execution or offloads premium frontier quota without sacrificing quality.** In addition to internal Claude subagents, always offload throughput-safe implementation, plugin catalogs, unit tests (100% coverage), E2E suites (Cloudflare Browser Run `@cloudflare/playwright`), migrations, and documentation to **parallel `opencode` swarms powered by DeepSeek** (`bin/opencode-deepseek.sh` / LiteLLM 4-key rotation pool `https://llm.megabyte.space/v1`), while using parallel **`claude` + `codex` + `gemini` frontier swarms** and a right-sized **collaborative SCRUM deliberation quorum** (`bin/scrum-deliberation-quorum.ts`) for architecture, OpenSpec DAG authoring, and adversarial cross-review (`[[parallel-multi-swarm-orchestration]]`).
+
+**Fan out internal Claude subagents whenever doing so saves ≥5 min wall-clock over serial**, provided units genuinely independent. Sonnet specialists and OpenCode (DeepSeek) worker swarms are dramatically cheaper than one serial Opus thread.
 
 Hard preconditions: units independent (distinct files, no shared state, no data dependency) AND real minutes to save — never fan out for appearance on serial-by-nature or trivially-fast work.
 

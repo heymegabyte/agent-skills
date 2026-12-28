@@ -5058,7 +5058,7 @@ Demonstrating the auto-improve loop output by codifying 3 real patterns surfaced
 - `templates/lint-stack/lefthook.yml` pre-push: every linter now `tee`s output to `.lint-history/`, then runs `lint-auto-improve.sh` (non-blocking analysis pass).
 - Closes the loop: lint output → recurring pattern → AI-drafted semgrep rule → human-approved merge → permanent codification across every project on next `install-lint-stack`.
 
-### claude.megabyte.space showcase updated
+### skillsl.ink showcase updated
 
 - `public/index.html` terminal demo += 4th sequence highlighting `/install-lint-stack`:
   - "oxlint + ESLint 9 + Prettier + Stylelint + ruff + shellcheck + shfmt + yamllint + actionlint + hadolint"

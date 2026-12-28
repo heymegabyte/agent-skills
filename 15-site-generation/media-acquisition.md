@@ -6,6 +6,10 @@ updated: "2026-04-24"
 
 # Media Acquisition
 
+## AI video resolution cap
+
+For Megabyte Labs work, generate and export video at **720p maximum**. Never select 1080p, 4K, or an automatic setting that can exceed 720p. Set the resolution explicitly on every submission and retry, including fal.ai and Seedance. Verify the finished file fits within 1280×720 in landscape or 720×1280 in portrait.
+
 Collect 10x more assets than needed, curate down via AI visual inspection.
 
 > **Model migration note (pass-73, 2026-06-09)**: `DALL-E 3` / `DALL-E` → **GPT Image 2** (2026-04; 2.5 branded 2026-09 — check current API id at integration); `GPT-4o` vision → **GPT Image 2 vision**. Per `platform.openai.com/docs/deprecations`: DALL-E 2/3 removed 2026-05-12; GPT-4o retired 2026-02-13. Pipeline structure unchanged. Cost ranges were computed against legacy DALL-E pricing — re-verify against current GPT Image 2 rates.

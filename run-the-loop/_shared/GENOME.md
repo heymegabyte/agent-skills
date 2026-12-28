@@ -23,7 +23,7 @@
   signs in → gets a professionally AI-generated site, hosted + SSL'd + live in **<15 min**.
 - Three surfaces (owners: root `CLAUDE.md` + `apps/project-sites/CLAUDE.md`):
   - **bolt.diy editor** — repo-root `app/` (Remix + Vite + WebContainer) → CF Pages `bolt-diy`
-    at `editor.projectsites.dev`. The admin Editor EXTENDS this iframe — never a parallel editor.
+    at `projectsites.dev`. The admin Editor EXTENDS this iframe — never a parallel editor.
   - **Worker + Hono SaaS engine** — `apps/project-sites/` → `projectsites.dev`. API, site
     serving, Stripe webhooks, AI site-generation Workflow. PRIMARY dev focus.
   - **Angular admin SPA** — `apps/project-sites/frontend/` (Angular 21 standalone, signals,

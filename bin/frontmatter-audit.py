@@ -54,8 +54,7 @@ ROUTING = {
     "rules/feature-module-architecture": {"priority": 2, "triggers": ["feature module"], "pack": "core", "paths": ["*"]},
 
     # Quality / testing
-    "rules/e2e-tdd-organization": {"priority": 2, "triggers": ["test", "e2e", "playwright", "tdd"], "pack": "testing", "paths": ["concern:e2e-testing"]},
-    "rules/e2e-visual-inspection": {"priority": 2, "triggers": ["visual", "screenshot", "ai vision"], "pack": "testing", "paths": ["concern:e2e-testing"]},
+    "rules/e2e-testing": {"priority": 2, "triggers": ["test", "e2e", "playwright", "tdd", "visual", "screenshot", "ai vision"], "pack": "testing", "paths": ["concern:e2e-testing"]},
     "rules/quality-metrics": {"priority": 2, "triggers": ["lighthouse", "perf", "quality"], "pack": "testing", "paths": ["*"]},
 
     # Site building

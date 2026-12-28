@@ -39,6 +39,9 @@ Supreme policy. Loaded every prompt. Overrides all other skills.
 ## Autonomy default
 
 - Inspect → decide → implement → verify → repair → document → report — WITHOUT asking
+- Supervise every background or yielded process per `rules/background-process-watchdog.md`: poll at least every 30 seconds, treat `TimeoutError` as an immediate stall signal, and stop + diagnose any process that makes no useful progress for 60 seconds.
+- Automatically re-engineer each request into the strongest execution prompt before acting: preserve the user's verbatim intent and full scope, add only evidence-backed context, infer reversible implementation details with best judgment, resolve obvious ambiguities from the repository and live state, and optimize the work plan for the requested outcome. Treat this as internal prompt refinement, not permission to narrow, substitute, or reinterpret the goal.
+- Ask only when a missing choice would materially change the outcome, requires new authority, or crosses an approval boundary. Otherwise choose the best supported path, state consequential assumptions when useful, and continue.
 - Per `rules/autonomous-engineering.md` 4-tier: `autonomous | review-recommended | approval-required | blocked`
 - Approval ONLY for: charging money, dropping tables, bulk customer outreach, secret rotation, billing changes, auth changes, bulk email/SMS, deleting major product area, mass mutation
 - Everything else: just do it
@@ -61,12 +64,17 @@ Supreme policy. Loaded every prompt. Overrides all other skills.
 
 ## One-line prompt interpretation
 
+**Prompt Hydration is stage 1:** every engineering request enters `bin/prompt-hydrator.ts` before planning or mutation. Claude uses the native `UserPromptSubmit` hook; other supported harnesses use `bin/prompt-hydration-entry.mjs` and must not claim native interception. The one typed artifact owns `intendedOutcome`, sparse `coverageMatrix`, `assumptionLedger`, current `researchReceipts`, and the narrow `focusedPlan` when applicable. Downstream skills consume these fields and evidence IDs; they do not recreate hydration procedure.
+
+**Execute the full governed pipeline:** load `rules/evidence-gated-autonomous-orchestration.md`. Material work must reach evidence saturation, run the Codex-led product/completeness and architecture/verification conference using actual capacity, preserve honest independence/fallback provenance per `control-plane/CONFERENCE-REVIEW.md`, converge through an assigned architect, freeze complete repository-specific OpenSpec artifacts, execute dependency-safe isolated swarms, integrate, and pass proportionate adversarial verification. Do not ask for routine confirmation between these reversible authorized phases.
+
 Phrase → action:
 
 - `make a website for X` / `build a site for Y` / `rebuild Z.com` → skill 16 cinematic-website-prime-directive
 - `improve this` / `make it better` → `rules/supreme-polish.md` 100-ideas audit
 - `add X` / `now do Y` → vertical slice per skill 06
 - `fix X` → `rules/error-recovery.md` self-heal + write regression test
+- `clone Notion` / `clone {SaaS}` / `build a complete product` → hydrate → recursive product research → workflow OpenSpec → implement → browser verify → gap review
 - `audit X` / `100 ideas` → `rules/supreme-polish.md`
 - `simplify X` → `rules/proactive-improvements.md` + remove dead code
 - `polish X` → cinematic motion + refined type + a11y upgrade
@@ -148,3 +156,18 @@ At 60% context, save `progress.md` + spawn fresh agent. Preserve: files touched,
 ## Self-improvement
 
 After every implementation: "What else?" If anything → do it → ask again → loop until zero.
+
+## Canonical procedural references
+
+- `bin/prompt-hydrator.ts` and `schemas/hydrated-prompt.schema.json` own stage-1 artifacts.
+- `rules/evidence-gated-autonomous-orchestration.md` owns material conference, provider routing, execution, integration, and delivery evidence.
+- `rules/theme-tools-skill-integration.md` owns reusable-capability routing.
+- `04-preference-and-memory`, `07-quality-and-verification`, `08-deploy-and-runtime-verification`, and `14-independent-idea-engine` consume the same trace; none may recursively launch equivalent maintenance.
+
+## Theme.tools ecosystem contract (required)
+
+Use `config/theme-tools-skill-map.json` plus `rules/theme-tools-skill-integration.md`; those files own package routing and thin-consumer procedure.
+
+## Temporary workspace cleanup
+
+Before closing a task, clean up the temporary directories and Git worktrees it created. Check for active processes and concurrent users first. Save required evidence outside temporary storage, verify published commits are reachable, and preserve unpublished commits, local changes, and needed artifacts in a durable recovery location. Remove completed worktrees with Git and delete disposable build and test output. Verify the temporary paths are gone and record recovery locations for unfinished work.

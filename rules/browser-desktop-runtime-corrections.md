@@ -41,10 +41,10 @@ Cross-product runtime corrections and governance invariants distilled from `brow
 
 All new or materially updated SaaS product surfaces across the portfolio follow the strict seven-stage pipeline:
 
-`discovery -> approved Figma/Storybook -> shared source -> Storybook -> template contribution -> adoption -> verification`
+`discovery -> Storybook review -> shared source -> Storybook -> template contribution -> adoption -> verification`
 
 1. **Discovery**: Audit existing product surfaces, user journeys, and `@theme.tools/*` catalog coverage before proposing new UI primitives.
-2. **Approved Figma / Storybook Contract**: Align on visual hierarchy, tokens, and state coverage (`loading`, `streaming`, `empty`, `error`, `permission`, `cancelled`, `stale`, and responsive breakpoints) against canonical Figma artifacts and Storybook stories.
+2. **Storybook Contract**: Align on visual hierarchy, tokens, and state coverage (`loading`, `streaming`, `empty`, `error`, `permission`, `cancelled`, `stale`, and responsive breakpoints) against canonical Storybook stories.
 3. **Shared Source (`heymegabyte/theme.tools`)**: Implement or extend the reusable component, layout, or domain composition in its canonical `@theme.tools/*` package with strict TypeScript contracts and zero vendor-brand package naming.
 4. **Storybook Documentation & States**: Publish interactive Storybook stories covering every state, variant, accessibility role, and keyboard interaction contract.
 5. **Template Contribution**: Contribute reusable page/workflow compositions back to canonical templates and catalog registries so sibling products inherit the capability.

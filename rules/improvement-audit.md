@@ -84,7 +84,7 @@ Every survivor lands in exactly one horizon; horizons set sequencing, not whethe
 ## Promote winners & unfinished items → OpenSpec + Paperclip (SAME TURN, Parallel Triad)
 
 - Every shipped non-trivial idea and every remaining/deferred item (`⏸` or follow-up horizon) MUST be saved via **OpenSpec** (`openspec/changes/<change-id>/{proposal.md,design.md,tasks.md,specs/}`) in the respective repository (`agent-skills`, `install.doctor`, `theme.tools`, or the target app repo).
-- **Frontier Architect Mandate**: OpenSpec details (`proposal.md`, `design.md`, `tasks.md`, `specs/`) MUST be authored by **Claude Code (`claude`) with a fully-loaded, hydrated context** (or `codex` / `antigravity`). **NEVER spell out the details of the app or OpenSpec with `opencode`.**
+- **Frontier Architect Mandate**: OpenSpec details MUST be authored by an explicitly assigned `claude`, `codex`, `gemini`, or approved `antigravity` architect with fully loaded context. **NEVER use `opencode` for OpenSpec architecture.**
 - **Paperclip Issue Registration**: For every repository where an OpenSpec definition is added or updated, create/update the corresponding task in **Paperclip** (via `~/.agentskills/bin/openspec-paperclip-sync.ts`, Paperclip MCP, or `paperclipai issue create`) with the direct deep link to the OpenSpec files so Paperclip automatically tends to it (`[[total-convergence-and-openspec-handoff]]`).
 - Fold any generalizable pattern the audit surfaced back into `agent-skills`, `install.doctor`, and `theme.tools` (`ui.theme.tools`) in parallel in the SAME TURN (`[[prompt-as-training-signal]]`).
 

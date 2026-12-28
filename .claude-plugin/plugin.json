@@ -51,6 +51,7 @@
     "28-cf-integrations-reference"
   ],
   "outputStyles": ["output-styles/emdash-concise.md"],
+  "hooks": "hooks/hooks.json",
   "monitors": "monitors/monitors.json",
   "agents": [
     "agents/accessibility-auditor.md",

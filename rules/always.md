@@ -11,6 +11,8 @@ paths:
 
 # Always
 
+> **Autonomous finish line:** Do as much authorized work as possible without conversational checkpoints. For Brian's own repositories, ordinary validated production deployment is standing-authorized: implement → verify → commit/push → deploy → verify live. Pause only for the narrow destructive, credential, billing, mass-communication, legal, or genuinely new-authority gates in `[[autonomous-engineering]]`.
+
 > **Context hydration:** substantial agents use the available window aggressively—up to 900K related
 > tokens on 1M-context models—from exact repository source, Context7, scoped AI Search, and current
 > primary evidence. Skill-catalog 2% description compression is discovery-only; fully load every

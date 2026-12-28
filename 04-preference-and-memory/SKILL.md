@@ -120,11 +120,16 @@ Below 0.70 → ask `AskUserQuestion` before persisting.
 - Surface for review before commit
 - Path: `~/.claude/_omi-inbox/<timestamp>.md`
 
-## Capture protocol (every prompt)
+## Capture protocol
 
-1. Scan prompt for capture triggers
-2. Determine memory type
-3. Write file w/ frontmatter
-4. Add index entry to `MEMORY.md`
-5. Cross-link siblings via `[[name]]`
-6. Per `rules/prompt-as-training-signal.md` — extract BEFORE doing requested work
+Use the scoped learning router for durable capture. General procedures belong in canonical skills, project facts in project documentation, and explicit or sufficiently confident inferred preferences in the scoped preference store. Every write carries provenance, confidence, and source revision; corrections update only the exact destination, scope, project, and key. Never persist secrets, private context, or unresolved consequential assumptions.
+
+Behavioral tasks carry documentation and learning as concurrent worker-brief responsibilities. Close each with a typed updated or verified-no-change receipt; a behavioral verification receipt alone is insufficient. The executable receipt contract lives in `bin/documentation-learning-responsibilities.ts` and must not be restated here.
+
+## Prompt Hydration learning handoff
+
+Consume `assumptionLedger` and correction scope from the stage-1 hydration artifact; do not duplicate hydration or orchestration procedure here. Persist only explicit preferences or later confirmed corrections at their recorded scope. Project facts stay in project documentation, reusable procedure stays in canonical skills, and unresolved consequential assumptions remain visible rather than becoming memory. Use evidence IDs as provenance.
+
+## Theme.tools ecosystem contract (required)
+
+Resolve shared memory/auth primitives through this skill's `config/theme-tools-skill-map.json` entry and the canonical `rules/theme-tools-skill-integration.md` procedure.

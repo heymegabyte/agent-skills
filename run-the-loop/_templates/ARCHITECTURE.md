@@ -15,7 +15,7 @@ business → signs in → gets a professionally AI-generated site, hosted + SSL'
   zoneless, Spartan UI, Tailwind v4). Talks to the Worker via `/api/*`. → served from **R2** by
   the Worker at `/` + `/admin/*`.
 - **bolt.diy editor** — repo-root `app/` (Remix + Vite, WebContainer). → CF **Pages `bolt-diy`**
-  at `editor.projectsites.dev`. The admin Editor **extends** this iframe (never a parallel editor).
+  at `projectsites.dev`. The admin Editor **extends** this iframe (never a parallel editor).
 - **`packages/shared`** — Zod schemas, constants, RBAC middleware, utilities shared across.
 
 ## Hot path (public site request)

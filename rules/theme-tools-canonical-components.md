@@ -9,7 +9,6 @@ triggers:
   - "components"
   - "oneprompt"
   - "projectsites"
-  - "figma"
 paths:
   - "concern:frontend"
   - "concern:design-system"
@@ -46,9 +45,15 @@ User directive, 2026-10-31. This rule supersedes older instructions that make dr
 - **Anti-pattern (kill on sight):** "using only a handful of the available components." Using ≤a few when ~100 exist is DRIFT — a re-prompt to "use theme.tools more" means the catalog was under-leveraged.
 - OnePrompt-preview payload discipline (don't ship the whole catalog into every *live preview iframe*, § OnePrompt) is a RUNTIME concern, orthogonal to this BUILD-time availability — both hold.
 
-## Edit `@theme.tools` FREELY to improve it (compose AND contribute)
+## Edit `@theme.tools` FREELY to improve it (compose AND contribute — Opportunistic Upstream Extraction Mandate)
 
+- **Opportunistic `theme.tools` Upstream Extraction Mandate (Thin-Shell Consumer Repositories)**: Always opportunistically upgrade `theme.tools` (`@theme.tools/*`) while working whenever any component, calculator, advisor, workflow, validator, hook, or library code can potentially be reused across sites or applications. Consumer repositories must contain primarily overall structure, routing, data bindings, and thin configuration adapters rather than standalone source implementations for reusable components and libraries.
 - **Standing license: do NOT shy away from EDITING `@theme.tools`.** When an upgrade improves the shared library, author/modify it IN `@theme.tools` (`heymegabyte/theme.tools`) — not locally. Editing the shared library to improve it is ENCOURAGED, not avoided.
+- **One global navbar per product:** Every customer-facing, authenticated, and administrative surface must render the same persistent canonical global navigation shell, with only permission- and context-appropriate items varying. Source its structure, design tokens, critical CSS, and interaction behavior from `theme.tools`; projects provide only brand, route, featured-image, latest-content, utility-link, account, and authorization data. Server-render the initial shell and inline or preload its versioned critical tokens so client navigation and cross-surface transitions never flash unstyled, swap themes, jump layout, or briefly render a different navbar. Do not stack page-local navbars, fork a second header, or replace the global shell with a content-mode header. Featured destinations should use meaningful imagery and alt text whenever an appropriate asset exists.
+- **Canonical shell, discovery, and shortcut contract:** Build ordinary routes from the shared theme.tools `SiteShell`/`SiteNavbar` implementation. A full-width editor, dashboard, canvas, or other workspace MAY use `WorkspaceShell` only when typed route metadata records the exception and route tests prove the intended shell. Browse, account status, Quick Launch, Help, shortcut registration, and overlay ownership MUST resolve through the same shared package APIs rather than page-local copies.
+- **Universal Quick Launch and Help:** Every site and application exposes visible Quick Launch and Help controls. `Cmd/Ctrl+K` opens searchable, permission-filtered Quick Launch; `Cmd/Ctrl+?` opens contextual Help and the generated shortcut directory. One shortcut registry normalizes operating-system modifiers, ignores composing input, deliberately resolves editor/contenteditable/iframe conflicts, and detects duplicate chords.
+- **One overlay owner:** Browse, Quick Launch, Help, account prompts, and product dialogs share one overlay manager. Only the top overlay handles Escape; focus is trapped and restored, background scroll is restored, mobile/200%-zoom layouts remain useful, and reduced-motion preferences suppress nonessential motion. Browse preview imagery updates on both hover and keyboard focus, reserves dimensions, survives rapid changes and failed media, and provides an equivalent touch path.
+- **Consumer proof before adoption claims:** Shared shell work is complete only when package exports, Storybook states, accessibility/interaction tests, immutable package provenance, typed consumer route metadata, and consumer journeys all pass. Preserve per-site branding; universal behavior does not impose another product's palette, typography, artwork, or copy.
 - A reusable component, widget, nav element, media primitive, or util belongs in `@theme.tools` the **same turn** it's needed — compose FROM the catalog and contribute BACK to it, both binding. Hand-rolling locally what belongs upstream is the drift this kills.
 - Per git hygiene: `theme.tools` is a shared tree with concurrent agents — `git fetch && rebase origin/main` (or a worktree), never `pull --rebase --autostash` on a push rejection.
 
@@ -98,14 +103,13 @@ Whenever an agent encounters any of the situations below, it MUST reach for the 
 | 27 | **`@theme.tools/crawl-research`** | SSRF-Safe Scraper + DataForSEO + Public Records | Every external URL scrape, Wayback/Form 990/Google Places entity lookup, or citation verification | SSRF guard (`169.254.0.0/16` & RFC1918 blocked), DataForSEO v3 client, APA claim-citation verifier (`Browser Rendering`, `Workers`) |
 | 28 | **`@theme.tools/i18n-a11y`** | Census ACS B16001 Locale + WCAG 2.2 AA | Every locale detection, `hreflang` tag, RTL layout, OKLCH contrast check, or reduced-motion transition | ACS B16001 locale solver, `hreflang` builder, OKLCH `>=4.5:1` contrast solver, `0.333s` motion tokens (`Workers`, `KV`) |
 
-## Approval before UI implementation
+## UI-first implementation before feature depth
 
-- Guide Brian through Figma review. Offer approval per screen or for the complete design; record the chosen scope explicitly.
-- Before programming a new or materially changed UI, obtain explicit approval of its Figma frame/revision, responsive variants, theme/component versions, and loading/empty/error/permission states.
-- Record approver, approval evidence, timestamp, frame identity, revision or snapshot hash, and approved scope in the project approval ledger. Never invent approval or infer it from a general instruction to implement everything.
-- Implement only approved scope. Material visual departures or new screens return to review. Independent backend contracts, security fixes, tests, and research may proceed without pretending they are UI approval.
-- Link approved Figma components to real canonical implementations, using Code Connect when supported. Validate the built UI against the approved design.
-- This developer approval gate is distinct from customers trying the live builder: customers may compose already-approved components without visiting Figma for each content edit.
+- Build the complete responsive UI scaffold first with representative typed fixture data and the fullest relevant theme.tools components, templates, tokens, libraries, and state wrappers.
+- Include loading, empty, error, permission, populated, narrow/mobile, wide, keyboard, reduced-motion, and 200%-zoom behavior before feature depth.
+- Validate the actual rendered implementation through browser interaction, accessibility checks, screenshots, and iterative visual critique. Repair material weaknesses before proceeding.
+- Implement backend and product behavior afterward through failing tests and complete vertical slices against the stable scaffold. Keep fixtures replaceable through typed data bindings rather than rewriting presentation code.
+- A material UI task is complete only when the rendered application—not a separate design artifact—meets the acceptance criteria and no evidence-backed visual improvement remains.
 
 ## Storybook and library governance
 

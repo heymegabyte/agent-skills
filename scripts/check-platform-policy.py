@@ -15,9 +15,15 @@ EXPECTED = {
     'richContent': 'PlateJS', 'graphs': 'React Flow', 'video': 'Remotion',
     'secrets': 'Infisical', 'credentialBroker': 'Infisical Agent Vault',
 }
-SCOPE = {'oneprompt.site', 'theme.tools', 'ui.theme.tools', 'desktop.management', 'inbox.vision', 'pdf.kitchen'}
-RULES = ['rules/platform-' + name + '.md' for name in
-         ('shared-capabilities', 'agent-ui', 'knowledge-integrations', 'content-media')]
+SCOPE = {'oneprompt.site', 'theme.tools', 'ui.theme.tools', 'desktop.management', 'inbox.vision', 'pdf.kitchen', 'status.charity', 'linkbl.ink'}
+RULES = [
+    'rules/platform-shared-capabilities.md',
+    'rules/theme-tools-canonical-components.md',
+    'rules/total-convergence-and-openspec-handoff.md',
+    'rules/platform-agent-ui.md',
+    'rules/platform-knowledge-integrations.md',
+    'rules/platform-content-media.md',
+]
 
 
 def validate(root: Path) -> list[str]:
@@ -42,7 +48,7 @@ def validate(root: Path) -> list[str]:
             errors.append(f'{path}: invalid JSON object ({exc})')
             return {}
     manifest = data('reference/platform-stack.json')
-    if manifest.get('schemaVersion') != 1:
+    if manifest.get('schemaVersion') != 2:
         errors.append('Unsupported policy schemaVersion')
     if set(manifest.get('scope', [])) != SCOPE:
         errors.append('Product scope drift')
@@ -53,14 +59,16 @@ def validate(root: Path) -> list[str]:
             errors.append(f'Mandatory choice drift: {key}')
     pack = read('_packs/platform.yml')
     members = set(re.findall(r'^\s*-\s+(rules/[\w-]+)\s*$', pack, re.M))
+    platform_modules = {path for path in RULES if path.startswith('rules/platform-')}
     for path in RULES:
         text = read(path)
-        if not re.search(r'^pack:\s*["\']?platform["\']?\s*$', text, re.M):
-            errors.append(f'{path}: wrong or missing pack')
-        if path[:-3] not in members:
-            errors.append(f'{path}: absent from platform pack')
-        if '2026-10-31' not in text:
-            errors.append(f'{path}: missing review provenance')
+        if path in platform_modules:
+            if not re.search(r'^pack:\s*["\']?platform["\']?\s*$', text, re.M):
+                errors.append(f'{path}: wrong or missing pack')
+            if path[:-3] not in members:
+                errors.append(f'{path}: absent from platform pack')
+            if '2026-10-31' not in text:
+                errors.append(f'{path}: missing review provenance')
     for member in members:
         read(member + '.md')
     for key in ('prompt', 'research', 'upstream'):

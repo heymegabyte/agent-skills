@@ -2,11 +2,13 @@
 name: "Visual Inspection Loop"
 version: "3.0.0"
 updated: "2026-05-12"
-description: "Dual-vision protocol: Claude Vision (Sonnet 4.6 via Max 20x OAuth, FREE primary, fires everywhere) + GPT Image 2 vision (METERED judge/arbiter, $0.50/build cap, hero/ATF + brand-fidelity + final pre-publish gate + disagreement arbitration). Screenshot → Tier 1 a11y tree+axe-core FREE → Tier 2 Claude Vision FREE → Tier 3 GPT Image 2 vision METERED. Three-round max."
+description: "Evidence-based visual inspection: focused one- or two-viewport critique passes, deterministic full-matrix responsive checks, and second-model arbitration only where risk warrants it."
 related: completeness-verification.md (5-pass full-project), ui-completeness-sweep.md (pre-done placeholder detection), ~/.claude/rules/visual-inspection.md (canonical rule), ~/.claude/rules/auth-spawned-claude.md (Max 20x OAuth)
 ---
 
 # Visual Inspection Loop (Dual-Vision)
+
+Apply `rules/evidence-based-visual-inspection.md`. Visual judgment defaults to one route and one or two representative viewport sizes at a time. Four or more screenshots in one critique pass require a recorded breakpoint-specific reason; full-matrix Playwright, axe, and screenshot-diff coverage remains valid because it is deterministic rather than a dense vision-model review.
 
 > **Model migration note (pass-74, 2026-06-09)**: References to `GPT-4o Vision` migrated to **GPT Image 2 vision** (current OpenAI multimodal flagship). Per `platform.openai.com/docs/deprecations`: GPT-4o retired 2026-02-13. Dual-vision protocol (Claude primary + OpenAI judge) unchanged — only API endpoint names updated. Cost cap ($0.50/build) was computed against legacy GPT-4o pricing; re-verify against current `gpt-image-2` rates.
 
@@ -19,7 +21,7 @@ See `~/.claude/rules/visual-inspection.md` — supreme dual-vision doctrine. Thi
 ### Claude Vision (PRIMARY, FREE on Max 20x)
 
 - Sonnet 4.6 via `~/.claude/.credentials.json` OAuth
-- Fires per-slice + per-section + per-route + per-iteration + 6bp; no marginal cost
+- Fires per-slice + per-section + per-route + per-iteration using focused mobile/desktop pairs; no marginal cost
 - Subject only to Max 20x 5hr / weekly rate windows
 
 ### GPT Image 2 vision (JUDGE, METERED, $0.50/build cap)
@@ -37,7 +39,7 @@ Reserved for: hero/ATF, brand-fidelity vs source, final pre-publish gate, arbitr
 
 ### Claude Vision
 
-ZERO marginal cost. 6bp × N routes × every iteration — uncapped within Max 20x rate.
+ZERO marginal cost. Review one route at one or two viewports per pass; expand only when a specific breakpoint risk remains.
 
 ### GPT Image 2 vision per-build cap
 
@@ -61,25 +63,25 @@ Beyond cap → escalate to memory pin + ship with carryover; never silently over
 
 - **Per-slice (skill 06)** — Claude Vision YES (2bp: 375+1280) | GPT Image 2 vision NO — after slice deploys to preview
 - **Per-section (skill 15)** — Claude Vision YES (1bp: 1280) | GPT Image 2 vision NO — after section renders
-- **Per-route 6bp (skill 15)** — Claude Vision YES (6bp full) | GPT Image 2 vision NO (unless route=homepage) — after route assembles
+- **Per-route focused pair (skill 15)** — Claude Vision YES (constrained mobile + representative desktop) | GPT Image 2 vision NO (unless route=homepage) — after route assembles
 - **Iteration diff (skill 15)** — Claude Vision YES (compare prev + current) | GPT Image 2 vision NO — progressive rebuild loop
 - **Brand-fidelity vs source** — Claude Vision YES (auxiliary) | GPT Image 2 vision YES (primary judge) — once per build, hero/ATF
 - **Hero / ATF final** — Claude Vision YES | GPT Image 2 vision YES (judge) — pre-publish gate
-- **Final pre-publish homepage 6bp** — Claude Vision YES (every route) | GPT Image 2 vision YES (homepage only)
+- **Final pre-publish** — Claude Vision YES in focused route passes | GPT Image 2 vision YES (homepage only); use a 4+ viewport visual matrix only with a documented release risk
 - **Disagreement arbitration** — GPT Image 2 vision YES (tiebreaker) — when Claude <8 or Claude + a11y disagree
 
 ## Tier-1 → Tier-2 → Tier-3 Order (***ALWAYS THIS ORDER***)
 
-1. **Tier 1 (FREE, FAST)** — Playwright a11y tree 6bp + axe-core scan + DOM-walker contrast + computed-style overflow. Catches ~80% of issues with zero token spend.
+1. **Tier 1 (FREE, FAST)** — Playwright a11y tree + axe-core scan + DOM-walker contrast + computed-style overflow across the deterministic breakpoint matrix. Catches ~80% of issues with zero vision-token spend.
 2. **Tier 2 (FREE on Max 20x)** — Claude Vision on screenshots Tier 1 cannot resolve (aesthetics, brand, hierarchy, motion, cinematic feel).
 3. **Tier 3 (METERED, CAPPED)** — GPT Image 2 vision on critical checkpoints + arbitration.
 
 ## Loop (3-round max, $0.50 GPT Image 2 vision cap)
 
 1. Deploy to production / staging
-2. Tier 1 — Playwright a11y tree + axe-core + DOM-walker (FREE) ALL pages 6bp
+2. Tier 1 — Playwright a11y tree + axe-core + DOM-walker (FREE) across the configured responsive matrix
 3. Fix functional / a11y / contrast issues
-4. Tier 2 — Claude Vision ALL pages 6bp (FREE) — score + evidence per breakpoint
+4. Tier 2 — Claude Vision route-by-route at one or two representative viewports — score + evidence per viewport
 5. Fix issues scoring <8
 6. Re-deploy + purge
 7. Round 2: repeat Tier 1 → Tier 2 to verify fixes

@@ -33,14 +33,14 @@ User directive, 2026-10-31. Applies to OnePrompt.site (including its ProjectSite
 
 Read [agent/UI contracts](platform-agent-ui.md), [knowledge/auth/integrations](platform-knowledge-integrations.md), and [publishing/media](platform-content-media.md) when touching those concerns. The [research record](../reference/platform-research-2026-10-31.md) supplies primary sources; recheck changing APIs, prices, limits, and licenses before implementation.
 
-## Component and approval invariants
+## Component and UI-first implementation invariants
 
 - Follow [canonical component governance](theme-tools-canonical-components.md). Every visual component is sourced, edited, updated, managed, tested, and published through the repository behind **ui.theme.tools**. **theme.tools** owns starting themes/tokens.
 - Search the catalog first; reuse, extend variants, or improve the canonical implementation before creating a replacement. Product-specific visual compositions also live in appropriately scoped canonical packages.
 - Version packages, theme tokens, component schemas, fixtures, and renderer adapters together through a compatibility manifest. Consumers pin immutable versions; no production runtime imports from mutable Storybook output.
 - Include responsive, accessible, loading, streaming, waiting-for-content, empty, error, editing, success, cancelled, and stale behavior as applicable. Shared wrappers may implement common states; do not burden every primitive with agent logic.
-- Guide the user through Figma approval by screen or complete design, recording exact revision/snapshot, scope, approver, responsive/state coverage, and component versions. **Do not implement new/materially changed screens before explicit approval.** A general implementation request is not that approval.
-- Already-approved components may be composed by customers without a Figma ceremony for every content edit. Independent backend contracts, tests, and security work may proceed.
+- Complete the responsive UI scaffold before feature depth, using representative typed fixtures, the fullest relevant theme.tools component/template/library catalog, accessible interaction states, and real browser inspection.
+- Drive subsequent behavior through failing tests and vertical slices against that scaffold. Visual implementation is validated by rendered evidence and iterative repair, not an external design-approval ceremony.
 - Preserve existing frameworks during migration. React Flow, Plate, Remotion Player, and the React json-render renderer can live in lifecycle-managed, lazy React islands inside the existing Angular shell. Test ownership, unmount, focus, routing, CSS and state bridges; do not invent an Angular package or rewrite the whole app merely to integrate them.
 
 ## Shared packages, not a monolithic platform rewrite

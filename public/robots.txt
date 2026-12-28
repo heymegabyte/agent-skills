@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Disallow: /webhook/
+Disallow: /mcp/
+
+Sitemap: https://agent-skills.megabyte.space/sitemap.xml
+# GEO / LLM Discovery: https://agent-skills.megabyte.space/llms.txt

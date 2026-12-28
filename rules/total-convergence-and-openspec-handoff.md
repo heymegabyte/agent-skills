@@ -56,6 +56,7 @@ CREATE → RENDER / EXECUTE → EXPERIENCE → CRITIQUE → MODIFY → COMPARE
    - **Pass 10 — Ecosystem Extraction (Triad Sync)**: What reusable pattern belongs in `agent-skills`, `install.doctor`, or `theme.tools` (`ui.theme.tools`)?
 
 ### B. The Product Loop (Workflow & Business Convergence)
+
 - Ask after every feature slice: *Can this become visualization instead of configuration? Navigation instead of instruction? Intent instead of forms?*
 - Every sub-feature must converge across all **8 Mandatory Axes**:
   1. **Beauty** (per-element craft, typography, balanced whitespace, OKLCH harmony)
@@ -68,19 +69,23 @@ CREATE → RENDER / EXECUTE → EXPERIENCE → CRITIQUE → MODIFY → COMPARE
   8. **AI Execution Quality** (frontier architecture, parallel swarm throughput, deterministic verification)
 
 ### C. The Organization Loop (End-of-Prompt Parallel Triad Sync)
+
 - Every prompt trains the organization. Before concluding any turn, execute Section 2 below in parallel.
 
 ---
 
-## 2. End-of-Prompt Parallel Triad Sync (`agent-skills` + `install.doctor` + `theme.tools` + Touched Projects)
+## 2. End-of-Round Parallel Meaning & Preference Triad Extraction (`agent-skills` + `theme.tools` + `install.doctor` + Touched Projects)
 
-Whenever the agent evaluates at the end of a prompt pass what updates can be inferred from the prompt and response, it **MUST evaluate and apply inferred updates across all three canonical upstream repositories in parallel** (plus any other touched project):
+At the end of **every prompt round** — executed in **parallel** alongside final verification, deployment, and reporting steps (`~/.agentskills/bin/triad-end-of-turn-sync.ts`) — the agent MUST run a parallel extraction process that harvests every possible meaning, user preference, architectural pattern, reusable site/app module, and system configuration from the current agent window and stores the value concurrently into:
 
-1. **`heymegabyte/agent-skills` (`~/.agentskills`)**:
-   - Extract reusable rules, skills, convergence checklists, verification scripts, and orchestration helpers discovered during the turn.
-2. **`heymegabyte/install.doctor` (`/Users/Apple/emdash/repositories/install.doctor`)**:
-   - Extract reusable dotfiles, shell environment defaults (`megabyte-cache.sh.tmpl`), package-manager configs, systemd/LaunchAgent units, lazy CLI shims (`cnf-build-shims`), and workstation/server provisioning scripts inferred from the prompt or response.
-3. **`heymegabyte/theme.tools` & `ui.theme.tools` (`@theme.tools`, `/Users/Apple/emdash/repositories/theme.tools`)**:
+Apply `rules/production-delivery-closure.md` to every authorized code-changing pass: run documentation/comment reconciliation and these bounded ecosystem reviews concurrently with proportional tests and release preparation, then serialize exact-tested-source commit and normal `main` push, approved production promotion, and production smoke plus critical E2E. Missing authority, credentials, spending permission, review, recovery, validation, or provenance blocks the affected mutation; preserve the verified checkpoint and record the exact blocker.
+
+1. **`heymegabyte/agent-skills` (`~/.agentskills` — AI Skills, Rules & Agent Master Prompts)**:
+   - **Minimum-Prompt Ecosystem Completeness Assumption**: Update `agent-skills` under the strict assumption that **the skills should have already been written so that the user writes as few prompts as possible (ideally one) to finish as complete a product — or entire multi-repository ecosystem — as possible, by automatically expanding scope and executing via massive agent parallelization swarms** (`Claude` + `Codex` + `Gemini` Frontier Triad + 80%+ `OpenCode` DeepSeek throughput swarms).
+   - Extract reusable rules, skills, convergence checklists, verification scripts, and orchestration helpers discovered during the round so future prompts converge on pass 1 without follow-up nudges.
+2. **`heymegabyte/install.doctor` (`/Users/Apple/emdash/repositories/install.doctor` — System & Host Code)**:
+   - Extract reusable system code, dotfiles, shell environment defaults (`megabyte-cache.sh.tmpl`), package-manager configs, systemd/LaunchAgent units, lazy CLI shims (`cnf-build-shims`), and workstation/server provisioning scripts inferred from the current agent window.
+3. **`heymegabyte/theme.tools` & `ui.theme.tools` (`@theme.tools`, `/Users/Apple/emdash/repositories/theme.tools` — Site & Application Code)**:
    - **`@theme.tools` is the single canonical location for ALL shared utilities, reusable TypeScript libraries, UI components, themes, and complex cross-site engines.** Packages are named by **what they are** (capability/domain noun), never after an upstream vendor brand. Anything that can be reused across sites MUST be stored in `@theme.tools` across its **28 Default `@theme.tools` Libraries** (`rules/theme-tools-canonical-components.md` & `packages/shared-utils/src/absorbed-catalog.ts`):
      - **Tier 1 — 5 Core Workspace Packages**: `@theme.tools/themes`, `@theme.tools/ui` (`ui.theme.tools`), `@theme.tools/blog`, `@theme.tools/catalog`, `@theme.tools/testing`.
      - **Tier 2 — 15 CF-Native Absorbed Open-Source Engines**: `@theme.tools/workflows` (workflow automation), `@theme.tools/integrations` (OAuth2/PKCE connectors & 2-way sync), `@theme.tools/social` (cross-network social publishing), `@theme.tools/scheduling` (calendar booking), `@theme.tools/signing` (PDF e-sign), `@theme.tools/forms` (conversational forms & surveys), `@theme.tools/links` (shortlinks/QR/attribution), `@theme.tools/keys` (API keys & rate limits), `@theme.tools/notifications` (in-app & email notifications), `@theme.tools/crm` (edge CRM & deal pipeline), `@theme.tools/inbox` (support helpdesk inbox), `@theme.tools/billing` (usage metering & credit wallets), `@theme.tools/status` (synthetic probes & status pages), `@theme.tools/kb` (AI Search KB & changelog), `@theme.tools/dataplane` (watermarked PDF data rooms).
@@ -91,6 +96,7 @@ Whenever the agent evaluates at the end of a prompt pass what updates can be inf
    - Reconcile host or product changes into the active project repository (`legion.megabyte.space`, `coolify.megabyte.space`, `projectsites.dev`, etc.).
 
 ### Mandatory OpenSpec + Paperclip Registration for Parallel Triad Work
+
 - Whenever inferred work is saved or queued in `agent-skills`, `install.doctor`, `theme.tools`, or any other project:
   1. Properly create or update an **OpenSpec** change directory (`openspec/changes/<change-id>/` containing `proposal.md`, `design.md`, `tasks.md`, and `specs/<capability>/spec.md`) in each respective repository.
   2. Create or update the corresponding **Paperclip issue/task** in each respective Paperclip project (`agent-skills`, `install.doctor`, `theme.tools`, etc.) containing a **direct deep link to the OpenSpec files** via `~/.agentskills/bin/openspec-paperclip-sync.ts` (or Paperclip MCP / `paperclipai issue create`).
@@ -116,13 +122,13 @@ Everything entered at a prompt must converge into the ecosystem without loss:
 
 ---
 
-## 4. HARD RULE: Frontier Architect Only for OpenSpec (`claude` / `codex` / `antigravity` — NEVER `opencode`)
+## 4. HARD RULE: Frontier Architect Only for OpenSpec (`claude` / `codex` / `gemini` / approved `antigravity` — NEVER `opencode`)
 
-- **Claude Code (`claude`) with a fully-loaded, informative hydrated context** (or **`codex`** / **`antigravity`** when operating in those frontier harnesses) is the **Architect** who authors OpenSpec specifications (`proposal.md`, `design.md`, `tasks.md`, and `specs/<capability>/spec.md`).
+- An explicitly assigned **`claude`**, **`codex`**, **`gemini`**, or approved **`antigravity`** architect with a fully loaded context authors OpenSpec specifications (`proposal.md`, `design.md`, `tasks.md`, and `specs/<capability>/spec.md`).
 - **NEVER spell out the architectural, business-rule, or application details of an OpenSpec using `opencode` (DeepSeek).**
 - **Why**: OpenSpec defines the architectural contract, domain invariants, security boundaries, and acceptance criteria that downstream worker swarms execute against. Using a lightweight throughput model (`opencode`) to write architectural specs degrades specification fidelity and causes downstream drift.
 - **Division of Labor**:
-  - **Frontier Architect (`claude` with full hydrated context · `codex` · `antigravity`)**: Hydrates repository context (`<=900K tokens`), designs the architecture, writes the OpenSpec (`proposal.md`, `design.md`, `tasks.md`, `specs/`), posts the linked issue to Paperclip (`openspec-paperclip-sync.ts` / Paperclip MCP), reviews diffs, and runs final verification.
+  - **Frontier Architect (`claude` · `codex` · `gemini` · approved `antigravity`)**: Hydrates repository context, designs the architecture, writes the OpenSpec, posts the linked issue to Paperclip, reviews diffs, and runs final verification.
   - **Throughput Swarm (`opencode` via LiteLLM DeepSeek pool)**: Executes bounded implementation tasks *after* the Frontier Architect has written and locked the OpenSpec contract.
 
 ---

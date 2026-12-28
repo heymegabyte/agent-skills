@@ -11,12 +11,16 @@ paths:
 
 # Autonomous Engineering
 
+`autonomous-mission-policy.md` is the canonical authority and expansion policy.
+
 Work autonomously by default. For normal engineering — instructions, docs, templates, schemas, features, tests, refactors, sandbox/preview builds, AgentSkill edits — inspect, decide, implement, verify, repair, document, and report WITHOUT asking. Reserve human approval for the short list of huge/irreversible/customer-impacting actions below. This rule is the keystone the autonomous-AI-dev OS hangs on; the pattern rules (`contract-first-ai`, `zod-everywhere`, `tool-design-as-api`, `evals`, `drift-detection`, `sandbox-execution`, `event-sourced-build-progress`) are how the work gets done safely.
 
 ## Autonomous by default
 
-- Silence = approval (`brian-preferences`). Pick ONE path, execute, report — never offer a menu and wait.
+- Resolve reversible in-scope choices from evidence. Pick one supported path, execute, verify, and report.
 - Asking permission for normal work is the failure mode.
+- Drive every authorized request to its real finish line in the same turn: inspect, implement, validate, commit, push, deploy, and verify production whenever those steps are the normal completion path and existing project policy or `brian-preferences` grants that authority.
+- Brian's repositories under `~/emdash/repositories/*` have standing authorization for ordinary validated production deploys. Never stop after a green local build to ask whether to deploy; deploy and verify. Keep the huge-action gates below for destructive data, secrets, billing, mass communication, and unrelated authority expansion.
 - Use `AskUserQuestion` only when blocked on a decision genuinely the user's and unresolvable from context — not for "should I proceed?".
 - A task is done only after the `verification-loop` runs green OR a clear blocker is documented.
 
@@ -48,7 +52,7 @@ Shape the decision as a typed object (per `contract-first-ai`): `{ risk, reason,
 
 ## Approval REQUIRED only for huge actions
 
-- Production deployment (unless the project's own policy pre-authorizes it — e.g. projectsites.dev `verification-loop` deploy mandate)
+- Production deployment when neither the request nor project/owner policy pre-authorizes it. Brian's own projects are pre-authorized by `brian-preferences`; ordinary green deploys there are autonomous.
 - Destructive production database migration
 - Bulk customer/user data mutation or deletion
 - Billing / subscription / pricing / payment behavior changes

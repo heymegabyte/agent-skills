@@ -13,10 +13,9 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, symlinkSync, unlink
 import { resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { createHash, randomUUID } from 'node:crypto';
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 
 const COMPANY_ID = '72408921-0094-4ffb-b4f4-f24db9026191';
-const OPENCLAW_AUTH_TOKEN = '31874e59f79ca4a35bd3c4c5275db3d2646e6d5db5ede1d8';
 const OPENCLAW_URL = 'ws://127.0.0.1:18789';
 const PAPERCLIP_API_URL = 'http://127.0.0.1:3100';
 const CLAIMED_API_KEY_PATH = '/home/professormanhattan/.openclaw/workspace/paperclip-claimed-api-key.json';
@@ -24,6 +23,40 @@ const HOME = homedir();
 const AGENTS_DIR = resolve(HOME, '.agentskills', 'agents');
 const OPENCLAW_JSON_PATH = resolve(HOME, '.openclaw', 'openclaw.json');
 const OPENCLAW_WORKSPACES_DIR = resolve(HOME, '.openclaw', 'workspaces');
+const CHECK_CONFIG_ONLY = process.argv.includes('--check-config');
+
+function secretAvailable(name) {
+  if (process.env[name]) return true;
+  try {
+    execFileSync('get-secret', ['--exists', name], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function resolveRequiredSecret(name) {
+  if (process.env[name]) return process.env[name];
+  try {
+    const value = execFileSync('get-secret', [name], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    if (value) return value;
+  } catch { /* reported below without exposing secret material */ }
+  throw new Error(`${name} is unavailable from the approved environment/get-secret boundary`);
+}
+
+if (CHECK_CONFIG_ONLY) {
+  process.stdout.write(`${JSON.stringify({
+    mode: 'check-config',
+    mutates: false,
+    openclawUrl: OPENCLAW_URL,
+    paperclipApiUrl: PAPERCLIP_API_URL,
+    openclawAuthConfigured: secretAvailable('OPENCLAW_AUTH_TOKEN'),
+    claimedApiKeyPathConfigured: Boolean(CLAIMED_API_KEY_PATH),
+  })}\n`);
+  process.exit(0);
+}
+
+const OPENCLAW_AUTH_TOKEN = resolveRequiredSecret('OPENCLAW_AUTH_TOKEN');
 
 const CODEX_PACE_FALLBACKS = ['fleet-cli/claude', 'fleet-cli/deepseek', 'fleet-cli/gemini'];
 const DEEPSEEK_PACE_FALLBACKS = ['fleet-cli/codex', 'fleet-cli/claude', 'fleet-cli/gemini'];

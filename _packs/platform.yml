@@ -5,3 +5,8 @@ members:
   - rules/platform-agent-ui
   - rules/platform-knowledge-integrations
   - rules/platform-content-media
+  - rules/ai-search-knowledge-fabric
+  - rules/cloudflare-agent-fabric
+  - rules/tail-worker-agent-observability
+  - rules/typescript-ai-engineering-platform
+  - rules/paperclip-openclaw-agentskills-synergy

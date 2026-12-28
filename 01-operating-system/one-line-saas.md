@@ -1,68 +1,22 @@
 ---
 name: "one-line-saas"
-description: "Execution chain for one-line SaaS prompts. Chains template→scaffold→parallel build→verify→ship."
-version: "2.0.0"
-updated: "2026-04-23"
+description: "Hydrate one-line complete-product requests, recursively research expected workflows, generate traceable OpenSpec, implement, browser-verify, and close gaps."
+version: "3.0.0"
+updated: "2026-11-15"
 ---
 
 # One-Line SaaS Execution Chain
 
-When prompt is a one-liner implying a new product (domain name, product idea, or "build X"):
+For a short request implying a complete new product—especially a reference-product brief such as `clone Notion`—load `rules/greenfield-saas-prompt-hydration.md` and run `bin/prompt-hydrator.ts` before research, architecture or implementation.
 
-## Phase 0: Research (parallel agents, ~3min)
+## Required cascade
 
-- **Agent A** — Firecrawl scrape 3-5 competitors → feature list + pricing + positioning
-- **Agent B** — Keyphrase research via web search → primary keyphrase + 3 secondaries
-- **Agent C** — Infer product type from domain (skill 02) → generate `PROJECT_BRIEF.md` + `SPEC.md` with all ACs
-- **Agent D** — If existing website → scrape all pages, extract content + images + brand colors + logo
+1. **Hydrate** — preserve the verbatim request; resolve instructions, active OpenSpec, current code/tests, dependencies, reusable theme.tools/install.doctor candidates, evidence, assumptions, conflicts and omissions.
+2. **Research recursively** — generate focused prompts by capability, persona, screen, lifecycle, integration and failure/recovery; require each result to identify missed workflows and follow-ups; record source, edition and observed/inferred status.
+3. **Specify at workflow resolution** — deduplicate one owned inventory and produce OpenSpec requirements/scenarios with goal-to-verification traceability.
+4. **Implement dependency-ordered vertical slices** — derive failing golden-path and recovery tests first; use the real backend and permission model.
+5. **Browser verify and close gaps** — exercise journeys through UI/API, reload persistence and cross-role effects; audit every route/control; amend the owning spec and continue until evidence or a precise blocker exists.
 
-Research completes BEFORE any code. Builder receives pre-digested context, never calls APIs.
+Use `--format json` for adapters, `--format explain` for why evidence was included or omitted, and `--openspec-out` for an explicit generated change. Narrow fixes and explicitly scoped prototypes remain on the focused-change route.
 
-## Phase 1: Scaffold (<5min, sequential, informed by research)
-
-1. `gh repo create <name> --template megabytespace/saas-starter --clone`
-2. `cd` into it
-3. Run `scripts/scaffold.sh <name> <domain>`
-4. Live URL deployed before any feature code
-
-Research data informs scaffold choices (stack, features, pages).
-
-## Phase 2: Content+Media (parallel, ~5min)
-
-- **Agent E** — Generate all copy: hero headline, features, meta desc, JSON-LD, pricing copy. Replace `SITE_NAME`/`HERO_HEADLINE`/etc placeholders in `index.html`.
-- **Agent F** — Ideogram logo → favicon set → OG 1200x630 → hero image. Place in `public/`.
-- **Agent G** — Generate project `CLAUDE.md` + `.claude/rules/` from brief.
-- **Agent H** — Profile all collected images via GPT Image 2 vision → scores, placements, alt text (see skill 12 image-profiling).
-
-## Phase 3: Build (parallel agents in worktrees, ~15min)
-
-- **Agent I (backend)** — Auth webhooks, Stripe checkout/portal/webhooks, domain-specific API routes, Inngest workflows. Sentry + PostHog instrumentation on every route.
-- **Agent J (frontend)** — Replace landing page placeholders with real content. Dashboard with real data. Auth pages via Clerk components. Uses pre-profiled images in suggested placements.
-- **Agent K (tests)** — Write failing Playwright tests for every SPEC.md AC. Homepage → navigate → interact → verify. Test account flows.
-
-## Phase 4: Verify (parallel, loop max 3)
-
-1. deploy + purge
-2. Parallel: deploy-verifier + seo-auditor + visual-qa + test-writer
-3. Fix failures
-4. Redeploy
-5. Re-verify
-
-## Phase 5: Launch
-
-- Update saas-starter template if patterns improved
-- Update `~/.agentskills` if new learnings
-- Recommendations loop (skill 14) → implement until zero
-- DONE
-
-## Parallelization Map
-
-```
-Phase 0 [A|B|C|D] ──all complete──→ Phase 1 ──sequential──→
-Phase 2 [E|F|G|H] ──all complete──→ Phase 3 [I|J|K] ──all complete──→
-Phase 4 [verify loop] ──green──→ Phase 5 [launch]
-```
-
-- Main thread orchestrates only. Never implements.
-- 11 parallel agents max across phases.
-- Research-first: builder receives pre-digested context files, never calls APIs (see skill 06 pre-digested-builds).
+The canonical workflow is the hydrator artifact and `rules/greenfield-saas-prompt-hydration.md`; do not substitute a fixed agent count, fabricated research, or a landing-page-only build.

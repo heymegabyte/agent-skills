@@ -78,6 +78,8 @@ skipGate() {
 
 logHeader "1. validate-skills"
 runGate "validate-skills" "bash scripts/validate-skills.sh" bash scripts/validate-skills.sh
+runGate "theme-tools-skill-integration" "node bin/check-theme-tools-skill-integration.mjs" \
+  node "$SKILLS_ROOT/bin/check-theme-tools-skill-integration.mjs"
 
 logHeader "2. validate-packs"
 runGate "validate-packs" "node scripts/validate-packs.mjs" node scripts/validate-packs.mjs

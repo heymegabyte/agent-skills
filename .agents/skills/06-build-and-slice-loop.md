@@ -1,6 +1,6 @@
 ---
 name: "build-and-slice-loop"
-description: "Implements features in vertical slices, always starting with homepage. Enforces anti-placeholder rules — no lorem ipsum, no TODO stubs, no gray boxes. Real content, real images, real interactions. TypeScript strict mode, Zod validation, and structured file organization."
+description: "Use when implementing features or streaming OnePrompt site builds. Complete vertical slices with real content, strict TypeScript and Zod. Parallel section/data work, deterministic assembly, granular patches and immediate valid previews."
 license: "Rutgers"
 compatibility:
   agentskills: ">=1.0.0"
@@ -17,7 +17,7 @@ Implement features in real vertical slices (UI→API→DB→tests→deploy) star
 
 ## Vertical-slice principle
 
-Every iteration ships ONE feature end-to-end through every layer (UI → API → DB → tests → deploy). Never half a feature across two passes.
+Complete each feature end-to-end through its required layers (UI → API → DB → tests → deploy). Independent slices may proceed in parallel; the slice contract defines completeness, not a global serial execution requirement.
 
 ## Homepage FIRST (every project, no exceptions)
 
@@ -25,6 +25,8 @@ Every iteration ships ONE feature end-to-end through every layer (UI → API →
 - Real H1, real meta tags, real OG card, real JSON-LD
 - Deploy before adding any other route — establishes design system, auth layer, analytics tier, deploy pipeline
 - Per `rules/website-build-doctrine.md` Phase 0 / Phase 1
+
+For the **OnePrompt streaming builder**, render the cached draftl.ink/Storybook shell immediately while independent research/section/data work proceeds. Content-only slot patches do not rebuild the project. Follow `rules/event-sourced-build-progress.md`: typed agent results, one assembler, deterministic scripts/ast-grep, versioned patches and an isolated preview iframe. Preserve normal validation/promotion gates; a draft preview is not a production deployment.
 
 ## Anti-placeholder (NON-NEGOTIABLE)
 
@@ -132,8 +134,24 @@ e2e/
 - Testimonials: real attribution > none (never fabricated)
 - Stats: cited per `rules/citations.md`
 
+## CLI and compute work
+
+Use native Go and the appropriate current Charm components per `rules/terminal-styling.md`. Keep product orchestration in TypeScript/Cloudflare; use Rust/WASM only when `05-architecture-and-stack/SKILL.md`'s measurement and runtime-fit gates pass. Do not serialize independent work for an animation or start a native runner for a content-only preview patch.
+
 ## When to stop adding sections
 
 Per `rules/website-build-doctrine.md` Phase 2: keep adding until next would dilute. Stop when "next hurts," never "we have enough."
 
 ## See submodules: vertical-slice.md, file-organization.md, anti-placeholder.md.
+
+## Prompt Hydration build handoff
+
+Build only owned work traced from the stage-1 artifact and its accepted OpenSpec contract. Narrow repairs consume `focusedPlan`; material slices consume applicable `coverageMatrix` gaps and acceptance criteria. Preserve evidence IDs in task and verification receipts, and do not reopen hydration inside maintenance or worker slices. Provider routing, parallelism, integration ownership, and shared `theme.tools` extraction remain governed by `rules/evidence-gated-autonomous-orchestration.md` and `rules/theme-tools-skill-integration.md`.
+
+## Theme.tools ecosystem contract (required)
+
+Use this skill's `config/theme-tools-skill-map.json` packages before local implementation; canonical reuse and contribution procedure remains in `rules/theme-tools-skill-integration.md`.
+
+## Temporary workspace closeout
+
+Before closing a task, inventory the Git worktrees, scratch directories, and build outputs it created. Save unpublished commits, local edits, and verification evidence in a durable location before retiring a workspace. Check for active processes and concurrent owners. Remove finished worktrees with `git worktree remove` and delete disposable task directories. Record the path and reason for anything retained.

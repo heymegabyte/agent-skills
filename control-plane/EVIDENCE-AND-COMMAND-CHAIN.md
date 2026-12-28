@@ -1,0 +1,9 @@
+# Evidence Integrity and Multi-Model Command Chain
+
+`bin/control-plane-evidence.ts` is the pure, fail-closed integrity layer. Digital-twin replay returns counterfactual plans with an immutable empty external-mutation list. Startup negotiation enables only discovered, healthy, version-compatible capabilities. Evidence nodes are content addressed and linked; any missing artifact, missing link, or digest drift revokes `PASS`. Critical state snapshots cannot be serialized when lifecycle, reservation, cancellation, failover, approval, or promotion invariants fail. Ed25519 attestations bind release subjects to source digests and trusted signers; failed verification retains the last verified activation.
+
+`bin/multi-model-command-chain.ts` is the pure orchestration policy layer. Supported bounded units prefer the approved OpenCode/DeepSeek launcher and require independent verification. It excludes paid OpenAI and Anthropic API fallbacks. Architecture, security, and ambiguous product decisions require independent Gemini, Codex, and Claude packets; convergence is deterministic by aggregate confidence, evidence count, then lexical order, with the architect or CEO named in the rationale.
+
+Escalations follow worker → specialist → domain officer → architect → CEO. Only an evidenced CEO request for an irreversible or externally authoritative choice may contact Brian. Parallel plans declare dependencies, edit roots, isolated worktrees, budgets, deadlines, cancellation, and exactly one integration authority. Overlapping edit roots are serialized before mutation.
+
+`control-plane/command-chain-projection.json` is the machine-readable projection shared by Paperclip, OpenClaw, Router, canonical profiles, and harness prompts. Runtime health is intentionally evaluated separately: an unavailable route remains explicitly `UNVERIFIED`; it is never silently replaced.

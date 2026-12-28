@@ -2,14 +2,14 @@
 name: "Admin Dashboard"
 version: "2.0.0"
 updated: "2026-04-23"
-description: "Lightweight /admin panel for content moderation and data review. Embedded bolt.diy editor (editor.projectsites.dev) iframe for code management. D1-backed with basic auth or Clerk. Manages testimonials, feedback, blog posts, newsletter subscribers, and webhook logs. Not a full CMS — just enough to moderate and review."
+description: "Lightweight /admin panel for content moderation and data review. Embedded bolt.diy editor (projectsites.dev) iframe for code management. D1-backed with basic auth or Clerk. Manages testimonials, feedback, blog posts, newsletter subscribers, and webhook logs. Not a full CMS — just enough to moderate and review."
 ---
 
 # Admin Dashboard
 
 ## Philosophy
 
-This is NOT a full CMS or code editor. Code management happens through the embedded bolt.diy editor at `editor.projectsites.dev`. The admin dashboard is for:
+This is NOT a full CMS or code editor. Code management happens through the embedded bolt.diy editor at `projectsites.dev`. The admin dashboard is for:
 
 - Moderating user-submitted content (testimonials, feedback)
 - Reviewing webhook event logs
@@ -93,7 +93,7 @@ app.post('/admin/feedback/:id/reject', async (c) => {
 <!-- /admin/editor page -->
 <div class="editor-container" style="height: calc(100vh - 60px);">
   <iframe
-    src="https://editor.projectsites.dev?project=${encodeURIComponent(domain)}"
+    src="https://projectsites.dev?project=${encodeURIComponent(domain)}"
     style="width: 100%; height: 100%; border: none;"
     allow="clipboard-read; clipboard-write"
     sandbox="allow-scripts allow-same-origin allow-forms allow-popups"

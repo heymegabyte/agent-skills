@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-11-23T00:00:00.000Z",
+  "status": "UNVERIFIED",
+  "scorecards": [],
+  "liveEvidence": "live control-plane state not proven",
+  "note": "Fixture baseline only; live evidence must come from the read-only estate doctor."
+}

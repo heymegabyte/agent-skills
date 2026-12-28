@@ -29,15 +29,17 @@ Typical `throughput-safe` work includes mechanical code changes, scoped feature 
 When two or more independent throughput-safe slices exist, launch an **OpenCode swarm** unless coordination, contention, or launch overhead would make the total outcome worse. Do not require a minimum time saving: reduced Codex/Claude/Gemini usage, greater coverage, independent attempts, and preserved premium context all count as benefits. Use 3–4 workers by default when enough real work exists, obey the global host pool, and never exceed configured concurrency or provider limits. Assign disjoint file/module ownership, give each worker a compact contract, and prohibit nested swarms unless the scheduler explicitly permits them. Use serial waves for dependencies or shared hot files. Swarm output is untrusted until the parent folds it, checks conflicts, and runs the complete verification suite once.
 
 ### Frontier — architecture · research · judgment · OpenSpec Authoring (subscription CLIs ONLY)
-- **Claude Code** (`claude` CLI, user's Claude subscription) — **Primary Architect** with a fully-loaded, hydrated context (`<=900K tokens`), OpenSpec specification author (`proposal.md`, `design.md`, `tasks.md`, `specs/`), integrator, final implementation judge, hard debugging, requirements reconciliation, deep architectural expansion, final verification.
+
+- **Claude Code** (`claude` CLI, user's Claude subscription) — eligible frontier architect when explicitly assigned with a change-bound receipt; also integrator, hard debugger, requirements reconciler, and final verifier.
 - **Codex** (`codex` CLI, user's ChatGPT subscription) — independent heavy researcher, architecture challenger, OpenSpec Architect/critic, second opinion, adversarial reviewer, plan/prompt critic, independent solution generator.
-- **Gemini CLI / Antigravity** (user subscription) — independent multimodal/frontier Architect, OpenSpec author, judgment, and review; like Codex and Claude, it delegates throughput-safe execution to OpenCode rather than consuming its premium context on routine volume.
-- **HARD RULE — OpenSpec Authorship (`[[openspec-operating-contract]]`, `[[total-convergence-and-openspec-handoff]]`)**: **NEVER spell out the details of the app or author OpenSpec architectural specifications (`proposal.md`, `design.md`, `tasks.md`, `specs/`) with `opencode` (DeepSeek).** Prefer `claude` (with a fully-loaded, informative context), `codex`, or `antigravity` as the Architect who writes the OpenSpec details and posts the linked task to Paperclip MCP / API.
+- **Gemini CLI / approved Antigravity** (user subscription) — eligible frontier architect when explicitly assigned with a change-bound receipt; otherwise independent multimodal research, judgment, and review.
+- **HARD RULE — OpenSpec Authorship (`[[openspec-operating-contract]]`, `[[total-convergence-and-openspec-handoff]]`)**: only explicitly assigned Claude, Codex, Gemini, or approved Antigravity architects may author architectural specifications. Assignment labels are not receipts. OpenCode/DeepSeek is never eligible for architecture or approval and begins only after contract lock.
 - For important work run Claude + Codex **independently**, then Claude synthesizes (not concat).
 - **Codex unavailable/unauthed is NOT fatal** → Claude performs an extra architecture /
   expansion / adversarial-review pass itself, then proceeds.
 
 ### Throughput — routine implementation (DeepSeek via OpenCode)
+
 - **OpenCode + DeepSeek** — routine implementation, parallel feature shards, test generation,
   refactors, migrations, repetitive transforms, docs, codebase exploration, independent
   candidate solutions, bug-fix attempts, cleanup, test-failure triage, TODO elimination,
@@ -55,6 +57,7 @@ When two or more independent throughput-safe slices exist, launch an **OpenCode 
   real capability, not by routing everything to them.
 
 ### Research expansion (beginning-of-build research) → [[research-expansion-orchestration]]
+
 - The Phase 0 / prompt-expansion research that used to reach for the OpenAI/Anthropic **APIs** now
   runs on the CLIs: **claude** (deep/judgment + synthesis — replaces Anthropic-API research) +
   **codex** (independent 2nd angle — replaces OpenAI-API research, when provided) +
@@ -64,6 +67,7 @@ When two or more independent throughput-safe slices exist, launch an **OpenCode 
   verdict per session + a final table. Full flow + honesty gate: [[research-expansion-orchestration]].
 
 ## Fleet management plane — Paperclip over OpenClaw (recommended, as of 2026-10)
+
 - **Paperclip** (`github.com/PaperclipAI/paperclip`, MIT, self-host) is the recommended control
   plane for **managing OpenClaw + every other coding agent** as one governed org: task assignment,
   org chart / roles, per-agent + per-project **budgets & cost tracking**, heartbeats, scheduled
@@ -86,11 +90,12 @@ When two or more independent throughput-safe slices exist, launch an **OpenCode 
   in prod. Install `npx paperclipai@latest onboard --yes` (Node ≥24.11; Docker ok); creds via
   `get-secret`. Pin + review deps per `rules/ai-agent-security.md` § Supply chain.
 - Supersedes the bare "OpenClaw = orchestrator" framing in `bootstrap/ubuntu-agent-fleet-codex.md`
-  + `machines/ubuntu-proxmox-primary.md`: OpenClaw stays the runtime; Paperclip is the plane above it.
+  - `machines/ubuntu-proxmox-primary.md`: OpenClaw stays the runtime; Paperclip is the plane above it.
 
 ## HARD provider rules
 
 ### OpenAI (internal orchestration)
+
 - NEVER `OPENAI_API_KEY` for Codex. NEVER the Responses / Chat Completions / Agents API merely
   to make a model research / plan / review / architect / write code / expand a prompt when the
   Codex CLI can do it.
@@ -100,6 +105,7 @@ When two or more independent throughput-safe slices exist, launch an **OpenCode 
   Codex child processes.
 
 ### Anthropic (internal orchestration)
+
 - NEVER `ANTHROPIC_API_KEY`. NEVER the Anthropic API/SDK merely to make Claude research /
   architect / review / write code / expand prompts when Claude Code can via subscription.
 - NEVER silently fall back subscription → Anthropic Console PAYG. NEVER extract/copy Claude
@@ -108,6 +114,7 @@ When two or more independent throughput-safe slices exist, launch an **OpenCode 
   and bills). Launch via the sanitizing helper below.
 
 ### DeepSeek (ALLOWED — preferred inexpensive implementation provider)
+
 - DeepSeek API usage IS allowed, via OpenCode as the normal harness.
 - `get-secret DEEPSEEK_API_KEY` is the encrypted source of truth. CLI launches inject it only into
   the OpenCode child. Desktop/GUI launches do not inherit shell env, so synchronize it into
@@ -121,6 +128,7 @@ When two or more independent throughput-safe slices exist, launch an **OpenCode 
   API keys to prevent accidental premium-provider fallback or billing.
 
 ## Enforcement tooling (`bin/`)
+
 - `provider-capability.sh` — read-only capability + auth + env-leak detector (JSON; never prints
   secrets; distinguishes model discovery, native auth, config shadowing, and source-secret presence).
 - `opencode-deepseek-auth.sh status|sync` — inspect or atomically synchronize native OpenCode auth.
@@ -132,6 +140,7 @@ When two or more independent throughput-safe slices exist, launch an **OpenCode 
   `OPENAI_API_KEY` present in the dev ENV is a WARNING (can override subscription + bill).
 
 ## Product-runtime boundary (NOT governed by the internal ban)
+
 - Customer-facing features intentionally offering OpenAI/Anthropic-backed functionality are
   PRESERVED and billed to the platform, not internal agents: the WLK-39 Resolution Engine
   (`/api/resolve`), the model-registry customer API (`/v1/*`), the editor chat router, the
@@ -143,6 +152,7 @@ When two or more independent throughput-safe slices exist, launch an **OpenCode 
   product-runtime, not internal-orchestration.
 
 ## Fallback ladder (internal orchestration)
+
 1. Frontier judgment → `claude` (subscription) [+ `codex` (subscription) when authed] → synthesize.
 2. Codex unauthed → Claude does the extra independent pass. Not fatal.
 3. Throughput implementation → OpenCode + DeepSeek (swarm when parallelizable).

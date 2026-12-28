@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent.megabyte.space/schemas/control-plane-execution.schema.json",
+  "title": "Control Plane Execution Envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "identity", "authority", "startedAt"],
+  "properties": {
+    "schemaVersion": { "const": "1.0.0" },
+    "identity": { "$ref": "#/$defs/identity" },
+    "authority": { "$ref": "#/$defs/authority" },
+    "budget": { "$ref": "#/$defs/budget" },
+    "trace": { "$ref": "#/$defs/trace" },
+    "recovery": { "$ref": "#/$defs/recovery" },
+    "outcome": { "enum": ["succeeded", "failed", "cancelled", "blocked", "dead-lettered"] },
+    "startedAt": { "type": "string", "format": "date-time" },
+    "finishedAt": { "type": "string", "format": "date-time" }
+  },
+  "$defs": {
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["companyId", "projectId", "issueId", "runId", "correlationId", "agentId", "provider", "model", "environment"],
+      "properties": {
+        "companyId": { "type": "string", "minLength": 1 },
+        "projectId": { "type": "string", "minLength": 1 },
+        "issueId": { "type": "string", "minLength": 1 },
+        "runId": { "type": "string", "minLength": 1 },
+        "correlationId": { "type": "string", "minLength": 1 },
+        "causationId": { "type": "string", "minLength": 1 },
+        "agentId": { "type": "string", "minLength": 1 },
+        "skillVersion": { "type": "string", "minLength": 1 },
+        "provider": { "type": "string", "minLength": 1 },
+        "model": { "type": "string", "minLength": 1 },
+        "environment": { "type": "string", "minLength": 1 }
+      }
+    },
+    "authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["decision", "reasonCode", "policyIds"],
+      "properties": {
+        "decision": { "enum": ["allow", "deny", "rate-limited", "defer", "ceo-escalation"] },
+        "reasonCode": { "type": "string", "minLength": 1 },
+        "policyIds": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+        "argumentDigest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reservationId", "idempotencyKey", "amountCentsExact", "status", "companyId"],
+      "properties": {
+        "reservationId": { "type": "string", "minLength": 1 },
+        "idempotencyKey": { "type": "string", "minLength": 1 },
+        "amountCentsExact": { "type": "string", "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,7})?$" },
+        "status": { "enum": ["reserved", "settled", "released", "unpriced"] },
+        "companyId": { "type": "string", "minLength": 1 },
+        "projectId": { "type": "string", "minLength": 1 },
+        "agentId": { "type": "string", "minLength": 1 }
+      }
+    },
+    "trace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["traceId", "spanId", "sampled", "classification"],
+      "properties": {
+        "traceId": { "type": "string", "pattern": "^[a-f0-9]{32}$" },
+        "spanId": { "type": "string", "pattern": "^[a-f0-9]{16}$" },
+        "sampled": { "type": "boolean" },
+        "classification": { "enum": ["public", "internal", "confidential", "restricted"] }
+      }
+    },
+    "recovery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["route", "attempt", "maxAttempts", "deadline"],
+      "properties": {
+        "route": { "enum": ["primary", "alternate", "contingency", "emergency"] },
+        "attempt": { "type": "integer", "minimum": 0 },
+        "maxAttempts": { "type": "integer", "minimum": 1 },
+        "deadline": { "type": "string", "format": "date-time" },
+        "checkpointRef": { "type": "string", "minLength": 1 },
+        "nextEligibleAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}

@@ -4,3 +4,5 @@ members:
   - rules/csp-trusted-types
   - 27-trust-compliance
   - rules/kill-switch-covenant
+  - rules/fleet-secret-handling
+  - rules/sso-auth-standard

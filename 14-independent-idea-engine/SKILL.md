@@ -120,3 +120,11 @@ Ideas serving higher pursuits get +0.1 confidence boost.
 - After implementation, run one adjacent-opportunity pass; continue only while the bounded loop budget and acceptance criteria permit
 - Per `~/.claude/CLAUDE.md` § Self-Improvement
 - Preserve deferred ideas with reopening conditions rather than expanding effort without a bound
+
+## Prompt Hydration improvement handoff
+
+Begin only after the requested hydrated outcome is verified. Score candidates against the current `coverageMatrix`, evidence IDs, authority boundary, cost, reversibility, and unresolved `assumptionLedger`; never restart hydration recursively. Qualifying work becomes traced requirements and tasks through the canonical orchestration contract. Refresh applicable evidence between no-winner rounds and stop under the persisted convergence policy rather than duplicating provider or swarm procedure here.
+
+## Theme.tools ecosystem contract (required)
+
+Use this skill's catalog/SDK mapping in `config/theme-tools-skill-map.json`; canonical reusable-advisor procedure remains in `rules/theme-tools-skill-integration.md`.

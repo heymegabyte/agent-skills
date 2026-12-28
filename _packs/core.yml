@@ -10,7 +10,9 @@ members:
   - rules/always
   - rules/full-autonomy
   - rules/autonomous-engineering
+  - rules/autonomous-mission-policy
   - rules/verification-loop
+  - rules/evidence-based-visual-inspection
   - rules/monitor-orchestration
   - rules/split-work-into-ledger
   - rules/prompt-as-training-signal
@@ -22,6 +24,7 @@ members:
   - rules/code-style
   - rules/instruction-compression-playbook
   - rules/error-recovery
+  - rules/background-process-watchdog
   - rules/parallel-subagent-economy
   - rules/feature-flags
   - rules/drift-detection
@@ -84,3 +87,15 @@ members:
   - rules/dual-reader-artifacts
   - rules/determinism-ratchet
   - rules/CHANGELOG
+  - rules/agent-provider-policy
+  - rules/improvement-audit
+  - rules/sso-auth-standard
+  - rules/feature-expansion-mandate
+  - rules/ideal-architecture-loop
+  - rules/intent-complete-delivery
+  - rules/context-hydration
+  - rules/production-delivery-closure
+  - rules/evidence-gated-autonomous-orchestration
+  - rules/greenfield-saas-prompt-hydration
+  - rules/parallel-multi-swarm-orchestration
+  - rules/theme-tools-skill-integration

@@ -135,15 +135,18 @@ paths:
 - Required per photo: `image` URL, `imageAlt` (factual, never inventing), `imageCredit` ("Author · Source institution · License · Year")
 - Contextual photos (1860 Brady portrait next to 1846 event) MUST disclose rhyme in alt ("representative of the era")
 
-## Every Cmd+K (UNIVERSAL across site + app)
+## Universal Quick Launch + Help (site and app)
 
-- `Meta+K` / `Ctrl+K` opens AI chat or command palette AND immediately focuses text input — caret blinking, zero extra clicks
+- Use the canonical theme.tools shell/shortcut/overlay contract from `[[theme-tools-canonical-components]]`; never create page-local shortcut registries or competing modals.
+- `Meta+K` / `Ctrl+K` opens searchable, permission-filtered Quick Launch AND immediately focuses text input — caret blinking, zero extra clicks.
+- `Meta+?` / `Ctrl+?` opens contextual Help plus the generated shortcut directory; both Quick Launch and Help also have visible buttons.
 - React: `requestAnimationFrame(() => inputRef.current?.focus({preventScroll:true}))` after open-state flips
 - HTML: `autofocus` + post-mount `.focus()`
 - `prefers-reduced-motion` → skip enter animation but STILL focus
 - If already open, Cmd+K re-focuses + selects existing text
-- Esc closes → returns focus to trigger element (a11y)
-- Build gate: Playwright presses `Meta+K`, asserts `document.activeElement` matches chat/palette input — failure = build fail
+- Ignore composing input, normalize operating-system modifiers and keyboard layouts, suppress global commands in editable surfaces unless explicitly allowed, and fail validation on unresolved duplicate chords.
+- Esc closes only the top overlay → returns focus to its trigger element and restores prior scroll (a11y).
+- Build gates: Playwright exercises visible controls plus `Meta/Ctrl+K` and `Meta/Ctrl+?`, asserts focus, Escape restoration, editor-collision handling, mobile/200%-zoom usability, and reduced-motion behavior.
 
 ## See
 

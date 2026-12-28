@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "1.0.0",
+  "policy": {
+    "confidenceFloor": 0.7,
+    "valueFloor": 0.6,
+    "maxCost": 0.7,
+    "maxWip": 2,
+    "stopCondition": "first wave with no qualifying recommendation"
+  },
+  "waves": [
+    {
+      "wave": 1,
+      "recommendations": [
+        {
+          "title": "Canonical operational analytics projection contract",
+          "disposition": "completed",
+          "evidence": "theme.tools operational-analytics-contract focused tests"
+        },
+        {
+          "title": "Thin control-plane primitive inventory",
+          "disposition": "completed",
+          "evidence": "theme.tools control-plane primitive boundary test"
+        },
+        {
+          "title": "Duplicate consumer analytics implementation",
+          "disposition": "rejected-with-evidence",
+          "evidence": "canonical implementation is owned by @theme.tools/telemetry"
+        }
+      ]
+    },
+    {
+      "wave": 2,
+      "recommendations": [],
+      "termination": "confidence-floor"
+    }
+  ]
+}

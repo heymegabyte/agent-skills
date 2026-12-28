@@ -11,6 +11,7 @@ triggers:
   - "fixtures"
   - "build the ui"
 paths:
+  - "*"
   - "**/pages/**"
   - "**/components/**"
   - "**/*.component.ts"
@@ -23,6 +24,15 @@ paths:
 > backends. A surface should look + feel complete + demoable on the FIRST pass, even when its
 > backend is thin or absent. Then wire the real data behind the already-finished UI.
 > Extends [[feedback_ui_first_radically_enhance_admin_recycle_editors]].
+
+## Default sequencing
+
+For product work with a user-visible surface, complete the approved UI and its meaningful states
+first (or as the first dependency-closed vertical slice), then deepen hidden implementation behind
+the same contract. This is the default work-selection preference across repositories, not only when
+the prompt explicitly mentions frontend work. It does not bypass security or data
+dependencies, truthful evidence, production safeguards, or external-action authority. When one of
+those constraints blocks the UI, finish every independent UI state and record the exact blocker.
 
 ## Why
 - The UI is where product value + taste are judged (first-5s "it" factor, deeper "wow"). A

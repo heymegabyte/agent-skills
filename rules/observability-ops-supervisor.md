@@ -37,4 +37,4 @@ Major user actions emit telemetry; frontend errors and backend logs are captured
 - **Audit logs** for sensitive actions per `auth-permissions-security-supervisor`
 - **Admin health/status panels** — surface workflow runs, error rates, queue depth, AI spend
 - **Analytics optional for local reproducibility** — the app runs fully with telemetry disabled (no hard dependency on a vendor key)
-- Tiered vendor stack per `auto-meta-work` (solo → PostHog + Workers Tracing; enterprise → add Sentry/GA4/Axiom)
+- Shared stack per `theme-tools-skill-integration`: every Worker uses server-side Sentry + PostHog + Workers Tracing; add consent-aware GA4/GTM/Axiom and Langfuse according to capability

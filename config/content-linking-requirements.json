@@ -1,0 +1,179 @@
+{
+  "change": "content-linking",
+  "reviewedAt": "2026-11-09",
+  "requirements": [
+    {
+      "id": "LINK.01",
+      "state": "implemented",
+      "evidence": [
+        "config/product-url-registry.json",
+        "bin/content-link-audit.mjs#validateRegistry"
+      ]
+    },
+    {
+      "id": "LINK.02",
+      "state": "verified",
+      "evidence": ["rules/content-linking.md", "bin/__tests__/content-link-audit.test.mjs"]
+    },
+    {
+      "id": "LINK.03",
+      "state": "implemented",
+      "evidence": ["rules/content-linking.md#required-behavior", "config/product-url-registry.json"]
+    },
+    {
+      "id": "LINK.04",
+      "state": "implemented",
+      "evidence": ["reference/content-linking.md#link-plan-template"]
+    },
+    {
+      "id": "LINK.05",
+      "state": "implemented",
+      "evidence": ["skills/blog-publishing/SKILL.md#mandatory-9-stage-workflow-for-every-article"]
+    },
+    { "id": "LINK.06", "state": "implemented", "evidence": ["rules/citations.md#link-placement"] },
+    {
+      "id": "LINK.07",
+      "state": "implemented",
+      "evidence": ["rules/content-linking.md#required-behavior"]
+    },
+    {
+      "id": "LINK.08",
+      "state": "implemented",
+      "evidence": ["rules/content-linking.md#required-behavior"]
+    },
+    {
+      "id": "LINK.09",
+      "state": "implemented",
+      "evidence": ["rules/content-linking.md#required-behavior"]
+    },
+    {
+      "id": "LINK.10",
+      "state": "verified",
+      "evidence": [
+        "bin/content-link-audit.mjs#GENERIC_ANCHORS",
+        "bin/__tests__/content-link-audit.test.mjs"
+      ]
+    },
+    {
+      "id": "LINK.11",
+      "state": "implemented",
+      "evidence": ["rules/content-linking.md#required-behavior"]
+    },
+    {
+      "id": "LINK.12",
+      "state": "implemented",
+      "evidence": ["reference/content-linking.md#thirty-requirement-implementation-map"]
+    },
+    {
+      "id": "LINK.13",
+      "state": "verified",
+      "evidence": [
+        "bin/content-link-audit.mjs#missing-incoming-link",
+        "bin/__tests__/content-link-audit.test.mjs"
+      ]
+    },
+    {
+      "id": "LINK.14",
+      "state": "implemented",
+      "evidence": ["skills/blog-publishing/references/publishing-operations.md"]
+    },
+    {
+      "id": "LINK.15",
+      "state": "implemented",
+      "evidence": ["reference/content-linking.md#link-plan-template"]
+    },
+    {
+      "id": "LINK.16",
+      "state": "implemented",
+      "evidence": ["rules/content-linking.md#required-behavior"]
+    },
+    {
+      "id": "LINK.17",
+      "state": "verified",
+      "evidence": [
+        "bin/content-link-audit.mjs#broken-fragment",
+        "bin/__tests__/content-link-audit.test.mjs"
+      ]
+    },
+    {
+      "id": "LINK.18",
+      "state": "verified",
+      "evidence": ["bin/content-link-audit.mjs#validateRegistry"]
+    },
+    {
+      "id": "LINK.19",
+      "state": "implemented",
+      "evidence": [
+        "schemas/product-url-registry.schema.json",
+        "rules/content-linking.md#required-behavior"
+      ]
+    },
+    {
+      "id": "LINK.20",
+      "state": "implemented",
+      "evidence": ["reference/content-linking.md#technical-review-rules"]
+    },
+    {
+      "id": "LINK.21",
+      "state": "implemented",
+      "evidence": ["rules/content-linking.md#required-behavior"]
+    },
+    {
+      "id": "LINK.22",
+      "state": "integration-dependent",
+      "dependency": "Theme.Tools consuming-site rendered browser checks",
+      "evidence": ["reference/content-linking.md#shared-component-integration"]
+    },
+    {
+      "id": "LINK.23",
+      "state": "implemented",
+      "evidence": ["rules/content-linking.md#required-behavior"]
+    },
+    {
+      "id": "LINK.24",
+      "state": "verified",
+      "evidence": ["bin/__tests__/content-link-audit.test.mjs#preserves-sponsored-links"]
+    },
+    {
+      "id": "LINK.25",
+      "state": "implemented",
+      "evidence": [
+        "rules/content-linking.md#required-behavior",
+        "agents/content-writer.md",
+        "agents/seo-auditor.md"
+      ]
+    },
+    {
+      "id": "LINK.26",
+      "state": "integration-dependent",
+      "dependency": "Reusable UI changes belong in authorized Theme.Tools checkout",
+      "evidence": ["reference/content-linking.md#shared-component-integration"]
+    },
+    {
+      "id": "LINK.27",
+      "state": "verified",
+      "evidence": ["bin/content-link-audit.mjs", "bin/__tests__/content-link-audit.test.mjs"]
+    },
+    {
+      "id": "LINK.28",
+      "state": "verified",
+      "evidence": [
+        "bin/content-link-audit.mjs#checkExternal",
+        "bin/content-link-audit.mjs#broken-fragment"
+      ]
+    },
+    {
+      "id": "LINK.29",
+      "state": "implemented",
+      "evidence": ["reference/content-linking.md#analytics-contract"]
+    },
+    {
+      "id": "LINK.30",
+      "state": "implemented",
+      "evidence": [
+        "skills/blog-publishing/references/publishing-operations.md",
+        "rules/content-linking.md#authoring-lifecycle"
+      ]
+    }
+  ]
+}

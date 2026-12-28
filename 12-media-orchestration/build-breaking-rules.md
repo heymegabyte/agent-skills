@@ -478,11 +478,11 @@ https://www.googleapis.com/customsearch/v1?key=<GOOGLE_CSE_KEY>&cx=<GOOGLE_CSE_C
 
 ### Generation cascade (parallel, take-first-success)
 
-- (a) **Google Veo 3.1** primary — Vertex AI `predictLongRunning` with `prompt: "<brand_thesis_scene_description>, cinematic, 16:9, 1080p, no text"` + `aspectRatio:"16:9"` + `durationSeconds: 8` + `personGeneration: "allow_adult"` → poll → download MP4
+- (a) **Google Veo 3.1** primary — Vertex AI `predictLongRunning` with `prompt: "<brand_thesis_scene_description>, cinematic, 16:9, 720p, no text"` + `aspectRatio:"16:9"` + `durationSeconds: 8` + `personGeneration: "allow_adult"` → poll → download MP4. AI-video generation is capped at 720p unless the current user request explicitly says 1080p; see `ai-video-resolution-cost-policy.md`.
 - (b) **Kling 3.0 / Runway Gen-4.5** parallel fallback — same prompt brief, 16:9, ~8-10s → poll → download
 - (c) **Stock video fallback** (when generation quota/budget exhausted) — Pexels Video API `GET /videos/search?query=<theme>&orientation=landscape&size=large` OR Coverr `/api/v1/videos/search` OR Mixkit free-tier — must be CC0/permissive
 
-- Encode to WebM (VP9) + MP4 (H.264) at 1920×1080 + mobile 854×480, total ≤4MB per video.
+- Encode to WebM (VP9) + MP4 (H.264) at 1280×720 + mobile 854×480, total ≤4MB per video. Do not upscale AI-generated video to 1080p without an explicit current-request exception.
 
 ```html
 <video autoplay muted loop playsinline preload="metadata" poster="<ideogram_hero_poster_fallback>">

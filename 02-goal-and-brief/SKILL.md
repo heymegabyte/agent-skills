@@ -104,3 +104,11 @@ One sentence: what this project does + for whom + why now.
 - `PROJECT_BRIEF.md` — committed
 - `_org_type.json` — input to skill 05 (stack) + skill 09 (brand) + skill 16 (site mode)
 - `_brief_summary.txt` — 100-word digest for downstream agents
+
+## Prompt Hydration handoff
+
+Consume the stage-1 artifact from `bin/prompt-hydrator.ts`; do not reimplement hydration here. Derive `PROJECT_BRIEF.md` from `intendedOutcome`, applicable `coverageMatrix` rows, `assumptionLedger`, and current `researchReceipts`. Preserve their evidence IDs and unresolved gaps. Focused changes do not load this skill unless the router identifies a genuine brief change. Material work continues through `rules/evidence-gated-autonomous-orchestration.md`; shared UI ownership follows `rules/theme-tools-skill-integration.md`.
+
+## Theme.tools ecosystem contract (required)
+
+Resolve shared ownership through this skill's entry in `config/theme-tools-skill-map.json`; detailed procedure remains canonical in `rules/theme-tools-skill-integration.md`.

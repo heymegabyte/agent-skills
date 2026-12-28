@@ -1,0 +1,146 @@
+{
+  "$schema": "../schemas/product-url-registry.schema.json",
+  "reviewedAt": "2026-11-09",
+  "owner": "Megabyte Labs",
+  "products": [
+    {
+      "id": "theme-tools",
+      "name": "Theme.Tools",
+      "aliases": ["theme.tools", "Theme Tools"],
+      "owner": "Megabyte Labs",
+      "canonicalUrl": "https://theme.tools/",
+      "deepLinks": {},
+      "lifecycle": "active",
+      "verifiedAt": "2026-11-09",
+      "verification": { "project": "heymegabyte/theme.tools", "httpStatus": 200 }
+    },
+    {
+      "id": "oneprompt",
+      "name": "OnePrompt",
+      "aliases": ["OnePrompt.site", "oneprompt.site"],
+      "owner": "Megabyte Labs",
+      "canonicalUrl": "https://oneprompt.site/",
+      "deepLinks": {},
+      "lifecycle": "active",
+      "verifiedAt": "2026-11-09",
+      "verification": { "project": "heymegabyte/oneprompt.site", "httpStatus": 200 }
+    },
+    {
+      "id": "projectsites",
+      "name": "ProjectSites",
+      "aliases": ["ProjectSites.dev", "projectsites.dev", "Project Sites"],
+      "owner": "Megabyte Labs",
+      "canonicalUrl": "https://projectsites.dev/",
+      "deepLinks": {
+        "blog": "https://projectsites.dev/blog",
+        "changelog": "https://projectsites.dev/changelog",
+        "status": "https://projectsites.dev/status"
+      },
+      "lifecycle": "active",
+      "verifiedAt": "2026-11-09",
+      "verification": { "project": "heymegabyte/projectsites.dev", "httpStatus": 200 }
+    },
+    {
+      "id": "megabyte",
+      "name": "Megabyte",
+      "aliases": ["Megabyte Labs", "megabyte.space"],
+      "owner": "Megabyte Labs",
+      "canonicalUrl": "https://megabyte.space/",
+      "deepLinks": {},
+      "lifecycle": "active",
+      "verifiedAt": "2026-11-09",
+      "verification": { "project": "heymegabyte/megabyte.space", "httpStatus": 200 }
+    },
+    {
+      "id": "desklink",
+      "name": "DeskLink",
+      "aliases": ["DeskLink", "deskl.ink"],
+      "owner": "Megabyte Labs",
+      "canonicalUrl": "https://deskl.ink/",
+      "deepLinks": {},
+      "lifecycle": "active",
+      "verifiedAt": "2026-11-09",
+      "verification": {
+        "project": "domain configured in ecosystem instructions",
+        "httpStatus": 200
+      }
+    },
+    {
+      "id": "gitlink",
+      "name": "GitLink",
+      "aliases": ["GitLink", "gitl.ink"],
+      "owner": "Megabyte Labs",
+      "canonicalUrl": "https://gitl.ink/",
+      "deepLinks": { "browse": "https://gitl.ink/browse", "agents": "https://gitl.ink/api" },
+      "lifecycle": "active",
+      "verifiedAt": "2026-11-09",
+      "verification": { "project": "live owned application", "httpStatus": 200 }
+    },
+    {
+      "id": "issuelink",
+      "name": "IssueLink",
+      "aliases": ["IssueLink", "issuel.ink"],
+      "owner": "Megabyte Labs",
+      "canonicalUrl": "https://issuel.ink/",
+      "deepLinks": {},
+      "lifecycle": "unresolved",
+      "verifiedAt": null,
+      "verification": { "project": "candidate only", "status": "dns-unresolved-2026-11-09" }
+    },
+    {
+      "id": "linkblink",
+      "name": "LinkBlink",
+      "aliases": ["LinkBlink", "linkbl.ink"],
+      "owner": "Megabyte Labs",
+      "canonicalUrl": "https://linkbl.ink/",
+      "deepLinks": {},
+      "lifecycle": "active",
+      "verifiedAt": "2026-11-09",
+      "verification": { "project": "heymegabyte/linkbl.ink", "httpStatus": 200 }
+    },
+    {
+      "id": "browse-tools",
+      "name": "Browse.tools",
+      "aliases": ["Browse.tools", "browse.tools"],
+      "owner": "Megabyte Labs",
+      "canonicalUrl": "https://browse.tools/",
+      "deepLinks": {},
+      "lifecycle": "active",
+      "verifiedAt": "2026-11-09",
+      "verification": { "project": "heymegabyte/browse.tools", "httpStatus": 200 }
+    },
+    {
+      "id": "inbox-vision",
+      "name": "Inbox.vision",
+      "aliases": ["Inbox.vision", "inbox.vision"],
+      "owner": "Megabyte Labs",
+      "canonicalUrl": "https://inbox.vision/",
+      "deepLinks": {},
+      "lifecycle": "active",
+      "verifiedAt": "2026-11-09",
+      "verification": { "project": "heymegabyte/inbox.vision", "httpStatus": 200 }
+    },
+    {
+      "id": "pdf-kitchen",
+      "name": "pdf.kitchen",
+      "aliases": ["PDF Kitchen", "pdf.kitchen"],
+      "owner": "Megabyte Labs",
+      "canonicalUrl": "https://pdf.kitchen/",
+      "deepLinks": {},
+      "lifecycle": "active",
+      "verifiedAt": "2026-11-09",
+      "verification": { "project": "heymegabyte/pdf.kitchen", "httpStatus": 200 }
+    },
+    {
+      "id": "desktop-management",
+      "name": "desktop.management",
+      "aliases": ["Desktop Management", "desktop.management"],
+      "owner": "Megabyte Labs",
+      "canonicalUrl": "https://desktop.management/",
+      "deepLinks": {},
+      "lifecycle": "active",
+      "verifiedAt": "2026-11-09",
+      "verification": { "project": "heymegabyte/desktop.management", "httpStatus": 200 }
+    }
+  ]
+}

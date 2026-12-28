@@ -147,7 +147,7 @@ Active project `.env.local` (check `$CLAUDE_ENV_FILE` when set)
 
 ## MCP Servers with Keys (26 servers installed)
 
-Cloudflare | GitHub | Playwright | Stripe | Slack | Airtable | Figma | Google Cal/Drive/Gmail | IFTTT | Notion | Plane | Coolify | WordPress | PostHog | Sentry | Firecrawl | DeepSeek | Sequential Thinking | Supermemory | Computer Use | Context7 | Neon | Snyk | Semgrep | Upstash | Twilio | Replicate | ElevenLabs | Meilisearch | Accessibility Scanner | Idea Reality
+Cloudflare | GitHub | Playwright | Stripe | Slack | Airtable | Google Cal/Drive/Gmail | IFTTT | Notion | Plane | Coolify | WordPress | PostHog | Sentry | Firecrawl | DeepSeek | Sequential Thinking | Supermemory | Computer Use | Context7 | Neon | Snyk | Semgrep | Upstash | Twilio | Replicate | ElevenLabs | Meilisearch | Accessibility Scanner | Idea Reality
 
 ## Self-Hosted Services (Proxmox/Coolify, 70+ containers)
 

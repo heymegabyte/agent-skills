@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "1.0.0",
+  "integrationAuthority": "architect",
+  "escalationChain": ["worker", "specialist", "domain-officer", "architect", "ceo", "brian"],
+  "contactPolicy": { "brian": "ceo-only-irreversible-or-external-authority" },
+  "agents": [
+    { "id": "opencode-throughput", "engine": "opencode", "surfaces": ["paperclip", "openclaw", "router", "profile", "harness"], "launcher": "bin/opencode-deepseek.sh", "fallback": "none", "startupStatus": "UNVERIFIED", "statusReason": "awaiting capability negotiation" },
+    { "id": "gemini-reviewer", "engine": "gemini", "surfaces": ["paperclip", "openclaw", "router", "profile", "harness"], "launcher": "bin/with-subscription-cli.sh gemini", "fallback": "unverified", "startupStatus": "UNVERIFIED", "statusReason": "awaiting capability negotiation" },
+    { "id": "codex-reviewer", "engine": "codex", "surfaces": ["paperclip", "openclaw", "router", "profile", "harness"], "launcher": "bin/with-subscription-cli.sh codex", "fallback": "unverified", "startupStatus": "UNVERIFIED", "statusReason": "awaiting capability negotiation" },
+    { "id": "claude-reviewer", "engine": "claude", "surfaces": ["paperclip", "openclaw", "router", "profile", "harness"], "launcher": "bin/with-subscription-cli.sh claude", "fallback": "unverified", "startupStatus": "UNVERIFIED", "statusReason": "awaiting capability negotiation" }
+  ]
+}

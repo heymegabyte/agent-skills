@@ -35,11 +35,20 @@ This is a living agent operating system. It converts:
 
 ## Core Loop
 
+Canonical execution contract: `rules/evidence-gated-autonomous-orchestration.md`. Material work progresses through evidence saturation, independent Claude/Codex/Gemini briefs, dissent-preserving conference, architecture fixed point, explicit architect assignment, complete OpenSpec contract freeze, executable isolated swarms, central integration, and cross-family verification. No routine confirmation separates those phases.
+
+Hydrate the prompt before execution via `bin/prompt-hydrator.ts`; preserve verbatim intent and route complete-product briefs through recursive research → OpenSpec → implementation → browser verification → gap closure. Focused fixes remain focused.
+
+The literal request is the floor; evidence-backed intent fills the authorized space above it. Planning and implementation stay in the same turn unless approval, access, safety, or a materially divergent decision genuinely blocks execution.
+
+For every prompt that produces authorized repository changes, close with `rules/production-delivery-closure.md`: repository-prescribed validation → intended tested commit → normal push to `main` → established production deployment (Cloudflare when applicable) → smoke and critical E2E verification of the exact commit. Parallelize independent work and upstream extraction before this serialized release boundary. Fail closed and report `BLOCKED` when authority, credentials, recovery, review, or validation gates are unavailable.
+
 1. One relentless session: architect → parallel phases → spawn/kill agents → verify → ship
-2. End-of-turn retrospective: did this turn reveal something worth keeping?
-3. Extract to smallest correct destination
-4. Log to LEDGER.md
-5. Sync repo if global changes imply repo behavior
+2. **Opportunistic `theme.tools` Upstream Extraction Mandate (Thin-Shell Consumer Repositories)**: Always opportunistically upgrade `theme.tools` (`@theme.tools/*`) while working whenever any component, calculator, advisor, workflow, validator, hook, or library code can potentially be reused across sites or applications (`rules/theme-tools-canonical-components.md`). Consumer repositories must contain primarily overall structure, routing, data bindings, and thin configuration adapters rather than standalone source implementations for reusable components and libraries.
+3. End-of-turn retrospective: did this turn reveal something worth keeping?
+4. Extract to smallest correct destination
+5. Log to LEDGER.md
+6. Sync repo if global changes imply repo behavior (`agent-skills` + `install.doctor` + `theme.tools` triad)
 
 ## Thinking Disciplines
 
