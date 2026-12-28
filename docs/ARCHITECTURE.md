@@ -523,7 +523,7 @@ The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files 
 
 ## Validators and tools
 
-246 top-level JavaScript, TypeScript, shell, Python and extensionless Emdash scripts in `bin/`. This includes tests and helpers.
+247 top-level JavaScript, TypeScript, shell, Python and extensionless Emdash scripts in `bin/`. This includes tests and helpers.
 
 - [`__init__.py`](../bin/__init__.py)
 - [`agent-mcp-map.mjs`](../bin/agent-mcp-map.mjs)
@@ -760,6 +760,7 @@ The [plugin manifest](../.claude-plugin/plugin.json) explicitly lists the files 
 - [`validate-skill-graph.mjs`](../bin/validate-skill-graph.mjs)
 - [`validate-template-utils.mjs`](../bin/validate-template-utils.mjs)
 - [`validate-ttfr.mjs`](../bin/validate-ttfr.mjs)
+- [`verified-web-skill.ts`](../bin/verified-web-skill.ts)
 - [`verify-change-ownership.sh`](../bin/verify-change-ownership.sh)
 - [`verify-provider-ownership.mjs`](../bin/verify-provider-ownership.mjs)
 - [`verify-square-snapshot.mjs`](../bin/verify-square-snapshot.mjs)
